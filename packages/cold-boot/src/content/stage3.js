@@ -429,6 +429,7 @@ export const STAGE3 = [
   {
     stage: 3,
     title: 'The graphics card brings its own driver',
+    screen: [[0, 'blank'], [0.5, 'firmware']],
     dur: 12,
     real: 0.3,
     mode: 'long',
@@ -459,6 +460,7 @@ export const STAGE3 = [
   {
     stage: 3,
     title: 'Describing the machine to whoever comes next',
+    screen: 'firmware',
     dur: 11,
     real: 0.05,
     mode: 'long',
@@ -486,6 +488,7 @@ export const STAGE3 = [
   {
     stage: 3,
     title: 'Choosing something to boot',
+    screen: 'loader',
     dur: 12,
     real: 0.8,
     mode: 'long',
@@ -516,6 +519,7 @@ export const STAGE3 = [
   {
     stage: 3,
     title: 'ExitBootServices: the firmware steps aside',
+    screen: 'kernel-start',
     dur: 13,
     real: 0.5,
     mode: 'long',

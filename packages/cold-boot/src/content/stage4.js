@@ -91,6 +91,7 @@ export const STAGE4 = [
   {
     stage: 4,
     title: 'The OS knocks again',
+    screen: 'kernel-cores',
     dur: 11,
     real: 0.01,
     mode: 'long',
@@ -135,6 +136,7 @@ export const STAGE4 = [
   {
     stage: 4,
     title: 'Thirty-one more trips from 1978 to 2003',
+    screen: 'kernel-cores',
     dur: 14,
     real: 0.03,
     mode: 'long',
@@ -170,6 +172,7 @@ export const STAGE4 = [
   {
     stage: 4,
     title: 'Checking in',
+    screen: [[0, 'kernel-cores'], [0.99, 'kernel']],
     dur: 10,
     real: 0.02,
     mode: 'long',

@@ -48,6 +48,31 @@ def silence(sec):
     return np.zeros(int(round(sec * SR)), dtype=np.float32)
 
 
+def speech_input(text):
+    """Override whole-word pronunciations without changing the captions.
+
+    Kokoro accepts phonemes directly. Phonemize the surrounding text normally
+    so a difficult word does not need a misleading spelling in the script.
+    """
+    pronunciations = {word.casefold(): value for word, value in cut.get('pronunciations', {}).items()}
+    if not pronunciations:
+        return text, False
+    pattern = re.compile(r'(?<!\w)(' + '|'.join(re.escape(word) for word in sorted(pronunciations, key=len, reverse=True)) + r')(?!\w)', re.IGNORECASE)
+    if not pattern.search(text):
+        return text, False
+    parts = []
+    for i, part in enumerate(pattern.split(text)):
+        if i % 2:
+            phonemes = pronunciations[part.casefold()]
+            unknown = set(phonemes) - tts.tokenizer.vocab.keys()
+            if unknown:
+                raise ValueError(f'Unsupported pronunciation symbols for {part!r}: {unknown}')
+            parts.append(phonemes)
+        elif part.strip():
+            parts.append(tts.tokenizer.phonemize(part, lang='en-us'))
+    return ' '.join(parts), True
+
+
 for seg in cut['segments']:
     t = lead
     parts = [silence(lead)]
@@ -64,7 +89,8 @@ for seg in cut['segments']:
         for k, (x, y) in enumerate(zip(a_, b_)):
             lines.append((x, y, k == len(a_) - 1))
     for i, (line, spoken, last) in enumerate(lines):
-        audio, sr = tts.create(spoken, voice=seg.get('voice', cut['voice']), speed=seg.get('speed', cut.get('speed', 1.0)), lang='en-us')
+        speech, is_phonemes = speech_input(spoken)
+        audio, sr = tts.create(speech, voice=seg.get('voice', cut['voice']), speed=seg.get('speed', cut.get('speed', 1.0)), lang='en-us', is_phonemes=is_phonemes)
         assert sr == SR, sr
         d = len(audio) / SR
         caps.append({'t0': round(t - 0.1, 3), 't1': round(t + d + 0.15, 3), 'text': line, 'line': len([x for x in lines[:i] if x[2]])})
@@ -89,9 +115,9 @@ for seg in cut['segments']:
             x['t1'] = y['t0'] = round((x['t1'] + y['t0']) / 2, 3)
     seg['frames'] = frames
     seg['captions'] = caps
-    # shot and inset cues may name a line ("@2": when line 2 starts) instead of a fraction
+    # Shot, inset and monitor cues may name a line ("@2": when line 2 starts) instead of a fraction
     first = lambda n: next(c['t0'] for c in caps if c['line'] == n)
-    for key in ('shot', 'inset'):
+    for key in ('shot', 'inset', 'screen'):
         if isinstance(seg.get(key), list):
             seg[key] = [[round(first(int(k[1:])) / dur, 4) if isinstance(k, str) else k, v] for k, v in seg[key]]
     track.extend(parts)

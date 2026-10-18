@@ -119,6 +119,10 @@ export class VideoMode {
     const shot = cue(seg.shot, u)
     this.shot = shot.value || null
     this.inset = 'inset' in seg ? cue(seg.inset, u).value : undefined
+    // Keep the monitor's local cue interval so terminal output is deterministic
+    // when seeking into a line-triggered display transition.
+    this.display = seg.screen !== undefined ? seg.screen : undefined
+    this.progress = u
     // drift starts once the camera has had time to arrive at the current shot
     this.drift = seg.drift || 0
     this.driftAngle = this.drift * Math.max(0, local - (shot.from * seg.frames) / fps - SETTLE)

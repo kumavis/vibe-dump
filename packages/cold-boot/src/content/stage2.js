@@ -768,6 +768,7 @@ export const STAGE2 = [
   {
     stage: 2,
     title: 'DDR5’s extra knobs — and why the first boot takes forever',
+    screen: 'blank',
     dur: 15,
     real: { normal: 0.07, first: 25 },
     mode: 'prot',

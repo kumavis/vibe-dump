@@ -32,6 +32,7 @@ export const STAGE0 = [
   {
     stage: 0,
     title: 'Off — but not dead',
+    screen: 'off',
     dur: 9,
     real: 0,
     mode: 'off',

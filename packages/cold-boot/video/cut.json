@@ -18,8 +18,14 @@
       "p1": 0.999,
       "drift": 1.0,
       "say": [
-        "A PC that's switched off is still sipping power.",
-        "A coin cell keeps its clock ticking, and the power supply's standby rail keeps part of the chipset awake, with one small chip watching the power button."
+        [
+          "This personal computer, or PC, uses an Intel Raptor Lake processor.",
+          "This personal computer, or P C, uses an Intel Raptor Lake processor."
+        ],
+        "A cold boot starts the computer from the power-off state.",
+        "While the power supply is connected to mains power, its standby output powers part of the chipset.",
+        "The chipset controls communication with devices on the motherboard.",
+        "A small controller monitors the power button, and a coin cell keeps the clock running."
       ]
     },
     {
@@ -28,7 +34,8 @@
       "p0": 0.0,
       "p1": 0.999,
       "say": [
-        "Press it, and a single green wire tells the power supply to switch on."
+        "When you press the power button, the controller sends a signal to the chipset.",
+        "The motherboard then uses the green wire in the power cable to turn on the power supply."
       ]
     },
     {
@@ -38,8 +45,10 @@
       "p1": 0.999,
       "drift": 1.0,
       "say": [
-        "The supply ramps its rails, then deliberately waits up to a quarter of a second before promising the power is stable.",
-        "It's the longest single wait before the CPU runs anything."
+        "The power supply brings its main outputs to their required voltages.",
+        "After the voltages become stable, the supply waits before it sends the power-good signal.",
+        "That delay can be up to a quarter of a second.",
+        "The motherboard also supplies the lower voltages that the main processor needs."
       ]
     },
     {
@@ -50,12 +59,48 @@
       "drift": 1.0,
       "say": [
         [
-          "Inside the chipset, another computer boots first: Intel's security engine, a 32-bit core based on the 486.",
-          "Inside the chipset, another computer boots first: Intel's security engine, a thirty-two-bit core based on the four eighty-six."
+          "The main processor is the central processing unit, or CPU.",
+          "The main processor is the central processing unit, or C P U."
         ],
         [
-          "It loads signed firmware from the same flash chip as the BIOS, sets up the clocks, and only then lets the main processor out of reset.",
-          "It loads signed firmware from the same flash chip as the bye-oss, sets up the clocks, and only then lets the main processor out of reset."
+          "Before the main CPU starts, a separate processor in the chipset runs its own startup code.",
+          "Before the main C P U starts, a separate processor in the chipset runs its own startup code."
+        ],
+        [
+          "This processor is part of Intel’s Converged Security and Management Engine, or CSME.",
+          "This processor is part of Intel’s Converged Security and Management Engine, or C S M E."
+        ],
+        [
+          "Its first code is built into read-only memory, or ROM, inside the chipset.",
+          "Its first code is built into read-only memory, or rom, inside the chipset."
+        ],
+        [
+          "This ROM code cannot be changed.",
+          "This rom code cannot be changed."
+        ],
+        "The motherboard also has a flash memory chip that keeps its contents without power.",
+        "The board manufacturer writes several firmware images into this chip before the computer is sold.",
+        "Firmware is software that starts and controls hardware.",
+        [
+          "The CSME firmware and the motherboard’s main startup firmware occupy separate regions of this flash chip.",
+          "The C S M E firmware and the motherboard’s main startup firmware occupy separate regions of this flash chip."
+        ],
+        "The main startup firmware is commonly called the Basic Input/Output System, or BIOS.",
+        [
+          "This board’s BIOS implements the Unified Extensible Firmware Interface, or UEFI.",
+          "This board’s BIOS implements the Unified Extensible Firmware Interface, or U E F I."
+        ],
+        [
+          "The CSME ROM code transfers the CSME startup image from flash into the security engine’s own internal memory.",
+          "The C S M E rom code transfers the C S M E startup image from flash into the security engine’s own internal memory."
+        ],
+        [
+          "The ROM code checks the image’s digital signature before the security engine executes it from that internal memory.",
+          "The rom code checks the image’s digital signature before the security engine executes it from that internal memory."
+        ],
+        [
+          "The CSME firmware configures chipset clocks and prepares the platform for the main CPU to start.",
+          "The C S M E firmware configures chipset clocks and prepares the platform for the main C P U to start."
         ]
       ]
     },
@@ -65,12 +110,21 @@
       "p0": 0.0,
       "p1": 0.999,
       "say": [
-        "Reset lifts, and every core runs its reset microcode.",
-        "One hardware thread is chosen to lead: the bootstrap processor.",
         [
-          "The other 31 halt, powered and listening, until software sends them a start-up message.",
-          "The other thirty-one halt, powered and listening, until software sends them a start-up message."
-        ]
+          "The motherboard releases the main CPU from reset, the state that prevents normal execution.",
+          "The motherboard releases the main C P U from reset, the state that prevents normal execution."
+        ],
+        [
+          "Each CPU core runs built-in microcode: internal instructions that control processor operations.",
+          "Each C P U core runs built-in microcode: internal instructions that control processor operations."
+        ],
+        "A hardware thread is one execution context within a core.",
+        [
+          "This CPU has thirty-two hardware threads.",
+          "This C P U has thirty-two hardware threads."
+        ],
+        "One thread becomes the bootstrap processor, which leads the startup sequence.",
+        "The other thirty-one threads wait for a startup message."
       ]
     },
     {
@@ -80,8 +134,30 @@
       "p1": 0.999,
       "drift": 1.0,
       "say": [
-        "Before its very first instruction, the processor patches itself.",
-        "It finds a table in flash and loads a microcode update into every thread, on every boot, because a hard reset wipes the last one."
+        [
+          "Before the bootstrap processor executes BIOS code, the CPU checks for a microcode update.",
+          "Before the bootstrap processor executes BIOS code, the C P U checks for a microcode update."
+        ],
+        [
+          "The CPU reads the Firmware Interface Table in the motherboard’s flash chip.",
+          "The C P U reads the Firmware Interface Table in the motherboard’s flash chip."
+        ],
+        [
+          "This table gives the locations of updates that the CPU can load.",
+          "This table gives the locations of updates that the C P U can load."
+        ],
+        [
+          "The CPU loads a matching update from flash into its internal microcode update storage.",
+          "The C P U loads a matching update from flash into its internal microcode update storage."
+        ],
+        [
+          "The update changes CPU operation; the CPU does not execute it as an ordinary BIOS program.",
+          "The update changes C P U operation; the C P U does not execute it as an ordinary BIOS program."
+        ],
+        [
+          "A hard reset clears the update, so the CPU must load it again during startup.",
+          "A hard reset clears the update, so the C P U must load it again during startup."
+        ]
       ]
     },
     {
@@ -91,11 +167,17 @@
       "p1": 0.999,
       "drift": 1.0,
       "say": [
-        "On PCs with Boot Guard, an Intel-signed module runs next, from inside the cache, and checks the firmware before letting it run.",
+        "Some computers use Intel Boot Guard to check the first part of the motherboard BIOS.",
         [
-          "So on those machines, the first x86 code isn't 16-bit at all.",
-          "So on those machines, the first x eighty-six code isn't sixteen-bit at all."
-        ]
+          "On these computers, the CPU first loads an Intel-signed checking module from flash into processor cache.",
+          "On these computers, the C P U first loads an Intel-signed checking module from flash into processor cache."
+        ],
+        [
+          "Cache is fast memory inside the CPU.",
+          "Cache is fast memory inside the C P U."
+        ],
+        "The checking module runs there and verifies the initial BIOS code before that BIOS code can run.",
+        "The next scene shows the instruction-fetch path for a system without this cached Boot Guard startup."
       ]
     },
     {
@@ -109,7 +191,7 @@
           "bsp"
         ],
         [
-          "@2",
+          "@4",
           "fetch"
         ]
       ],
@@ -119,26 +201,47 @@
           null
         ],
         [
-          "@2",
+          "@4",
           {
             "shot": "dieLeft",
-            "label": "ON THE DIE: CORE → RING → DMI"
+            "label": "ON THE DIE: CORE → INTERCONNECT → CHIPSET LINK"
           }
         ]
       ],
       "drift": 1.2,
       "say": [
         [
-          "The reset is over. One thread, on one core, starts out in 16-bit real mode, just like an 8086 from 1978.",
-          "The reset is over. One thread, on one core, starts out in sixteen-bit real mode, just like an eighty eighty-six from nineteen seventy-eight."
+          "The bootstrap processor starts the motherboard BIOS in sixteen-bit real mode, an early mode of the x86 processor architecture.",
+          "The bootstrap processor starts the motherboard BIOS in sixteen-bit real mode, an early mode of the x eighty-six processor architecture."
         ],
         [
-          "Its first instruction sits sixteen bytes below 4 GiB.",
-          "Its first instruction sits sixteen bytes below four gigabytes."
+          "This mode retains features of Intel’s 8086 processor from 1978.",
+          "This mode retains features of Intel’s eighty eighty-six processor from nineteen seventy-eight."
+        ],
+        "The first BIOS instruction is at an address sixteen bytes below four gibibytes.",
+        [
+          "The installed main memory, called random-access memory or RAM, is not ready for use.",
+          "The installed main memory, called random-access memory or ram, is not ready for use."
         ],
         [
-          "There's no RAM yet, and the caches are off. So the fetch leaves the die, crosses to the chipset, and is read out of the flash chip that holds the firmware.",
-          "There's no ram yet, and the caches are off. So the fetch leaves the die, crosses to the chipset, and is read out of the flash chip that holds the firmware."
+          "The chipset maps part of the CPU address space to the BIOS region of the flash chip.",
+          "The chipset maps part of the C P U address space to the BIOS region of the flash chip."
+        ],
+        [
+          "The CPU’s instruction request crosses the chip’s internal interconnect and reaches the chipset.",
+          "The C P U’s instruction request crosses the chip’s internal interconnect and reaches the chipset."
+        ],
+        [
+          "The chipset reads the requested bytes over the Serial Peripheral Interface, or SPI, bus.",
+          "The chipset reads the requested bytes over the Serial Peripheral Interface, or S P I, bus."
+        ],
+        [
+          "Those bytes return from flash to the CPU, which executes the BIOS instructions.",
+          "Those bytes return from flash to the C P U, which executes the BIOS instructions."
+        ],
+        [
+          "This early BIOS code runs directly from mapped flash; it does not need a complete image in main RAM.",
+          "This early BIOS code runs directly from mapped flash; it does not need a complete image in main ram."
         ]
       ]
     },
@@ -149,12 +252,13 @@
       "p1": 0.999,
       "drift": 1.0,
       "say": [
+        "The early BIOS code now prepares thirty-two-bit protected mode.",
         [
-          "The code wears 1978 clothes, but already reaches for 1985 parts.",
-          "The code wears nineteen seventy-eight clothes, but already reaches for nineteen eighty-five parts."
+          "This CPU mode supports a larger address space and memory access controls.",
+          "This C P U mode supports a larger address space and memory access controls."
         ],
-        "It loads a tiny table of segments, sets one bit in a control register, and makes a far jump.",
-        "About twenty instructions in, real mode is over."
+        "The bootstrap processor loads a table that describes memory segments, then sets the protection-enable control bit.",
+        "A far jump loads a new code segment and starts execution in protected mode."
       ]
     },
     {
@@ -165,14 +269,21 @@
       "drift": 1.0,
       "say": [
         [
-          "It's a 386 now, but it still has no RAM to put anything in.",
-          "It's a three eighty-six now, but it still has no ram to put anything in."
+          "The bootstrap processor is in protected mode, but the main RAM still does not work.",
+          "The bootstrap processor is in protected mode, but the main ram still does not work."
         ],
-        "So the firmware borrows the cache.",
-        "It points it at addresses where no memory exists, then switches on No-Eviction Mode, so those lines can never be thrown out.",
         [
-          "768 KiB of RAM, made of cache.",
-          "Seven hundred and sixty-eight kilobytes of ram, made of cache."
+          "The motherboard BIOS reserves part of the CPU cache as temporary writable memory.",
+          "The motherboard BIOS reserves part of the C P U cache as temporary writable memory."
+        ],
+        [
+          "No-Eviction Mode prevents the CPU from discarding the reserved cache contents.",
+          "No-Eviction Mode prevents the C P U from discarding the reserved cache contents."
+        ],
+        "This configuration provides about seven hundred and sixty-eight kibibytes of temporary memory on the system shown.",
+        [
+          "This temporary memory holds startup data while the BIOS prepares the main RAM.",
+          "This temporary memory holds startup data while the BIOS prepares the main ram."
         ]
       ]
     },
@@ -183,8 +294,10 @@
       "p1": 0.999,
       "drift": 1.0,
       "say": [
-        "Now there's a stack, and for the first time since reset, the processor makes a call.",
-        "From here on, the firmware is written in C."
+        "The motherboard BIOS can now set up a stack in the reserved cache.",
+        "A stack stores temporary data and the return addresses of function calls.",
+        "With a stack available, the BIOS can call functions written in the C programming language.",
+        "The stack uses cache; the code can still come from the mapped flash chip."
       ]
     },
     {
@@ -195,14 +308,19 @@
       "drift": 0.6,
       "say": [
         [
-          "Next it has to teach the DDR5 memory to talk.",
-          "Next it has to teach the D D R five memory to talk."
+          "The main RAM uses Double Data Rate 5 memory, or DDR5.",
+          "The main ram uses Double Data Rate 5 memory, or D D R five."
         ],
         [
-          "At these speeds a bit lasts under 180 picoseconds, so every byte lane needs its own timing.",
-          "At these speeds a bit lasts under a hundred and eighty picoseconds, so every byte lane needs its own timing."
+          "The memory controller inside the CPU must find reliable signal settings for this memory.",
+          "The memory controller inside the C P U must find reliable signal settings for this memory."
         ],
-        "The firmware sweeps timing and voltage, testing at each setting, and parks each lane in the middle of the passing region: the eye."
+        "The motherboard BIOS runs memory-training code on the bootstrap processor to configure that controller.",
+        "At the data rate shown, each bit lasts less than one hundred and eighty picoseconds.",
+        "A picosecond is one trillionth of a second.",
+        "The training code varies signal timing and voltage, then uses hardware to test each setting.",
+        "The passing settings form a region called the eye.",
+        "The training code selects settings near the centre of this region for each group of data lines."
       ]
     },
     {
@@ -213,10 +331,12 @@
       "drift": 1.0,
       "say": [
         [
-          "With about fifty training steps, a first boot with new DDR5 typically sits on a black screen for tens of seconds.",
-          "With about fifty training steps, a first boot with new D D R five typically sits on a black screen for tens of seconds."
+          "A first boot with new DDR5 memory can require tens of seconds of training.",
+          "A first boot with new D D R five memory can require tens of seconds of training."
         ],
-        "On a normal boot, the saved results are simply restored."
+        "The screen can stay black during this work.",
+        "The motherboard BIOS saves the training results in flash later in the boot sequence.",
+        "On a later boot, the BIOS can restore valid saved results and reduce the training time."
       ]
     },
     {
@@ -226,8 +346,26 @@
       "p1": 0.999,
       "drift": 1.0,
       "say": [
-        "Memory works, and everything worth keeping is copied into it.",
-        "Then the firmware does something no normal program ever should: it throws away the entire cache, without writing anything back."
+        [
+          "The main RAM is now ready.",
+          "The main ram is now ready."
+        ],
+        [
+          "The motherboard BIOS transfers the startup data it needs to keep from temporary cache memory into main RAM.",
+          "The motherboard BIOS transfers the startup data it needs to keep from temporary cache memory into main ram."
+        ],
+        [
+          "The BIOS also prepares the next startup code in main RAM.",
+          "The BIOS also prepares the next startup code in main ram."
+        ],
+        [
+          "The CPU discards the temporary cache contents without writing them back to their original addresses.",
+          "The C P U discards the temporary cache contents without writing them back to their original addresses."
+        ],
+        [
+          "The BIOS moves its stack into main RAM and returns the cache to normal use.",
+          "The BIOS moves its stack into main ram and returns the cache to normal use."
+        ]
       ]
     },
     {
@@ -238,13 +376,13 @@
       "drift": 1.0,
       "say": [
         [
-          "Now it wakes the other 31 threads, all at once.",
-          "Now it wakes the other thirty-one threads, all at once."
+          "The motherboard BIOS places a short startup program in main RAM below one mebibyte.",
+          "The motherboard BIOS places a short startup program in main ram below one mebibyte."
         ],
-        [
-          "Each starts as an 8086, climbs to 32-bit protected mode in about a dozen instructions, reports in, and parks.",
-          "Each starts as an eighty eighty-six, climbs to thirty-two-bit protected mode in about a dozen instructions, reports in, and parks."
-        ]
+        "One mebibyte is just over one million bytes.",
+        "The bootstrap processor sends the other thirty-one threads a startup message that identifies this program’s location.",
+        "Each thread begins the program in sixteen-bit real mode, then switches to thirty-two-bit protected mode.",
+        "Each thread reports that it is ready, then waits for more work."
       ]
     },
     {
@@ -253,8 +391,24 @@
       "p0": 0.0,
       "p1": 0.999,
       "say": [
-        "Then, one at a time, each is sent into System Management Mode to move its private save area.",
-        "Entering that mode drops a thread back to something like real mode, so every future visit repeats the climb."
+        [
+          "The CPU also provides System Management Mode, or SMM, for motherboard control tasks.",
+          "The C P U also provides System Management Mode, or S M M, for motherboard control tasks."
+        ],
+        [
+          "SMM firmware runs in a protected region of main RAM.",
+          "S M M firmware runs in a protected region of main ram."
+        ],
+        "Each hardware thread needs a separate area there to save its state.",
+        "The motherboard BIOS configures these areas one thread at a time.",
+        [
+          "Each SMM entry starts in a mode similar to real mode.",
+          "Each S M M entry starts in a mode similar to real mode."
+        ],
+        [
+          "The SMM entry code must switch to the execution mode that the SMM handler requires.",
+          "The S M M entry code must switch to the execution mode that the S M M handler requires."
+        ]
       ]
     },
     {
@@ -264,13 +418,19 @@
       "p1": 0.999,
       "drift": 1.0,
       "say": [
+        "On this board, the early motherboard BIOS and memory-training code run in thirty-two-bit protected mode.",
         [
-          "On this board, everything so far, even memory training, ran as 32-bit code.",
-          "On this board, everything so far, even memory training, ran as thirty-two-bit code."
+          "The next BIOS phase is the Driver Execution Environment, or DXE.",
+          "The next BIOS phase is the Driver Execution Environment, or D X E."
+        ],
+        "This phase uses sixty-four-bit code.",
+        [
+          "The bootstrap processor builds page tables, which describe how the CPU translates memory addresses.",
+          "The bootstrap processor builds page tables, which describe how the C P U translates memory addresses."
         ],
         [
-          "At the hand-off to DXE, the boot processor builds page tables, switches on long mode, and becomes a 2003 AMD64.",
-          "At the hand-off to dixie, the boot processor builds page tables, switches on long mode, and becomes a two thousand three AMD sixty-four."
+          "It then enables long mode, the CPU mode used to execute sixty-four-bit instructions.",
+          "It then enables long mode, the C P U mode used to execute sixty-four-bit instructions."
         ]
       ]
     },
@@ -282,10 +442,11 @@
       "drift": 1.0,
       "say": [
         [
-          "The other threads are woken yet again, and this time climb all the way to 64-bit.",
-          "The other threads are woken yet again, and this time climb all the way to sixty-four-bit."
+          "The motherboard BIOS starts the other hardware threads again with a startup program in main RAM.",
+          "The motherboard BIOS starts the other hardware threads again with a startup program in main ram."
         ],
-        "For each of them, that's at least the third climb this boot."
+        "This time, each thread changes from real mode to protected mode, then to sixty-four-bit long mode.",
+        "Each thread then waits for work from the BIOS."
       ]
     },
     {
@@ -296,10 +457,30 @@
       "drift": 1.0,
       "say": [
         [
-          "DXE is a small operating system in its own right: on this board, 260 drivers, inflated from flash into memory.",
-          "Dixie is a small operating system in its own right: on this board, two hundred and sixty drivers, inflated from flash into memory."
+          "The DXE phase prepares devices and provides services that help load an operating system.",
+          "The D X E phase prepares devices and provides services that help load an operating system."
         ],
-        "And all of it runs on one thread, of one core."
+        [
+          "The motherboard’s flash chip stores the main DXE firmware volume in compressed form.",
+          "The motherboard’s flash chip stores the main D X E firmware volume in compressed form."
+        ],
+        [
+          "The earlier BIOS phase reads this volume from flash and decompresses it into main RAM.",
+          "The earlier BIOS phase reads this volume from flash and decompresses it into main ram."
+        ],
+        [
+          "The BIOS loads individual drivers from that volume into main RAM and calls their entry points.",
+          "The BIOS loads individual drivers from that volume into main ram and calls their entry points."
+        ],
+        "These motherboard firmware drivers execute on the bootstrap processor.",
+        [
+          "The BIOS also loads the SMM handlers from motherboard flash into the protected region of main RAM.",
+          "The BIOS also loads the S M M handlers from motherboard flash into the protected region of main ram."
+        ],
+        [
+          "The board examined for this walkthrough contains more than two hundred and sixty DXE drivers.",
+          "The board examined for this walkthrough contains more than two hundred and sixty D X E drivers."
+        ]
       ]
     },
     {
@@ -310,13 +491,15 @@
       "drift": 1.0,
       "say": [
         [
-          "Then it walks the PCI Express buses, reading the first four bytes of every possible device.",
-          "Then it walks the P C I Express buses, reading the first four bytes of every possible device."
+          "A driver in the motherboard BIOS now searches the Peripheral Component Interconnect Express buses, or PCIe buses.",
+          "A driver in the motherboard BIOS now searches the Peripheral Component Interconnect Express buses, or P C I Express buses."
         ],
         [
-          "All ones means nobody's home; anything else is a vendor and device ID.",
-          "All ones means nobody's home; anything else is a vendor and device ID."
-        ]
+          "PCIe connects devices such as the graphics card and storage drive.",
+          "P C I Express connects devices such as the graphics card and storage drive."
+        ],
+        "The driver reads the vendor and device identifiers at each possible device location.",
+        "An all-ones response indicates that no device is present at that location."
       ]
     },
     {
@@ -325,8 +508,39 @@
       "p0": 0.0,
       "p1": 0.999,
       "say": [
-        "Once the firmware has locked itself down, the graphics card's own driver runs, on the CPU, not the GPU.",
-        "The boot logo is just pixels written into the card's memory."
+        [
+          "The graphics card has its own flash memory with startup code and a UEFI graphics driver.",
+          "The graphics card has its own flash memory with startup code and a U E F I graphics driver."
+        ],
+        [
+          "Before it runs this driver, the motherboard BIOS locks the protected SMM memory against ordinary access.",
+          "Before it runs this driver, the motherboard BIOS locks the protected S M M memory against ordinary access."
+        ],
+        [
+          "The motherboard BIOS reads the graphics driver from the card, loads it into main RAM, and starts it.",
+          "The motherboard BIOS reads the graphics driver from the card, loads it into main ram, and starts it."
+        ],
+        [
+          "This driver executes on the main CPU.",
+          "This driver executes on the main C P U."
+        ],
+        [
+          "The graphics processing unit, or GPU, is the separate processor on the graphics card.",
+          "The graphics processing unit, or G P U, is the separate processor on the graphics card."
+        ],
+        "The graphics driver configures the card and provides a framebuffer: memory that holds the pixels to display.",
+        "The motherboard BIOS writes the boot logo’s pixels into that framebuffer.",
+        "The monitor can now show the motherboard’s splash screen."
+      ],
+      "screen": [
+        [
+          0,
+          "blank"
+        ],
+        [
+          "@6",
+          "firmware"
+        ]
       ]
     },
     {
@@ -335,7 +549,17 @@
       "p0": 0.0,
       "p1": 0.999,
       "say": [
-        "Then it picks something to boot, checks its signature, and runs the boot loader, still leaning on the firmware to read the disk."
+        [
+          "The motherboard BIOS selects a boot entry and loads its boot loader from storage into main RAM.",
+          "The motherboard BIOS selects a boot entry and loads its boot loader from storage into main ram."
+        ],
+        "A boot loader is a program that prepares and starts an operating system.",
+        "If Secure Boot is enabled, the BIOS checks that the loader is authorised before it runs.",
+        [
+          "The CPU executes the loader, which can use UEFI boot services to read storage and load the operating system.",
+          "The C P U executes the loader, which can use U E F I boot services to read storage and load the operating system."
+        ],
+        "The monitor may show a boot menu, or start the default entry automatically."
       ]
     },
     {
@@ -345,13 +569,22 @@
       "p1": 0.999,
       "drift": 1.0,
       "say": [
+        "This walkthrough starts Linux, whose kernel manages the computer’s hardware and running programs.",
         [
-          "The kernel calls ExitBootServices, and the firmware steps aside.",
-          "The kernel calls Exit Boot Services, and the firmware steps aside."
+          "The Linux startup code prepares the kernel in main RAM and obtains the final UEFI memory map.",
+          "The Linux startup code prepares the kernel in main ram and obtains the final U E F I memory map."
         ],
         [
-          "The other 31 threads sit in a tiny halt loop, waiting to be woken again.",
-          "The other thirty-one threads sit in a tiny halt loop, waiting to be woken again."
+          "It calls ExitBootServices to end the motherboard BIOS boot services, then enters the kernel.",
+          "It calls Exit Boot Services to end the motherboard BIOS boot services, then enters the kernel."
+        ],
+        [
+          "Some motherboard firmware remains active, including SMM handlers and a small set of UEFI runtime services.",
+          "Some motherboard firmware remains active, including S M M handlers and a small set of U E F I runtime services."
+        ],
+        [
+          "The other thirty-one hardware threads wait in a short program that the BIOS placed in reserved main RAM.",
+          "The other thirty-one hardware threads wait in a short program that the BIOS placed in reserved main ram."
         ]
       ]
     },
@@ -362,17 +595,13 @@
       "p1": 0.999,
       "say": [
         [
-          "Linux wakes them one more time, and each starts over as an 8086, in a trampoline the kernel copied below one megabyte.",
-          "Linux wakes them one more time, and each starts over as an eighty eighty-six, in a trampoline the kernel copied below one megabyte."
+          "The Linux kernel places its own short startup program in main RAM below one mebibyte.",
+          "The Linux kernel places its own short startup program in main ram below one mebibyte."
         ],
-        [
-          "About eighty instructions later it's a 386, and about twenty more make it an AMD64.",
-          "About eighty instructions later it's a three eighty-six, and about twenty more make it an AMD sixty-four."
-        ],
-        [
-          "1978 to 2003, 31 more times.",
-          "Nineteen seventy-eight to two thousand three, thirty-one more times."
-        ]
+        "This program is called a trampoline because it transfers execution into the main kernel code.",
+        "The kernel sends startup messages that tell the other hardware threads where this program begins.",
+        "Each thread starts in real mode, enters protected mode, then switches to sixty-four-bit long mode.",
+        "Each thread can now execute Linux kernel code."
       ]
     },
     {
@@ -382,17 +611,55 @@
       "p1": 0.999,
       "drift": 1.0,
       "say": [
-        "Biology has a phrase for an embryo replaying its ancestors' forms: ontogeny recapitulates phylogeny.",
-        "It turned out to be wrong for embryos.",
+        "The Linux kernel can now use all thirty-two hardware threads.",
+        "The bootstrap processor performed the main startup work, including memory training and device preparation.",
+        "The other threads repeated the CPU mode changes, but did not repeat that main startup work.",
         [
-          "For an x86 PC, it's very nearly true, every single boot.",
-          "For an x eighty-six P C, it's very nearly true, every single boot."
+          "CPU startup is complete, but services and the login program still need to start.",
+          "C P U startup is complete, but services and the login program still need to start."
+        ]
+      ]
+    },
+    {
+      "name": "ready-for-login",
+      "step": 41,
+      "p0": 0.0,
+      "p1": 0.999,
+      "drift": 0.4,
+      "screen": [
+        [
+          0,
+          "services"
         ],
         [
-          "This walkthrough follows LaurieWired's thread, checked against Intel's manuals and the coreboot, EDK2 and Linux sources.",
-          "This walkthrough follows Laurie Wired's thread, checked against Intel's manuals, and the core boot, E D K two, and Linux sources."
+          "@6",
+          "login"
+        ]
+      ],
+      "say": [
+        "The kernel finishes device setup and starts the first userspace program.",
+        "Userspace means programs that execute outside the kernel.",
+        "Early startup tools can run from a temporary filesystem in memory.",
+        "The startup code locates and mounts the root filesystem, which holds the installed operating system.",
+        [
+          "In this example, a system manager called systemd starts background services and the graphical login program.",
+          "In this example, a system manager called system D starts background services and the graphical login program."
+        ],
+        "A service is a program that works in the background.",
+        "The monitor now shows a login screen: the computer is ready for you to sign in.",
+        "After you sign in, the system starts your desktop session and applications.",
+        "The kernel assigns their work to available hardware threads.",
+        "Threads without work wait in an idle state.",
+        "The exact logos, menus, and visible messages depend on the computer’s configuration.",
+        [
+          "This walkthrough follows LaurieWired’s account, with details checked against processor manuals and open-source startup code.",
+          "This walkthrough follows Laurie Wired’s account, with details checked against processor manuals and open-source startup code."
         ]
       ]
     }
-  ]
+  ],
+  "pronunciations": {
+    "BIOS": "bˈaɪoʊs",
+    "copied": "kˈɑpid"
+  }
 }

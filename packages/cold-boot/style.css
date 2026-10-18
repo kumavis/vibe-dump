@@ -339,3 +339,89 @@ body.video #brand .sub, body.video #brand .photo { font-size: 16px; }
 body.video #inset { right: 44px; top: auto; bottom: 180px; width: 480px; height: 300px; }
 body.video #inset .lbl { font-size: 14px; left: 10px; top: 8px; padding: 2px 8px; }
 #inset .lbl:empty { display: none; }
+
+/* The monitor follows the same boot as the die; all changes use timeline cues. */
+#bootdisplay { position: fixed; right: calc(var(--panel-w) + 26px); top: 14px; width: 350px; z-index: 6; background: #0c101b; border: 1px solid #394358; border-radius: 12px; box-shadow: 0 16px 45px #0009; overflow: hidden; pointer-events: none; }
+#bootdisplay[hidden] { display: none; }
+.display-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; font: 600 10px/1.2 var(--mono); letter-spacing: .09em; color: #c6d0e2; }
+.display-header small { color: #8491a8; font-size: 9px; letter-spacing: 0; font-weight: 400; }
+.display-glass { aspect-ratio: 16 / 9; margin: 0 7px; border: 1px solid #262c39; background: #030405; position: relative; overflow: hidden; color: #e5e8ef; }
+.display-dark, .display-splash, .display-login { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.display-dark { color: #687181; gap: 8px; }
+.display-dark span { font-size: 25px; }
+.display-dark small { font: 10px var(--mono); }
+.display-splash { gap: 4px; }
+.display-emblem { color: #f2b658; font-size: 44px; line-height: 1; }
+.display-splash strong { font-size: 15px; letter-spacing: .18em; }
+.display-splash small { position: absolute; bottom: 12px; font: 8px var(--mono); color: #aab0bd; }
+.display-menu { font: 10px/1.65 var(--mono); padding: 18px; display: flex; flex-direction: column; gap: 5px; }
+.display-menu > div { color: #d2d9e8; margin-bottom: 6px; }
+.display-menu strong { background: #d8e3f7; color: #111724; padding: 1px 6px; font-weight: 500; }
+.display-menu > span { padding-left: 6px; }
+.display-menu small { margin-top: 8px; font-size: 8px; color: #8e9aad; }
+.display-terminal { margin: 0; padding: 16px 12px; font: 10px/1.8 var(--mono); color: #cbd5df; white-space: pre-wrap; overflow-wrap: anywhere; }
+.display-cursor { display: block; color: #9bbfae; }
+.display-glass.login { background: radial-gradient(ellipse at 25% 15%, #314563, transparent 70%), linear-gradient(135deg, #152e3a, #19192b); }
+.display-login { gap: 8px; }
+.display-avatar { border-radius: 50%; width: 38px; height: 38px; background: #e5edf122; border: 1px solid #e5edf144; display: grid; place-items: center; font-size: 18px; }
+.display-login strong { font-size: 13px; }
+.display-password { display: flex; justify-content: space-between; width: 132px; border: 1px solid #afc4da66; border-radius: 4px; padding: 6px 9px; font-size: 9px; color: #b8c7db; background: #07101c66; }
+.display-login small { font-size: 8px; color: #b4c5d4; }
+.display-status { padding: 10px 12px; }
+.display-owner { font: 600 9px var(--mono); letter-spacing: .08em; color: #8fc6e7; }
+.display-status h3 { font-size: 15px; margin: 3px 0 5px; font-weight: 650; }
+.display-status p { margin: 0; font-size: 11px; line-height: 1.45; color: #9fadc1; }
+.display-phases { display: flex; gap: 3px; padding: 0 10px 10px; }
+.display-phases span { flex: 1; border-top: 2px solid #2c3443; padding-top: 5px; font-size: 8px; color: #728096; white-space: nowrap; }
+.display-phases .done { border-color: #497e70; color: #91adac; }
+.display-phases .current { border-color: #97dbb7; color: #c0f3d6; }
+body.video #bootdisplay { left: auto; top: auto; right: 44px; bottom: 190px; width: 600px; }
+body.video #bootdisplay.large { width: 860px; }
+body.video .display-header { font-size: 15px; padding: 15px 18px; }
+body.video .display-header small { font-size: 13px; }
+body.video .display-glass { margin: 0 10px; }
+body.video .display-dark small { font-size: 16px; }
+body.video .display-emblem { font-size: 80px; }
+body.video .display-splash strong { font-size: 27px; }
+body.video .display-splash small { font-size: 13px; bottom: 20px; }
+body.video .display-menu { font-size: 18px; padding: 30px; gap: 10px; }
+body.video .display-menu small { font-size: 14px; }
+body.video .display-terminal { font-size: 17px; padding: 24px 22px; }
+body.video #bootdisplay.large .display-terminal { font-size: 22px; padding: 34px 30px; }
+body.video .display-login { gap: 16px; }
+body.video .display-avatar { width: 70px; height: 70px; font-size: 32px; }
+body.video .display-login strong { font-size: 25px; }
+body.video .display-password { width: 240px; padding: 12px 15px; font-size: 16px; }
+body.video .display-login small { font-size: 14px; }
+body.video .display-status { padding: 15px 18px; }
+body.video .display-owner { font-size: 13px; }
+body.video .display-status h3 { font-size: 24px; margin: 6px 0; }
+body.video .display-status p { font-size: 16px; }
+body.video .display-phases { padding: 0 18px 15px; gap: 6px; }
+body.video .display-phases span { font-size: 12px; padding-top: 8px; }
+@media (max-width: 900px), (max-width: 1150px) and (max-height: 520px) {
+  body:not(.video) #bootdisplay { left: auto; right: 12px; top: 90px; bottom: auto; width: min(320px, 45vw); }
+  body:not(.video) .display-status p, body:not(.video) .display-phases { display: none; }
+  body:not(.video) .display-header { padding: 7px; font-size: 8px; }
+  body:not(.video) .display-header small { display: none; }
+  body:not(.video) .display-terminal { font-size: 7px; padding: 8px; line-height: 1.5; }
+  body:not(.video) .display-menu { font-size: 7px; padding: 8px; gap: 2px; }
+  body:not(.video) .display-menu small { font-size: 6px; margin-top: 0; }
+  body:not(.video) .display-status { padding: 7px; }
+  body:not(.video) .display-status h3 { font-size: 11px; margin: 2px 0; }
+  body:not(.video) .display-owner { font-size: 7px; }
+  body:not(.video) .display-splash small { font-size: 6px; bottom: 5px; }
+  body:not(.video) .display-emblem { font-size: 28px; }
+  body:not(.video) .display-splash strong { font-size: 10px; }
+  body:not(.video) .display-login { gap: 4px; }
+  body:not(.video) .display-avatar { width: 24px; height: 24px; font-size: 12px; }
+  body:not(.video) .display-login strong { font-size: 10px; }
+  body:not(.video) .display-password { width: 100px; padding: 4px 6px; font-size: 7px; }
+  body:not(.video) .display-login small { display: none; }
+}
+@media (max-width: 1150px) and (max-height: 520px) and (orientation: landscape) {
+  body:not(.video) #bootdisplay { right: calc(var(--panel-w) + 16px); top: 88px; width: min(240px, 40vw); }
+}
+@media (max-width: 1150px) and (max-height: 360px) and (orientation: landscape) {
+  body:not(.video):has(#bootdisplay:not([hidden])) #stages { visibility: hidden; }
+}
