@@ -1,0 +1,70 @@
+:root {
+  --bg: #1d1a17;
+  --panel: #2a2520;
+  --ink: #efe6d6;
+  --muted: #b3a690;
+  --fire: #ff8a2a;
+  --gold: #d9ae47;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { overflow-x: hidden; }
+#app { max-width: 760px; margin: 0 auto; padding: 12px 16px 32px; }
+.hud { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 8px; }
+h1 { font-size: 1.25rem; margin: 0; letter-spacing: 0.04em; color: var(--gold); }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 0.85rem; }
+.stat { background: var(--panel); padding: 3px 8px; border-radius: 6px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.stat.front { color: #ffb36b; }
+.stat.front.now { background: #6b2a12; color: #ffe2b8; }
+.stat.hp { color: #f19a8b; }
+#windc { width: 22px; height: 22px; }
+#stage { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; }
+#board { display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; border-radius: 10px; cursor: pointer; max-width: 100%; }
+#toast {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
+  background: rgba(20, 16, 12, 0.88); padding: 6px 12px; border-radius: 8px; font-size: 0.85rem;
+  pointer-events: none; opacity: 0; transition: opacity 0.25s; white-space: nowrap; max-width: 95%;
+}
+#toast.show { opacity: 1; }
+#card {
+  position: absolute; left: 5%; right: 5%; bottom: 5%; max-height: 72%; background: rgba(28, 23, 19, 0.9); border: 1px solid #5a4a38;
+  border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; justify-content: center;
+  text-align: center; gap: 2px; overflow: auto;
+}
+#card[hidden] { display: none; }
+#card h2 { margin: 0 0 4px; font-size: 1.1rem; color: #ffb36b; }
+#card p { margin: 3px 0; font-size: 0.9rem; line-height: 1.35; }
+#card .big { font-size: 1.5rem; font-weight: 700; color: var(--gold); margin: 6px 0 0; }
+.small { font-size: 0.78rem; color: var(--muted); }
+.buttons { display: flex; gap: 8px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+button {
+  -webkit-tap-highlight-color: transparent;
+  font: inherit; font-size: 0.9rem; color: #1d1a17; background: var(--gold); border: 0; border-radius: 8px;
+  padding: 8px 14px; cursor: pointer; touch-action: manipulation;
+}
+button.ghost { background: var(--panel); color: var(--ink); border: 1px solid #4a4036; }
+button[aria-pressed='true'] { background: var(--fire); color: #1d1a17; box-shadow: 0 0 0 2px #ffd29a inset; }
+.controls { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+.status { text-align: center; min-height: 1.3em; margin: 6px 0 0; font-size: 0.88rem; color: var(--muted); }
+.hint { text-align: center; margin: 6px auto; padding: 6px 10px; background: #3b2a16; border: 1px solid #8a5a24; border-radius: 8px; font-size: 0.9rem; max-width: 560px; }
+.legend { font-size: 0.84rem; color: var(--muted); line-height: 1.4; border-top: 1px solid #3a322a; margin-top: 10px; padding-top: 6px; }
+.legend p, .legend ul { margin: 6px 0; }
+.legend ul { padding-left: 18px; }
+.legend b { color: var(--ink); }
+.keys { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: -6px; }
+.sw.tall { background: #c99a3a; }
+.sw.short { background: #5f8f3c; }
+.sw.ash { background: #4a4643; }
+.sw.next { border: 2px dashed var(--fire); }
+.sw.sheep { background: #f3efe4; border-radius: 50%; }
+.sw.stray { background: #f3efe4; border-radius: 50%; box-shadow: 0 0 0 2px #1d1a17, 0 0 0 3px #f3efe4; }
+.sw.wolf { background: #2b2731; transform: rotate(45deg); border: 1px solid #77708a; }
+a { color: var(--gold); }
+@media (max-width: 480px) {
+  #app { padding: 8px 16px 24px; }
+  .stats { font-size: 0.78rem; }
+  .legend { font-size: 0.8rem; }
+}
