@@ -1,7 +1,7 @@
 # Backburn: the rules as built
 
 This is the smallest playable version of the design in the "Backburn" section of the
-game-ideas shortlist: three meadows, fixed wind, the fire rule, Step / Kindle / Crook,
+game-ideas shortlist: three meadows, fixed wind, the fire rule, Step / Kindle / Crook / Wait,
 sheep, strays and wolves, a one-turn fire preview, banked-sheep score, seed in the URL.
 Everything here is implemented in `src/sim.js`, a pure deterministic module; `src/main.js`
 only draws it and turns input into actions. Rules the design left open are marked
@@ -17,7 +17,7 @@ only draws it and turns input into actions. Rules the design left open are marke
 
 ## A turn **(decided order)**
 
-1. You act: Step, Kindle or Crook.
+1. You act: Step, Kindle, Crook or Wait.
 2. Strays within 2 tiles of you join the flock.
 3. Flock sheep move.
 4. Wolves act.
@@ -39,8 +39,9 @@ only draws it and turns input into actions. Rules the design left open are marke
   this turn's spread.
 - **(decided) The front.** On a set turn the whole upwind edge catches at once (its
   grass, not its rock or water). The HUD counts down to it and the upwind margin glows.
-  It enters on turn 6 in meadow 1 and turn 3 in meadows 2 and 3 (HUD numbering), and the
-  shepherd starts 3-4 tiles (meadow 1) or 5-6 tiles (meadows 2-3) from that edge.
+  It enters on turn 3 in every meadow (HUD numbering); in meadow 1 a returning player gets
+  it on turn 1 (see Teaching). The shepherd starts 5 tiles (meadow 1) or 5-6 tiles
+  (meadows 2-3) from that edge.
 
 ## Your verbs (each takes one turn)
 
@@ -48,9 +49,8 @@ only draws it and turns input into actions. Rules the design left open are marke
   wolf. **(decided)** You may step onto an outlined tile; you will burn.
 - **Kindle** a neighbouring grass tile that is not burning and has nobody on it.
 - **Crook**: step into a neighbouring sheep (flock or stray) and you swap places.
-- **(decided) Wait** exists only when none of the above is possible (hemmed in by fire,
-  rock and wolves). Otherwise there is no pass; to hold a position you step between
-  safe tiles or crook a sheep.
+- **Wait**: stay where you are for one turn. Always legal. Space (or `.` / numpad 5), the
+  Wait button, or a tap on the shepherd. The fire, the flock and the wolves still move.
 
 ## Sheep
 
@@ -74,8 +74,10 @@ only draws it and turns input into actions. Rules the design left open are marke
 
 ## Gate, banking, meadows
 
-- **(decided)** The meadow ends only when you step onto the gate. There is no turn limit:
-  the fire always burns out, and after that the meadow is safe to walk.
+- **(decided)** The meadow ends only when you step onto the gate. There is no turn limit.
+  The fire always burns out; after that nothing changes except the wolves, and the only
+  way to score or reach the next meadow is the gate, so there is always a reason to leave.
+  (The headless harness caps a meadow at 150 turns; only the random bot ever hits it.)
 - **(decided) Passing the gate.** When you step onto the gate, your flock goes through with
   you: every flock sheep touching you, or touching a sheep that is (a chain), is banked.
   Flock sheep not in that chain are left behind and lost. Unjoined strays are lost.
@@ -90,33 +92,62 @@ only draws it and turns input into actions. Rules the design left open are marke
 - Grass: value noise thresholded to a share of tall grass (30% / 30% / 35% by meadow);
   scattered rocks (6%); a stream that enters from a side or the downwind edge and wanders
   3-6 tiles inward.
-- **Meadow 1** (forgiving): the gate is on the downwind edge (30%) or on a side edge 1-3
-  tiles from the upwind edge, with a 2-tile dirt track leading in; when it's on a side
-  you start across the meadow from it. 2 strays near you; 1 wolf.
+- **Meadow 1** (the lesson): the wind blows east or west (the long side, so there is room
+  to light a pocket and walk back). The gate is on the upwind edge, where the front comes
+  in. You start 5 tiles from that edge, in the downwind half, and your flock of 6 starts
+  beside and upwind of you. There is no dirt track and no rock within 2 tiles of the
+  upwind edge, and the stream only comes in from the downwind edge, so nothing breaks the
+  front or shelters you from it. The tile directly downwind of you (the *hint tile*) is
+  always short grass. 2 strays stand level with you, 3-4 tiles across the wind; fetching
+  one is a small detour. No wolves.
 - **Meadows 2-3** (safety against the flock): the gate is on a side edge 1-2 tiles from
   the upwind edge, with no track, and you start on the far side. Half the time the
   arriving flock is split, with half of it grazing as strays elsewhere; the stray group
   (2 or 3 new strays, plus any split-off sheep) sits either upwind, between you and the
   gate, or level with you across the wind, at least 4-5 tiles away. 1 wolf (meadow 2), 2
   wolves (meadow 3).
-- Wolves (every meadow) sleep in tall grass in the downwind half of the meadow, at least
-  4 tiles from you, and wake on turn 5 (meadow 1) or turn 4 (meadows 2-3), plus 0-2 turns
-  each, as the HUD counts.
-- **Validation.** Every meadow is checked before you see it. It is kept if (a) a shepherd
-  alone can reach the gate ahead of the fire with no kindling, or (b) a shepherd alone can
-  survive using at most 3 kindles (a bounded search). Otherwise the generator rerolls.
+- Wolves (meadows 2-3) sleep in tall grass in the downwind half of the meadow, at least
+  4 tiles from you, and wake on turn 4 plus 0-2 turns each, as the HUD counts.
+- **Validation, meadow 1.** Kept only if (a) a shepherd who never kindles cannot survive
+  (no walking, waiting or slipping through the front works), and (b) the hinted line
+  works with the real flock: kindle the hint tile on turn 1, wait until it is ash, step
+  onto it, lead the flock up to 3 tiles deeper while there is ash ahead, wait until the
+  front has passed, then walk the safe route to the gate. That line must survive and bank
+  at least 4 of the 6 sheep, must leave at least 2 spare turns between stepping into the
+  ash and the front reaching the tiles around your start, and must also survive and bank 4
+  with the early front a returning player gets. The prompt suggests exactly this hint tile
+  and this line. Otherwise the generator rerolls.
+- **Validation, meadows 2-3.** Kept if (a) a shepherd alone can reach the gate ahead of
+  the fire with no kindling, or (b) a shepherd alone can survive using at most 3 kindles
+  (a bounded search). Otherwise the generator rerolls.
   Layouts depend only on the seed and the meadow number, never on how you played.
 - The seed is in the URL (`?seed=...`). Same seed and same moves give the same run.
   R starts a new random seed; T replays the current one.
 
 ## Teaching
 
-- In meadow 1 of the first run in a browser, one hint is shown: "Fire can't burn ash.
-  Light the grass just downwind of you...", with the suggested tile outlined. It goes away
-  on your first kindle or at the end of the meadow, and is not shown again.
-- The death card names the cause in terms you can act on: the wind direction, which tile
-  set you alight and how the rule carried it (downwind, diagonal, sideways, or the front),
-  and whether it was a fire you lit. The board behind it marks your tile and the source.
+- **The prompt.** Until you have done a backburn once (see the flag below), meadow 1
+  shows one line above the board, tied to what is on it, and advances as you play:
+  1. before you kindle (hint tile outlined): "Light the marked grass downwind of you: press
+     F then ← (or Kindle, then tap it). Fire can't burn ash."
+  2. while it burns: "Let it burn out and don't follow it yet: press Space (or Wait) to let
+     a turn pass."
+  3. once it is ash (tile still outlined): "Step onto the ash and keep your flock on it."
+  4. once you are on ash: "Lead the flock two or three tiles deeper into the ash, then
+     wait (Space) until the front has burned past."
+  5. once the front has passed you (gate outlined): "The burned ground is your road: walk
+     upwind to the gate."
+  "The front has passed" means nothing at or upwind of your row will catch fire again.
+- **The flag.** `localStorage['backburn.backburned']` is set the first time the front
+  passes you while you stand on ash your own fire made. From then on, meadow 1 has no
+  prompt and **its front enters 2 turns sooner** (turn 1 instead of turn 3), because a
+  returning player needs less slack. This is recorded in the URL (`&front=early`) so a
+  shared link replays exactly; a link without it plays the normal front.
+- **The death card** names the cause in terms you can act on: the wind direction, which
+  tile set you alight and how the rule carried it (downwind, diagonal, sideways, or the
+  front), and whether it was a fire you lit. In meadow 1 its advice is the same lesson,
+  in terms of what happened: you never kindled; your own fire caught you; or the front
+  reached you on grass. The board behind it marks your tile and the source.
 
 ## Tunable parameters
 

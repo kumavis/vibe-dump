@@ -22,22 +22,26 @@ export const MAX_HP = 3
 export const PARAMS = {
   flock: 6,             // sheep you start the run with
   strays: [2, 2, 3],    // new strays per meadow
-  wolves: [1, 1, 2],
+  wolves: [0, 1, 2],    // meadow 1 has none, so nothing interrupts the lesson
   wolfWake: [4, 3, 3],  // turn the first wolf wakes (each wolf adds 0..2)
   wolfDist: [4, 4, 4],  // wolves start at least this far from the shepherd
   wolfMinU: [0.5, 0.5, 0.5],  // ...and at least this fraction of the way downwind
-  frontTurn: [5, 2, 2], // turn on which the upwind edge is first burning
-  startU: [3, 5, 5],    // shepherd's distance (tiles) from the upwind edge
-  gateU: [[1, 3], [1, 2], [1, 2]], // gate on a side edge, this far downwind (tiles)
-  downwindGate: 0.3,    // meadow 1: chance the gate is on the downwind edge instead
-  farStart: 1,          // meadow 1, side gate: chance you start on the far side from it
+  frontTurn: [2, 2, 2], // turn on which the upwind edge is first burning
+  startU: [5, 5, 5],    // shepherd's distance (tiles) from the upwind edge
+  gateU: [null, [1, 2], [1, 2]], // meadows 2-3: gate on a side edge, this far downwind (tiles)
+  startJitter: 0,       // meadow 1: start this many tiles past the middle, at most
+  m1Bank: 4,            // meadow 1 validation: the hinted line must bank this many sheep
+  m1Depth: 3,           // ...walking this many tiles deeper into the ash than the hint tile
+  earlyFront: 0,        // meadow 1 front turn for players with the backburn flag set
+  m1Spare: 2,           // ...and leave this many spare turns before the front reaches the flock
   strayU: [null, [2, 3], [2, 3]], // meadows 2-3: the stray group sits this far downwind
   strayDist: [3, 5, 5], // strays start at least this far (Chebyshev) from the shepherd
   crossShare: 0.5,      // meadows 2-3: share of stray groups placed level with the shepherd
   crossDist: [0, 4, 4], // ...and at least this far across the wind from them
   tallFrac: [0.3, 0.3, 0.35],
   rockFrac: 0.06,
-  trackLen: [2, 0, 0],
+  streamSide: [0, 0.6, 0.6], // chance the stream comes in from a side rather than the downwind edge
+  trackLen: [0, 0, 0],
   validateKindles: 3,
 }
 
@@ -135,7 +139,7 @@ export function forecastFire(m, tiles0, burn0, litAt0, t0) {
 export const forecast = s => forecastFire(s.m, s.tiles, s.burn, s.litAt, s.turn)
 
 // Time-expanded search for the shepherd alone against a fire forecast, moving one
-// tile every turn (no waiting). goal 'gate': reach the gate. goal 'survive': reach the
+// tile or waiting each turn. goal 'gate': reach the gate. goal 'survive': reach the
 // gate or the turn the fire is out. blocked: tiles the first step may not enter.
 // Returns the path of tile indices (empty if already safe) or null.
 export function escapeRoute(m, tiles, fc, start, goal = 'survive', blocked = null) {
@@ -151,8 +155,8 @@ export function escapeRoute(m, tiles, fc, start, goal = 'survive', blocked = nul
     for (const code of q) {
       const i = code % N
       const x = i % W, y = (i / W) | 0
-      for (let d = 0; d < 8; d++) {
-        const nx = x + DIRS[d][0], ny = y + DIRS[d][1]
+      for (let d = -1; d < 8; d++) { // d = -1 is Wait
+        const nx = d < 0 ? x : x + DIRS[d][0], ny = d < 0 ? y : y + DIRS[d][1]
         if (!inB(nx, ny)) continue
         const j = idx(nx, ny)
         if (!walkable(tiles[j]) || fc.snaps[k][j] || fc.snaps[nk][j]) continue
@@ -204,8 +208,8 @@ export function survivalSearch(m, tiles0, burn0, litAt0, t0, pos0, K, opts = {})
       if (r) return r
     }
     if (steps >= walk) return null
-    for (let d = 0; d < 8; d++) { // or walk first, kindle later
-      const nx = x + DIRS[d][0], ny = y + DIRS[d][1]
+    for (let d = -1; d < 8; d++) { // or walk (or wait) first, kindle later
+      const nx = d < 0 ? x : x + DIRS[d][0], ny = d < 0 ? y : y + DIRS[d][1]
       if (!inB(nx, ny)) continue
       const j = idx(nx, ny)
       if (!walkable(tiles[j]) || burn[j]) continue
@@ -256,10 +260,8 @@ function bfsFrom(tiles, starts, pass) {
   return d
 }
 
-function buildLayout(r, mi) {
+function terrain(r, mi, F) {
   const P = PARAMS
-  const wind = WINDS[ri(r, 0, 3)]
-  const F = frame(wind)
   const { L, C, toI } = F
   const tiles = new Array(N).fill(SHORT)
   // value noise on a coarse lattice, thresholded to the wanted share of tall grass
@@ -279,7 +281,7 @@ function buildLayout(r, mi) {
   for (let i = 0; i < N; i++) if (r() < P.rockFrac) tiles[i] = ROCK
   // a stream: enters from a side or the downwind edge and wanders 3-6 tiles inward
   {
-    const fromSide = r() < 0.6
+    const fromSide = r() < P.streamSide[mi] // meadow 1: along the wind only, so it never shelters grass from the front
     let u, v, du, dv
     if (fromSide) { u = ri(r, 2, L - 2); v = r() < 0.5 ? 0 : C - 1; du = 0; dv = v === 0 ? 1 : -1 }
     else { u = L - 1; v = ri(r, 1, C - 2); du = -1; dv = 0 }
@@ -295,52 +297,36 @@ function buildLayout(r, mi) {
       u += du; v += dv
     }
   }
+  return tiles
+}
+
+export function buildLayout(r, mi) {
+  const P = PARAMS
+  const wi = ri(r, 0, 3)
+  // meadow 1's wind always blows along the long side (east or west): on the short axis
+  // there is no room to light a pocket downwind of you and still walk back to the gate
+  if (mi === 0) return buildMeadow1(r, WINDS[wi & 1], frame(WINDS[wi & 1]))
+  const wind = WINDS[wi]
+  const F = frame(wind)
+  const { L, C, toI } = F
+  const tiles = terrain(r, mi, F)
   // the gate and its dirt track
-  let gu, gv, inward
-  if (mi === 0) { // meadow 1: the downwind edge, or a side edge in the gateU[0] range
-    if (r() < P.downwindGate) { gu = L - 1; gv = ri(r, 1, C - 2); inward = [-1, 0] }
-    else { gu = ri(r, P.gateU[0][0], Math.min(P.gateU[0][1], L - 2)); gv = r() < 0.5 ? 0 : C - 1; inward = [0, gv === 0 ? 1 : -1] }
-  } else {
-    gu = ri(r, P.gateU[mi][0], Math.min(P.gateU[mi][1], L - 2)); gv = r() < 0.5 ? 0 : C - 1; inward = [0, gv === 0 ? 1 : -1]
-  }
+  const gu = ri(r, P.gateU[mi][0], Math.min(P.gateU[mi][1], L - 2)), gv = r() < 0.5 ? 0 : C - 1
+  const inward = [0, gv === 0 ? 1 : -1]
   const gateI = toI(gu, gv)
   tiles[gateI] = GATE
   for (let k = 1; k <= P.trackLen[mi]; k++) tiles[toI(gu + inward[0] * k, gv + inward[1] * k)] = DIRT
   // the shepherd's start
   const su = Math.min(L - 2, P.startU[mi] + ri(r, 0, 1))
   let sv
-  const far = () => (gv === 0 ? ri(r, C - 3, C - 2) : ri(r, 1, 2))
-  if (mi === 0) sv = gu < L - 1 && r() < P.farStart ? far() : ri(r, 2, C - 3)
-  else sv = far()
+  sv = gv === 0 ? ri(r, C - 3, C - 2) : ri(r, 1, 2)
   const startI = toI(su, sv)
-  {
-    const [sx, sy] = F.toXY(su, sv)
-    for (const [ddx, ddy] of [[0, 0], ...DIRS]) {
-      const x = sx + ddx, y = sy + ddy
-      if (inB(x, y) && !burnable(tiles[idx(x, y)]) && tiles[idx(x, y)] !== GATE && tiles[idx(x, y)] !== DIRT) tiles[idx(x, y)] = SHORT
-    }
-    tiles[startI] = SHORT
-  }
-  const edge = []
-  for (let v = 0; v < C; v++) edge.push(toI(0, v))
-  const reach = bfsFrom(tiles, [startI], j => walkable(tiles[j]))
-  const free = j => walkable(tiles[j]) && tiles[j] !== GATE && reach[j] >= 0
-  const uvOf = i => { // inverse of toI by search (80 tiles, cheap)
-    for (let u = 0; u < L; u++) for (let v = 0; v < C; v++) if (toI(u, v) === i) return [u, v]
-  }
-  // strays: in meadow 1 scattered near the start; later, a group upwind or crosswind of the gate
-  let mode = 'scatter', anchor = -1
+  clearStart(tiles, F, su, sv)
+  const { edge, reach, free, uvOf, distStart } = layoutHelpers(tiles, F, startI)
+  // strays: a group upwind or crosswind of the gate
+  let mode, anchor = -1
   const strays = []
-  const sxy = [startI % W, (startI / W) | 0]
-  const distStart = j => cheb(j % W, (j / W) | 0, sxy[0], sxy[1])
-  if (mi === 0) {
-    const cands = []
-    for (let j = 0; j < N; j++) {
-      const [u] = uvOf(j)
-      if (free(j) && u >= 2 && distStart(j) >= P.strayDist[0] && distStart(j) <= 5) cands.push(j)
-    }
-    for (let k = 0; k < P.strays[0] && cands.length; k++) strays.push(cands.splice(ri(r, 0, cands.length - 1), 1)[0])
-  } else {
+  {
     const split = r() < 0.5
     const place = r() < P.crossShare ? 'crosswind' : 'upwind'
     mode = (split ? 'split-' : 'strays-') + place
@@ -372,6 +358,151 @@ function buildLayout(r, mi) {
   return { wind, tiles, gateI, startI, edge, strays, anchor, mode, wolves, frontTurn: P.frontTurn[mi], reach }
 }
 
+function clearStart(tiles, F, su, sv) { // the start and its neighbours are always grass
+  const [sx, sy] = F.toXY(su, sv)
+  for (const [ddx, ddy] of [[0, 0], ...DIRS]) {
+    const x = sx + ddx, y = sy + ddy
+    if (inB(x, y) && !burnable(tiles[idx(x, y)]) && tiles[idx(x, y)] !== GATE && tiles[idx(x, y)] !== DIRT) tiles[idx(x, y)] = SHORT
+  }
+  tiles[F.toI(su, sv)] = SHORT
+}
+function layoutHelpers(tiles, F, startI) {
+  const edge = []
+  for (let v = 0; v < F.C; v++) edge.push(F.toI(0, v))
+  const reach = bfsFrom(tiles, [startI], j => walkable(tiles[j]))
+  const free = j => walkable(tiles[j]) && tiles[j] !== GATE && reach[j] >= 0
+  const uvOf = i => { // inverse of toI by search (80 tiles, cheap)
+    for (let u = 0; u < F.L; u++) for (let v = 0; v < F.C; v++) if (F.toI(u, v) === i) return [u, v]
+  }
+  const distStart = j => cheb(j % W, (j / W) | 0, startI % W, (startI / W) | 0)
+  return { edge, reach, free, uvOf, distStart }
+}
+
+// Meadow 1 teaches the backburn: the gate is on the upwind side, behind the fire; you
+// start in the downwind half with no refuge, so the only way through is to light the
+// grass just downwind of you (the hint tile), shelter in the ash, then walk back across it.
+function buildMeadow1(r, wind, F) {
+  const P = PARAMS
+  const { L, C, toI } = F
+  const tiles = terrain(r, 0, F)
+  // the gate is on the upwind edge, where the front comes in; no rock near that edge,
+  // so the front arrives as one unbroken line with no gap to slip through
+  for (let u = 0; u <= 2; u++) for (let v = 0; v < C; v++) if (tiles[toI(u, v)] === ROCK) tiles[toI(u, v)] = SHORT
+  const gv = ri(r, 1, C - 2)
+  const gateI = toI(0, gv)
+  tiles[gateI] = GATE
+  const su = Math.min(L - 3, P.startU[0] + ri(r, 0, P.startJitter))
+  const sv = ri(r, 2, C - 3)
+  const startI = toI(su, sv)
+  clearStart(tiles, F, su, sv)
+  const hintI = toI(su + 1, sv)
+  tiles[hintI] = SHORT // the hinted tile is always short grass: it burns out in one turn
+  const { edge, reach, free, uvOf, distStart } = layoutHelpers(tiles, F, startI)
+  // the flock starts beside and upwind of you, never on the downwind side you will burn
+  const downwind = new Set()
+  for (let j = 0; j < N; j++) if (uvOf(j)[0] > su) downwind.add(j)
+  // two strays level with you across the wind: collecting one is a small detour
+  const strays = []
+  const cands = []
+  for (let j = 0; j < N; j++) {
+    const [u, v] = uvOf(j)
+    if (free(j) && Math.abs(u - su) <= 1 && Math.abs(v - sv) >= 3 && Math.abs(v - sv) <= 4) cands.push(j)
+  }
+  for (let k = 0; k < P.strays[0] && cands.length; k++) strays.push(cands.splice(ri(r, 0, cands.length - 1), 1)[0])
+  return { wind, tiles, gateI, startI, hintI, edge, strays, anchor: -1, mode: 'teach', wolves: [], frontTurn: P.frontTurn[0], reach, flockExclude: downwind }
+}
+
+// The hinted line, exactly as the prompt words it. Pure: derived from the state alone.
+// 'kindle' -> light the hint tile; 'burning' -> wait for it; 'enter' -> step onto the ash
+// (then a tile or two deeper); 'hold' -> wait on the ash; 'road' -> walk to the gate.
+export function windU(s, i) {
+  const x = i % W, y = (i / W) | 0, w = s.m.wind
+  return w.dx === 1 ? x : w.dx === -1 ? W - 1 - x : w.dy === 1 ? y : H - 1 - y
+}
+// the front has passed you when nothing at or upwind of your row will catch fire again
+// (tall grass may still be smouldering there; the road goes around it)
+export function frontPassed(s, fc = forecast(s)) {
+  if (s.turn < s.m.frontTurn) return false
+  const su = windU(s, idx(s.shep.x, s.shep.y))
+  for (let k = 1; k < fc.snaps.length; k++) for (let i = 0; i < N; i++) {
+    if (fc.snaps[k][i] && !fc.snaps[k - 1][i] && windU(s, i) <= su) return false
+  }
+  return true
+}
+export function hintStage(s) {
+  if (s.m.hintI === undefined || s.status !== 'play') return null
+  const h = s.m.hintI, here = idx(s.shep.x, s.shep.y)
+  const fc = forecast(s)
+  if (frontPassed(s, fc)) return 'road'
+  if (burnable(s.tiles[h]) && !s.burn[h]) return 'kindle'
+  if (s.burn[h]) return 'burning'
+  if (s.tiles[here] === ASH) return 'hold'
+  return 'enter'
+}
+function moveTo(s, j) {
+  const dx = (j % W) - s.shep.x, dy = ((j / W) | 0) - s.shep.y
+  if (!dx && !dy) return { type: 'wait' }
+  const d = DIRS.findIndex(([a, b]) => a === dx && b === dy)
+  return legalActions(s).find(a => a.d === d && (a.type === 'step' || a.type === 'crook')) || { type: 'wait' }
+}
+export function hintedAction(s) {
+  const st = hintStage(s)
+  const h = s.m.hintI
+  const w = s.m.wind
+  if (st === 'kindle') {
+    const dx = (h % W) - s.shep.x, dy = ((h / W) | 0) - s.shep.y
+    const d = DIRS.findIndex(([a, b]) => a === dx && b === dy)
+    return legalActions(s).find(a => a.type === 'kindle' && a.d === d) || { type: 'wait' }
+  }
+  if (st === 'burning') return { type: 'wait' }
+  if (st === 'enter') return moveTo(s, h)
+  if (st === 'hold') { // a tile or two deeper into the ash pulls the flock onto it
+    const x = s.shep.x + w.dx, y = s.shep.y + w.dy
+    const pv = spreadTargets(s.m, s.tiles, s.burn, s.litAt, s.turn)
+    if (windU(s, idx(s.shep.x, s.shep.y)) - windU(s, h) < PARAMS.m1Depth && inB(x, y)) {
+      const j = idx(x, y)
+      if (s.tiles[j] === ASH && !s.burn[j] && !pv.has(j)) return moveTo(s, j)
+    }
+    return { type: 'wait' }
+  }
+  if (st === 'road') {
+    const p = escapeRoute(s.m, s.tiles, forecast(s), idx(s.shep.x, s.shep.y), 'gate')
+    return p && p.length ? moveTo(s, p[0]) : { type: 'wait' }
+  }
+  return { type: 'wait' }
+}
+
+function runHinted(seed, lay, early) {
+  let s = stateFromLayout({ seed, early, hp: MAX_HP, totalBanked: 0, cleared: 0, lost: 0, totalTurns: 0, nextId: 1 }, 0, lay, PARAMS.flock)
+  let enterTurn = -1
+  while (s.status === 'play' && s.meadow === 0 && s.turn < 60) {
+    s = step(s, hintedAction(s))
+    if (enterTurn < 0 && s.meadow === 0 && idx(s.shep.x, s.shep.y) === lay.hintI) enterTurn = s.turn
+  }
+  return { s, enterTurn, ok: s.status !== 'dead' && !(s.meadow === 0 && s.status === 'play') }
+}
+function validateMeadow1(seed, lay) {
+  if (lay.reach[lay.gateI] < 0) return { ok: false, reason: 'gate unreachable' }
+  const m = { wind: lay.wind, frontTurn: lay.frontTurn, edge: lay.edge, gateI: lay.gateI }
+  const burn = new Array(N).fill(0), litAt = new Array(N).fill(-1)
+  const fc = forecastFire(m, lay.tiles, burn, litAt, 0)
+  // (a) a shepherd who never kindles must not survive
+  if (escapeRoute(m, lay.tiles, fc, lay.startI, 'survive')) return { ok: false, reason: 'survivable without kindling' }
+  // (b) the hinted line survives and banks at least m1Bank of the starting sheep
+  const { s, enterTurn, ok } = runHinted(seed, lay, false)
+  if (!ok) return { ok: false, reason: 'hinted line fails' }
+  if (s.totalBanked < PARAMS.m1Bank) return { ok: false, reason: 'hinted line banks too few' }
+  // slack: turns between stepping into the ash and the front reaching your start's neighbours
+  const sx = lay.startI % W, sy = (lay.startI / W) | 0
+  let arrive = fc.snaps.findIndex(b => b.some((v, i) => v && cheb(i % W, (i / W) | 0, sx, sy) <= 1))
+  const spare = arrive - enterTurn - 1
+  if (spare < PARAMS.m1Spare) return { ok: false, reason: 'too little slack' }
+  // the same line must also work with the early front a returning player gets
+  const e = runHinted(seed, lay, true)
+  if (!e.ok || e.s.totalBanked < PARAMS.m1Bank) return { ok: false, reason: 'hinted line fails with the early front' }
+  return { ok: true, how: 'hinted', banked: s.totalBanked, spare, turns: s.totalTurns, earlyTurns: e.s.totalTurns, earlyBanked: e.s.totalBanked }
+}
+
 // Generator validation (spec): accept if (a) the gate can be reached ahead of the fire
 // with no kindles, or (b) the shepherd can survive using at most K kindles.
 export function validateLayout(lay) {
@@ -395,7 +526,7 @@ export function generateLayout(seed, mi) {
   let lay = null
   for (let attempt = 0; attempt < 60; attempt++) {
     const cand = buildLayout(makeRng(hashSeed(`${seed}|m${mi}|a${attempt}`)), mi)
-    const v = validateLayout(cand)
+    const v = !cand ? { ok: false, reason: 'layout' } : mi === 0 ? validateMeadow1(seed, cand) : validateLayout(cand)
     if (v.ok) { lay = cand; lay.validation = v; break }
     rejects.push(v.reason)
     if (cand) lay = cand
@@ -408,10 +539,10 @@ export function generateLayout(seed, mi) {
 }
 
 // place n animals around tile c on free tiles, nearest first (deterministic)
-function placeAround(tiles, c, n, taken) {
+function placeAround(tiles, c, n, taken, exclude = null) {
   const d = bfsFrom(tiles, [c], j => walkable(tiles[j]))
   const order = []
-  for (let j = 0; j < N; j++) if (d[j] >= 0 && tiles[j] !== GATE && !taken.has(j)) order.push(j)
+  for (let j = 0; j < N; j++) if (d[j] >= 0 && tiles[j] !== GATE && !taken.has(j) && !(exclude && exclude.has(j))) order.push(j)
   order.sort((a, b) => d[a] - d[b] || cheb(a % W, (a / W) | 0, c % W, (c / W) | 0) - cheb(b % W, (b / W) | 0, c % W, (c / W) | 0) || a - b)
   const out = order.slice(0, n)
   for (const j of out) taken.add(j)
@@ -419,31 +550,37 @@ function placeAround(tiles, c, n, taken) {
 }
 
 function enterMeadow(base, mi, flockCount) {
-  const lay = generateLayout(base.seed, mi)
+  return stateFromLayout(base, mi, generateLayout(base.seed, mi), flockCount)
+}
+function stateFromLayout(base, mi, lay, flockCount) {
+  // a player who has already pulled off a backburn gets meadow 1's front sooner (no prompt, less slack)
+  const frontTurn = mi === 0 && base.early ? PARAMS.earlyFront : lay.frontTurn
   const s = {
-    seed: base.seed, meadow: mi, turn: 0, status: 'play',
+    seed: base.seed, early: !!base.early, meadow: mi, turn: 0, status: 'play',
     hp: base.hp, totalBanked: base.totalBanked, cleared: base.cleared, lost: base.lost,
     totalTurns: base.totalTurns, nextId: base.nextId,
-    m: { wind: lay.wind, frontTurn: lay.frontTurn, edge: lay.edge, gateI: lay.gateI, mode: lay.mode, attempts: lay.rejects.length + 1, how: lay.validation.how },
+    m: { wind: lay.wind, frontTurn, edge: lay.edge, gateI: lay.gateI, mode: lay.mode, attempts: lay.rejects ? lay.rejects.length + 1 : 0, how: lay.validation ? lay.validation.how : '', hintI: lay.hintI },
     tiles: lay.tiles.slice(), burn: new Array(N).fill(0), litAt: new Array(N).fill(-1), origin: new Array(N).fill(0),
     shep: { x: lay.startI % W, y: (lay.startI / W) | 0 },
-    sheep: [], wolves: [], events: [], end: null, startFlock: flockCount, bankedHere: 0,
+    sheep: [], wolves: [], events: [], end: null, startFlock: flockCount, bankedHere: 0, kindledHere: 0,
   }
   const taken = new Set([lay.startI, ...lay.wolves.map(w => w.i)])
   const add = (i, stray) => s.sheep.push({ id: s.nextId++, x: i % W, y: (i / W) | 0, stray })
   let flockHere = flockCount, groupStrays = PARAMS.strays[mi]
   if (lay.mode.startsWith('split')) { const k = Math.floor(flockCount / 2); flockHere -= k; groupStrays += k }
-  for (const i of placeAround(s.tiles, lay.startI, flockHere, taken)) add(i, false)
+  for (const i of placeAround(s.tiles, lay.startI, flockHere, taken, lay.flockExclude)) add(i, false)
   if (lay.anchor >= 0) for (const i of placeAround(s.tiles, lay.anchor, groupStrays, taken)) add(i, true)
   for (const i of lay.strays) if (!taken.has(i)) { taken.add(i); add(i, true) }
   for (const w of lay.wolves) s.wolves.push({ id: s.nextId++, x: w.i % W, y: (w.i / W) | 0, wake: w.wake })
+  if (frontTurn <= 0) for (const j of lay.edge) if (burnable(s.tiles[j])) { s.burn[j] = s.tiles[j] === TALL ? 2 : 1; s.litAt[j] = -1; s.origin[j] = 1 }
   joinStrays(s)
   return s
 }
 
-export function newRun(seed) {
+// opts.early: meadow 1's front comes sooner (for players who have already done a backburn)
+export function newRun(seed, opts = {}) {
   seed = String(seed)
-  return enterMeadow({ seed, hp: MAX_HP, totalBanked: 0, cleared: 0, lost: 0, totalTurns: 0, nextId: 1 }, 0, PARAMS.flock)
+  return enterMeadow({ seed, early: !!opts.early, hp: MAX_HP, totalBanked: 0, cleared: 0, lost: 0, totalTurns: 0, nextId: 1 }, 0, PARAMS.flock)
 }
 
 export const score = s => s.totalBanked + 5 * s.cleared
@@ -478,7 +615,7 @@ export function legalActions(s) {
     if (walkable(t) && !s.burn[j]) acts.push({ type: 'step', d })
     if (burnable(t) && !s.burn[j]) acts.push({ type: 'kindle', d })
   }
-  if (!acts.length) acts.push({ type: 'wait' })
+  acts.push({ type: 'wait' }) // always legal: one turn passes
   return acts
 }
 const sameAction = (a, b) => a.type === b.type && (a.type === 'wait' || a.d === b.d)
@@ -532,6 +669,7 @@ export function step(s0, action) {
       s.burn[j] = s.tiles[j] === TALL ? 2 : 1
       s.litAt[j] = t
       s.origin[j] = 2
+      s.kindledHere++
       s.events.push({ type: 'kindle', i: j })
     }
   }
@@ -665,6 +803,11 @@ export function describeEnd(s) {
     else if (e.how === 'diagonal') cause = `The wind blows ${w.name}, and the ${terr} to your ${where} was burning: fire also catches the two downwind diagonals.${whose}`
     else cause = `The ${terr} beside you (${where}) was burning, and every other turn fire also spreads sideways across the wind (the wind badge says when).${whose}`
     lesson = 'The flickering outline marked your tile a turn ahead. Stand on ash, dirt or upwind of the flames.'
+  }
+  if (s.meadow === 0) { // meadow 1 has one lesson; say it in terms of what happened
+    if (!s.kindledHere) lesson = 'Nothing here outruns the front. Light the grass just downwind of you, wait in its ash while the front passes, then walk the burned ground back to the gate.'
+    else if (e.origin === 2) lesson = 'Your own fire caught you: it only spreads downwind, so wait upwind of it until it has burned out, then step onto the ash.'
+    else lesson = 'The front reached you on grass. Be standing on the ash your fire left before the front arrives, and stay on it until it has passed.'
   }
   return { title: `Burned on turn ${e.turn + 1}, meadow ${s.meadow + 1}`, cause, lesson, facts, short: 'fire-' + e.how }
 }

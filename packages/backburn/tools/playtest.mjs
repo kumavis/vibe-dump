@@ -8,9 +8,10 @@ import fs from 'node:fs'
 const args = process.argv.slice(2)
 const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def }
 const SEEDS = +opt('seeds', 300)
-const BOTS = opt('bots', 'walker,burner,herder,random').split(',')
+const BOTS = opt('bots', 'walker,novice,burner,herder,random').split(',')
 const FUZZ = +opt('fuzz', 3000)
 const ONLY = opt('only', 'all')
+const EARLY = opt('early', '0') === '1' // meadow 1 as a returning player sees it (front sooner, no prompt)
 const MAX_TURNS = 150 // per meadow; a meadow that runs past this counts as a timeout
 for (let i = 0; i < args.length; i++) if (args[i] === '--set') {
   const [k, v] = args[i + 1].split('=')
@@ -22,7 +23,8 @@ const want = what => ONLY === 'all' || ONLY.split(',').includes(what)
 // ---------- helpers over the public API ----------
 const posI = s => S.idx(s.shep.x, s.shep.y)
 const wolfSet = s => new Set(s.wolves.map(w => S.idx(w.x, w.y)))
-const actionTo = (s, j) => { // the action that moves the shepherd onto tile j
+const actionTo = (s, j) => { // the action that moves the shepherd onto tile j (or waits there)
+  if (j === posI(s)) return { type: 'wait' }
   const dx = (j % S.W) - s.shep.x, dy = ((j / S.W) | 0) - s.shep.y
   const d = S.DIRS.findIndex(([a, b]) => a === dx && b === dy)
   return S.legalActions(s).find(a => a.d === d && (a.type === 'step' || a.type === 'crook'))
@@ -62,7 +64,7 @@ function walker(s) {
   const p = S.escapeRoute(s.m, s.tiles, fc, posI(s), 'gate', wolfSet(s))
   if (p && p.length) { const a = actionTo(s, p[0]); if (a) return { a } }
   // no safe route: flee, never kindle: the move whose tile catches last, then nearest the gate
-  const moves = S.legalActions(s).filter(a => a.type !== 'kindle')
+  const moves = S.legalActions(s).filter(a => a.type !== 'kindle' && a.type !== 'wait')
   let best = null, bestK = -Infinity
   for (const a of moves) {
     const s2 = S.step(s, a)
@@ -284,13 +286,18 @@ function randomBot(s, mem) {
   const acts = S.legalActions(s)
   return { a: acts[Math.floor(mem.rng() * acts.length)] }
 }
-export const BOT_FNS = { walker, burner, herder, random: randomBot }
+// novice: does exactly what the meadow-1 prompt says, then plays like the walker
+function novice(s, mem) {
+  if (s.meadow === 0) return { a: S.hintedAction(s) }
+  return walker(s, mem)
+}
+export const BOT_FNS = { walker, novice, burner, herder, random: randomBot }
 export { playRun, value, leafValue }
 
 // ---------- running a bot ----------
 function playRun(seed, botName, record = false) {
   const bot = BOT_FNS[botName]
-  let s = S.newRun(seed)
+  let s = S.newRun(seed, { early: EARLY })
   const mem = { rng: S.makeRng(S.hashSeed('bot|' + seed)) }
   const meadows = []
   let cur = newMeadowStat(s)
@@ -343,6 +350,10 @@ function table(runs, name) {
   const sc = runs.map(r => r.score).sort((a, b) => a - b)
   console.log(`run: finished all 3 ${pct(runs.filter(r => r.status === 'won').length, runs.length)} | score mean ${f1(mean(sc))} sd ${f1(sd(sc))} min ${sc[0]} median ${sc[sc.length >> 1]} max ${sc[sc.length - 1]}`)
   console.log('meadow | reached | cleared | banked/reached | turns | kindles | crooks | strays joined | sheep eaten/burned/left | bites | causes of death')
+  {
+    const t = runs.map(r => r.meadows[0]).filter(x => x && x.end === 'cleared').map(x => x.turns).sort((a, b) => a - b)
+    if (t.length) console.log(`meadow 1 turns when cleared: min ${t[0]} median ${t[t.length >> 1]} p90 ${t[Math.floor(t.length * 0.9)]} max ${t[t.length - 1]}`)
+  }
   for (let m = 0; m < 3; m++) {
     const ms = runs.map(r => r.meadows[m]).filter(Boolean)
     const causes = {}
@@ -360,7 +371,7 @@ const results = {}
 if (want('gen')) {
   console.log('\n=== generator validation ===')
   for (let m = 0; m < 3; m++) {
-    let att = 0, walk = 0, pocket = 0, gaveUp = 0, kind = []
+    let att = 0, walk = 0, pocket = 0, gaveUp = 0, kind = [], hinted = []
     const reasons = {}
     const modes = {}
     for (const sd of seeds) {
@@ -369,10 +380,15 @@ if (want('gen')) {
       for (const r of lay.rejects) reasons[r] = (reasons[r] || 0) + 1
       if (lay.validation.how === 'walk') walk++
       else if (lay.validation.how === 'pocket') { pocket++; kind.push(lay.validation.kindles) }
+      else if (lay.validation.how === 'hinted') { hinted.push(lay.validation) }
       else gaveUp++
       modes[lay.mode] = (modes[lay.mode] || 0) + 1
     }
     const rej = att - seeds.length
+    if (m === 0) {
+      console.log(`meadow 1: candidates ${att}, rejected ${rej} (${pct(rej, att)}) [${Object.entries(reasons).map(([k, v]) => k + ' ' + v).join(', ')}]; accepted ${hinted.length}, gave up ${gaveUp}; hinted line: banks ${f1(mean(hinted.map(v => v.banked)))}, spare turns ${f1(mean(hinted.map(v => v.spare)))} (min ${Math.min(...hinted.map(v => v.spare))}), turns ${f1(mean(hinted.map(v => v.turns)))}`)
+      continue
+    }
     console.log(`meadow ${m + 1}: candidates ${att}, rejected ${rej} (${pct(rej, att)}) [${Object.entries(reasons).map(([k, v]) => k + ' ' + v).join(', ')}]; accepted as walkable ${pct(walk, seeds.length)}, pocket-only ${pct(pocket, seeds.length)} (kindles needed mean ${f1(mean(kind))}), gave up ${gaveUp}; modes ${JSON.stringify(modes)}`)
   }
 }
@@ -392,7 +408,7 @@ if (want('table')) {
 
 if (want('design') && results.burner) {
   console.log('\n=== design evidence ===')
-  for (const b of ['burner', 'herder']) {
+  for (const b of ['novice', 'burner', 'herder']) {
     const rs = results[b]; if (!rs) continue
     const f = rs.flatMap(r => r.forced)
     const h = {}; for (const n of f) h[Math.min(n, 6)] = (h[Math.min(n, 6)] || 0) + 1
@@ -452,7 +468,7 @@ if (want('det')) {
   for (let k = 0; k < 50; k++) {
     const r = playRun('det' + k, ['random', 'burner', 'herder', 'walker'][k % 4], true)
     S.clearLayoutCache()
-    let s = S.newRun(r.seed)
+    let s = S.newRun(r.seed, { early: EARLY })
     for (const a of r.actions) s = S.step(s, a)
     if (JSON.stringify(s) === JSON.stringify(r.final)) same++
     else console.log('  MISMATCH', r.seed, r.bot)

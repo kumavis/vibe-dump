@@ -5,11 +5,14 @@ const $ = id => document.getElementById(id)
 const board = $('board'), ctx = board.getContext('2d')
 const windc = $('windc'), wctx = windc.getContext('2d')
 
-let state, seed, actionLog = [], kindleMode = false, hover = -1
+let state, seed, actionLog = [], kindleMode = false, hover = -1, guided = false
 let tween = { from: new Map(), t0: 0 }
 const TWEEN_MS = 110
 let tile = 48, pad = 18, dpr = 1
-const HINT_KEY = 'backburn.hintSeen'
+// set the first time the front passes while you stand on ash your own fire made
+const FLAG_KEY = 'backburn.backburned'
+const readFlag = () => { try { return localStorage.getItem(FLAG_KEY) === '1' } catch { return false } }
+const writeFlag = () => { try { localStorage.setItem(FLAG_KEY, '1') } catch { /* storage unavailable */ } }
 
 // ---------- run lifecycle ----------
 function randomSeed() {
@@ -17,33 +20,43 @@ function randomSeed() {
   crypto.getRandomValues(a)
   return a[0].toString(36)
 }
-function start(newSeed) {
+// early: meadow 1's front comes sooner. It follows the flag, unless the URL says otherwise,
+// so a shared link (seed + front) replays exactly.
+function start(newSeed, early) {
   seed = newSeed
-  state = S.newRun(seed)
+  if (early === undefined) early = readFlag()
+  guided = !readFlag()
+  state = S.newRun(seed, { early })
   actionLog = []
-  kindleMode = false
+  setKindle(false)
   tween = { from: new Map(), t0: 0 }
   const url = new URL(location.href)
   url.searchParams.set('seed', seed)
+  if (early) url.searchParams.set('front', 'early'); else url.searchParams.delete('front')
   window.history.replaceState(null, '', url)
   $('card').hidden = true
   $('seed-link').textContent = seed
   $('seed-link').href = url.search
-  showHint()
   updateHud()
 }
-function showHint() {
-  let seen = false
-  try { seen = localStorage.getItem(HINT_KEY) === '1' } catch { /* storage unavailable */ }
-  const h = $('hint')
-  if (seen || state.meadow !== 0) { h.hidden = true; return }
-  h.textContent = 'Fire can\'t burn ash. Light the grass just downwind of you: it burns away from you and leaves ash to stand in when the front arrives.'
-  h.hidden = false
+// the meadow-1 prompt: one line per stage of the hinted line, tied to the board
+const ARROW = { east: '→', west: '←', north: '↑', south: '↓' }
+function promptText() {
+  if (!guided || state.meadow !== 0) return ''
+  const st = S.hintStage(state)
+  const w = state.m.wind.name
+  if (st === 'kindle') return `Light the marked grass downwind of you: press F then ${ARROW[w]} (or Kindle, then tap it). Fire can't burn ash.`
+  if (st === 'burning') return 'Let it burn out and don\'t follow it yet: press Space (or Wait) to let a turn pass.'
+  if (st === 'enter') return 'Step onto the ash and keep your flock on it.'
+  if (st === 'hold') return 'Lead the flock two or three tiles deeper into the ash, then wait (Space) until the front has burned past.'
+  if (st === 'road') return 'The burned ground is your road: walk upwind to the gate.'
+  return ''
 }
-function hideHint() {
-  if ($('hint').hidden) return
-  $('hint').hidden = true
-  try { localStorage.setItem(HINT_KEY, '1') } catch { /* storage unavailable */ }
+function updatePrompt() {
+  const t = promptText(), p = $('prompt')
+  p.textContent = t
+  p.hidden = !t
+  p.dataset.stage = t ? S.hintStage(state) : ''
 }
 
 // ---------- acting ----------
@@ -60,10 +73,13 @@ function act(a) {
   state = S.step(state, a)
   actionLog.push(a)
   tween = { from: state.meadow === before.meadow ? entityPositions(before) : new Map(), t0: performance.now() }
-  if (a.type === 'kindle') hideHint()
+  // the lesson is learned once the front passes you while you stand on your own ash
+  if (state.status === 'play' && state.meadow === before.meadow && !readFlag()) {
+    const i = S.idx(state.shep.x, state.shep.y)
+    if (state.tiles[i] === S.ASH && state.origin[i] === 2 && S.frontPassed(state)) writeFlag()
+  }
   reportEvents(before)
   setKindle(false)
-  if (state.status !== 'play') hideHint()
   updateHud()
 }
 function blockedReason(a) {
@@ -89,7 +105,6 @@ function reportEvents(before) {
   if (burned) msgs.push(`${burned} sheep burned.`)
   const joined = state.events.filter(e => e.type === 'join').length
   if (joined && state.meadow === before.meadow) msgs.push(`${joined} stray${joined > 1 ? 's' : ''} joined the flock.`)
-  if (state.meadow !== before.meadow) hideHint()
   if (msgs.length) say(msgs.join(' '))
 }
 let toastTimer = 0
@@ -109,8 +124,6 @@ const KEYDIR = {
   8: 0, 9: 1, 6: 2, 3: 3, 2: 4, 1: 5, 4: 6, 7: 7,
 }
 function dirAction(d, forceKindle) {
-  const legal = S.legalActions(state)
-  if (legal.length === 1 && legal[0].type === 'wait') return legal[0]
   if (forceKindle || kindleMode) return { type: 'kindle', d }
   const x = state.shep.x + S.DIRS[d][0], y = state.shep.y + S.DIRS[d][1]
   const crook = state.sheep.some(a => a.x === x && a.y === y)
@@ -120,11 +133,11 @@ window.addEventListener('keydown', ev => {
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return
   const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key
   if (key === 'r' || (key === 'Enter' && state.status !== 'play')) { start(randomSeed()); ev.preventDefault(); return }
-  if (key === 't') { start(seed); ev.preventDefault(); return }
+  if (key === 't') { start(seed, state.early); ev.preventDefault(); return }
   if (state.status !== 'play') return
-  if (key === 'f' || key === ' ') { setKindle(!kindleMode); ev.preventDefault(); return }
+  if (key === 'f') { setKindle(!kindleMode); ev.preventDefault(); return }
   if (key === 'Escape') { setKindle(false); return }
-  if (key === '5' || key === '.') { const l = S.legalActions(state); if (l[0].type === 'wait') act(l[0]); return }
+  if (key === ' ' || key === '.' || key === '5') { ev.preventDefault(); act({ type: 'wait' }); return }
   const d = KEYDIR[key]
   if (d === undefined) return
   ev.preventDefault()
@@ -133,12 +146,13 @@ window.addEventListener('keydown', ev => {
 function setKindle(on) {
   kindleMode = on
   $('kindle-btn').setAttribute('aria-pressed', on ? 'true' : 'false')
-  updateStatus()
+  if (state) updateStatus()
 }
 $('kindle-btn').addEventListener('click', () => setKindle(!kindleMode))
+$('wait-btn').addEventListener('click', () => act({ type: 'wait' }))
 $('new-btn').addEventListener('click', () => start(randomSeed()))
 $('card-new').addEventListener('click', () => start(randomSeed()))
-$('card-retry').addEventListener('click', () => start(seed))
+$('card-retry').addEventListener('click', () => start(seed, state.early))
 function tileAt(ev) {
   const r = board.getBoundingClientRect()
   const scale = r.width / (S.W * tile + 2 * pad)
@@ -155,7 +169,7 @@ board.addEventListener('pointerdown', ev => {
   ev.preventDefault()
   const tx = i % S.W, ty = (i / S.W) | 0
   const dx = Math.sign(tx - state.shep.x), dy = Math.sign(ty - state.shep.y)
-  if (!dx && !dy) { setKindle(!kindleMode); return }
+  if (!dx && !dy) { setKindle(false); act({ type: 'wait' }); return } // tap yourself to wait
   const d = S.DIRS.findIndex(([a, b]) => a === dx && b === dy)
   if (kindleMode && S.cheb(tx, ty, state.shep.x, state.shep.y) > 1) { setKindle(false); return }
   act(dirAction(d, false))
@@ -188,13 +202,13 @@ function updateHud() {
   $('hp').textContent = 'HP ' + '♥'.repeat(Math.max(0, s.hp)) + '♡'.repeat(Math.max(0, S.MAX_HP - s.hp))
   drawWind()
   updateStatus()
+  updatePrompt()
   if (s.status !== 'play') showCard()
 }
 function updateStatus() {
   const s = state
   let msg
   if (s.status !== 'play') msg = ''
-  else if (S.legalActions(s)[0].type === 'wait') msg = 'Hemmed in: press any direction (or tap) to wait a turn.'
   else if (kindleMode) msg = 'Kindle: pick a grass tile next to you (Esc to cancel).'
   else msg = 'Dashed orange tiles catch fire after your move.'
   $('status').textContent = msg
@@ -437,10 +451,11 @@ function frame(now) {
     }
     const legal = S.legalActions(s)
     if (kindleMode) for (const a of legal) if (a.type === 'kindle') outline(S.idx(s.shep.x + S.DIRS[a.d][0], s.shep.y + S.DIRS[a.d][1]), '#ffd29a', [], 0, 3)
-    if (!$('hint').hidden) { // point at the tile just downwind
-      const x = s.shep.x + s.m.wind.dx, y = s.shep.y + s.m.wind.dy
-      if (S.inB(x, y) && legal.some(a => a.type === 'kindle' && S.DIRS[a.d][0] === s.m.wind.dx && S.DIRS[a.d][1] === s.m.wind.dy)) outline(S.idx(x, y), `rgba(255,230,160,${pulse})`, [2, 3], now / 80, 2)
+    const stage = $('prompt').hidden ? '' : $('prompt').dataset.stage
+    if (stage === 'kindle' || stage === 'burning' || stage === 'enter') { // the tile the prompt talks about
+      outline(s.m.hintI, `rgba(255,240,190,${pulse})`, [3, 3], now / 80, 4)
     }
+    if (stage === 'road') outline(s.m.gateI, `rgba(255,240,190,${pulse})`, [3, 3], now / 80, 4)
     if (hover >= 0 && S.cheb(hover % S.W, (hover / S.W) | 0, s.shep.x, s.shep.y) <= 1) outline(hover, 'rgba(255,255,255,0.7)', [], 0, 1.5)
   }
   for (const w of s.wolves) drawWolf(w, now)
@@ -460,7 +475,10 @@ function frame(now) {
 
 // ---------- boot ----------
 resize()
-start(new URLSearchParams(location.search).get('seed') || randomSeed())
+{
+  const q = new URLSearchParams(location.search)
+  start(q.get('seed') || randomSeed(), q.has('seed') ? q.get('front') === 'early' : undefined)
+}
 requestAnimationFrame(frame)
 // read-only hook for the headless browser test
 window.backburn = { get state() { return state }, get seed() { return seed }, get actions() { return actionLog.slice() } }
