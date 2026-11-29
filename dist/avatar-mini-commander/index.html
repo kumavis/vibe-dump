@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balancing five Avatar decks</title>
+<meta name="description" content="An Avatar Mini Commander playtest, from the first decks to a new Gorge pilot and five current decklists.">
+  <script type="module" crossorigin src="./assets/index-BYOmDXkI.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C2QZXbcb.css">
+</head>
+<body>
+<header class="mast">
+  <div class="shell mast-inner">
+    <a class="brand" href="#top">Avatar <span>Mini Commander</span></a>
+    <nav aria-label="Article"><a href="#timeline">Timeline</a><a href="#story">Method</a><a href="#decks">The decks</a></nav>
+  </div>
+</header>
+<main id="top">
+  <section class="hero">
+    <div class="shell hero-inner">
+      <div class="hero-text">
+        <p class="label">A Magic playtest journal</p>
+        <h1>Balancing five<br>Avatar decks</h1>
+        <p class="lede">The four nations lived in harmony. We wanted the same for five Avatar decks. We built a 40-card deck for each character, shaped by how they fight in the show. Near half a million simulated games later, here’s how the decks changed.</p>
+      </div>
+      <div id="hero-gallery" class="hero-gallery">
+        <figure class="hero-preview">
+          <img id="hero-preview-image" width="626" height="457" alt="">
+          <figcaption id="hero-preview-name" class="hero-preview-name"></figcaption>
+        </figure>
+        <div id="hero-art" class="hero-art" role="group" aria-label="Commander artwork"></div>
+      </div>
+    </div>
+  </section>
+  <section id="timeline" class="shell timeline section">
+    <div class="section-heading">
+      <div>
+        <p class="label">The experiment</p>
+        <h2>How balance changed</h2>
+        <p>Follow the study by games played. Hover to preview a checkpoint and click to keep it selected.</p>
+      </div>
+      <div class="total"><strong id="total-games"></strong><span>completed games recorded</span></div>
+    </div>
+    <div class="chart-frame">
+      <div class="chart-head">
+        <div class="chart-controls">
+          <label>Chart view<select id="chart-mode"><option value="balance">Balance gaps</option><option value="all-matchups">All matchups</option></select></label>
+        </div>
+        <div id="chart-legend" class="chart-legend" aria-label="Chart legend"></div>
+      </div>
+      <div id="chart-host" class="chart-host" tabindex="0" aria-label="Balance timeline. Use left and right arrows to move through checkpoints.">
+        <svg id="timeline-chart" role="img" aria-labelledby="chart-title chart-desc"></svg>
+        <div id="chart-tip" class="chart-tip" hidden></div>
+      </div>
+      <div class="checkpoint" id="checkpoint">
+        <div class="checkpoint-nav"><p class="label">Checkpoint</p><div class="steps"><button id="point-prev" type="button" aria-label="Previous checkpoint">‹</button><button id="point-next" type="button" aria-label="Next checkpoint">›</button></div></div>
+        <div class="checkpoint-main" id="chart-detail" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="milestones" aria-label="Study milestones" id="milestones"></div>
+    <div class="milestone-note" id="milestone-note" aria-live="polite"></div>
+    <details class="method">
+      <summary>How to read the timeline</summary>
+      <p>The horizontal axis counts recorded completions in study order. Some batches overlapped. Replay, control and diagnostic games count toward the total. Only evolution checkpoints appear as points. A dot reports results from its own batch.</p>
+      <p>The mean and worst gaps measure distance from an even matchup across all pairs. A screen helped select its lineup. A holdout uses separate seeds. In All matchups, each line gives the win rate of the first deck named in the legend. The focused Katara tests cover only her matchups.</p>
+    </details>
+  </section>
+
+  <section class="story section" id="story">
+    <div class="shell">
+      <div class="section-heading">
+        <div><h2>How we tested</h2></div>
+      </div>
+      <div class="method-steps">
+        <article><h3>Build around the characters</h3><p>Each deck has one commander and a 39-card library. We kept each character’s core cards and play plan. The newest lists exclude episode-still printings. Aang uses a white mana base.</p></article>
+        <article>
+          <h3>Run games in Forge and Gorge</h3>
+          <p>Forge is a Java game client with its own Magic rules engine and AI. We ran it from the command line. Gorge is a Go simulator that reads Forge’s card and token definitions and runs games with its own rules engine and bots.</p>
+          <table class="engine-rates">
+            <caption>Observed speed on the same frozen decklists</caption>
+            <thead><tr><th scope="col">Engine</th><th scope="col">Games per second</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Forge</th><td>3.17</td></tr>
+              <tr><th scope="row">Gorge</th><td>257.2</td></tr>
+            </tbody>
+          </table>
+          <p>Both runs used the Mini Commander house rules. <a href="https://github.com/kumavis/forge/tree/avatar-mini-commander">Forge fork</a> · <a href="https://github.com/kumavis/gorge/tree/avatar-mini-commander">Gorge fork</a></p>
+        </article>
+        <article><h3>Check the rules and the bots</h3><p>Some cards create tokens, such as 1/1 Ally creatures. Gorge’s first setup lacked the rules for those tokens, so we added them and reran the games. We also corrected how the bot scored commander damage and tested when Katara should spend Waterbend.</p></article>
+        <article><h3>Screen changes across the whole field</h3><p>We dealt each matchup equally on the play and on the draw. We tried new card lists for every character and ranked complete five-deck lineups by their distance from even, with extra weight on the weakest matchup.</p></article>
+        <article><h3>Check the finalists on fresh games</h3><p>We froze the lists, then used fresh random seeds to measure all ten matchups. The final table shows the chosen lineup’s independent results. The study measures simulated play.</p></article>
+      </div>
+      <figure class="pilot-plot" aria-labelledby="pilot-heading">
+        <figcaption><h3 id="pilot-heading">Same Katara deck, different pilots</h3><p>Fresh-seed win rates against the same four opponents.</p></figcaption>
+        <div id="pilot-bars"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="shell section current" id="current">
+    <div class="section-heading">
+      <div><p class="label">The final holdout</p><h2>Where the decks stand</h2><p>Gorge holdout results for the current lineup.</p></div>
+    </div>
+    <div class="results-layout">
+      <div class="matrix-panel">
+        <div class="matrix-wrap" id="matrix"></div>
+        <p class="matrix-note">The outlined cells meet the 45–55% target band.</p>
+      </div>
+      <div class="result-metrics" id="result-metrics" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="decks section" id="decks">
+    <div class="shell">
+      <div class="section-heading">
+        <div><p class="label">The playtest lists</p><h2>Five commanders</h2><p>The current Gorge finalist. Each deck has a short play guide and a full card gallery.</p></div>
+      </div>
+      <div class="deck-tabs" id="deck-tabs" role="tablist" aria-label="Decks"></div>
+      <div class="deck-guide" id="deck-guide" role="tabpanel"></div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="shell footer-inner">
+    <div><strong>Avatar Mini Commander</strong><p>Card images via Scryfall. Magic and card artwork © Wizards of the Coast and their respective owners.</p></div>
+    <p>Game records, decklists and simulation scripts are available in the <a href="https://github.com/kumavis/vibe-dump">project repository</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

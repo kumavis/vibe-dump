@@ -1,0 +1,28 @@
+{
+  "name": "@vibe-dump/avatar-mini-commander",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "gallery": {
+    "title": "Avatar Mini Commander",
+    "description": "Follow five Avatar decks through nearly half a million Magic simulations, then explore the final cards and matchups.",
+    "tags": [
+      "simulation",
+      "game",
+      "art"
+    ],
+    "status": "done",
+    "models": [
+      "Sol 6.2"
+    ],
+    "thinking": "high",
+    "thumbnail": {
+      "waitFor": "#hero-preview-image[src]",
+      "settle": 1600
+    }
+  }
+}
