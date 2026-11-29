@@ -16,8 +16,10 @@
       "art"
     ],
     "status": "done",
-    "models": [],
-    "thinking": "unknown",
+    "models": [
+      "Sol 6.2"
+    ],
+    "thinking": "high",
     "thumbnail": {
       "waitFor": "#hero-preview-image[src]",
       "settle": 1600
