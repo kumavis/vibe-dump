@@ -16,7 +16,7 @@ const html = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').r
   .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const pairName = (p) => p.split(':').map(capital).join(' vs. ');
 const rate = (v) => v[0] / (v[0] + v[1]);
-const displayKind = {holdout: 'Independent result', screen: 'Screen result', pilot: 'Focused pilot test'};
+const displayKind = {holdout: 'Independent result', review: 'Full-field check', screen: 'Screen result', pilot: 'Focused pilot test'};
 const palette = {aang: '#ead098', iroh: '#eea775', katara: '#91c6fa', toph: '#b5cf85', zuko: '#eea19a'};
 const boundaries = Object.fromEntries(study.events.map((e) => [e.id, e.x]));
 const gapSeries = [
@@ -122,9 +122,9 @@ function fmtX(x) {
   return (Math.round(x / 100) / 10).toLocaleString('en-US', {maximumFractionDigits: 1}) + 'k';
 }
 function chapterLabels(w, x, xmin, xmax) {
-  const names = ['forge', 'gorge', 'reserve', 'postcombat', 'illustrated'];
-  const desktop = ['Forge Default', 'Gorge native', 'Draw reserve', 'Postcombat pilot', 'Illustrated decks'];
-  const mobile = ['Forge', 'Gorge', 'Reserve', 'Postcombat', 'Illustrated'];
+  const names = ['forge', 'gorge', 'reserve', 'postcombat', 'illustrated', 'targeted'];
+  const desktop = ['Forge Default', 'Gorge native', 'Draw reserve', 'Postcombat pilot', 'Illustrated decks', 'Worst matchup first'];
+  const mobile = ['Forge', 'Gorge', 'Reserve', 'Postcombat', 'Illustrated', 'Targeted'];
   const rangesOnPlot = [];
   names.forEach((key, i) => {
     const left = boundaries[key];
@@ -332,7 +332,8 @@ function selectEvent(id) {
   }
   $('milestone-note').innerHTML = '<h3>' + html(event.title) + '</h3><p>' + html(event.text) + '</p>';
   if (mode.value === 'balance' && ['rebuild', 'reserve', 'postcombat-test'].includes(id)) mode.value = 'katara:toph';
-  resetChart(event.x);
+  const start = id === 'targeted' ? study.points.find((point) => point.phase === 'targeted')?.x : event.x;
+  resetChart(start ?? event.x);
 }
 function nearestCheckpoint(evt) {
   if (!state.geometry) return null;
