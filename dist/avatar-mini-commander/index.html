@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Balancing five Avatar decks</title>
 <meta name="description" content="An Avatar Mini Commander playtest, from the first decks to a new Gorge pilot and five current decklists.">
-  <script type="module" crossorigin src="./assets/index-D_lzUcwv.js"></script>
+  <script type="module" crossorigin src="./assets/index-B4yEHhX6.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-Dm7VBnQF.css">
 </head>
 <body>
@@ -21,7 +21,7 @@
       <div class="hero-text">
         <p class="label">A Magic playtest journal</p>
         <h1>Balancing five<br>Avatar decks</h1>
-        <p class="lede">The four nations lived in harmony. We wanted the same for five Avatar decks. We built a 40-card deck for each character, shaped by how they fight in the show. Half a million simulated games later, here’s how the decks changed.</p>
+        <p class="lede">The four nations lived in harmony. We wanted the same for five Avatar decks. We built a 40-card deck for each character, shaped by how they fight in the show. Nearly a million simulated games later, one duel still gives Aang the edge over Zuko.</p>
       </div>
       <div id="hero-gallery" class="hero-gallery">
         <figure class="hero-preview">
@@ -72,7 +72,7 @@
     <div class="milestone-note" id="milestone-note" aria-live="polite"></div>
     <details class="method">
       <summary>How to read the timeline</summary>
-      <p>The horizontal axis counts recorded completions in study order. Some batches overlapped. Replay, control and diagnostic games count toward the total. Only evolution checkpoints appear as points. A dot reports results from its own batch.</p>
+      <p>The horizontal axis counts recorded completions in study order. Some batches overlapped. Replay, control and diagnostic games count toward the total. Dots track the evolving lineup, then the same five decks on fresh seeds. The three frozen-finalist checkpoints show cumulative results. The last Gorge checkpoint uses a separate sample. The final Forge check counts toward the total and has its own matrix below.</p>
       <p>The mean and worst gaps measure distance from an even matchup across all pairs. A screen helped select its lineup. A holdout uses separate seeds. In All matchups, each line gives the win rate of the first deck named in the legend. The focused Katara tests cover only her matchups.</p>
     </details>
   </section>
@@ -111,7 +111,7 @@
 
   <section class="shell section current" id="current">
     <div class="section-heading">
-      <div><p class="label">The final holdout</p><h2>Where the decks stand</h2><p>The latest Gorge holdout shows a smaller average gap. Katara vs. Toph is still the widest matchup.</p></div>
+      <div><p class="label">The final holdout</p><h2>Where the decks stand</h2><p>Gorge found the narrowest worst matchup among the three finalists in the 12-cycle decks. Aang still has the edge over Zuko. The table shows the independent confirmation games.</p></div>
     </div>
     <div class="results-layout">
       <div class="matrix-panel">
@@ -121,6 +121,8 @@
       <div class="result-metrics" id="result-metrics" aria-live="polite"></div>
     </div>
   </section>
+
+  <section class="shell section"><h2>How Forge played the same decks</h2><p>Forge Default played every pairing with both starting seats. Each engine uses its own pilot.</p><div class="matrix-wrap" id="forge-matrix"></div></section>
 
   <section class="decks section" id="decks">
     <div class="shell">
@@ -135,7 +137,7 @@
 <footer>
   <div class="shell footer-inner">
     <div><strong>Avatar Mini Commander</strong><p>Card images via Scryfall. Magic and card artwork © Wizards of the Coast and their respective owners.</p></div>
-    <p>Game records, decklists and simulation scripts are available in the <a href="https://github.com/kumavis/vibe-dump">project repository</a>.</p>
+    <p>Game records, decklists and simulation scripts are available in the <a href="https://github.com/kumavis/vibe-dump/tree/main/packages/avatar-mini-commander/study">project repository</a>.</p>
   </div>
 </footer>
 </body>
