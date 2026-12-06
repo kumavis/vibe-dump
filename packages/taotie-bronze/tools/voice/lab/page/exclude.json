@@ -1,0 +1,8 @@
+{
+  "_doc": "Voices left off the audition page. Key = character|model|engine|voice, the same stable key the page uses for whole-voice verdicts (built from the manifest's own fields: engine is the Chatterbox variant prefix, empty for other labs; voice is the manifest `voice` field, or the design for bronze-synth). Nothing is deleted: the WAVs and manifests stay, ratings already given stay in storage and export marked hidden. Remove an entry and rebuild to bring a voice back.",
+  "voices": [
+    { "key": "ding|orpheus||zac", "why": "rejected for DING by the client" },
+    { "key": "ding|orpheus||leo", "why": "rejected for DING by the client" },
+    { "key": "dialogue|orpheus||leo+leah", "why": "uses leo as DING, rejected for DING by the client" }
+  ]
+}

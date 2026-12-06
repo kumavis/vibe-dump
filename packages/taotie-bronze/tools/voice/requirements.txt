@@ -1,0 +1,6 @@
+# sherpa-onnx 2.x dropped the espeak front end for Kokoro v0.19 ("No lexicon available")
+sherpa-onnx>=1.12,<2
+soundfile
+numpy
+scipy
+pyloudnorm

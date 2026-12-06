@@ -1,0 +1,59 @@
+{
+ "voice": "dia / prompted with bf_emma",
+ "prompt": "Dia voice preset alt-pair-yd: audio prompt = podcast/review/auditions/yi-line--bf_emma--raw.wav (Kokoro bf_emma, raw) as [S1] + 0.35 s gap + podcast/review/auditions/ding-line--bm_george--raw.wav (Kokoro bm_george) as [S2]; transcript prepended: \"[S1] Oh, please! He says that about everyone. I heard the Qiang envoy fell asleep in his soup. [S2] I have stood in the royal ancestral temple since before your lid was cast. Zu Geng consults me personally.\" Then \"[S1] <line> [S2]\" (closing [S2] tag is Dia's end-of-script guideline; it stops early EOS; nothing of S2 is voiced in the kept takes).",
+ "settings": {
+  "model": "mlx-community/Dia-1.6B-fp16 via mlx-audio 0.6.5 (tools/voice/lab/dia/synth.py)",
+  "temperature": 1.2,
+  "top_p": 0.95,
+  "cfg_scale": 3.0,
+  "cfg_filter_top_k": 35,
+  "seed": "1000*line_index + take",
+  "sample_rate": 44100,
+  "post": "trimmed to 60 ms head/tail (RMS gate -45 dB re peak, 5 ms fades); level as generated, only scaled if peak > 0.98; no FX"
+ },
+ "anchor": "07-cold-open-mixed picks ['L01__t4.wav', 'L02__t6.wav', 'L04__t5.wav', 'L06__t4.wav', 'L08__t5.wav', 'L10__t13.wav'] (centroid speaker embedding, median F0 202.0 Hz, F3 3026 Hz)",
+ "method": "Each YI line is its own one-speaker generation after the same two-speaker prompt as 07 (no context lines, nothing cut). 5 takes per line, seeds 1000*index+take; takes 1-3 send the say text, takes 4-5 a sparse variant where the emotion invites one (one nonverbal, or '!'/CAPS on raised-voice lines; words unchanged). All takes except t3 replace a mid-line '...' with a comma, because Dia tends to stop at an ellipsis. Gate: Parakeet WER <= 0.12 (spelling homophones normalised), final word present, no extra words, no internal gap >= 0.6 s (1.0 s for lines with '...'), no clipping, bandwidth >= 5.5 kHz, speaker-embedding cosine to the 07 picks' centroid >= 0.75 (0.68 under 1.2 s), F3 within 12% of the anchor's, and median F0 inside an emotion window around the anchor (-4..+4 st; smug +5; delighted/surprised +8; angry -3..+10). Pick = the most expressive passing take (pitch movement, loudness range, raised pitch/level for angry/delighted) weighted by speaker similarity and bandwidth; when a safer take exists it is the first alternate. Nobody has listened yet.",
+ "lines": {
+  "6": {
+   "pick": "L06__t3.wav",
+   "alternates": [
+    "L06__t1.wav",
+    "L06__t5.wav",
+    "L06__t4.wav",
+    "L06__t2.wav"
+   ],
+   "text": "Side effects may include being buried for a very long time.",
+   "emotion": "deadpan",
+   "overlaps_previous": false,
+   "sent": "[S1] Side effects may include being buried for a very long time. [S2]",
+   "seed": 6003,
+   "seconds": 2.6,
+   "wer": 0.0,
+   "wer_raw": 0.0,
+   "asr": "Side effects may include being buried for a very long time.",
+   "f0_hz": 190.5,
+   "f0_std_st": 3.18,
+   "f0_drift_st_vs_anchor": -1.01,
+   "spk_sim_to_anchor": 0.889,
+   "f3_hz": 2769,
+   "loud_range_db": 19.1,
+   "active_dbfs": -23.5,
+   "syllables_per_s": 5.77,
+   "bandwidth_khz": 5.77,
+   "max_gap_s": 0.03,
+   "notes": "Speed-read disclaimer, quick and flat; script asks speed 1.1 - Dia has no rate control, not applied.; pick is the more animated take (-1.0 st, sim 0.889); first alternate L06__t1.wav is the safest match to the anchor (-0.9 st, sim 0.902); script asks speed 1.1: Dia has no rate control, not applied"
+  }
+ },
+ "set_stats": {
+  "mean_spk_sim_to_anchor": 0.889,
+  "min_spk_sim_to_anchor": 0.889,
+  "f0_median_hz": [
+   190.5
+  ],
+  "f3_hz": [
+   2769
+  ],
+  "takes_rendered": 5,
+  "takes_passing_gate": 5
+ }
+}

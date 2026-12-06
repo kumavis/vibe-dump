@@ -1,0 +1,106 @@
+{
+  "_doc": "Casting + processing for POUR DECISIONS. Edit freely; no code changes needed. speed = final speaking-rate multiplier (after pitch compensation); pitch = semitones (tape-style: formants move too, so negative = bigger vessel); level_lufs = per-line loudness before the bus (sfx: also capped at peak_db, dBFS pre-bus, so transients do not hit the limiter); pan -1..1. fx.wet scales every bronze effect (0 = dry voice, 1 = as designed). Emotion entries are matched as keywords inside the script's free-text emotion; multiple hits combine (speed multiplies, pitch/gain add).",
+  "model": "kokoro-en-v0_19",
+  "fps": 30,
+  "head": 0.8,
+  "tail": 1.0,
+  "defaultGap": 0.25,
+  "speakers": {
+    "ding": {
+      "voice": "bm_lewis",
+      "speed": 0.8,
+      "pitch": -1.0,
+      "level_lufs": -20,
+      "pan": -0.2,
+      "fx": {
+        "wet": 1.0,
+        "highpass": 60,
+        "body": { "mix": 0.45, "modes": [[160, 6, 0], [410, 9, -3], [1180, 14, -8]] },
+        "ring": { "mix": 0.12, "delays_ms": [4.7, 6.9, 10.3], "feedback": 0.6, "damp_hz": 3200 },
+        "drive": { "amount": 1.6, "mix": 0.25 },
+        "presence": { "freq": 2800, "gain_db": 2.0, "q": 0.8 },
+        "room": { "mix": 0.14, "rt60": 0.7, "size": 1.1, "damp_hz": 3500, "predelay_ms": 10 },
+        "tail": 0.8
+      }
+    },
+    "yi": {
+      "voice": "bf_isabella",
+      "speed": 1.05,
+      "pitch": 1.0,
+      "level_lufs": -20,
+      "pan": 0.2,
+      "fx": {
+        "wet": 1.0,
+        "highpass": 120,
+        "body": { "mix": 0.4, "modes": [[950, 7, 0], [1650, 10, -3], [2900, 14, -7]] },
+        "ring": { "mix": 0.1, "delays_ms": [1.6, 2.3, 3.1], "feedback": 0.5, "damp_hz": 6000 },
+        "drive": { "amount": 1.3, "mix": 0.2 },
+        "room": { "mix": 0.1, "rt60": 0.35, "size": 0.55, "damp_hz": 6500, "predelay_ms": 4 },
+        "tail": 0.5
+      }
+    },
+    "yue": {
+      "_doc": "the AXE (ceremonial yue axe head): officious, flat, unhurried. Used dry in the new clips (no vessel model for a blade in bronze-synth yet); fx bypassed so the production path is dry too.",
+      "voice": "bm_george",
+      "speed": 0.9,
+      "pitch": 1.0,
+      "level_lufs": -20,
+      "pan": 0.1,
+      "fx": { "bypass": true }
+    }
+  },
+  "emotions": {
+    "neutral":        { "speed": 1.0,  "pitch": 0.0,  "gain_db": 0.0 },
+    "smug":           { "speed": 0.95, "pitch": -0.3, "gain_db": 0.5 },
+    "delighted":      { "speed": 1.06, "pitch": 0.6,  "gain_db": 1.0 },
+    "excited":        { "speed": 1.08, "pitch": 0.7,  "gain_db": 1.0 },
+    "deadpan":        { "speed": 0.93, "pitch": -0.4, "gain_db": -1.5 },
+    "angry":          { "speed": 1.06, "pitch": 0.4,  "gain_db": 2.5 },
+    "shouting":       { "speed": 1.08, "pitch": 0.8,  "gain_db": 3.0 },
+    "skeptical":      { "speed": 0.97, "pitch": -0.2, "gain_db": 0.0 },
+    "conspiratorial": { "speed": 0.96, "pitch": -0.3, "gain_db": -2.5 },
+    "whisper":        { "speed": 0.95, "pitch": -0.2, "gain_db": -4.0 },
+    "sad":            { "speed": 0.9,  "pitch": -0.6, "gain_db": -1.5 },
+    "surprised":      { "speed": 1.05, "pitch": 1.0,  "gain_db": 1.5 },
+    "panicked":       { "speed": 1.12, "pitch": 1.0,  "gain_db": 1.5 },
+    "pompous":        { "speed": 0.94, "pitch": -0.3, "gain_db": 0.5 },
+    "indignant":      { "speed": 1.03, "pitch": 0.5,  "gain_db": 2.0 },
+    "warm":           { "speed": 0.98, "pitch": 0.0,  "gain_db": 0.0 }
+  },
+  "lexicon": {
+    "Zu Geng": "Zoo Gung",
+    "Zu Jia": "Zoo Jah",
+    "Zu Ji": "Zoo Jee",
+    "Fu Hao": "Foo Hau",
+    "Qiang": "Chyang",
+    "Zhou": "Joe",
+    "Tufang": "Too-fahng",
+    "Gongfang": "Gong-fahng",
+    "Que": "Chooeh",
+    "fangyi": "fahng-yee",
+    "fangding": "fahng-ding",
+    "xun": "shoon",
+    "Yi": "Ee",
+    "Shang": "Shahng",
+    "Houmuwu": "Hoe-moo-woo",
+    "taotie": "Tao-tee-eh",
+    "Anyang": "Ahn-yahng",
+    "Di Xin": "Dee Shin",
+    "Zheng": "Juhng"
+  },
+  "sfx": {
+    "chime": { "level_lufs": -27, "peak_db": -10, "dur": 1.0, "params": {} },
+    "gong":  { "level_lufs": -25, "peak_db": -8, "dur": 2.5, "params": {} },
+    "crack": { "level_lufs": -27, "peak_db": -12, "dur": 0.3, "params": {} },
+    "pour":  { "level_lufs": -30, "peak_db": -12, "dur": 1.2, "params": {} },
+    "torch": { "level_lufs": -42, "peak_db": -19, "params": {}, "_doc": "dur = the line's hold; switch clicks + faint presence" },
+    "drip":  { "level_lufs": -32, "peak_db": -16, "dur": 0.35, "params": {} }
+  },
+  "bus": {
+    "room_tone_db": -72,
+    "compressor": { "threshold_db": -22, "ratio": 2.0, "knee_db": 6, "attack": 0.01, "release": 0.15 },
+    "target_lufs": -16,
+    "ceiling_dbtp": -1.2
+  },
+  "env": { "attack": 0.035, "release": 0.1, "range_db": 26, "top": 0.9 }
+}
