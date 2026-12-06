@@ -1,0 +1,21 @@
+{
+  "id": "00-voicetest",
+  "title": "Voice test",
+  "logline": "Pipeline test card: ident, both hosts, pinyin names, an interruption, a crack and the closing gong.",
+  "targetSeconds": 20,
+  "notes": "Not for broadcast. Exercises: sfx chime/crack/gong, emotions, names via the cast.json lexicon (lines 1, 3) and via say (lines 2, 5), a negative gap (line 4 talks over line 3), a per-line speed.",
+  "lines": [
+    { "sfx": "chime", "gap": 0.0 },
+    { "speaker": "ding", "text": "Good evening. I have advised Zu Geng on the Qiang.", "emotion": "smug", "gap": 0.2,
+      "react": [ { "who": "yi", "at": 0.8, "do": "eye-roll" } ] },
+    { "speaker": "yi", "text": "He said that about Wu Ding. And Fu Hao.", "say": "He said that about Wu Ding. And Foo Hau.", "emotion": "deadpan", "gap": 0.3 },
+    { "speaker": "ding", "text": "Diviner Que confirms it: the Zhou are no threat whatsoever.", "emotion": "pompous", "gap": 0.3,
+      "react": [ { "who": "yi", "at": 0.85, "do": "lid-pop" } ] },
+    { "speaker": "yi", "text": "Wait, wait, the Zhou?", "emotion": "panicked", "gap": -0.6, "speed": 1.05,
+      "react": [ { "who": "ding", "at": 0.5, "do": "double-take" } ] },
+    { "sfx": "crack", "gap": 0.15 },
+    { "speaker": "yi", "text": "Breaking: Zu Jia has been seen near the wine.", "say": "Breaking. Zoo Jah has been seen, near the wine.", "emotion": "conspiratorial", "gap": 0.2 },
+    { "speaker": "ding", "text": "No comment.", "emotion": "angry", "gap": 0.25 },
+    { "sfx": "gong", "gap": 0.3 }
+  ]
+}

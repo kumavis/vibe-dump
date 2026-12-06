@@ -1,0 +1,83 @@
+{
+  "_doc": "Voice-side overrides for this clip (tools/voice/voice.py loads podcast/clips/<id>/overrides.json and deep-merges it over the script's voiceOverrides; see tools/voice/run.sh). DING = Kokoro bm_lewis cast settings, dry, + bronze-synth preset subtle (ring ducked under the other speakers); YI = Chatterbox picks as recorded. Small hard room; a wine drip after the last line (the button).",
+  "voiceOverrides": {
+    "ding": {
+      "fx": false,
+      "post": {
+        "preset": "subtle",
+        "headroom": true,
+        "duckUnder": {
+          "db": 10,
+          "attack": 0.02,
+          "release": 0.15
+        }
+      }
+    },
+    "yi": {
+      "takes": "podcast/clips/22-bronze-valley/takes/yi/picks.json",
+      "fx": false,
+      "emotionGain": true
+    },
+    "yue": {
+      "fx": false
+    },
+    "sharedRoom": {
+      "rt60": 0.45,
+      "size": 0.7,
+      "damp_hz": 7000,
+      "predelay_ms": 5,
+      "mix": 0.12,
+      "send": {
+        "yue": 0.7
+      }
+    },
+    "extraSfx": [
+      {
+        "sfx": "drip",
+        "after": 22,
+        "offset": 0.6,
+        "pan": 0.0
+      }
+    ]
+  },
+  "variants": {
+    "yue-am_adam": {
+      "voiceOverrides": {
+        "yue": {
+          "cast": {
+            "voice": "am_adam",
+            "speed": 0.88,
+            "pitch": -0.5
+          }
+        }
+      }
+    },
+    "yue-am_michael": {
+      "voiceOverrides": {
+        "yue": {
+          "cast": {
+            "voice": "am_michael",
+            "speed": 0.9,
+            "pitch": 0.0
+          }
+        }
+      }
+    }
+  },
+  "scratch": {
+    "_doc": "tools/voice/run.sh <id> --scratch: provisional track for blocking (YI = Kokoro bf_emma stand-in at her cast speed, dry; DING and the AXE as final). voice.json carries \"scratch\": true.",
+    "voiceOverrides": {
+      "yi": {
+        "cast": {
+          "voice": "bf_emma",
+          "speed": 1.05,
+          "pitch": 0.0
+        },
+        "fx": false,
+        "takes": null,
+        "emotionGain": null,
+        "gain_db": null
+      }
+    }
+  }
+}

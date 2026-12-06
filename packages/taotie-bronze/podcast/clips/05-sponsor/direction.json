@@ -1,0 +1,382 @@
+{
+ "id": "05",
+ "title": "Sponsor: the Royal Foundry",
+ "seed": 5,
+ "style": {
+  "puppetry": "resonance",
+  "look": "commercial",
+  "handheld": 0,
+  "resonance": {
+   "glow": 1.0,
+   "vibe": 1,
+   "aperture": 0.16
+  }
+ },
+ "cast": {
+  "ding": {
+   "emotion": "pompous",
+   "patina": "excavated-green"
+  },
+  "yi": {
+   "emotion": "deadpan",
+   "hidden": [
+    {
+     "from": 0,
+     "to": "L6-0.02"
+    }
+   ]
+  }
+ },
+ "lines": {
+  "0": {
+   "emotion": "pompous",
+   "intensity": 0.7
+  },
+  "1": {
+   "emotion": "pompous",
+   "intensity": 0.8
+  },
+  "2": {
+   "emotion": "smug",
+   "intensity": 0.6
+  },
+  "3": {
+   "emotion": "smug",
+   "intensity": 1.0
+  },
+  "4": {
+   "emotion": "smug",
+   "intensity": 1.0
+  },
+  "5": {
+   "emotion": "smug",
+   "intensity": 1.2
+  },
+  "6": {
+   "emotion": "deadpan",
+   "intensity": 1.2,
+   "listener": "sad"
+  }
+ },
+ "styles": [
+  {
+   "from": "L2-0.1",
+   "to": "L2@end+0.2",
+   "puppetry": "resonance",
+   "who": "ding",
+   "blend": 0.2,
+   "resonance": {
+    "glow": 1.1,
+    "vibe": 0.6,
+    "aperture": 0.16
+   }
+  },
+  {
+   "from": "L3-0.1",
+   "to": "L5@end+0.3",
+   "puppetry": "resonance",
+   "who": "ding",
+   "blend": 0.2,
+   "resonance": {
+    "glow": 1.5,
+    "vibe": 0.8,
+    "aperture": 0.16
+   }
+  },
+  {
+   "from": "L6-0.1",
+   "to": 99,
+   "puppetry": "full",
+   "who": "yi",
+   "blend": 0
+  }
+ ],
+ "shots": [
+  {
+   "t": 0,
+   "shot": "mcu-ding",
+   "push": -0.12,
+   "orbit": 40,
+   "dur": 4.6,
+   "ease": "linear"
+  },
+  {
+   "t": "L1-0.1",
+   "shot": "low-ding",
+   "push": 0.1,
+   "orbit": -10,
+   "ease": "inOut"
+  },
+  {
+   "t": "L2-0.1",
+   "shot": "ecu-ding",
+   "pan": 160,
+   "orbit": -14,
+   "ease": "inOut"
+  },
+  {
+   "t": "L3-0.1",
+   "shot": "cu-ding",
+   "push": 0.18,
+   "ease": "inOut"
+  },
+  {
+   "t": "L4-0.1",
+   "shot": {
+    "target": [
+     -640,
+     600,
+     410
+    ],
+    "azimuth": -40,
+    "elevation": 3,
+    "w": 330,
+    "h": 231,
+    "fov": 30
+   },
+   "orbit": 8,
+   "rise": 60,
+   "ease": "inOut"
+  },
+  {
+   "t": "L4@0.6",
+   "shot": "low-ding",
+   "orbit": 14,
+   "push": 0.06,
+   "ease": "inOut"
+  },
+  {
+   "t": "L5-0.1",
+   "shot": {
+    "target": [
+     -150,
+     560,
+     0
+    ],
+    "azimuth": -8,
+    "elevation": 3,
+    "w": 1500,
+    "h": 1000,
+    "fov": 30
+   },
+   "push": 0.06,
+   "ease": "inOut"
+  },
+  {
+   "t": "L6",
+   "shot": "cu-yi",
+   "shake": 0.05
+  },
+  {
+   "t": "L6@0.6",
+   "shot": "mcu-ding",
+   "push": 0.05,
+   "shake": 0.05
+  }
+ ],
+ "looks": [
+  {
+   "t": 0,
+   "look": "commercial"
+  },
+  {
+   "t": 14.15,
+   "dur": 0.35,
+   "ease": "inOut",
+   "look": "commercial",
+   "exposure": 0.5,
+   "keyI": 0.7,
+   "fillI": 0.3,
+   "rimI": 1.2,
+   "ambI": 0.2,
+   "vignette": 0.45,
+   "env": 0.5,
+   "wallGlowI": 0
+  },
+  {
+   "t": 15.35,
+   "dur": 0.5,
+   "ease": "inOut",
+   "look": "commercial"
+  },
+  {
+   "t": "L6",
+   "look": "studio"
+  }
+ ],
+ "patina": [
+  {
+   "t": "L1",
+   "who": "ding",
+   "preset": "olive-museum",
+   "dur": 3.4
+  },
+  {
+   "t": "L2",
+   "who": "ding",
+   "preset": "heirloom",
+   "dur": 3.8
+  },
+  {
+   "t": "L3",
+   "who": "ding",
+   "preset": "as-cast",
+   "dur": 1.8
+  },
+  {
+   "t": "L6@0.6",
+   "who": "ding",
+   "preset": "excavated-green",
+   "dur": 1.4
+  }
+ ],
+ "cues": [
+  {
+   "t": "L0@0.1",
+   "who": "ding",
+   "do": "puff-up"
+  },
+  {
+   "t": "L1@0.55",
+   "who": "ding",
+   "do": "slow-blink"
+  },
+  {
+   "t": "L2@0.75",
+   "who": "ding",
+   "set": {
+    "gazeX": 0.2,
+    "gazeY": 0.3,
+    "blinkL": 0.35,
+    "blinkR": 0.35
+   },
+   "dur": 1.2,
+   "in": 0.4,
+   "out": 0.4
+  },
+  {
+   "t": "L3@0.62",
+   "who": "ding",
+   "do": "puff-up",
+   "dur": 1.2
+  },
+  {
+   "t": "L4@0.7",
+   "who": "ding",
+   "do": "slow-blink"
+  },
+  {
+   "t": "L5@0.45",
+   "who": "ding",
+   "do": "look-to-camera",
+   "dur": 2.6
+  },
+  {
+   "t": "L5@end-0.2",
+   "who": "ding",
+   "do": "wink",
+   "side": "L"
+  },
+  {
+   "t": "L6@0.65",
+   "who": "ding",
+   "do": "sag",
+   "dur": 2.2,
+   "amount": 0.6
+  },
+  {
+   "t": "L6@0.65",
+   "who": "ding",
+   "set": {
+    "gazeX": 0,
+    "gazeY": 0,
+    "browTilt": -0.5
+   },
+   "dur": 3,
+   "hold": true,
+   "in": 0.6
+  },
+  {
+   "t": "L6@end+0.15",
+   "who": "ding",
+   "do": "look-to-camera",
+   "dur": 0.9
+  },
+  {
+   "t": "L6@end+0.15",
+   "who": "ding",
+   "set": {
+    "gazeX": 0,
+    "gazeY": 0.05,
+    "blinkL": 0.3,
+    "blinkR": 0.3,
+    "browTilt": -0.5
+   },
+   "in": 0.4,
+   "hold": true,
+   "dur": 1
+  },
+  {
+   "t": "L6@0.6",
+   "who": "ding",
+   "set": {
+    "glow": 0
+   },
+   "in": 1.2,
+   "hold": true,
+   "dur": 2
+  }
+ ],
+ "overlays": [
+  {
+   "type": "slate",
+   "from": 0,
+   "to": 0.85,
+   "clip": "05",
+   "title": "Sponsor: the Royal Foundry",
+   "style": "resonance \u2014 no lip-sync; the vessel rings",
+   "look": "commercial (high-key) \u2192 studio for the undercut",
+   "date": "2026-11-13",
+   "fade": 0.12
+  },
+  {
+   "type": "label",
+   "at": "top-left",
+   "text": "TEST 05 \u00b7 resonance (no lip-sync) \u00b7 commercial",
+   "from": 0.85,
+   "to": 99
+  },
+  {
+   "type": "lower-third",
+   "who": "ding",
+   "role": "Palace insider \u00b7 fangding \u00b7 paid spokesvessel",
+   "from": "L0@0.15",
+   "to": "L0@end"
+  },
+  {
+   "type": "card",
+   "kind": "sponsor",
+   "layout": "inset",
+   "from": "L5@0.05",
+   "to": "L5@end+0.3",
+   "name": "The Royal Foundry",
+   "tagline": "Bronze for ancestors who notice."
+  },
+  {
+   "type": "lower-third",
+   "who": "yi",
+   "side": "right",
+   "role": "Wine side \u00b7 fangyi \u00b7 legal",
+   "from": "L6@0.05",
+   "to": "L6@0.58"
+  },
+  {
+   "type": "label",
+   "at": "bottom-right",
+   "text": "Royal Foundry is a palace concern. Not all ancestors notice. Results buried 3,000 yrs.",
+   "from": "L6@0.62",
+   "to": 99
+  }
+ ],
+ "duration": 30.2
+}

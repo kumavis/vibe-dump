@@ -1,0 +1,54 @@
+{
+  "_doc": "Voice-side overrides for 25 (tools/voice/voice.py deep-merges this over the script's voiceOverrides; see tools/voice/run.sh). DING = Kokoro bm_lewis cast settings, dry, + bronze-synth preset subtle (headroom; ring ducked under YI). YI = Chatterbox picks as recorded. Room = the podcast desk of 07-cold-open-mixed (short, close). Gaps tightened for the volleys.",
+  "voiceOverrides": {
+    "ding": {
+      "fx": false,
+      "post": {
+        "preset": "subtle",
+        "headroom": true,
+        "duckUnder": {
+          "db": 10,
+          "attack": 0.02,
+          "release": 0.15
+        }
+      }
+    },
+    "yi": {
+      "takes": "podcast/clips/25-deep-bench/takes/yi/picks.json",
+      "fx": false,
+      "emotionGain": true
+    },
+    "sharedRoom": {
+      "rt60": 0.55,
+      "size": 1.0,
+      "damp_hz": 4500,
+      "predelay_ms": 12,
+      "mix": 0.12
+    },
+    "gaps": {
+      "9": 0.05,
+      "12": 0.05,
+      "15": 0.05,
+      "28": 0.08,
+      "29": 0.08,
+      "30": 0.08,
+      "31": 1.2,
+      "32": 0.45
+    }
+  },
+  "scratch": {
+    "_doc": "tools/voice/run.sh 25-deep-bench --scratch: YI = Kokoro bf_emma stand-in, dry.",
+    "voiceOverrides": {
+      "yi": {
+        "cast": {
+          "voice": "bf_emma",
+          "speed": 1.05,
+          "pitch": 0.0
+        },
+        "fx": false,
+        "takes": null,
+        "emotionGain": null
+      }
+    }
+  }
+}

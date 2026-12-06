@@ -1,0 +1,58 @@
+{
+  "id": "05-sponsor",
+  "title": "Sponsor: the Royal Foundry",
+  "logline": "A sincere, glossy ad read for piece-mould bronze from the Royal Foundry, undercut once at the end.",
+  "targetSeconds": 30,
+  "notes": "Luxury-commercial sincerity: DING's copy is slow and reverent while the vessel turns and its patina runs backwards from green to fresh gold. YI's single closing line is the disclaimer voice-over, quick and flat, landing as the bronze reaches full gold.",
+  "lines": [
+    {
+      "speaker": "ding",
+      "text": "This episode is brought to you by the Royal Foundry.",
+      "say": "This episode, is brought to you, by the Royal Foundry.",
+      "emotion": "neutral",
+      "gap": 0.4
+    },
+    {
+      "speaker": "ding",
+      "text": "Copper, from the far south. Tin, from very far away.",
+      "say": "Copper... from the far south. Tin... from very, far, away.",
+      "emotion": "neutral",
+      "gap": 0.4
+    },
+    {
+      "speaker": "ding",
+      "text": "Clay moulds, carved in pieces, fitted by hand.",
+      "say": "Clay moulds. Carved in pieces. Fitted, by hand.",
+      "emotion": "neutral",
+      "gap": 0.4
+    },
+    {
+      "speaker": "ding",
+      "text": "Poured once. Hot. Perfect.",
+      "say": "Poured once. Hot... Perfect.",
+      "emotion": "smug",
+      "gap": 0.4
+    },
+    {
+      "speaker": "ding",
+      "text": "Every seam becomes a flange. Every flange, a statement.",
+      "say": "Every seam, becomes a flange. Every flange... a statement.",
+      "emotion": "smug",
+      "gap": 0.4
+    },
+    {
+      "speaker": "ding",
+      "text": "The Royal Foundry. Bronze for ancestors who notice.",
+      "say": "The Royal Foundry. Bronze, for ancestors who notice.",
+      "emotion": "smug",
+      "gap": 0.4
+    },
+    {
+      "speaker": "yi",
+      "text": "Side effects may include being buried for a very long time.",
+      "emotion": "deadpan",
+      "gap": 0.4,
+      "speed": 1.1
+    }
+  ]
+}

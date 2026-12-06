@@ -1,0 +1,297 @@
+{
+  "id": "07-cold-open-mixed",
+  "title": "Cold open — mixed voices",
+  "logline": "Another ten days, another 'no disaster' from the palace. Do we trust the turtle? Meet the hosts.",
+  "targetSeconds": 35,
+  "notes": "Establish the double act in under forty seconds: YI fast and amused, DING slow and enormous and very pleased with his provenance. The 'He mentions that.' / 'Constantly.' exchange is the clip's signature beat: YI to camera, DING proud, not embarrassed. MIXED-VOICE VARIANT: lines identical to 01-cold-open; YI = Dia (bf_emma-style) picked takes as recorded, DING = Kokoro bm_lewis through the bronze-synth lab. See voiceOverrides.",
+  "lines": [
+    {
+      "sfx": "chime",
+      "gap": 0.3
+    },
+    {
+      "speaker": "yi",
+      "text": "Another ten days, another \"no disaster.\" The palace says it. The turtle says it.",
+      "say": "Another ten days, another, no disaster. The palace says it. The turtle says it.",
+      "emotion": "skeptical",
+      "gap": 0.4,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "nod"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Do we believe the turtle?",
+      "emotion": "conspiratorial",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.3,
+          "do": "lean-in"
+        },
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "recoil"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "I knew that turtle's ancestors. Very reliable shells.",
+      "say": "I knew that turtle's ancestors... Very reliable shells.",
+      "emotion": "smug",
+      "gap": 0.4,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "slow-blink"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "This is Pour Decisions. I'm Yi, wine side of the altar.",
+      "say": "This is Pour Decisions. I'm Ee, wine side of the altar.",
+      "emotion": "delighted",
+      "gap": 0.5,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.6,
+          "do": "hat-tip"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "And I am Ding. Meat side. Cast for Mother Wu by her own son.",
+      "say": "And I am Ding. Meat side. Cast for Mother Woo, by her own son.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "puff-up"
+        },
+        {
+          "who": "ding",
+          "at": 0.85,
+          "do": "ear-waggle"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "He mentions that.",
+      "emotion": "deadpan",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.2,
+          "do": "look-to-camera"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Constantly.",
+      "emotion": "smug",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "We're live from the ancestral temple, here in the Great City Shang.",
+      "say": "We're live from the ancestral temple, here in the Great City Shahng.",
+      "emotion": "neutral",
+      "gap": 0.4
+    },
+    {
+      "speaker": "ding",
+      "text": "For the living nobility... and, chiefly, the ancestors.",
+      "emotion": "neutral",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "slow bow toward camera"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Hello, ancestors. Please stop causing toothaches.",
+      "say": "Hello, ancestors! Please, stop causing toothaches.",
+      "emotion": "delighted",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.3,
+          "do": "wink"
+        },
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "side-eye"
+        }
+      ]
+    }
+  ],
+  "voiceOverrides": {
+    "_doc": "Opt-in per-speaker voice overrides (tools/voice/voice.py). takes = pre-recorded line files (picks.json: line index -> wav); swap = per-line replacement take; fx:false = skip the production bronze FX; post = run the dry line through tools/voice/lab/bronze-synth (design/amount, per-line 'lines' overrides); sharedRoom = one room send for all voices.",
+    "ding": {
+      "fx": false,
+      "post": {
+        "design": "hybrid",
+        "amount": 0.6
+      }
+    },
+    "yi": {
+      "takes": "podcast/clips/07-cold-open-mixed/takes/yi/picks.json",
+      "fx": false
+    },
+    "sharedRoom": {
+      "rt60": 0.55,
+      "size": 1.0,
+      "damp_hz": 4500,
+      "predelay_ms": 12,
+      "mix": 0.12
+    }
+  },
+  "variants": {
+    "_doc": "tools/voice/run.sh 07-cold-open-mixed --variant <name> -> podcast/clips/07-cold-open-mixed/variants/<name>/ (deep-merged over voiceOverrides; null deletes a key). Main audio.wav/voice.json are untouched.",
+    "ding-hybrid-0.45": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.45
+          }
+        }
+      }
+    },
+    "ding-hybrid-0.30": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.3
+          }
+        }
+      }
+    },
+    "ding-hybrid-0.15": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.15
+          }
+        }
+      }
+    },
+    "ding-dry": {
+      "voiceOverrides": {
+        "ding": {
+          "post": null
+        }
+      }
+    },
+    "yi-vc-dia": {
+      "voiceOverrides": {
+        "yi": {
+          "takes": "podcast/clips/07-cold-open-mixed/takes/yi-cbx-vc-dia/picks.json"
+        }
+      }
+    },
+    "yi-vc-emma": {
+      "voiceOverrides": {
+        "yi": {
+          "takes": "podcast/clips/07-cold-open-mixed/takes/yi-cbx-vc-emma/picks.json"
+        }
+      }
+    },
+    "yi-vc-isabella": {
+      "voiceOverrides": {
+        "yi": {
+          "takes": "podcast/clips/07-cold-open-mixed/takes/yi-cbx-vc-isabella/picks.json"
+        }
+      }
+    },
+    "yi-cbx-clone": {
+      "voiceOverrides": {
+        "yi": {
+          "takes": "podcast/clips/07-cold-open-mixed/takes/yi-cbx-clone/picks.json"
+        }
+      }
+    },
+    "yi-turbo-clone": {
+      "voiceOverrides": {
+        "yi": {
+          "takes": "podcast/clips/07-cold-open-mixed/takes/yi-cbx-turbo-clone/picks.json"
+        }
+      }
+    },
+    "ding-ring-whisper": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "preset": "whisper",
+            "design": null,
+            "amount": null
+          }
+        }
+      }
+    },
+    "ding-ring-subtle": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "preset": "subtle",
+            "design": null,
+            "amount": null
+          }
+        }
+      }
+    },
+    "ding-ring-light": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "preset": "light",
+            "design": null,
+            "amount": null
+          }
+        }
+      }
+    },
+    "yi-fish-clone": {
+      "voiceOverrides": {
+        "yi": {
+          "takes": "podcast/clips/07-cold-open-mixed/takes/yi-fish-clone/picks.json"
+        }
+      }
+    },
+    "yi-fish-perline": {
+      "voiceOverrides": {
+        "yi": {
+          "takes": "podcast/clips/07-cold-open-mixed/takes/yi-fish-perline/picks.json"
+        }
+      }
+    }
+  }
+}

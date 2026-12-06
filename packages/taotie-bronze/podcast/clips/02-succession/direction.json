@@ -1,0 +1,93 @@
+{
+  "id": "02",
+  "title": "The succession",
+  "seed": 21,
+  "reacts": false,
+  "style": { "puppetry": "relief", "look": "temple", "handheld": 0 },
+  "cast": { "ding": { "emotion": "pompous" }, "yi": { "emotion": "deadpan" } },
+  "lines": {
+    "0": { "listener": "pompous" },
+    "1": { "emotion": "sad", "intensity": 1.1, "listener": "skeptical" },
+    "2": { "emotion": "skeptical", "intensity": 1.2, "listener": "deadpan" },
+    "3": { "emotion": "deadpan", "listener": "skeptical" },
+    "4": { "emotion": "deadpan", "listener": "pompous" },
+    "5": { "emotion": "smug", "intensity": 1.2, "listener": "skeptical" },
+    "6": { "emotion": "conspiratorial", "listener": "pompous" },
+    "7": { "emotion": "smug", "intensity": 1.3, "listener": "deadpan" },
+    "8": { "emotion": "neutral", "listener": "pompous" },
+    "9": { "emotion": "deadpan", "listener": "skeptical" },
+    "10": { "emotion": "smug", "intensity": 1.2, "listener": "deadpan" },
+    "11": { "emotion": "deadpan", "intensity": 1.2, "listener": "pompous" },
+    "12": { "emotion": "delighted", "listener": "deadpan" }
+  },
+  "looks": [
+    { "t": 0, "look": "temple", "keyI": 4.6, "fillI": 0.7, "ambI": 0.25, "exposure": 0.92, "vignette": 0.55, "flicker": 0.45 }
+  ],
+  "shots": [
+    { "t": 0, "shot": "wide", "to": "two-shot", "dur": 2.4, "ease": "inOut" },
+    { "t": "L0@0.3", "shot": "cu-yi", "push": 0.12, "ease": "linear" },
+    { "t": "L0@0.8", "shot": "cu-ding", "push": 0.06 },
+    { "t": "L1@0.25", "shot": "ots-ding", "push": 0.1 },
+    { "t": "L1@0.62", "shot": "cu-yi", "push": 0.08 },
+    { "t": "L2@0.45", "shot": "cu-yi", "to": "ecu-yi", "dur": 2.0, "ease": "inOut", "blend": 0 },
+    { "t": "L2@end+0.05", "shot": "ecu-ding", "push": 0.12, "ease": "linear" },
+    { "t": "L3@end+0.1", "shot": "cu-yi", "push": 0.22, "ease": "inOut" },
+    { "t": "L5-0.15", "shot": "cu-ding", "orbit": -10, "push": 0.08 },
+    { "t": "L5@0.6", "shot": "two-shot", "push": 0.06 },
+    { "t": "L6-0.1", "shot": "ots-yi", "push": 0.12, "ease": "linear" },
+    { "t": "L6@0.55", "shot": "cu-ding", "push": 0.05 },
+    { "t": "L7@0.3", "shot": "cu-ding", "to": "ecu-ding", "dur": 2.0, "ease": "inOut" },
+    { "t": "L7@0.85", "shot": "cu-yi", "push": 0.05 },
+    { "t": "L9-0.15", "shot": "ots-ding", "push": 0.1, "ease": "linear" },
+    { "t": "L9@0.45", "shot": "cu-ding", "push": 0.08 },
+    { "t": "L9@0.78", "shot": "cu-yi" },
+    { "t": "L10-0.1", "shot": "cu-ding", "orbit": 12, "push": 0.14, "ease": "linear" },
+    { "t": "L11-0.1", "shot": "cu-yi", "push": 0.04 },
+    { "t": "L11@end+0.05", "shot": "ecu-ding", "push": 0.05 },
+    { "t": "L12@end+0.05", "shot": "cu-yi", "push": 0.3, "ease": "out" }
+  ],
+  "cues": [
+    { "t": "L0@0.82", "who": "ding", "do": "slow-blink", "dur": 1.5 },
+
+    { "t": "L1@0.5", "who": "ding", "set": { "gazeX": -0.1, "gazeY": 0.55, "browTilt": -0.6 }, "dur": 1.0, "in": 0.3, "out": 0.4 },
+    { "t": "L1@0.68", "who": "yi", "set": { "browL": 1, "browR": -0.7, "eyeWide": -0.4, "blinkR": 0.35 }, "dur": 1.6, "in": 0.2, "out": 0.4 },
+
+    { "t": "L2@0.55", "who": "yi", "set": { "eyeWide": -0.55, "browTilt": 0.5, "snout": 0.3 }, "dur": 2.2, "in": 0.5, "out": 0.4 },
+    { "t": "L2@0.3", "who": "ding", "set": { "gazeY": 0.35, "gazeX": -0.2 }, "dur": 1.2, "in": 0.3, "out": 0.4 },
+
+    { "t": "L2@end+0.15", "who": "ding", "set": { "gazeX": -0.7, "gazeY": -0.45 }, "dur": 1.15, "in": 0.35, "out": 0.25 },
+    { "t": "L2@end+0.75", "who": "ding", "set": { "blinkL": 1, "blinkR": 1 }, "dur": 0.28, "in": 0.08, "out": 0.12 },
+    { "t": "L3@0.15", "who": "ding", "set": { "blinkL": 0.45, "blinkR": 0.45 }, "dur": 2.0, "in": 0.4, "out": 0.4 },
+
+    { "t": "L4-0.05", "who": "yi", "set": { "browR": 1, "browL": -0.8, "eyeWide": -0.4, "blinkL": 0.4, "browTilt": 0.2 }, "dur": 1.6, "in": 0.25, "out": 0.4 },
+
+    { "t": "L5@0.15", "who": "ding", "set": { "browL": 0.6, "browR": 0.6, "blinkL": 0.5, "blinkR": 0.5, "smile": 0.5 }, "dur": 2.4, "in": 0.4, "out": 0.5 },
+    { "t": "L5@0.68", "who": "yi", "do": "side-eye", "dur": 1.8 },
+    { "t": "L5@0.68", "who": "yi", "set": { "eyeWide": -0.6, "gazeX": -1, "gazeY": -0.1 }, "dur": 1.6, "in": 0.2, "out": 0.4 },
+
+    { "t": "L6@0.5", "who": "ding", "set": { "browL": -0.8, "browR": -0.8, "browTilt": 0.6, "eyeWide": -0.3 }, "dur": 1.8, "in": 0.35, "out": 0.5 },
+
+    { "t": "L7@0.05", "who": "ding", "set": { "blinkL": 0.45, "blinkR": 0.45, "smile": 0.7, "browL": 0.5, "browR": 0.5, "gazeX": 0.25, "gazeY": -0.25 }, "dur": 2.6, "in": 0.5, "out": 0.5 },
+    { "t": "L7@0.9", "who": "yi", "set": { "smile": 0.7, "blinkL": 0.55, "blinkR": 0.55, "snout": 0.7, "jaw": 0, "browTilt": -0.3 }, "dur": 1.4, "in": 0.15, "out": 0.4 },
+
+    { "t": "L9@0.25", "who": "ding", "set": { "gazeY": 0.6, "gazeX": -0.3 }, "dur": 0.9, "in": 0.3, "out": 0.3 },
+    { "t": "L9@0.8", "who": "yi", "do": "double-take" },
+    { "t": "L9@0.8", "who": "yi", "set": { "eyeWide": 0.7, "browL": 0.8, "browR": 0.8 }, "dur": 0.9, "in": 0.5, "out": 0.4 },
+
+    { "t": "L10@0.55", "who": "ding", "set": { "blinkL": 0.55, "blinkR": 0.55, "browL": 0.6, "browR": 0.6, "smile": 0.4 }, "dur": 1.8, "in": 0.4, "out": 0.4 },
+
+    { "t": "L11@0.1", "who": "yi", "set": { "blinkL": 0.45, "blinkR": 0.45, "browL": -0.2, "browR": -0.2 }, "dur": 1.0, "in": 0.2, "out": 0.4 },
+
+    { "t": "L11@end+0.1", "who": "ding", "set": { "blinkL": 1, "blinkR": 1, "smile": 0.7, "browL": 0.5, "browR": 0.5 }, "dur": 0.75, "in": 0.3, "out": 0.25 },
+    { "t": "L12-0.05", "who": "ding", "set": { "smile": 0.9, "eyeWide": 0.3, "browL": 0.7, "browR": 0.7 }, "dur": 1.6, "in": 0.2, "out": 0.4 },
+
+    { "t": "L12@end+0.1", "who": "yi", "do": "look-to-camera", "dur": 1.0 },
+    { "t": "L12@end+0.1", "who": "yi", "set": { "blinkL": 0.28, "blinkR": 0.28, "gazeX": 0, "gazeY": 0, "smile": -0.15, "eyeWide": -0.1 }, "dur": 1.2, "in": 0.25, "out": 0.05 }
+  ],
+  "overlays": [
+    { "type": "slate", "from": 0, "to": 0.85, "clip": "02", "title": "The succession", "style": "relief — only the taotie masks move", "look": "temple", "date": "2026-11-13", "fade": 0.12 },
+    { "type": "label", "at": "top-left", "text": "TEST 02 · relief-only puppetry · temple", "from": 0.85, "to": 99, "fade": 0.2 },
+    { "type": "lower-third", "who": "yi", "side": "right", "name": "YI", "role": "Wine side · fangyi", "from": "L0@0.05", "to": "L0@0.45" },
+    { "type": "lower-third", "who": "ding", "name": "DING", "role": "Palace insider · fangding", "from": "L1@0.02", "to": "L1@0.5" }
+  ]
+}

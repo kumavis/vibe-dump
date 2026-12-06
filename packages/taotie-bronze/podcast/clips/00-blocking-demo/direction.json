@@ -1,0 +1,24 @@
+{
+  "id": "00-blocking",
+  "title": "Blocking + news camera demo",
+  "seed": 4,
+  "duration": 20,
+  "style": { "puppetry": "full", "look": "studio" },
+  "cues": [
+    { "t": 0.5, "who": "yi", "do": "exit", "to": "off-right", "dur": 1.6 },
+    { "t": "L0", "who": "ding", "do": "drag", "to": [-60, 420], "dur": 3.4, "jolts": 4, "tilt": 10 },
+    { "t": "L1-0.6", "who": "yi", "do": "enter", "from": "off-right", "to": [1050, 480], "dur": 1.8 },
+    { "t": "L2", "who": "ding", "do": "hop-to", "to": "home-ding", "dur": 0.9, "height": 260 },
+    { "t": "L2@0.6", "who": "yi", "do": "move-to", "to": "home-yi", "dur": 1.6 },
+    { "t": "L4", "who": "both", "do": "freeze", "hold": 0.8, "except": { "lid": 0.3 } }
+  ],
+  "blocking": { "ding": [ { "t": "L5", "yaw": 50, "dur": 0.8 }, { "t": "L5@end", "yaw": 20, "dur": 0.8 } ] },
+  "shots": [
+    { "t": 0, "shot": "wide" },
+    { "t": "L0", "shot": "mcu-ding", "follow": "ding", "lag": 0.4, "news": { "intensity": 0.35 } },
+    { "t": "L1-0.6", "shot": "two-shot", "news": { "intensity": 0.8 }, "whips": [ { "t": "L1@0.3", "to": "cu-yi", "dur": 0.4, "overshoot": 0.2 } ], "punch": [ { "t": "L1@0.75", "amount": 0.2 } ], "hunt": [ { "t": "L1-0.4", "dur": 0.7, "amount": 4 } ] },
+    { "t": "L2", "shot": "wide", "news": 0.15 },
+    { "t": "L4", "shot": "two-shot" }
+  ],
+  "overlays": [ { "type": "live", "from": "L0", "to": "L2@end", "place": "The palace courtyard, Yin" } ]
+}

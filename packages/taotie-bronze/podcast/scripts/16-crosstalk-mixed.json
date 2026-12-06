@@ -1,0 +1,345 @@
+{
+  "id": "16-crosstalk-mixed",
+  "title": "Hot takes — mixed voices",
+  "logline": "Wine versus meat boils over into a shouting match about drinking and Zu Jia's reform, then a sudden friendly sign-off.",
+  "targetSeconds": 45,
+  "notes": "Full cartoon: the argument escalates into overlapping shouting (lids rattling, legs stomping, crash zooms), then snaps back to warm professionals mid-breath as if nothing happened. The last line is the dramatic irony — the Zhou will blame the Shang's fall on exactly that — so give it a tiny hold before the gong. MIXED-VOICE VARIANT of 06-crosstalk: lines identical; YI = Dia (bf_emma-prompted) picked takes as recorded, DING = the approved Kokoro bm_lewis takes through the bronze-synth lab. See voiceOverrides.",
+  "lines": [
+    {
+      "speaker": "yi",
+      "text": "Hot takes. Mine: wine is the most essential offering.",
+      "say": "Hot takes. Mine... wine, is the most essential offering.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "double-take"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Absurd. The ancestors eat meat.",
+      "emotion": "angry",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.3,
+          "do": "stomp"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "The ancestors drink. Look at any tomb. Wine sets everywhere.",
+      "say": "The ancestors drink! Look at any tomb. Wine sets, everywhere.",
+      "emotion": "smug",
+      "gap": 0.1,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "lid-pop"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Some say the court drinks too much.",
+      "emotion": "skeptical",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "gasp"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Some being you. Four legs, no lid, no fun.",
+      "say": "Some, being you. Four legs, no lid, no fun.",
+      "emotion": "angry",
+      "gap": 0.1,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.4,
+          "do": "side-eye"
+        },
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "recoil"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "And Zu Jia's reform—",
+      "say": "And Zoo Jah's reform —",
+      "emotion": "angry",
+      "gap": -0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "stomp"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Don't start on the schedule—",
+      "say": "Don't start on the schedule —",
+      "emotion": "angry",
+      "gap": -0.5,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.3,
+          "do": "lid-slam"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Five rituals! Fixed! Fewer divinations!",
+      "emotion": "angry",
+      "gap": -0.6,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.2,
+          "do": "hop"
+        },
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "stomp"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "The old diviners are furious, and they drink with me!",
+      "emotion": "angry",
+      "gap": -0.5,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "lid rattles open and shut"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Then they should eat more meat!",
+      "emotion": "angry",
+      "gap": -0.8,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.4,
+          "do": "ear-waggle"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Meat doesn't answer back!",
+      "emotion": "angry",
+      "gap": -0.4,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "hop"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "...We're out of time.",
+      "say": "Ah. We're out of time.",
+      "emotion": "neutral",
+      "gap": 0.7,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0,
+          "do": "settles, perfectly still"
+        },
+        {
+          "who": "yi",
+          "at": 0.3,
+          "do": "lid settles neatly"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Lovely show, Ding.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "hat-tip"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Always a pleasure, Yi.",
+      "say": "Always a pleasure, Ee.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "nod"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Rate us five cowries. Tell your ancestors.",
+      "say": "Rate us five cowries! Tell your ancestors.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "wink"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "And remember: no disaster in the next ten days.",
+      "say": "And remember. No disaster, in the next ten days.",
+      "emotion": "smug",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "look-to-camera"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "And whatever happens, nobody's going to blame the wine.",
+      "say": "And whatever happens... nobody's going to blame the wine.",
+      "emotion": "delighted",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "laugh"
+        },
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "laugh"
+        }
+      ]
+    },
+    {
+      "sfx": "gong",
+      "gap": 0.6
+    }
+  ],
+  "voiceOverrides": {
+    "_doc": "See tools/voice/run.sh. DING: approved Kokoro takes (dry) -> bronze-synth; YI: Dia picks as recorded, levelled per line with the production emotion gain kept (emotionGain) so raised lines stay louder.",
+    "ding": {
+      "fx": false,
+      "post": {
+        "design": "hybrid",
+        "amount": 0.3,
+        "headroom": true
+      }
+    },
+    "yi": {
+      "takes": "podcast/clips/16-crosstalk-mixed/takes/yi/picks.json",
+      "fx": false,
+      "emotionGain": true
+    },
+    "sharedRoom": {
+      "rt60": 0.55,
+      "size": 1.0,
+      "damp_hz": 4500,
+      "predelay_ms": 12,
+      "mix": 0.12
+    },
+    "overlapDuck": {
+      "db": 8,
+      "delay": 0.15,
+      "ramp": 0.1
+    }
+  },
+  "variants": {
+    "_doc": "tools/voice/run.sh 16-crosstalk-mixed --variant <name> -> podcast/clips/16-crosstalk-mixed/variants/<name>/",
+    "ding-hybrid-0.60": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.6
+          }
+        }
+      }
+    },
+    "ding-hybrid-0.45": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.45
+          }
+        }
+      }
+    },
+    "ding-hybrid-0.15": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.15
+          }
+        }
+      }
+    },
+    "ding-dry": {
+      "voiceOverrides": {
+        "ding": {
+          "post": null
+        }
+      }
+    },
+    "ding-ring-subtle": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "preset": "subtle",
+            "design": null,
+            "amount": null,
+            "duckUnder": {
+              "db": 10,
+              "attack": 0.02,
+              "release": 0.15
+            }
+          }
+        }
+      }
+    }
+  }
+}

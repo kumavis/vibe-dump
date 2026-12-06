@@ -1,0 +1,862 @@
+{
+ "id": "23",
+ "title": "After Hours",
+ "seed": 23,
+ "style": {
+  "puppetry": "full",
+  "set": "museum-after-hours",
+  "handheld": 0,
+  "setOptions": {
+   "torch": false
+  }
+ },
+ "cast": {
+  "ding": {
+   "emotion": "pompous"
+  },
+  "yi": {
+   "emotion": "smug"
+  }
+ },
+ "reacts": false,
+ "lines": {
+  "0": {
+   "intensity": 0.8,
+   "listener": "deadpan"
+  },
+  "1": {
+   "listener": "skeptical"
+  },
+  "2": {
+   "emotion": "indignant",
+   "listener": "smug"
+  },
+  "3": {
+   "emotion": "indignant",
+   "intensity": 1.2,
+   "listener": "smug"
+  },
+  "4": {
+   "listener": "skeptical"
+  },
+  "5": {
+   "listener": "skeptical"
+  },
+  "7": {
+   "emotion": "gleeful",
+   "listener": "indignant"
+  },
+  "8": {
+   "emotion": "weary",
+   "listener": "delighted",
+   "caption": "They sell me in the gift shop. As a pencil sharpener.",
+   "captionUntil": "L11@end"
+  },
+  "11": {
+   "emotion": "sad",
+   "intensity": 1.2,
+   "listener": "delighted",
+   "caption": false
+  },
+  "12": {
+   "emotion": "gleeful",
+   "listener": "weary"
+  },
+  "13": {
+   "emotion": "pompous",
+   "listener": "skeptical"
+  },
+  "18": {
+   "emotion": "indignant",
+   "intensity": 1.2,
+   "listener": "surprised"
+  },
+  "20": {
+   "emotion": "gleeful",
+   "listener": "pompous"
+  },
+  "21": {
+   "emotion": "pompous",
+   "listener": "delighted"
+  },
+  "23": {
+   "emotion": "neutral",
+   "intensity": 0.6,
+   "listener": "neutral"
+  },
+  "24": {
+   "emotion": "delighted",
+   "intensity": 0.6,
+   "listener": "neutral"
+  },
+  "25": {
+   "emotion": "neutral",
+   "intensity": 0.5,
+   "listener": "neutral"
+  },
+  "26": {
+   "emotion": "smug",
+   "intensity": 0.6,
+   "listener": "neutral"
+  }
+ },
+ "set": {
+  "params": {
+   "torch": [
+    {
+     "t": 0,
+     "x": 1.6,
+     "y": 0,
+     "on": 0,
+     "spill": 0,
+     "intensity": 1,
+     "dur": 0
+    },
+    {
+     "t": "L6-0.45",
+     "x": -1.3,
+     "y": -0.15,
+     "spill": 0.8,
+     "dur": 0.35
+    },
+    {
+     "t": "L6-0.08",
+     "on": 1,
+     "dur": 0
+    },
+    {
+     "t": "L6-0.06",
+     "x": -0.27,
+     "y": -0.17,
+     "spill": 0.4,
+     "dur": 0.8,
+     "ease": "out"
+    },
+    {
+     "t": "L6+0.75",
+     "x": -0.22,
+     "y": -0.15,
+     "dur": 0.9
+    },
+    {
+     "t": "L6+1.7",
+     "x": 0.52,
+     "y": -0.05,
+     "dur": 0.6
+    },
+    {
+     "t": "L6+2.3",
+     "x": 1.5,
+     "y": 0,
+     "dur": 0.4,
+     "ease": "in"
+    },
+    {
+     "t": "L6@end+0.1",
+     "on": 0,
+     "spill": 0.5,
+     "dur": 0.12
+    },
+    {
+     "t": "L6@end+0.25",
+     "spill": 0,
+     "dur": 1.5
+    },
+    {
+     "t": "L19-0.28",
+     "x": 1.4,
+     "y": -0.1,
+     "spill": 0.8,
+     "dur": 0.2
+    },
+    {
+     "t": "L19-0.06",
+     "on": 1,
+     "dur": 0
+    },
+    {
+     "t": "L19-0.05",
+     "x": -0.25,
+     "y": -0.12,
+     "spill": 0.4,
+     "dur": 0.35,
+     "ease": "out"
+    },
+    {
+     "t": "L19+0.55",
+     "x": -0.32,
+     "y": -0.68,
+     "dur": 0.5
+    },
+    {
+     "t": "L19+1.1",
+     "x": -0.26,
+     "y": -0.2,
+     "dur": 0.45
+    },
+    {
+     "t": "L19@end-0.4",
+     "x": -1.5,
+     "y": -0.1,
+     "dur": 0.45,
+     "ease": "in"
+    },
+    {
+     "t": "L19@end+0.07",
+     "on": 0,
+     "spill": 0.5,
+     "dur": 0.12
+    },
+    {
+     "t": "L19@end+0.25",
+     "spill": 0,
+     "dur": 1.5
+    },
+    {
+     "t": "L22-0.6",
+     "x": 1.5,
+     "y": -0.05,
+     "spill": 0.5,
+     "dur": 0.5
+    },
+    {
+     "t": "L22-0.05",
+     "on": 0.75,
+     "dur": 0
+    },
+    {
+     "t": "L22",
+     "x": -1.5,
+     "y": -0.12,
+     "spill": 0.3,
+     "dur": 1.85,
+     "ease": "linear"
+    },
+    {
+     "t": "L22@end+0.07",
+     "on": 0,
+     "spill": 0.4,
+     "dur": 0.3
+    },
+    {
+     "t": "L22@end+0.4",
+     "spill": 0,
+     "dur": 2.0
+    }
+   ]
+  }
+ },
+ "shots": [
+  {
+   "t": 0,
+   "shot": "gallery-wide"
+  },
+  {
+   "t": "L0-0.55",
+   "shot": "two-shot"
+  },
+  {
+   "t": "L2-0.1",
+   "shot": {
+    "target": [
+     520,
+     400,
+     300
+    ],
+    "azimuth": -12,
+    "elevation": -6,
+    "w": 1700,
+    "h": 1020,
+    "fov": 34
+   }
+  },
+  {
+   "t": "L3-0.05",
+   "shot": "cu-yi"
+  },
+  {
+   "t": "L4-0.1",
+   "shot": {
+    "target": [
+     -260,
+     400,
+     300
+    ],
+    "azimuth": 6,
+    "elevation": -6,
+    "w": 2000,
+    "h": 1120,
+    "fov": 34
+   }
+  },
+  {
+   "t": "L5-0.08",
+   "shot": "two-shot"
+  },
+  {
+   "t": "L7@0.55",
+   "shot": "cu-ding"
+  },
+  {
+   "t": "L12-0.08",
+   "shot": "cu-yi"
+  },
+  {
+   "t": "L13-0.08",
+   "shot": "mcu-ding"
+  },
+  {
+   "t": "L20-0.08",
+   "shot": "cu-yi"
+  },
+  {
+   "t": "L21-0.08",
+   "shot": "wide"
+  },
+  {
+   "t": "L23-0.4",
+   "shot": "two-shot",
+   "push": 0.1,
+   "ease": "linear"
+  },
+  {
+   "t": "L8@0.45",
+   "shot": "low-plaques"
+  },
+  {
+   "t": "L13@end+0.05",
+   "shot": "wide"
+  }
+ ],
+ "cues": [
+  {
+   "do": "freeze",
+   "who": "both",
+   "t": 0,
+   "hold": 1.09,
+   "snap": 0.01,
+   "release": 0.9,
+   "except": {
+    "gazeX": 60,
+    "gazeY": 60
+   }
+  },
+  {
+   "t": 0,
+   "who": "both",
+   "set": {
+    "gazeX": 0,
+    "gazeY": 0
+   },
+   "dur": 1.25,
+   "in": 0,
+   "out": 0.0
+  },
+  {
+   "t": "L0-0.4",
+   "who": "yi",
+   "set": {
+    "gazeX": -0.8,
+    "gazeY": 0.1
+   },
+   "dur": 0.9,
+   "in": 0.12,
+   "out": 0.4
+  },
+  {
+   "t": "L0@0.35",
+   "who": "yi",
+   "add": {
+    "leanX": -0.18,
+    "turn": -0.12
+   },
+   "dur": 1.4,
+   "in": 0.3,
+   "out": 0.5
+  },
+  {
+   "t": "L1@0.05",
+   "who": "ding",
+   "do": "slow-blink"
+  },
+  {
+   "t": "L1@0.8",
+   "who": "yi",
+   "do": "eye-roll",
+   "speed": 1.3
+  },
+  {
+   "t": "L2@0.55",
+   "who": "yi",
+   "do": "lid-pop",
+   "amount": 0.6,
+   "speed": 1.3
+  },
+  {
+   "t": "L3@0.15",
+   "who": "yi",
+   "add": {
+    "leanZ": 0.25,
+    "browTilt": 0.5
+   },
+   "dur": 1.1,
+   "in": 0.15,
+   "out": 0.3
+  },
+  {
+   "t": "L3@0.7",
+   "who": "ding",
+   "do": "puff-up",
+   "amount": 0.6
+  },
+  {
+   "t": "L4@0.3",
+   "who": "ding",
+   "add": {
+    "leanZ": -0.2
+   },
+   "dur": 1.6,
+   "in": 0.4,
+   "out": 0.5
+  },
+  {
+   "t": "L4@0.75",
+   "who": "ding",
+   "do": "ear-waggle",
+   "amount": 0.5,
+   "speed": 1.2
+  },
+  {
+   "t": "L4@0.7",
+   "who": "yi",
+   "do": "side-eye",
+   "speed": 1.3
+  },
+  {
+   "t": "L5@0.35",
+   "who": "yi",
+   "do": "lean-in",
+   "speed": 1.2
+  },
+  {
+   "t": "L5@0.75",
+   "who": "ding",
+   "set": {
+    "browTilt": 0.8,
+    "browL": -0.4,
+    "browR": -0.4
+   },
+   "dur": 0.6,
+   "in": 0.15,
+   "out": 0.1
+  },
+  {
+   "do": "freeze",
+   "who": "both",
+   "t": "L6-0.1",
+   "hold": 2.78,
+   "snap": 0.07,
+   "release": 0.9,
+   "except": {
+    "gazeX": 60,
+    "gazeY": 60
+   }
+  },
+  {
+   "t": "L6-0.1",
+   "who": "both",
+   "set": {
+    "gazeX": 0,
+    "gazeY": 0
+   },
+   "dur": 2.65,
+   "in": 0.07,
+   "out": 0
+  },
+  {
+   "t": "L6@end-0.1",
+   "who": "yi",
+   "set": {
+    "gazeX": -0.55,
+    "gazeY": 0.05
+   },
+   "dur": 1.1,
+   "in": 0.15,
+   "out": 0.4
+  },
+  {
+   "t": "L6@end+0.05",
+   "who": "ding",
+   "set": {
+    "gazeX": 0.15,
+    "gazeY": 0
+   },
+   "dur": 0.8,
+   "in": 0.4,
+   "out": 0.3
+  },
+  {
+   "t": "L7@0.3",
+   "who": "yi",
+   "add": {
+    "leanX": -0.15,
+    "smile": 0.4
+   },
+   "dur": 1.3,
+   "in": 0.2,
+   "out": 0.5
+  },
+  {
+   "t": "L7@0.5",
+   "who": "ding",
+   "set": {
+    "gazeX": 0.9,
+    "gazeY": 0.05,
+    "blinkL": 0.35,
+    "blinkR": 0.35
+   },
+   "dur": 1.5,
+   "in": 0.7,
+   "out": 0.4
+  },
+  {
+   "t": "L8@0.15",
+   "who": "ding",
+   "add": {
+    "leanZ": 0.12
+   },
+   "dur": 2.0,
+   "in": 0.6,
+   "out": 0.6
+  },
+  {
+   "t": "L8@0.6",
+   "who": "yi",
+   "do": "lean-in",
+   "speed": 1.3
+  },
+  {
+   "t": "L12@0.3",
+   "who": "yi",
+   "add": {
+    "knob": 0.8
+   },
+   "dur": 0.5,
+   "in": 0.08,
+   "out": 0.3,
+   "ease": "elastic"
+  },
+  {
+   "t": "L12@0.5",
+   "who": "yi",
+   "do": "laugh",
+   "amount": 0.4,
+   "dur": 0.9,
+   "speed": 1.3
+  },
+  {
+   "t": "L13@0.45",
+   "who": "ding",
+   "do": "puff-up",
+   "amount": 0.7,
+   "speed": 0.8
+  },
+  {
+   "t": "L18@0.08",
+   "who": "ding",
+   "set": {
+    "legFR": 1,
+    "earL": 1,
+    "earR": 1,
+    "leanZ": -0.45,
+    "leanX": 0.3,
+    "browL": 0.8,
+    "browR": 0.8,
+    "eyeWide": 0.4
+   },
+   "dur": 11.313,
+   "in": 1.2,
+   "out": 0.5,
+   "ease": "smooth"
+  },
+  {
+   "t": "L18@0.4",
+   "who": "yi",
+   "do": "recoil",
+   "amount": 0.5,
+   "speed": 1.3
+  },
+  {
+   "do": "freeze",
+   "who": "ding",
+   "t": "L19-0.04",
+   "hold": 2.19,
+   "snap": 0.05,
+   "release": 0.5,
+   "mode": "held"
+  },
+  {
+   "do": "freeze",
+   "who": "yi",
+   "t": "L19-0.04",
+   "hold": 2.19,
+   "snap": 0.05,
+   "release": 0.5
+  },
+  {
+   "t": "L20@0.3",
+   "who": "yi",
+   "do": "lean-in",
+   "amount": 0.7,
+   "speed": 1.2
+  },
+  {
+   "t": "L21@0.8",
+   "who": "yi",
+   "set": {
+    "gazeX": -0.2,
+    "gazeY": 0.1,
+    "turn": 0.25
+   },
+   "dur": 1.6,
+   "in": 0.2,
+   "out": 0.4
+  },
+  {
+   "t": "L21@0.85",
+   "who": "yi",
+   "do": "laugh",
+   "amount": 0.5,
+   "speed": 1.2
+  },
+  {
+   "t": "L21@end-0.1",
+   "who": "ding",
+   "set": {
+    "gazeX": 0.8
+   },
+   "dur": 0.5,
+   "in": 0.1,
+   "out": 0.15
+  },
+  {
+   "do": "freeze",
+   "who": "both",
+   "t": "L22-0.5",
+   "hold": 2.2,
+   "snap": 0.6,
+   "release": 0.9
+  },
+  {
+   "t": "L23@0.8",
+   "who": "yi",
+   "set": {
+    "gazeX": -0.85,
+    "turn": -0.15
+   },
+   "dur": 2.4,
+   "in": 0.6,
+   "out": 0.6
+  },
+  {
+   "t": "L24@0.7",
+   "who": "ding",
+   "do": "slow-blink"
+  },
+  {
+   "t": "L25@0.2",
+   "who": "ding",
+   "set": {
+    "gazeX": 0.7,
+    "smile": 0.2
+   },
+   "dur": 1.4,
+   "in": 0.4,
+   "out": 0.4
+  },
+  {
+   "t": "L26@0.5",
+   "who": "yi",
+   "set": {
+    "lid": 0.35
+   },
+   "dur": 30,
+   "in": 0.3,
+   "out": 0
+  },
+  {
+   "t": "L26@0.8",
+   "who": "ding",
+   "set": {
+    "smile": 0.45
+   },
+   "dur": 1.0,
+   "in": 0.3,
+   "out": 0.3
+  },
+  {
+   "t": "L26@end+0.3",
+   "who": "both",
+   "set": {
+    "blinkL": 1,
+    "blinkR": 1
+   },
+   "dur": 30,
+   "in": 0.5,
+   "out": 0
+  },
+  {
+   "do": "freeze",
+   "who": "ding",
+   "t": "L26@end+0.5",
+   "hold": 30,
+   "snap": 0.8,
+   "release": 0.5,
+   "except": {
+    "blinkL": 60,
+    "blinkR": 60
+   }
+  },
+  {
+   "do": "freeze",
+   "who": "yi",
+   "t": "L26@end+0.5",
+   "hold": 30,
+   "snap": 0.8,
+   "release": 0.5,
+   "except": {
+    "lid": 1.0,
+    "blinkL": 60,
+    "blinkR": 60
+   }
+  },
+  {
+   "t": "L26@end+2.3",
+   "who": "yi",
+   "set": {
+    "blinkR": 0,
+    "gazeX": -0.6
+   },
+   "dur": 1.0,
+   "in": 0.12,
+   "out": 0.15
+  },
+  {
+   "t": "L6-0.38",
+   "who": "both",
+   "set": {
+    "gazeX": -0.75,
+    "gazeY": 0.05,
+    "eyeWide": 0.5
+   },
+   "dur": 0.3,
+   "in": 0.06,
+   "out": 0.02
+  },
+  {
+   "t": "L8@0.55",
+   "who": "ding",
+   "do": "sag",
+   "amount": 0.8,
+   "dur": 2.4,
+   "speed": 0.8
+  },
+  {
+   "t": "L11@0.2",
+   "who": "ding",
+   "add": {
+    "leanZ": 0.15,
+    "squash": 0.06
+   },
+   "dur": 1.2,
+   "in": 0.4,
+   "out": 0.5
+  },
+  {
+   "t": "L12@0.1",
+   "who": "yi",
+   "add": {
+    "leanX": -0.2,
+    "turn": -0.15
+   },
+   "dur": 1.6,
+   "in": 0.2,
+   "out": 0.5
+  },
+  {
+   "t": "L13@0.1",
+   "who": "ding",
+   "add": {
+    "leanZ": -0.3
+   },
+   "dur": 1.6,
+   "in": 0.4,
+   "out": 0.5
+  },
+  {
+   "t": "L13@0.8",
+   "who": "ding",
+   "do": "ear-waggle",
+   "amount": 0.8
+  },
+  {
+   "t": "L13@end",
+   "who": "ding",
+   "do": "ear-waggle",
+   "amount": 0.6,
+   "speed": 0.8
+  },
+  {
+   "t": "L13@end-0.15",
+   "who": "yi",
+   "set": {
+    "gazeX": -0.85,
+    "gazeY": 0.0,
+    "blinkL": 0.45,
+    "blinkR": 0.45,
+    "smile": -0.2
+   },
+   "dur": 1.4,
+   "in": 0.2,
+   "out": 0.3
+  },
+  {
+   "t": "L13@end+0.25",
+   "who": "yi",
+   "do": "slow-blink",
+   "speed": 1.1
+  },
+  {
+   "t": "L13@end+0.45",
+   "who": "ding",
+   "set": {
+    "smile": -0.45,
+    "browTilt": 0.6,
+    "browL": -0.3,
+    "browR": -0.3,
+    "gazeY": -0.3
+   },
+   "dur": 0.75,
+   "in": 0.3,
+   "out": 0.2
+  }
+ ],
+ "looks": [
+  {
+   "t": "L26@end+3.6",
+   "exposure": 0.0,
+   "dur": 1.0
+  }
+ ],
+ "overlays": [
+  {
+   "type": "title",
+   "from": 0.1,
+   "to": "L0-0.6",
+   "title": "AFTER HOURS",
+   "subtitle": "Three thousand years later, the same shelf",
+   "fade": 0.3
+  }
+ ],
+ "duration": 63.616
+}

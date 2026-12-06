@@ -1,0 +1,930 @@
+{
+  "id": "04",
+  "title": "The Crack Report",
+  "seed": 4,
+  "style": {
+    "puppetry": "stepped",
+    "step": 10,
+    "look": "breaking-news",
+    "handheld": 0.1,
+    "cameraStep": 10
+  },
+  "cast": {
+    "ding": {
+      "emotion": "pompous"
+    },
+    "yi": {
+      "emotion": "smug"
+    }
+  },
+  "lines": {
+    "1": {
+      "intensity": 1.3,
+      "listener": "pompous"
+    },
+    "3": {
+      "listener": "pompous"
+    },
+    "4": {
+      "intensity": 1.3,
+      "listener": "skeptical"
+    },
+    "5": {
+      "listener": "smug"
+    },
+    "7": {
+      "listener": "pompous"
+    },
+    "8": {
+      "intensity": 1.3,
+      "listener": "deadpan"
+    },
+    "10": {
+      "listener": "skeptical"
+    },
+    "11": {
+      "intensity": 1.2,
+      "listener": "surprised"
+    },
+    "12": {
+      "intensity": 1.3,
+      "listener": "skeptical"
+    },
+    "14": {
+      "emotion": "pompous",
+      "listener": "deadpan"
+    },
+    "15": {
+      "listener": "sad"
+    },
+    "16": {
+      "intensity": 1.2,
+      "listener": "skeptical"
+    },
+    "17": {
+      "listener": "pompous"
+    },
+    "18": {
+      "intensity": 1.3,
+      "listener": "delighted"
+    },
+    "19": {
+      "intensity": 1.4,
+      "listener": "delighted"
+    }
+  },
+  "looks": [
+    {
+      "t": 0,
+      "look": "breaking-news",
+      "key": "#f4f1ea",
+      "keyI": 5.6,
+      "fill": "#8ea0c4",
+      "fillI": 1.2,
+      "rimI": 4.2,
+      "accentI": 1.6,
+      "wallGlowI": 0.75,
+      "saturate": 1.15,
+      "contrast": 1.18,
+      "tintA": 0.02,
+      "vignette": 0.45
+    },
+    {
+      "t": 0.95,
+      "look": "breaking-news",
+      "key": "#f4f1ea",
+      "keyI": 9,
+      "fill": "#8ea0c4",
+      "fillI": 1.2,
+      "rimI": 4.2,
+      "accentI": 1.6,
+      "wallGlowI": 0.75,
+      "saturate": 1.15,
+      "contrast": 1.3,
+      "tintA": 0.02,
+      "vignette": 0.45,
+      "exposure": 2.3,
+      "brightness": 1.45
+    },
+    {
+      "t": 1.05,
+      "look": "breaking-news",
+      "key": "#f4f1ea",
+      "keyI": 5.6,
+      "fill": "#8ea0c4",
+      "fillI": 1.2,
+      "rimI": 4.2,
+      "accentI": 1.6,
+      "wallGlowI": 0.75,
+      "saturate": 1.15,
+      "contrast": 1.18,
+      "tintA": 0.02,
+      "vignette": 0.45,
+      "dur": 0.3,
+      "ease": "out"
+    },
+    {
+      "t": 3.012,
+      "look": "breaking-news",
+      "key": "#f4f1ea",
+      "keyI": 9,
+      "fill": "#8ea0c4",
+      "fillI": 1.2,
+      "rimI": 4.2,
+      "accentI": 1.6,
+      "wallGlowI": 0.75,
+      "saturate": 1.15,
+      "contrast": 1.3,
+      "tintA": 0.02,
+      "vignette": 0.45,
+      "exposure": 2.3,
+      "brightness": 1.45
+    },
+    {
+      "t": 3.112,
+      "look": "breaking-news",
+      "key": "#f4f1ea",
+      "keyI": 5.6,
+      "fill": "#8ea0c4",
+      "fillI": 1.2,
+      "rimI": 4.2,
+      "accentI": 1.6,
+      "wallGlowI": 0.75,
+      "saturate": 1.15,
+      "contrast": 1.18,
+      "tintA": 0.02,
+      "vignette": 0.45,
+      "dur": 0.3,
+      "ease": "out"
+    },
+    {
+      "t": 12.239,
+      "look": "breaking-news",
+      "key": "#f4f1ea",
+      "keyI": 9,
+      "fill": "#8ea0c4",
+      "fillI": 1.2,
+      "rimI": 4.2,
+      "accentI": 1.6,
+      "wallGlowI": 0.75,
+      "saturate": 1.15,
+      "contrast": 1.3,
+      "tintA": 0.02,
+      "vignette": 0.45,
+      "exposure": 2.3,
+      "brightness": 1.45
+    },
+    {
+      "t": 12.339,
+      "look": "breaking-news",
+      "key": "#f4f1ea",
+      "keyI": 5.6,
+      "fill": "#8ea0c4",
+      "fillI": 1.2,
+      "rimI": 4.2,
+      "accentI": 1.6,
+      "wallGlowI": 0.75,
+      "saturate": 1.15,
+      "contrast": 1.18,
+      "tintA": 0.02,
+      "vignette": 0.45,
+      "dur": 0.3,
+      "ease": "out"
+    },
+    {
+      "t": 17.415,
+      "look": "breaking-news",
+      "key": "#f4f1ea",
+      "keyI": 9,
+      "fill": "#8ea0c4",
+      "fillI": 1.2,
+      "rimI": 4.2,
+      "accentI": 1.6,
+      "wallGlowI": 0.75,
+      "saturate": 1.15,
+      "contrast": 1.3,
+      "tintA": 0.02,
+      "vignette": 0.45,
+      "exposure": 2.3,
+      "brightness": 1.45
+    },
+    {
+      "t": 17.515,
+      "look": "breaking-news",
+      "key": "#f4f1ea",
+      "keyI": 5.6,
+      "fill": "#8ea0c4",
+      "fillI": 1.2,
+      "rimI": 4.2,
+      "accentI": 1.6,
+      "wallGlowI": 0.75,
+      "saturate": 1.15,
+      "contrast": 1.18,
+      "tintA": 0.02,
+      "vignette": 0.45,
+      "dur": 0.3,
+      "ease": "out"
+    },
+    {
+      "t": 23.141,
+      "look": "breaking-news",
+      "key": "#f4f1ea",
+      "keyI": 9,
+      "fill": "#8ea0c4",
+      "fillI": 1.2,
+      "rimI": 4.2,
+      "accentI": 1.6,
+      "wallGlowI": 0.75,
+      "saturate": 1.15,
+      "contrast": 1.3,
+      "tintA": 0.02,
+      "vignette": 0.45,
+      "exposure": 2.3,
+      "brightness": 1.45
+    },
+    {
+      "t": 23.241,
+      "look": "breaking-news",
+      "key": "#f4f1ea",
+      "keyI": 5.6,
+      "fill": "#8ea0c4",
+      "fillI": 1.2,
+      "rimI": 4.2,
+      "accentI": 1.6,
+      "wallGlowI": 0.75,
+      "saturate": 1.15,
+      "contrast": 1.18,
+      "tintA": 0.02,
+      "vignette": 0.45,
+      "dur": 0.3,
+      "ease": "out"
+    }
+  ],
+  "shots": [
+    {
+      "t": 0,
+      "shot": "wide"
+    },
+    {
+      "t": 0.95,
+      "shot": "wide",
+      "crash": 1.2,
+      "shake": 0.1
+    },
+    {
+      "t": "L1-0.1",
+      "shot": {
+        "target": [
+          570,
+          480,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 3,
+        "w": 300,
+        "h": 620,
+        "fov": 26
+      },
+      "crash": 0.5
+    },
+    {
+      "t": 3.012,
+      "shot": {
+        "target": [
+          556,
+          545,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 4,
+        "w": 300,
+        "h": 840,
+        "fov": 28
+      },
+      "pan": 260,
+      "dur": 0.001,
+      "ease": "linear",
+      "crash": 1
+    },
+    {
+      "t": "L3@0.55",
+      "shot": {
+        "target": [
+          570,
+          480,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 3,
+        "w": 300,
+        "h": 620,
+        "fov": 26
+      },
+      "pan": 170,
+      "dur": 0.001,
+      "ease": "linear"
+    },
+    {
+      "t": "L4-0.05",
+      "shot": "mcu-ding",
+      "pan": 330,
+      "dur": 0.001,
+      "ease": "linear"
+    },
+    {
+      "t": "L4@0.62",
+      "shot": "cu-ding",
+      "pan": 260,
+      "dur": 0.001,
+      "ease": "linear",
+      "crash": 0.5
+    },
+    {
+      "t": "L5-0.05",
+      "shot": {
+        "target": [
+          570,
+          480,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 3,
+        "w": 300,
+        "h": 620,
+        "fov": 26
+      },
+      "pan": 170,
+      "dur": 0.001,
+      "ease": "linear"
+    },
+    {
+      "t": 12.239,
+      "shot": {
+        "target": [
+          556,
+          545,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 4,
+        "w": 300,
+        "h": 840,
+        "fov": 28
+      },
+      "pan": 260,
+      "dur": 0.001,
+      "ease": "linear",
+      "crash": 1.2
+    },
+    {
+      "t": "L7@0.5",
+      "shot": {
+        "target": [
+          570,
+          480,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 3,
+        "w": 300,
+        "h": 620,
+        "fov": 26
+      },
+      "pan": 170,
+      "dur": 0.001,
+      "ease": "linear"
+    },
+    {
+      "t": "L8-0.05",
+      "shot": "mcu-ding",
+      "pan": 330,
+      "dur": 0.001,
+      "ease": "linear"
+    },
+    {
+      "t": 17.415,
+      "shot": {
+        "target": [
+          570,
+          545,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 2,
+        "w": 300,
+        "h": 340,
+        "fov": 24
+      },
+      "crash": 1
+    },
+    {
+      "t": "L10+0.35",
+      "shot": {
+        "target": [
+          570,
+          480,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 3,
+        "w": 300,
+        "h": 620,
+        "fov": 26
+      },
+      "push": 0.12
+    },
+    {
+      "t": "L11-0.05",
+      "shot": {
+        "target": [
+          570,
+          480,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 3,
+        "w": 300,
+        "h": 620,
+        "fov": 26
+      },
+      "pan": 170,
+      "dur": 0.001,
+      "ease": "linear"
+    },
+    {
+      "t": "L11@0.8",
+      "shot": "cu-ding"
+    },
+    {
+      "t": 23.141,
+      "shot": "mcu-ding",
+      "pan": -330,
+      "dur": 0.001,
+      "ease": "linear",
+      "crash": 1.2
+    },
+    {
+      "t": "L14@0.55",
+      "shot": "cu-ding",
+      "pan": -260,
+      "dur": 0.001,
+      "ease": "linear"
+    },
+    {
+      "t": "L15-0.05",
+      "shot": {
+        "target": [
+          570,
+          480,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 3,
+        "w": 300,
+        "h": 620,
+        "fov": 26
+      },
+      "pan": 170,
+      "dur": 0.001,
+      "ease": "linear"
+    },
+    {
+      "t": "L15@0.76",
+      "shot": "cu-ding"
+    },
+    {
+      "t": "L16@0.3",
+      "shot": "mcu-ding"
+    },
+    {
+      "t": "L16@0.74",
+      "shot": {
+        "target": [
+          570,
+          480,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 3,
+        "w": 300,
+        "h": 620,
+        "fov": 26
+      }
+    },
+    {
+      "t": "L17-0.05",
+      "shot": {
+        "target": [
+          556,
+          545,
+          179
+        ],
+        "azimuth": -13,
+        "elevation": 4,
+        "w": 300,
+        "h": 840,
+        "fov": 28
+      },
+      "pan": 260,
+      "dur": 0.001,
+      "ease": "linear"
+    },
+    {
+      "t": "L18-0.05",
+      "shot": "mcu-ding",
+      "pan": 330,
+      "dur": 0.001,
+      "ease": "linear"
+    },
+    {
+      "t": "L19-0.05",
+      "shot": "two-shot",
+      "pan": 60,
+      "dur": 0.001,
+      "ease": "linear",
+      "push": -0.32,
+      "rise": 170
+    }
+  ],
+  "cues": [
+    {
+      "t": 0.95,
+      "who": "both",
+      "do": "hop",
+      "amount": 0.6
+    },
+    {
+      "t": "L1@0.1",
+      "who": "ding",
+      "do": "puff-up",
+      "amount": 1.2
+    },
+    {
+      "t": 3.012,
+      "who": "yi",
+      "do": "rattle",
+      "amount": 0.8,
+      "dur": 0.6
+    },
+    {
+      "t": "L3@0.45",
+      "who": "yi",
+      "do": "look-to-camera"
+    },
+    {
+      "t": "L4@0.1",
+      "who": "ding",
+      "do": "puff-up",
+      "amount": 1.3
+    },
+    {
+      "t": "L4@0.7",
+      "who": "ding",
+      "do": "stomp",
+      "side": "R"
+    },
+    {
+      "t": "L5@0.15",
+      "who": "yi",
+      "do": "look-to-camera",
+      "dur": 2
+    },
+    {
+      "t": "L5@0.8",
+      "who": "yi",
+      "do": "slow-blink"
+    },
+    {
+      "t": 12.239,
+      "who": "ding",
+      "do": "recoil",
+      "amount": 0.7
+    },
+    {
+      "t": "L8@0.5",
+      "who": "ding",
+      "do": "nod",
+      "amount": 1.3
+    },
+    {
+      "t": "L8@0.85",
+      "who": "yi",
+      "do": "shrug"
+    },
+    {
+      "t": 17.415,
+      "who": "yi",
+      "do": "lid-pop"
+    },
+    {
+      "t": "L10@0.2",
+      "who": "yi",
+      "do": "lean-in",
+      "amount": 1.3,
+      "dur": 1.8
+    },
+    {
+      "t": "L11@0.05",
+      "who": "yi",
+      "do": "look-to-camera",
+      "dur": 1.6
+    },
+    {
+      "t": "L12@end+0.05",
+      "who": "ding",
+      "do": "slow-blink"
+    },
+    {
+      "t": "L11@end+0.02",
+      "who": "ding",
+      "set": {
+        "eyeWide": 1,
+        "browL": 1,
+        "browR": 1,
+        "squash": 0.3,
+        "jaw": 0.35,
+        "mouthWide": -0.6,
+        "leanZ": -0.4
+      },
+      "dur": 0.55,
+      "in": 0.05,
+      "out": 0.1,
+      "ease": "step"
+    },
+    {
+      "t": 23.141,
+      "who": "ding",
+      "do": "stomp",
+      "side": "L"
+    },
+    {
+      "t": "L14@0.6",
+      "who": "ding",
+      "do": "look-to-camera"
+    },
+    {
+      "t": "L15@0.5",
+      "who": "yi",
+      "do": "side-eye"
+    },
+    {
+      "t": "L16@0.35",
+      "who": "ding",
+      "do": "spin",
+      "amount": 1,
+      "dur": 1
+    },
+    {
+      "t": "L16@0.15",
+      "who": "ding",
+      "do": "look-to-camera",
+      "dur": 2.2
+    },
+    {
+      "t": "L17@0.6",
+      "who": "yi",
+      "do": "look-to-camera"
+    },
+    {
+      "t": "L18@0.1",
+      "who": "ding",
+      "do": "look-to-camera",
+      "dur": 1.6
+    },
+    {
+      "t": "L19@0.2",
+      "who": "yi",
+      "do": "look-to-camera",
+      "dur": 3.2
+    },
+    {
+      "t": "L19@0.4",
+      "who": "ding",
+      "do": "look-to-camera",
+      "dur": 3
+    },
+    {
+      "t": "L19@end",
+      "who": "both",
+      "set": {
+        "smile": 1
+      },
+      "dur": 1.2,
+      "in": 0.1,
+      "out": 0.1
+    }
+  ],
+  "overlays": [
+    {
+      "type": "slate",
+      "from": 0,
+      "to": 0.86,
+      "fade": 0.08,
+      "clip": "04",
+      "title": "The Crack Report — oracle-bone results, election-night style",
+      "style": "stepped (stop-motion) puppetry · 10 fps poses, 10 fps camera",
+      "look": "breaking-news (warmed)",
+      "date": "2026-11-13"
+    },
+    {
+      "type": "bug",
+      "from": 0.86,
+      "text": "TEST 04 · stepped (stop-motion) puppetry · breaking-news",
+      "live": false,
+      "fade": 0.1
+    },
+    {
+      "type": "label",
+      "at": "top-left",
+      "from": 0.95,
+      "to": "L19@end+2",
+      "text": "THE CRACK REPORT · LIVE RESULTS FROM THE DIVINERS",
+      "fade": 0.1
+    },
+    {
+      "type": "card",
+      "layout": "full",
+      "from": 0.95,
+      "to": "L1-0.1",
+      "fade": 0.08,
+      "kind": "text",
+      "kicker": "Pour Decisions · Results desk",
+      "title": "THE CRACK REPORT",
+      "text": "Live results from the royal diviners"
+    },
+    {
+      "type": "lower-third",
+      "who": "yi",
+      "side": "right",
+      "role": "Wine side · fangyi · results desk",
+      "from": "L1@0.08",
+      "to": "L1@end+0.1"
+    },
+    {
+      "type": "ticker",
+      "breaking": true,
+      "label": "RESULTS",
+      "from": 3.012,
+      "speed": 95,
+      "text": [
+        "Rain: diviners split 50–50, king splits the difference",
+        "Millet futures steady on royal endorsement",
+        "Royal hunt: 1 deer, 0 rhinoceros — diviners had called “many”",
+        "Turtle shortage: plastrons now imported from the south",
+        "Zhou delegation “just visiting”, third month running",
+        "Toothache update: ancestors asked to stop",
+        "Ox-scapula sector rallies",
+        "Fang raiders: “no disaster” forecast holds, says palace"
+      ]
+    },
+    {
+      "type": "card",
+      "layout": "inset",
+      "fade": 0.12,
+      "kind": "poll",
+      "from": 3.012,
+      "to": "L4-0.05",
+      "kicker": "Charge · Diviner Que",
+      "title": "RAIN",
+      "items": [
+        {
+          "label": "“It will rain.”",
+          "value": 50
+        },
+        {
+          "label": "“It will perhaps not rain.”",
+          "value": 50
+        }
+      ],
+      "footer": "Paired charge · 1 plastron · results by crack"
+    },
+    {
+      "type": "lower-third",
+      "who": "ding",
+      "role": "Palace insider · fangding · calls the races",
+      "from": "L4@0.05",
+      "to": "L4@0.6"
+    },
+    {
+      "type": "card",
+      "layout": "inset",
+      "fade": 0.12,
+      "kind": "text",
+      "from": "L4@0.62",
+      "to": "L5-0.05",
+      "kicker": "Projection",
+      "title": "KING CALLS IT: RAIN ✓",
+      "text": "Decision desk: His Majesty"
+    },
+    {
+      "type": "card",
+      "layout": "inset",
+      "fade": 0.12,
+      "kind": "text",
+      "from": "L5@0.35",
+      "to": 12.2,
+      "kicker": "Methodology",
+      "title": "MARGIN OF ERROR",
+      "text": "± 1 crack"
+    },
+    {
+      "type": "card",
+      "layout": "inset",
+      "fade": 0.12,
+      "kind": "poll",
+      "from": 12.239,
+      "to": "L8-0.05",
+      "kicker": "Charge · Diviner Bin",
+      "title": "HARVEST",
+      "items": [
+        {
+          "label": "Millet: favourable",
+          "value": 100
+        },
+        {
+          "label": "Millet: unfavourable",
+          "value": 0
+        }
+      ],
+      "footer": "Unfavourable crack not carved"
+    },
+    {
+      "type": "card",
+      "layout": "inset",
+      "fade": 0.12,
+      "kind": "text",
+      "from": "L8@0.45",
+      "to": 17.38,
+      "kicker": "Projection",
+      "title": "KING CALLS IT: MILLET ✓",
+      "text": "Second call of the night"
+    },
+    {
+      "type": "card",
+      "layout": "full",
+      "from": 17.415,
+      "to": "L10+0.35",
+      "fade": 0.06,
+      "kind": "text",
+      "kicker": "Charge · Diviner Zheng",
+      "title": "ROYAL TOOTHACHE",
+      "text": "Results coming in"
+    },
+    {
+      "type": "card",
+      "layout": "inset",
+      "fade": 0.12,
+      "kind": "poll",
+      "from": "L11-0.05",
+      "to": "L11@0.8",
+      "kicker": "Toothache · cause",
+      "title": "LEADING CAUSE",
+      "items": [
+        {
+          "label": "Father Ding",
+          "value": 64
+        },
+        {
+          "label": "Grandfather Yi",
+          "value": 23
+        },
+        {
+          "label": "Bad millet",
+          "value": 13
+        }
+      ],
+      "footer": "(no relation)"
+    },
+    {
+      "type": "breaking",
+      "from": 23.141,
+      "to": "L15-0.05",
+      "fade": 0.1,
+      "label": "BREAKING",
+      "headline": "VERIFICATION",
+      "sub": "Last week’s rain forecast checked against the sky"
+    },
+    {
+      "type": "card",
+      "layout": "inset",
+      "fade": 0.12,
+      "kind": "text",
+      "from": "L15@0.3",
+      "to": "L15@0.76",
+      "kicker": "Verification",
+      "title": "DID NOT RAIN ✗",
+      "text": "Forecast: rain. Carved afterwards: did not rain."
+    },
+    {
+      "type": "card",
+      "layout": "inset",
+      "fade": 0.12,
+      "kind": "text",
+      "from": "L17@0.55",
+      "to": "L19@end+2",
+      "kicker": "No-disaster tracker",
+      "title": "40 XUN IN A ROW",
+      "text": "“In the next ten days, no disaster.” And counting."
+    }
+  ]
+}

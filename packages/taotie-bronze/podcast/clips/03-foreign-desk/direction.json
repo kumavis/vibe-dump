@@ -1,0 +1,745 @@
+{
+ "id": "03",
+ "title": "Foreign desk",
+ "seed": 31,
+ "style": {
+  "puppetry": "muppet",
+  "look": "studio",
+  "handheld": 0.12
+ },
+ "cast": {
+  "ding": {
+   "emotion": "pompous"
+  },
+  "yi": {
+   "emotion": "delighted"
+  }
+ },
+ "lines": {
+  "0": {
+   "emotion": "pompous",
+   "listener": "delighted"
+  },
+  "1": {
+   "emotion": "delighted",
+   "intensity": 1.3,
+   "listener": "skeptical"
+  },
+  "2": {
+   "emotion": "pompous",
+   "listener": "gleeful"
+  },
+  "3": {
+   "emotion": "delighted",
+   "intensity": 1.4,
+   "listener": "surprised"
+  },
+  "4": {
+   "emotion": "pompous",
+   "listener": "conspiratorial"
+  },
+  "5": {
+   "emotion": "conspiratorial",
+   "intensity": 1.2,
+   "listener": "skeptical"
+  },
+  "6": {
+   "emotion": "skeptical",
+   "listener": "gleeful"
+  },
+  "7": {
+   "emotion": "deadpan",
+   "listener": "indignant"
+  },
+  "8": {
+   "emotion": "neutral",
+   "listener": "neutral"
+  },
+  "9": {
+   "emotion": "sad",
+   "listener": "sad"
+  },
+  "10": {
+   "emotion": "skeptical",
+   "listener": "smug"
+  },
+  "11": {
+   "emotion": "smug",
+   "intensity": 1.4,
+   "listener": "skeptical"
+  },
+  "12": {
+   "emotion": "neutral",
+   "listener": "smug"
+  },
+  "13": {
+   "emotion": "smug",
+   "intensity": 1.3,
+   "listener": "skeptical"
+  },
+  "14": {
+   "emotion": "smug",
+   "intensity": 1.3,
+   "listener": "skeptical"
+  },
+  "15": {
+   "emotion": "deadpan",
+   "listener": "smug"
+  },
+  "16": {
+   "emotion": "delighted",
+   "intensity": 1.4,
+   "listener": "deadpan"
+  }
+ },
+ "reacts": false,
+ "styles": [
+  {
+   "from": "L9@0.6",
+   "to": "L10-0.05",
+   "puppetry": "relief",
+   "who": "both",
+   "blend": 0.25
+  }
+ ],
+ "shots": [
+  {
+   "t": 0,
+   "layout": "split",
+   "left": "mcu-ding",
+   "right": "mcu-yi",
+   "moveAll": true,
+   "push": -0.3,
+   "rise": 40,
+   "dur": 0.001
+  },
+  {
+   "t": "L3-0.05",
+   "shot": "low-yi",
+   "crash": true,
+   "shake": 0.3
+  },
+  {
+   "t": "L3@0.45",
+   "shot": "mcu-yi",
+   "push": -0.35,
+   "rise": 90,
+   "dur": 0.001,
+   "layout": "pip",
+   "inset": "ecu-ding",
+   "corner": "top-left",
+   "insetSize": 0.28
+  },
+  {
+   "t": "L4-0.1",
+   "layout": "split",
+   "left": "mcu-ding",
+   "right": "mcu-yi",
+   "moveAll": true,
+   "push": -0.3,
+   "rise": 40,
+   "dur": 0.001
+  },
+  {
+   "t": "L5@0.1",
+   "shot": "mcu-yi",
+   "push": -0.35,
+   "rise": 90,
+   "dur": 0.001,
+   "layout": "pip",
+   "inset": "ecu-ding",
+   "corner": "top-left",
+   "insetSize": 0.28
+  },
+  {
+   "t": "L6-0.1",
+   "layout": "split",
+   "left": "mcu-ding",
+   "right": "mcu-yi",
+   "moveAll": true,
+   "push": -0.3,
+   "rise": 40,
+   "dur": 0.001
+  },
+  {
+   "t": "L11-0.05",
+   "shot": "mcu-yi",
+   "push": -0.5,
+   "rise": 150,
+   "dur": 0.001,
+   "crash": true,
+   "shake": 0.35
+  },
+  {
+   "t": "L12-0.1",
+   "layout": "split",
+   "left": "mcu-ding",
+   "right": "mcu-yi",
+   "moveAll": true,
+   "push": -0.3,
+   "rise": 40,
+   "dur": 0.001
+  },
+  {
+   "t": "L13@0.1",
+   "shot": "mcu-yi",
+   "push": -0.35,
+   "rise": 90,
+   "dur": 0.001,
+   "layout": "pip",
+   "inset": "ecu-ding",
+   "corner": "top-left",
+   "insetSize": 0.28
+  },
+  {
+   "t": "L14-0.1",
+   "shot": "low-yi",
+   "push": 0.12,
+   "ease": "inOut"
+  },
+  {
+   "t": "L15-0.1",
+   "shot": "cu-ding"
+  },
+  {
+   "t": "L16-0.05",
+   "shot": "mcu-yi",
+   "push": -0.5,
+   "rise": 150,
+   "dur": 0.001,
+   "crash": true,
+   "shake": 0.3
+  },
+  {
+   "t": "L16@end+0.05",
+   "shot": "two-shot",
+   "pan": 430,
+   "rise": 200,
+   "push": -0.45,
+   "dur": 0.001
+  }
+ ],
+ "cues": [
+  {
+   "t": "L0@0.05",
+   "who": "ding",
+   "do": "puff-up"
+  },
+  {
+   "t": "L0@0.75",
+   "who": "yi",
+   "do": "hop"
+  },
+  {
+   "t": "L0@0.85",
+   "who": "yi",
+   "do": "lid-pop"
+  },
+  {
+   "t": "L1@0.05",
+   "who": "yi",
+   "do": "hop",
+   "amount": 0.7
+  },
+  {
+   "t": 6.1,
+   "who": "yi",
+   "do": "hat-tip",
+   "dur": 1.2
+  },
+  {
+   "t": 6.15,
+   "who": "yi",
+   "set": {
+    "blinkL": 0.45,
+    "blinkR": 0.45,
+    "smile": 0.9
+   },
+   "dur": 1.0,
+   "in": 0.15,
+   "out": 0.3
+  },
+  {
+   "t": "L1@0.6",
+   "who": "ding",
+   "do": "slow-blink"
+  },
+  {
+   "t": "L2@0.05",
+   "who": "ding",
+   "do": "lean-in",
+   "dur": 1.2
+  },
+  {
+   "t": "L2@0.45",
+   "who": "ding",
+   "do": "ear-waggle"
+  },
+  {
+   "t": "L2@0.55",
+   "who": "yi",
+   "do": "gasp"
+  },
+  {
+   "t": "L3@0.02",
+   "who": "yi",
+   "do": "hop"
+  },
+  {
+   "t": "L3@0.1",
+   "who": "yi",
+   "add": {
+    "lid": 0.35
+   },
+   "dur": 1.0,
+   "in": 0.1,
+   "out": 0.3
+  },
+  {
+   "t": "L3@0.12",
+   "who": "yi",
+   "do": "rattle",
+   "dur": 0.9
+  },
+  {
+   "t": "L3@0.55",
+   "who": "ding",
+   "do": "recoil",
+   "amount": 0.7
+  },
+  {
+   "t": "L3@0.8",
+   "who": "ding",
+   "do": "eye-roll"
+  },
+  {
+   "t": "L4@0.1",
+   "who": "ding",
+   "do": "puff-up"
+  },
+  {
+   "t": "L4@0.6",
+   "who": "yi",
+   "do": "lean-in"
+  },
+  {
+   "t": "L5@0.05",
+   "who": "yi",
+   "do": "lean-in",
+   "dur": 1.6
+  },
+  {
+   "t": "L5@0.4",
+   "who": "ding",
+   "do": "side-eye"
+  },
+  {
+   "t": "L5@0.7",
+   "who": "yi",
+   "do": "sag",
+   "dur": 1.4
+  },
+  {
+   "t": "L6@0.05",
+   "who": "ding",
+   "do": "lean-in",
+   "dur": 1.0
+  },
+  {
+   "t": "L6@0.6",
+   "who": "yi",
+   "do": "hop",
+   "amount": 0.6
+  },
+  {
+   "t": "L7@0.35",
+   "who": "yi",
+   "do": "eye-roll"
+  },
+  {
+   "t": "L7@0.8",
+   "who": "ding",
+   "do": "stomp",
+   "side": "R"
+  },
+  {
+   "t": "L8@0.1",
+   "who": "ding",
+   "do": "nod",
+   "amount": 0.6
+  },
+  {
+   "t": "L9@0.62",
+   "who": "yi",
+   "set": {
+    "gazeX": 0.7,
+    "gazeY": -0.6,
+    "lid": 0,
+    "browTilt": -0.5
+   },
+   "dur": 1.9,
+   "in": 0.35,
+   "out": 0.4
+  },
+  {
+   "t": "L9@0.66",
+   "who": "ding",
+   "set": {
+    "gazeX": -0.7,
+    "gazeY": -0.5,
+    "browTilt": -0.4
+   },
+   "dur": 1.9,
+   "in": 0.4,
+   "out": 0.25
+  },
+  {
+   "t": "L10@0.0",
+   "who": "ding",
+   "do": "puff-up",
+   "dur": 1.0
+  },
+  {
+   "t": "L10@0.05",
+   "who": "ding",
+   "do": "hop",
+   "amount": 0.4
+  },
+  {
+   "t": "L10@0.7",
+   "who": "yi",
+   "do": "eye-roll"
+  },
+  {
+   "t": 35.5,
+   "who": "yi",
+   "do": "laugh",
+   "dur": 1.0
+  },
+  {
+   "t": "L12@0.05",
+   "who": "ding",
+   "do": "lean-in",
+   "dur": 1.0
+  },
+  {
+   "t": "L13@0.1",
+   "who": "yi",
+   "do": "hop",
+   "amount": 0.6
+  },
+  {
+   "t": "L13@0.45",
+   "who": "ding",
+   "do": "slow-blink"
+  },
+  {
+   "t": "L13@0.8",
+   "who": "ding",
+   "do": "shake-no"
+  },
+  {
+   "t": "L13@0.82",
+   "who": "yi",
+   "do": "hop"
+  },
+  {
+   "t": "L14@0.0",
+   "who": "yi",
+   "do": "lean-in",
+   "dur": 1.4
+  },
+  {
+   "t": "L14@0.4",
+   "who": "yi",
+   "do": "look-to-camera",
+   "dur": 2.0
+  },
+  {
+   "t": "L14@0.9",
+   "who": "yi",
+   "do": "lid-pop"
+  },
+  {
+   "t": "L15@0.15",
+   "who": "ding",
+   "do": "nod",
+   "amount": 0.35,
+   "dur": 0.6
+  },
+  {
+   "t": "L15-0.2",
+   "who": "ding",
+   "set": {
+    "blinkL": 0.4,
+    "blinkR": 0.4
+   },
+   "dur": 1.0,
+   "in": 0.2,
+   "out": 0.2
+  },
+  {
+   "t": "L16@0.1",
+   "who": "yi",
+   "do": "hop"
+  },
+  {
+   "t": "L16@0.55",
+   "who": "yi",
+   "do": "spin",
+   "dur": 0.9
+  },
+  {
+   "t": "L16@end+0.1",
+   "who": "ding",
+   "do": "puff-up",
+   "dur": 1.0
+  },
+  {
+   "t": "L11@0.02",
+   "who": "yi",
+   "do": "hop"
+  },
+  {
+   "t": 36.3,
+   "who": "yi",
+   "set": {
+    "blinkL": 0.4,
+    "blinkR": 0.4,
+    "smile": 0.9
+   },
+   "dur": 1.3,
+   "in": 0.2,
+   "out": 0.3,
+   "ease": "back"
+  },
+  {
+   "t": 36.4,
+   "who": "ding",
+   "do": "slow-blink"
+  },
+  {
+   "t": "L16@end+0.1",
+   "who": "both",
+   "set": {
+    "smile": 0.8
+   },
+   "dur": 4,
+   "in": 0.3,
+   "hold": true
+  },
+  {
+   "t": 49.4,
+   "who": "ding",
+   "set": {
+    "gazeX": 0.8,
+    "gazeY": 0.1,
+    "blinkL": 0.35,
+    "blinkR": 0.35
+   },
+   "dur": 1.6,
+   "in": 0.3,
+   "out": 0.35
+  },
+  {
+   "t": 49.5,
+   "who": "yi",
+   "set": {
+    "gazeX": -0.8,
+    "gazeY": -0.1,
+    "blinkL": 0.35,
+    "blinkR": 0.35
+   },
+   "dur": 1.5,
+   "in": 0.3,
+   "out": 0.35
+  },
+  {
+   "t": 50.9,
+   "who": "yi",
+   "set": {
+    "lidTilt": 0.45,
+    "lidHop": 0.15
+   },
+   "dur": 1.0,
+   "in": 0.25,
+   "out": 0.35,
+   "ease": "back"
+  },
+  {
+   "t": 51.0,
+   "who": "ding",
+   "do": "nod",
+   "amount": 0.4,
+   "dur": 0.7
+  },
+  {
+   "t": 51.7,
+   "who": "both",
+   "do": "slow-blink",
+   "dur": 0.6
+  }
+ ],
+ "overlays": [
+  {
+   "type": "slate",
+   "from": 0,
+   "to": 0.85,
+   "clip": "03",
+   "title": "Foreign desk",
+   "style": "muppet puppetry \u00b7 split screen",
+   "look": "studio",
+   "date": "2026-11-13",
+   "fade": 0.12
+  },
+  {
+   "type": "bug",
+   "from": 0.85,
+   "to": 99,
+   "text": "TEST 03 \u00b7 muppet puppetry \u00b7 split screen",
+   "live": false
+  },
+  {
+   "type": "label",
+   "at": "mid-left",
+   "text": "Ding \u00b7 The Palace",
+   "from": 0.85,
+   "to": "L3-0.05",
+   "fade": 0.15
+  },
+  {
+   "type": "label",
+   "at": "mid-right",
+   "text": "Yi \u00b7 Frontier Desk",
+   "from": 0.85,
+   "to": "L3-0.05",
+   "fade": 0.15
+  },
+  {
+   "type": "label",
+   "at": "mid-left",
+   "text": "Ding \u00b7 The Palace",
+   "from": "L4-0.1",
+   "to": "L5@0.1",
+   "fade": 0.1
+  },
+  {
+   "type": "label",
+   "at": "mid-right",
+   "text": "Yi \u00b7 Frontier Desk",
+   "from": "L4-0.1",
+   "to": "L5@0.1",
+   "fade": 0.1
+  },
+  {
+   "type": "label",
+   "at": "mid-left",
+   "text": "Ding \u00b7 The Palace",
+   "from": "L6-0.1",
+   "to": "L11-0.05",
+   "fade": 0.1
+  },
+  {
+   "type": "label",
+   "at": "mid-right",
+   "text": "Yi \u00b7 Frontier Desk",
+   "from": "L6-0.1",
+   "to": "L11-0.05",
+   "fade": 0.1
+  },
+  {
+   "type": "label",
+   "at": "mid-left",
+   "text": "Ding \u00b7 The Palace",
+   "from": "L12-0.1",
+   "to": "L13@0.1",
+   "fade": 0.1
+  },
+  {
+   "type": "label",
+   "at": "mid-right",
+   "text": "Yi \u00b7 Frontier Desk",
+   "from": "L12-0.1",
+   "to": "L13@0.1",
+   "fade": 0.1
+  },
+  {
+   "type": "lower-third",
+   "who": "ding",
+   "name": "DING",
+   "role": "Palace insider \u00b7 fangding",
+   "from": "L0@0.05",
+   "to": "L0@0.85"
+  },
+  {
+   "type": "lower-third",
+   "who": "yi",
+   "name": "YI",
+   "role": "Frontier correspondent \u00b7 fangyi",
+   "side": "right",
+   "from": "L1@0.02",
+   "to": "L1@end"
+  },
+  {
+   "type": "lower-third",
+   "who": "ding",
+   "name": "Fu Hao's legacy",
+   "role": "Foreign desk \u00b7 item 1 of 4",
+   "glyph": "\u5973",
+   "from": "L2",
+   "to": "L3-0.05"
+  },
+  {
+   "type": "lower-third",
+   "who": "ding",
+   "name": "The Tufang",
+   "role": "Foreign desk \u00b7 item 2 of 4",
+   "glyph": "\u65b9",
+   "from": "L6",
+   "to": "L8-0.1"
+  },
+  {
+   "type": "lower-third",
+   "who": "ding",
+   "name": "The Qiang",
+   "role": "Foreign desk \u00b7 item 3 of 4",
+   "glyph": "\u7f8c",
+   "from": "L8",
+   "to": "L9@0.6"
+  },
+  {
+   "type": "lower-third",
+   "who": "ding",
+   "name": "The Zhou?",
+   "role": "Foreign desk \u00b7 item 4 of 4",
+   "glyph": "\u5468",
+   "from": "L10@0.1",
+   "to": "L11-0.05"
+  },
+  {
+   "type": "card",
+   "kind": "quote",
+   "layout": "inset",
+   "from": "L16@end+0.05",
+   "to": 99,
+   "kicker": "Oracle bone \u00b7 for the record",
+   "text": "Nobody will ever hear of the Zhou.",
+   "by": "YI, Frontier Desk",
+   "fade": 0.3
+  }
+ ],
+ "looks": [
+  {
+   "t": 0,
+   "look": "studio",
+   "exposure": 1.08,
+   "keyI": 5.4,
+   "fillI": 1.5,
+   "rimI": 3.6,
+   "vignette": 0.2,
+   "brightness": 1.06,
+   "saturate": 1.1
+  }
+ ],
+ "duration": 52.4
+}

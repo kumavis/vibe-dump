@@ -1,0 +1,353 @@
+{
+  "id": "23-after-hours",
+  "title": "After Hours",
+  "logline": "Three thousand years later, sharing a museum case at night, DING and YI bicker about their labels and the gift shop, freezing into their museum poses every time the guard's torch sweeps the glass.",
+  "targetSeconds": 70,
+  "notes": {
+    "intent": "Choreography with the dialogue squeezed into the gaps: red light, green light. Each freeze has to read instantly as the exact rest pose (every channel at its default), and each unfreeze is slow and suspicious, with YI's lid always the last thing to settle. Five sweeps, each different: a long one, a double-take, a near-miss with the lid still up, DING caught mid-gesture and forced to commit, and a gentle last one where they are already still. End warm and quiet.",
+    "torch": "New pseudo-line: { \"sfx\": \"torch\", \"gap\": s, \"hold\": s, \"visual\": … }. 'hold' is how long the beam is on the glass and both puppets are frozen. A cut-off line ends on a dash and resumes after the sweep. The voice lab should end the cut line hard, with no tail.",
+    "set": "The museum-night set: a dark gallery and one shared vitrine. DING sits on a low plinth at screen left and YI on a raised plinth at screen right. Each has a label card in front. A green exit sign glows and the case lights are off. Firelight warmth still comes from somewhere low and amber (security night-lights), so it matches the studio look."
+  },
+  "lines": [
+    {
+      "speaker": "yi",
+      "text": "Is he gone? I can't see the torch.",
+      "emotion": "conspiratorial",
+      "gap": 1,
+      "visual": "Dark gallery and the vitrine. Both start in the dead-still museum pose. After the long silence, YI's eyes slide left first.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0,
+          "do": "unfreeze: eyes first, then a small lean"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "He is in the jade room. Everyone lingers at the jade.",
+      "say": "He is in the jade room. Everyone... lingers at the jade.",
+      "emotion": "deadpan",
+      "gap": 0.4,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0,
+          "do": "unfreeze: one slow blink"
+        },
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "eye-roll"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Have you read my label? Wine container, possibly.",
+      "emotion": "angry",
+      "gap": 0.3,
+      "visual": "Insert on YI's label card, which reads: 'Ritual wine container (fangyi), possibly'.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.6,
+          "do": "lid-pop"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Possibly! Who writes possibly?",
+      "emotion": "angry",
+      "gap": 0.1,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Mine says ritual food vessel. Very firm.",
+      "say": "Mine says, ritual food vessel. Very firm.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "visual": "Insert on DING's label card: 'Ritual food vessel (fangding)'. In bold.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "ear-waggle"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "That's not what the boy said. He called you a fancy p—",
+      "emotion": "conspiratorial",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "lean-in"
+        },
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "brows lower"
+        }
+      ]
+    },
+    {
+      "sfx": "torch",
+      "gap": 0,
+      "hold": 2.6,
+      "visual": "Sweep 1, the long one. The beam swings onto the glass mid-word and both snap to the rest pose. It crawls left to right, stops dead on DING's face for a full second, then drifts across YI and away. Neither moves."
+    },
+    {
+      "speaker": "yi",
+      "text": "—ot. A fancy pot, Ding.",
+      "say": "ot. A fancy pot, Ding.",
+      "emotion": "delighted",
+      "gap": 0.4,
+      "visual": "Darkness again. YI finishes the word before she has even fully unfrozen.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "slow turn of the eyes toward YI"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "They sell me in the gift shop. As a pencil sh—",
+      "say": "They sell me in the gift shop. As a pencil sh",
+      "emotion": "sad",
+      "gap": 0.4,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.6,
+          "do": "lean-in"
+        }
+      ]
+    },
+    {
+      "sfx": "torch",
+      "gap": 0,
+      "hold": 0.8,
+      "visual": "Sweep 2a, the double-take. The beam whips across the case quickly and moves on. Both are frozen."
+    },
+    {
+      "sfx": "torch",
+      "gap": 0.5,
+      "hold": 1.6,
+      "visual": "Sweep 2b. The beam snaps back and stares at the case, suspicious. It holds, then leaves slowly."
+    },
+    {
+      "speaker": "ding",
+      "text": "—arpener.",
+      "say": "arpener.",
+      "emotion": "sad",
+      "gap": 0.5,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0,
+          "do": "unfreeze: sag"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "A sharpener. Shaped like you.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "knob wobble"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Schoolchildren adore it.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Lid up. News from the jade room.",
+      "emotion": "conspiratorial",
+      "gap": 0.3,
+      "visual": "YI's lid swings wide open like a second, gossiping mouth.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.2,
+          "do": "lid flaps fully open"
+        },
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "lean-in"
+        }
+      ]
+    },
+    {
+      "sfx": "torch",
+      "gap": 0.1,
+      "hold": 1.6,
+      "visual": "Sweep 3, the near-miss. The beam comes fast while YI's lid is still wide open. She freezes lid-up, and the beam stops a hand's width short of her plinth. A held breath. The beam moves on. Only then does the lid lower, very slowly, the last thing in the frame to settle."
+    },
+    {
+      "speaker": "ding",
+      "text": "Your lid.",
+      "emotion": "deadpan",
+      "gap": 0.6,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "side-eye"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "I know about my lid, thank you.",
+      "emotion": "angry",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.4,
+          "do": "lid-slam"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Not once, in all these centuries, has anybody—",
+      "say": "Not once, in all these centuries, has anybody",
+      "emotion": "angry",
+      "gap": 0.3,
+      "visual": "DING winds up a grand indignant gesture: one front leg up, both handles flared, rearing back.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "front leg up, handles flared, leaning back"
+        }
+      ]
+    },
+    {
+      "sfx": "torch",
+      "gap": 0,
+      "hold": 2,
+      "visual": "Sweep 4. DING is caught mid-gesture. The beam lands on him with one leg up and the handles flared. He can't fix it, so he holds it, perfectly still, as if that were the pose. The beam lingers, tilts slightly as if the guard is reading the label again, and goes."
+    },
+    {
+      "speaker": "yi",
+      "text": "Is that your pose now?",
+      "emotion": "delighted",
+      "gap": 0.6,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.4,
+          "do": "lean-in"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "It is. Ritual stance. Very ancient. Possibly.",
+      "say": "It is. Ritual stance. Very ancient... Possibly.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "visual": "DING keeps the leg up with total dignity, and lowers it only once YI looks away.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "laugh"
+        }
+      ]
+    },
+    {
+      "sfx": "torch",
+      "gap": 0.6,
+      "hold": 1.8,
+      "visual": "Sweep 5, the gentle one. This time they are already still, side by side, before it arrives. The beam passes slowly and evenly, as on a last round. Far footsteps fade and a distant door closes."
+    },
+    {
+      "speaker": "ding",
+      "text": "Three thousand years, and they still put us on the same shelf.",
+      "say": "Three thousand years... and they still put us, on the same shelf.",
+      "emotion": "neutral",
+      "gap": 1,
+      "visual": "Slow push in on the two of them in the dark case. The exit sign glows.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "turns to look at DING"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Good. I'd have nobody to talk to.",
+      "emotion": "delighted",
+      "gap": 0.4,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "slow-blink"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Goodnight, Yi.",
+      "say": "Goodnight, Ee.",
+      "emotion": "neutral",
+      "gap": 0.5
+    },
+    {
+      "speaker": "yi",
+      "text": "Goodnight, fancy pot.",
+      "emotion": "delighted",
+      "gap": 0.4,
+      "visual": "Both settle back into the museum pose, this time by choice. YI's lid is the last thing to settle. Hold, then fade.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "small smile"
+        },
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "lid settles last"
+        }
+      ]
+    }
+  ]
+}

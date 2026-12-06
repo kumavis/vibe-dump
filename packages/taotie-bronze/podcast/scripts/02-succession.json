@@ -1,0 +1,165 @@
+{
+  "id": "02-succession",
+  "title": "The succession",
+  "logline": "YI presses DING on Zu Ji, Zu Geng and Zu Jia. DING was cast by one of them and will not say which.",
+  "targetSeconds": 45,
+  "notes": "A serious sit-down interview played entirely in the faces: YI probing with tiny brow raises, DING stonewalling with long pauses and a heavy, satisfied blink. The big comic beats are silences (the 1.2 s gap before DING's non-answer, the beat before 'Thank you') — hold on the close-ups and let the masks do it.",
+  "lines": [
+    {
+      "speaker": "yi",
+      "text": "Ding. The succession. Zu Ji was the heir. Zu Ji is now an ancestor.",
+      "say": "Ding. The succession. Zoo Jee was the heir. Zoo Jee... is now an ancestor.",
+      "emotion": "neutral",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.85,
+          "do": "slow-blink"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "A great loss. He is doing very well.",
+      "say": "A great loss. He is doing, very well.",
+      "emotion": "sad",
+      "gap": 0.45,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "raised brow"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Zu Geng reigns. Zu Jia waits. Which brother cast you?",
+      "say": "Zoo Gung reigns. Zoo Jah waits. Which brother, cast you?",
+      "emotion": "skeptical",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "lean-in"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "...I was cast by a devoted son.",
+      "say": "I was cast... by a devoted son.",
+      "emotion": "deadpan",
+      "gap": 1.2,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0,
+          "do": "eyes slide away, then back"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "That's not an answer.",
+      "emotion": "deadpan",
+      "gap": 0.3
+    },
+    {
+      "speaker": "ding",
+      "text": "It is an inscription. Which is better than an answer.",
+      "say": "It is an inscription. Which is better, than an answer.",
+      "emotion": "smug",
+      "gap": 0.5,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.7,
+          "do": "side-eye"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Half the court reads your inscription \"Si Mu Wu.\" The other half reads \"Hou Mu Wu.\"",
+      "say": "Half the court reads your inscription, Suh Moo Woo. The other half reads, Hoe Moo Woo.",
+      "emotion": "conspiratorial",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "brows lower"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Both halves are welcome to lift me.",
+      "say": "Both halves are welcome... to lift me.",
+      "emotion": "smug",
+      "gap": 0.5,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "suppressed laugh"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Is Zu Jia ready?",
+      "say": "Is Zoo Jah ready?",
+      "emotion": "neutral",
+      "gap": 0.3
+    },
+    {
+      "speaker": "ding",
+      "text": "Zu Jia is a very... regular man. He likes a schedule.",
+      "say": "Zoo Jah is a very... regular man. He likes, a schedule.",
+      "emotion": "deadpan",
+      "gap": 0.45,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "double-take"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Brother follows brother. Tradition is very heavy.",
+      "say": "Brother follows brother. Tradition... is very heavy.",
+      "emotion": "smug",
+      "gap": 0.45
+    },
+    {
+      "speaker": "yi",
+      "text": "So are you.",
+      "emotion": "deadpan",
+      "gap": 0.3
+    },
+    {
+      "speaker": "ding",
+      "text": "Thank you.",
+      "emotion": "delighted",
+      "gap": 0.8,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.3,
+          "do": "puff-up"
+        },
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "look-to-camera"
+        }
+      ]
+    }
+  ]
+}

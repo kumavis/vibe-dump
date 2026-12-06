@@ -1,0 +1,2097 @@
+{
+ "id": "24",
+ "title": "A Succulent Meal",
+ "seed": 24,
+ "style": {
+  "set": "feast",
+  "puppetry": "full",
+  "look": "studio",
+  "handheld": 0.12,
+  "offstageClamp": false
+ },
+ "cast": {
+  "ding": {
+   "emotion": "indignant"
+  },
+  "yi": {
+   "emotion": "delighted"
+  },
+  "yue": {
+   "emotion": "deadpan"
+  }
+ },
+ "reacts": false,
+ "lines": {
+  "0": {
+   "emotion": "indignant",
+   "intensity": 1.1
+  },
+  "1": {
+   "emotion": "pompous",
+   "intensity": 1.2
+  },
+  "2": {
+   "emotion": "indignant"
+  },
+  "3": {
+   "emotion": "angry",
+   "intensity": 1.1
+  },
+  "4": {
+   "emotion": "indignant",
+   "intensity": 1.1
+  },
+  "5": {
+   "emotion": "skeptical"
+  },
+  "6": {
+   "emotion": "surprised"
+  },
+  "7": {
+   "emotion": "gleeful",
+   "intensity": 1.2
+  },
+  "8": {
+   "emotion": "delighted"
+  },
+  "9": {
+   "emotion": "delighted"
+  },
+  "10": {
+   "emotion": "smug",
+   "intensity": 1.2
+  },
+  "11": {
+   "emotion": "pompous",
+   "intensity": 1.3
+  }
+ },
+ "blocking": {
+  "ding": [
+   {
+    "t": 0,
+    "x": -3300,
+    "z": -1250,
+    "yaw": 22,
+    "tilt": -3
+   },
+   {
+    "t": 3.1,
+    "tilt": 4,
+    "pitch": -3,
+    "dur": 0.45,
+    "ease": "back"
+   },
+   {
+    "t": "L1@end+1.70",
+    "tilt": 4,
+    "pitch": -3,
+    "dur": 0.45,
+    "ease": "back"
+   },
+   {
+    "t": "L3@end+2.10",
+    "tilt": 4,
+    "pitch": -3,
+    "dur": 0.45,
+    "ease": "back"
+   },
+   {
+    "t": "L9@end+1.60",
+    "tilt": 4,
+    "pitch": -3,
+    "dur": 0.45,
+    "ease": "back"
+   },
+   {
+    "t": "L9@end+1.61",
+    "yaw": 30,
+    "dur": 0.6,
+    "ease": "inOut"
+   },
+   {
+    "t": "L10@end-0.1",
+    "yaw": 22,
+    "dur": 0.6
+   }
+  ],
+  "yue": [
+   {
+    "t": 0,
+    "x": -2050,
+    "z": -1190,
+    "yaw": -12
+   },
+   {
+    "t": "L11@end-0.35",
+    "x": 6200,
+    "z": 300,
+    "yaw": -8
+   }
+  ],
+  "yi": [
+   {
+    "t": 0,
+    "mark": "yi-spot"
+   }
+  ]
+ },
+ "shots": [
+  {
+   "t": 0.0,
+   "shot": {
+    "target": [
+     -2400,
+     950,
+     -1700
+    ],
+    "azimuth": 8,
+    "elevation": 3,
+    "w": 3000,
+    "h": 1700,
+    "fov": 32
+   },
+   "news": {
+    "intensity": 0.5
+   },
+   "whips": [
+    {
+     "t": 0.5,
+     "to": {
+      "target": [
+       -2479,
+       640,
+       -1171
+      ],
+      "azimuth": -5,
+      "elevation": 5,
+      "w": 3100,
+      "h": 1760,
+      "fov": 32
+     },
+     "dur": 0.45,
+     "overshoot": 0.22
+    }
+   ],
+   "hunt": [
+    {
+     "t": 0.85,
+     "dur": 0.7,
+     "amount": 4
+    }
+   ]
+  },
+  {
+   "t": 1.2,
+   "shot": {
+    "target": [
+     -2455,
+     640,
+     -1165
+    ],
+    "azimuth": -5,
+    "elevation": 5,
+    "w": 3100,
+    "h": 1760,
+    "fov": 32
+   },
+   "follow": "ding",
+   "lag": 0.9,
+   "news": {
+    "intensity": 0.42
+   }
+  },
+  {
+   "t": "L0@0.6",
+   "shot": {
+    "target": [
+     2860,
+     820,
+     2100
+    ],
+    "azimuth": -12,
+    "elevation": 3,
+    "w": 1250,
+    "h": 790,
+    "fov": 30
+   },
+   "news": {
+    "intensity": 0.5
+   },
+   "crash": 0.2,
+   "hunt": [
+    {
+     "t": "L0@0.6+0.05",
+     "dur": 0.4,
+     "amount": 3
+    }
+   ]
+  },
+  {
+   "t": "L1-0.1",
+   "shot": {
+    "target": [
+     -2590,
+     560,
+     -880
+    ],
+    "azimuth": -6,
+    "elevation": 4,
+    "w": 1350,
+    "h": 900,
+    "fov": 28
+   },
+   "news": {
+    "intensity": 0.06
+   },
+   "push": 0.08,
+   "dur": 3.2
+  },
+  {
+   "t": "L1@end-0.15",
+   "shot": {
+    "target": [
+     -2200,
+     380,
+     -980
+    ],
+    "azimuth": -4,
+    "elevation": 13,
+    "w": 3200,
+    "h": 1800,
+    "fov": 30
+   },
+   "news": {
+    "intensity": 0.45
+   }
+  },
+  {
+   "t": "L2-0.05",
+   "shot": {
+    "target": [
+     -2325,
+     560,
+     -815
+    ],
+    "azimuth": -6,
+    "elevation": 4,
+    "w": 1350,
+    "h": 900,
+    "fov": 28
+   },
+   "follow": "ding",
+   "lag": 0.2,
+   "news": {
+    "intensity": 0.32
+   }
+  },
+  {
+   "t": "L2@0.3",
+   "shot": {
+    "target": [
+     170,
+     900,
+     60
+    ],
+    "azimuth": -12,
+    "elevation": 26,
+    "w": 1150,
+    "h": 650,
+    "fov": 30,
+    "relativeTo": "ding"
+   },
+   "blend": 0.4,
+   "news": {
+    "intensity": 0.3
+   }
+  },
+  {
+   "t": "L2@0.88",
+   "shot": {
+    "target": [
+     -1740,
+     560,
+     -670
+    ],
+    "azimuth": -6,
+    "elevation": 4,
+    "w": 1350,
+    "h": 900,
+    "fov": 28
+   },
+   "follow": "ding",
+   "lag": 0.2,
+   "news": {
+    "intensity": 0.32
+   },
+   "blend": 0.35
+  },
+  {
+   "t": "L3-0.10",
+   "shot": {
+    "target": [
+     -1550,
+     640,
+     -870
+    ],
+    "azimuth": -5,
+    "elevation": 5,
+    "w": 3100,
+    "h": 1760,
+    "fov": 32
+   },
+   "follow": "ding",
+   "lag": 0.3,
+   "news": {
+    "intensity": 0.5
+   },
+   "punch": [
+    {
+     "t": "L3@0.45",
+     "amount": 0.18,
+     "dur": 0.3
+    }
+   ],
+   "rolls": [
+    {
+     "t": "L3@0.1",
+     "to": -6,
+     "dur": 0.8,
+     "ease": "out"
+    },
+    {
+     "t": "L3@0.75",
+     "to": 0,
+     "dur": 0.4
+    }
+   ],
+   "whips": [
+    {
+     "t": "L3@0.78-0.12",
+     "to": {
+      "target": [
+       -550,
+       640,
+       -610
+      ],
+      "azimuth": -8,
+      "elevation": 3,
+      "w": 800,
+      "h": 520,
+      "fov": 26
+     },
+     "dur": 0.3,
+     "overshoot": 0.15
+    }
+   ]
+  },
+  {
+   "t": "L3@end-0.05",
+   "shot": {
+    "target": [
+     -1150,
+     640,
+     -870
+    ],
+    "azimuth": -5,
+    "elevation": 5,
+    "w": 3100,
+    "h": 1760,
+    "fov": 32
+   },
+   "follow": "ding",
+   "lag": 1.0,
+   "news": {
+    "intensity": 0.5
+   }
+  },
+  {
+   "t": "L4-0.10",
+   "shot": {
+    "target": [
+     -900,
+     640,
+     -777
+    ],
+    "azimuth": -5,
+    "elevation": 5,
+    "w": 3100,
+    "h": 1760,
+    "fov": 32
+   },
+   "follow": "ding",
+   "lag": 0.5,
+   "news": {
+    "intensity": 0.4
+   },
+   "push": 0.35,
+   "dur": 3.1,
+   "hunt": [
+    {
+     "t": "L4-0.10",
+     "dur": 0.45,
+     "amount": 3
+    }
+   ]
+  },
+  {
+   "t": "L6-0.10",
+   "shot": {
+    "target": [
+     -40,
+     560,
+     -450
+    ],
+    "azimuth": -6,
+    "elevation": 4,
+    "w": 1350,
+    "h": 900,
+    "fov": 28
+   },
+   "follow": "ding",
+   "lag": 0.3,
+   "news": {
+    "intensity": 0.36
+   },
+   "push": 0.2,
+   "dur": 1.9
+  },
+  {
+   "t": "L7-0.10",
+   "shot": {
+    "target": [
+     -100,
+     580,
+     -350
+    ],
+    "azimuth": -6,
+    "elevation": 3,
+    "w": 900,
+    "h": 560,
+    "fov": 26
+   },
+   "follow": "ding",
+   "lag": 0.3,
+   "news": {
+    "intensity": 0.34
+   },
+   "push": 0.22,
+   "dur": 2.4,
+   "punch": [
+    {
+     "t": "L7@0.55",
+     "amount": 0.12,
+     "dur": 0.5,
+     "hold": true
+    }
+   ]
+  },
+  {
+   "t": "L7@end+0.12",
+   "shot": {
+    "target": [
+     3100,
+     700,
+     2100
+    ],
+    "azimuth": -12,
+    "elevation": 3,
+    "w": 1150,
+    "h": 720,
+    "fov": 30
+   },
+   "news": {
+    "intensity": 0.5
+   },
+   "crash": 0.15,
+   "hunt": [
+    {
+     "t": "L7@end+0.17",
+     "dur": 0.4,
+     "amount": 2
+    }
+   ]
+  },
+  {
+   "t": "L8@0.27",
+   "shot": {
+    "target": [
+     460,
+     600,
+     -550
+    ],
+    "azimuth": -6,
+    "elevation": 4,
+    "w": 2500,
+    "h": 1400,
+    "fov": 28
+   },
+   "news": {
+    "intensity": 0.3
+   },
+   "push": -0.08,
+   "dur": 2.0,
+   "hunt": [
+    {
+     "t": "L8@0.27+0.05",
+     "dur": 0.5,
+     "amount": 3
+    }
+   ]
+  },
+  {
+   "t": "L9-0.10",
+   "shot": {
+    "target": [
+     280,
+     640,
+     -590
+    ],
+    "azimuth": 32,
+    "elevation": 4,
+    "w": 1900,
+    "h": 1070,
+    "fov": 30
+   },
+   "news": {
+    "intensity": 0.3
+   },
+   "punch": [
+    {
+     "t": "L9@0.7",
+     "amount": 0.1,
+     "dur": 0.6,
+     "hold": true
+    }
+   ]
+  },
+  {
+   "t": "L9@end-0.30",
+   "shot": {
+    "target": [
+     420,
+     640,
+     -650
+    ],
+    "azimuth": -5,
+    "elevation": 5,
+    "w": 3100,
+    "h": 1760,
+    "fov": 32
+   },
+   "follow": "ding",
+   "lag": 0.9,
+   "news": {
+    "intensity": 0.5
+   }
+  },
+  {
+   "t": "L10-0.10",
+   "shot": {
+    "target": [
+     797,
+     620,
+     -397
+    ],
+    "azimuth": 14,
+    "elevation": 3,
+    "w": 1900,
+    "h": 1070,
+    "fov": 28
+   },
+   "news": {
+    "intensity": 0.42
+   },
+   "hunt": [
+    {
+     "t": "L10-0.10",
+     "dur": 0.45,
+     "amount": 2
+    }
+   ],
+   "pan": 750,
+   "dur": 4.8,
+   "ease": "in"
+  },
+  {
+   "t": "L10@end+0.10",
+   "shot": {
+    "target": [
+     1800,
+     640,
+     -620
+    ],
+    "azimuth": -5,
+    "elevation": 5,
+    "w": 3000,
+    "h": 1700,
+    "fov": 32
+   },
+   "news": {
+    "intensity": 0.6
+   },
+   "whips": [
+    {
+     "t": "L11@0.85",
+     "to": {
+      "target": [
+       4300,
+       640,
+       -500
+      ],
+      "azimuth": -5,
+      "elevation": 5,
+      "w": 2600,
+      "h": 1480,
+      "fov": 32
+     },
+     "dur": 0.45,
+     "overshoot": 0.25
+    }
+   ],
+   "hunt": [
+    {
+     "t": "L11@0.85+0.10",
+     "dur": 0.7,
+     "amount": 4
+    }
+   ]
+  },
+  {
+   "t": "L11@end+0.15",
+   "shot": {
+    "target": [
+     4300,
+     570,
+     450
+    ],
+    "azimuth": -6,
+    "elevation": 3,
+    "w": 900,
+    "h": 580,
+    "fov": 26
+   },
+   "news": {
+    "intensity": 0.4
+   },
+   "crash": 0.25,
+   "hunt": [
+    {
+     "t": "L11@end+0.20",
+     "dur": 0.5,
+     "amount": 3
+    }
+   ]
+  }
+ ],
+ "cues": [
+  {
+   "t": 0.48,
+   "who": "ding",
+   "do": "drag",
+   "to": [
+    -2650,
+    -1080
+   ],
+   "dur": 2.6,
+   "jolts": 2,
+   "tilt": 9,
+   "pitch": 4,
+   "lift": 30
+  },
+  {
+   "t": 0.3,
+   "who": "yue",
+   "do": "drag",
+   "to": [
+    -1400,
+    -1020
+   ],
+   "dur": 2.6,
+   "jolts": 2,
+   "tilt": -4,
+   "pitch": 0,
+   "lift": 300
+  },
+  {
+   "t": 1.106,
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": 2.406,
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": 0.58,
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": 0.86,
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": 1.14,
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": 1.42,
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": 1.7,
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": 1.98,
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": 2.26,
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": 2.54,
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": 2.82,
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": 0.58,
+   "who": "ding",
+   "add": {
+    "eyeWide": 0.5,
+    "browL": 0.4,
+    "browR": 0.4
+   },
+   "dur": 0.6,
+   "in": 0.06,
+   "out": 0.3
+  },
+  {
+   "t": "L1@end+0.08",
+   "who": "ding",
+   "do": "drag",
+   "to": [
+    -1800,
+    -870
+   ],
+   "dur": 1.6,
+   "jolts": 2,
+   "tilt": 9,
+   "pitch": 4,
+   "lift": 30
+  },
+  {
+   "t": "L1@end-0.10",
+   "who": "yue",
+   "do": "drag",
+   "to": [
+    -550,
+    -810
+   ],
+   "dur": 1.6,
+   "jolts": 2,
+   "tilt": -4,
+   "pitch": 0,
+   "lift": 300
+  },
+  {
+   "t": "L1@end+0.40",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L1@end+1.20",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L1@end+0.18",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L1@end+0.46",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L1@end+0.74",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L1@end+1.02",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L1@end+1.30",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L1@end+0.18",
+   "who": "ding",
+   "add": {
+    "eyeWide": 0.5,
+    "browL": 0.4,
+    "browR": 0.4
+   },
+   "dur": 0.6,
+   "in": 0.06,
+   "out": 0.3
+  },
+  {
+   "t": "L3@end+0.08",
+   "who": "ding",
+   "do": "drag",
+   "to": [
+    -100,
+    -650
+   ],
+   "dur": 2.0,
+   "jolts": 3,
+   "tilt": 9,
+   "pitch": 4,
+   "lift": 30
+  },
+  {
+   "t": "L3@end-0.10",
+   "who": "yue",
+   "do": "drag",
+   "to": [
+    1150,
+    -590
+   ],
+   "dur": 2.0,
+   "jolts": 3,
+   "tilt": -4,
+   "pitch": 0,
+   "lift": 300
+  },
+  {
+   "t": "L3@end+0.31",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L3@end+0.98",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L3@end+1.65",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L3@end+0.18",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L3@end+0.46",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L3@end+0.74",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L3@end+1.02",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L3@end+1.30",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L3@end+1.58",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L3@end+1.86",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L3@end+0.18",
+   "who": "ding",
+   "add": {
+    "eyeWide": 0.5,
+    "browL": 0.4,
+    "browR": 0.4
+   },
+   "dur": 0.6,
+   "in": 0.06,
+   "out": 0.3
+  },
+  {
+   "t": "L9@end-0.12",
+   "who": "ding",
+   "do": "drag",
+   "to": [
+    1150,
+    -250
+   ],
+   "dur": 1.7,
+   "jolts": 3,
+   "tilt": 9,
+   "pitch": 4,
+   "lift": 30
+  },
+  {
+   "t": "L9@end-0.30",
+   "who": "yue",
+   "do": "drag",
+   "to": [
+    2400,
+    -190
+   ],
+   "dur": 1.7,
+   "jolts": 3,
+   "tilt": -4,
+   "pitch": 0,
+   "lift": 300
+  },
+  {
+   "t": "L9@end+0.05",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L9@end+0.62",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L9@end+1.18",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L9@end-0.02",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L9@end+0.26",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L9@end+0.54",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L9@end+0.82",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L9@end+1.10",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L9@end+1.38",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L9@end-0.02",
+   "who": "ding",
+   "add": {
+    "eyeWide": 0.5,
+    "browL": 0.4,
+    "browR": 0.4
+   },
+   "dur": 0.6,
+   "in": 0.06,
+   "out": 0.3
+  },
+  {
+   "t": "L11@0.22",
+   "who": "ding",
+   "do": "drag",
+   "to": [
+    7600,
+    -560
+   ],
+   "dur": 2.4,
+   "jolts": 4,
+   "tilt": 9,
+   "pitch": 4,
+   "lift": 30
+  },
+  {
+   "t": "L11@0.22",
+   "who": "yue",
+   "do": "drag",
+   "to": [
+    8850,
+    -500
+   ],
+   "dur": 2.4,
+   "jolts": 4,
+   "tilt": -4,
+   "pitch": 0,
+   "lift": 120
+  },
+  {
+   "t": "L11@0.22+0.37",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L11@0.22+0.97",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L11@0.22+1.57",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L11@0.22+2.17",
+   "who": "yue",
+   "add": {
+    "squash": -0.12
+   },
+   "dur": 0.3,
+   "in": 0.05,
+   "out": 0.22,
+   "ease": "out"
+  },
+  {
+   "t": "L11@0.22+0.28",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L11@0.22+0.56",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L11@0.22+0.84",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L11@0.22+1.12",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L11@0.22+1.40",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L11@0.22+1.68",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L11@0.22+1.96",
+   "who": "ding",
+   "add": {
+    "legFL": 0.45,
+    "legBL": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L11@0.22+2.24",
+   "who": "ding",
+   "add": {
+    "legFR": 0.45,
+    "legBR": 0.25
+   },
+   "dur": 0.3,
+   "in": 0.08,
+   "out": 0.15
+  },
+  {
+   "t": "L11@0.22+0.28",
+   "who": "ding",
+   "add": {
+    "eyeWide": 0.5,
+    "browL": 0.4,
+    "browR": 0.4
+   },
+   "dur": 0.6,
+   "in": 0.06,
+   "out": 0.3
+  },
+  {
+   "t": "L11@end-0.05",
+   "who": "yue",
+   "do": "move-to",
+   "to": {
+    "x": 4300,
+    "z": 250,
+    "yaw": -8
+   },
+   "dur": 0.55,
+   "bob": 0
+  },
+  {
+   "t": 0,
+   "who": "ding",
+   "set": {
+    "earL": 0.55
+   },
+   "dur": 1,
+   "in": 0.01,
+   "hold": true
+  },
+  {
+   "t": "L11@0.22+1.00",
+   "who": "ding",
+   "set": {
+    "earL": 0
+   },
+   "dur": 0.5
+  },
+  {
+   "t": "L0@0.05",
+   "who": "ding",
+   "add": {
+    "turn": 0.3
+   },
+   "dur": 2.6,
+   "in": 0.4,
+   "out": 0.5
+  },
+  {
+   "t": "L0@0.05",
+   "who": "ding",
+   "set": {
+    "gazeX": 0.8
+   },
+   "dur": 2.6,
+   "in": 0.2,
+   "out": 0.4
+  },
+  {
+   "t": "L1@0.05",
+   "who": "ding",
+   "add": {
+    "turn": -0.3
+   },
+   "dur": 1.4,
+   "in": 0.4,
+   "out": 0.4
+  },
+  {
+   "t": "L1@0.3",
+   "who": "ding",
+   "do": "look-to-camera",
+   "dur": 1.8
+  },
+  {
+   "t": "L1@0.55",
+   "who": "ding",
+   "do": "puff-up"
+  },
+  {
+   "t": "L2@0.2",
+   "who": "ding",
+   "set": {
+    "gazeX": 0.85,
+    "gazeY": 0.35,
+    "browL": 0.5
+   },
+   "dur": 1.6,
+   "in": 0.15,
+   "out": 0.3
+  },
+  {
+   "t": "L2@0.2",
+   "who": "ding",
+   "do": "side-eye",
+   "dur": 1.5
+  },
+  {
+   "t": "L3@0.1",
+   "who": "ding",
+   "do": "puff-up",
+   "amount": 1.2
+  },
+  {
+   "t": "L3@0.5",
+   "who": "ding",
+   "do": "stomp",
+   "side": "R"
+  },
+  {
+   "t": "L3@0.15",
+   "who": "ding",
+   "do": "shiver",
+   "amount": 0.6,
+   "dur": 0.9
+  },
+  {
+   "t": "L3@0.1",
+   "who": "ding",
+   "add": {
+    "leanX": 0.25
+   },
+   "dur": 1.6,
+   "in": 0.2,
+   "out": 0.4
+  },
+  {
+   "t": "L4@0.55",
+   "who": "ding",
+   "do": "lean-in",
+   "dur": 1.4
+  },
+  {
+   "t": "L5@0.3",
+   "who": "ding",
+   "set": {
+    "browL": 0.8,
+    "browR": -0.1
+   },
+   "dur": 1.0,
+   "in": 0.15,
+   "out": 0.3
+  },
+  {
+   "t": "L6@0.3",
+   "who": "ding",
+   "set": {
+    "browL": 0.8,
+    "browR": 0.8,
+    "eyeWide": 0.3
+   },
+   "dur": 1.1,
+   "in": 0.15,
+   "out": 0.3
+  },
+  {
+   "t": "L7@0.15",
+   "who": "ding",
+   "set": {
+    "eyeWide": 0.7,
+    "browL": 0.9,
+    "browR": 0.9,
+    "smile": 0.35
+   },
+   "dur": 2.0,
+   "in": 0.25,
+   "out": 0.4
+  },
+  {
+   "t": "L7@0.15",
+   "who": "ding",
+   "add": {
+    "leanZ": 0.25
+   },
+   "dur": 2.0,
+   "in": 0.4,
+   "out": 0.4
+  },
+  {
+   "t": "L8@0.27+0.05",
+   "who": "ding",
+   "set": {
+    "gazeY": -0.3,
+    "gazeX": 0.9,
+    "browL": 0.4,
+    "browR": 0.4
+   },
+   "dur": 0.9,
+   "in": 0.12,
+   "out": 0.25
+  },
+  {
+   "t": "L8@0.4",
+   "who": "ding",
+   "set": {
+    "gazeX": 0.9,
+    "gazeY": 0.15,
+    "smile": 0.5
+   },
+   "dur": 4.8,
+   "in": 0.3,
+   "out": 0.5
+  },
+  {
+   "t": "L8@0.4",
+   "who": "ding",
+   "add": {
+    "turn": 0.35
+   },
+   "dur": 4.8,
+   "in": 0.4,
+   "out": 0.5
+  },
+  {
+   "t": "L8@0.8",
+   "who": "ding",
+   "do": "nod"
+  },
+  {
+   "t": "L9@0.5",
+   "who": "ding",
+   "do": "nod",
+   "amount": 0.6
+  },
+  {
+   "t": "L10@0.0",
+   "who": "ding",
+   "add": {
+    "turn": 0.12,
+    "leanZ": -0.3
+   },
+   "dur": 4.6,
+   "in": 0.4,
+   "out": 0.5
+  },
+  {
+   "t": "L10@0.0",
+   "who": "ding",
+   "set": {
+    "gazeX": 0.95,
+    "browL": 0.55,
+    "browR": 0.3,
+    "blinkL": 0.3,
+    "blinkR": 0.3
+   },
+   "dur": 4.6,
+   "in": 0.3,
+   "out": 0.4
+  },
+  {
+   "t": "L10@0.25",
+   "who": "ding",
+   "set": {
+    "gazeY": 0.6
+   },
+   "dur": 0.9,
+   "in": 0.35,
+   "out": 0.1
+  },
+  {
+   "t": "L10@0.25+0.8",
+   "who": "ding",
+   "set": {
+    "gazeY": -0.6
+   },
+   "dur": 1.1,
+   "in": 0.5,
+   "out": 0.1
+  },
+  {
+   "t": "L10@0.25+1.8",
+   "who": "ding",
+   "set": {
+    "gazeY": 0.15
+   },
+   "dur": 1.4,
+   "in": 0.4,
+   "out": 0.4
+  },
+  {
+   "t": "L10@0.8",
+   "who": "ding",
+   "do": "slow-blink"
+  },
+  {
+   "t": "L11@0.0",
+   "who": "ding",
+   "do": "puff-up",
+   "amount": 1.3
+  },
+  {
+   "t": "L11@0.05",
+   "who": "ding",
+   "set": {
+    "earL": 0.9,
+    "earR": 0.9,
+    "browL": 0.6,
+    "browR": 0.6
+   },
+   "dur": 1.2,
+   "in": 0.2,
+   "out": 0.3
+  },
+  {
+   "t": "L11@0.05",
+   "who": "ding",
+   "add": {
+    "leanZ": -0.3
+   },
+   "dur": 1.5,
+   "in": 0.3,
+   "out": 0.3
+  },
+  {
+   "t": "L11@0.05",
+   "who": "ding",
+   "do": "look-to-camera",
+   "dur": 1.0
+  },
+  {
+   "t": "L0@0.6-0.05",
+   "who": "yi",
+   "do": "lid-pop"
+  },
+  {
+   "t": "L0@0.6",
+   "who": "yi",
+   "set": {
+    "smile": 0.8,
+    "eyeWide": 0.4
+   },
+   "dur": 1.4,
+   "in": 0.15,
+   "out": 0.4
+  },
+  {
+   "t": "L0@0.6+0.55",
+   "who": "yi",
+   "set": {
+    "lidHop": 0.5
+   },
+   "dur": 0.35,
+   "in": 0.08,
+   "out": 0.2,
+   "ease": "bounce"
+  },
+  {
+   "t": "L7@end+0.14",
+   "who": "yi",
+   "do": "hop",
+   "amount": 0.9
+  },
+  {
+   "t": "L7@end+0.22",
+   "who": "yi",
+   "set": {
+    "smile": 1,
+    "eyeWide": 0.5,
+    "browL": 0.6,
+    "browR": 0.6,
+    "lid": 0.45
+   },
+   "dur": 1.2,
+   "in": 0.12,
+   "out": 0.35,
+   "ease": "back"
+  },
+  {
+   "t": "L7@end+0.42",
+   "who": "yi",
+   "add": {
+    "leanX": 0.55
+   },
+   "dur": 0.8,
+   "in": 0.15,
+   "out": 0.45,
+   "ease": "back"
+  },
+  {
+   "t": "L7@end+0.62",
+   "who": "yi",
+   "set": {
+    "knob": 0.8
+   },
+   "dur": 0.6,
+   "in": 0.08,
+   "out": 0.4,
+   "ease": "elastic"
+  },
+  {
+   "t": "L0@0.6",
+   "who": "yue",
+   "do": "edge-gleam"
+  },
+  {
+   "t": "L3@0.78",
+   "who": "yue",
+   "do": "failed-frown",
+   "dur": 1.5
+  },
+  {
+   "t": "L8@0.85",
+   "who": "yue",
+   "set": {
+    "tassel": 0.45
+   },
+   "dur": 1.0,
+   "in": 0.3,
+   "out": 0.5
+  },
+  {
+   "t": "L9@0.8",
+   "who": "yue",
+   "set": {
+    "smile": 0.25,
+    "tassel": 0.5
+   },
+   "dur": 1.2,
+   "in": 0.3,
+   "out": 0.5
+  },
+  {
+   "t": "L9@0.85",
+   "who": "yue",
+   "do": "edge-gleam"
+  },
+  {
+   "t": "L11@end+0.50",
+   "who": "yue",
+   "do": "chop"
+  },
+  {
+   "t": "L10@0.1",
+   "param": "crowd",
+   "follow": 0,
+   "turn": 1,
+   "dur": 0.9
+  },
+  {
+   "t": "L10@0.1",
+   "param": "jue",
+   "follow": 0,
+   "look": 1,
+   "dur": 0.9
+  },
+  {
+   "t": "L11@0.3",
+   "param": "crowd",
+   "follow": 1,
+   "turn": 0,
+   "dur": 0.8
+  },
+  {
+   "t": "L11@0.3",
+   "param": "jue",
+   "follow": 1,
+   "look": 0,
+   "dur": 0.8
+  }
+ ],
+ "set": {
+  "params": {
+   "crowd": [
+    {
+     "t": 0,
+     "follow": 0.7,
+     "turn": 0,
+     "murmur": 0.5
+    },
+    {
+     "t": "L0",
+     "follow": 1,
+     "murmur": 0.7,
+     "dur": 0.8
+    },
+    {
+     "t": "L11@end-0.55",
+     "murmur": 0.15,
+     "dur": 0.5
+    }
+   ],
+   "drag": [
+    {
+     "t": 0,
+     "on": 1,
+     "auto": 1
+    }
+   ]
+  }
+ },
+ "looks": [
+  {
+   "t": "L11@end+0.95",
+   "look": "studio",
+   "exposure": 0,
+   "brightness": 0
+  }
+ ],
+ "subtitles": {
+  "names": false
+ },
+ "tethers": [
+  {
+   "id": "chain",
+   "kind": "chain",
+   "from": {
+    "who": "yue",
+    "at": "haftNear",
+    "attach": "loop"
+   },
+   "to": {
+    "who": "ding",
+    "at": "handleL",
+    "attach": "loop"
+   },
+   "length": 1200,
+   "linkSize": 70,
+   "t": 0,
+   "until": "L11@end-0.37",
+   "tension": [
+    {
+     "t": 0.3,
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": 1.195,
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": 1.6,
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": 2.495,
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L1@end-0.10",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L1@end+0.52",
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L1@end+0.70",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L1@end+1.32",
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L3@end-0.10",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L3@end+0.45",
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L3@end+0.57",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L3@end+1.11",
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L3@end+1.23",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L3@end+1.78",
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L9@end-0.30",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L9@end+0.19",
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L9@end+0.27",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L9@end+0.76",
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L9@end+0.83",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L9@end+1.32",
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L11@0.22",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L11@0.22+0.51",
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L11@0.22+0.60",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L11@0.22+1.11",
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L11@0.22+1.20",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L11@0.22+1.71",
+     "value": 0,
+     "dur": 0.4
+    },
+    {
+     "t": "L11@0.22+1.80",
+     "value": 1,
+     "dur": 0.1
+    },
+    {
+     "t": "L11@0.22+2.31",
+     "value": 0,
+     "dur": 0.4
+    }
+   ]
+  }
+ ],
+ "overlays": [
+  {
+   "type": "live",
+   "from": 0.6,
+   "to": "L11@end+0.95",
+   "fade": 0.1,
+   "label": "LIVE",
+   "place": "Outside the ancestral feast, Yin",
+   "note": "xun 5 · day 3 · hour of the rooster"
+  },
+  {
+   "type": "subtitles",
+   "to": "L11@end+0.95"
+  }
+ ]
+}

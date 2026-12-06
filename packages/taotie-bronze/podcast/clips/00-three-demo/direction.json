@@ -1,0 +1,34 @@
+{
+  "id": "00-three",
+  "title": "Three-puppet test + chain tether",
+  "seed": 9,
+  "duration": 21,
+  "style": { "puppetry": "full", "look": "studio", "offstageClamp": false },
+  "cast": { "ding": { "emotion": "pompous" }, "yi": {}, "yue": { "emotion": "smug", "pos": [-1950, 260] } },
+  "tethers": [
+    { "id": "chain", "kind": "chain", "from": { "who": "yue", "at": "haftNear", "attach": "loop" }, "to": { "who": "ding", "at": "handleR", "attach": "loop" },
+      "length": 1350, "linkSize": 78, "t": 2.5 }
+  ],
+  "cues": [
+    { "t": 0.3, "who": "yue", "do": "enter", "from": "off-left", "dur": 2.2 },
+    { "t": "L3@0.7", "who": "yue", "do": "chop" },
+    { "t": "L4@0.3", "who": "yue", "do": "chop", "amount": 0.7 },
+    { "t": "L5@0.5", "who": "yue", "do": "failed-frown" },
+    { "t": "L5@end", "who": "yue", "do": "edge-gleam" },
+    { "t": "L2@0.2", "who": "yue", "do": "drag", "to": [-3300, 330], "dur": 3.2, "jolts": 3, "tilt": 6 },
+    { "t": "L2@0.2", "who": "ding", "do": "tow", "by": "yue", "tether": "chain", "dur": 3.4, "slack": 0.35, "margin": 120 },
+    { "t": "L4@0.6", "who": "yue", "do": "move-to", "to": [-3000, 330], "dur": 0.7 },
+    { "t": "L1@0.5", "who": "yue", "set": { "haftTwist": 0.6 }, "dur": 1.0 }
+  ],
+  "shots": [
+    { "t": 0, "shot": "wide" },
+    { "t": 2.6, "shot": "three-shot" },
+    { "t": "L1", "shot": "mcu-yi" },
+    { "t": "L2", "shot": { "target": [-1300, 600, 100], "azimuth": 0, "elevation": 6, "w": 3600, "h": 1700, "fov": 30 }, "follow": "ding", "lag": 0.5 },
+    { "t": "L3-0.2", "shot": "mcu-ding", "follow": "ding" },
+    { "t": "L4", "shot": { "target": [-735, 950, -60], "azimuth": -25, "elevation": 38, "w": 760, "h": 520, "fov": 30, "relativeTo": "ding", "lag": 0.1 } },
+    { "t": "L5-0.2", "shot": "cu-yue" },
+    { "t": "L5@end", "shot": "three-shot" }
+  ],
+  "overlays": [ { "type": "lower-third", "who": "yue", "from": "L3@0.1", "to": "L3@end" } ]
+}

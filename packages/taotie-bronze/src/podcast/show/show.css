@@ -1,0 +1,162 @@
+/* POUR DECISIONS — show page. Sizes in rem; the root font scales with the
+   viewport height (16px at 720p), so overlays look the same at any render size. */
+:root {
+  --ink: #0d0b09;
+  --bone: #efe4cc;
+  --bronze: #c9a25f;
+  --bronze-d: #8a6a3a;
+  --verd: #6fb3a0;
+  --verd-d: #2f6b5e;
+  --cinnabar: #c0331f;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Songti SC', serif;
+  --sans: 'Avenir Next', 'Helvetica Neue', Helvetica, Arial, 'PingFang SC', sans-serif;
+  font-size: calc(100vh / 45);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+body { font-family: var(--sans); color: var(--bone); }
+#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#grade { position: fixed; inset: 0; pointer-events: none; }
+#frames { position: fixed; inset: 0; pointer-events: none; }
+#frames .split-gap { position: absolute; top: 0; bottom: 0; background: #0b0907; box-shadow: 0 0 0 1px rgba(201,162,95,.35); }
+#frames .pip-frame { position: absolute; border: 0.14rem solid var(--bronze); box-shadow: 0 0.4rem 1.6rem rgba(0,0,0,.6); }
+#ov { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.ov { position: absolute; visibility: hidden; }
+
+/* ---------------------------------------------------------------- slate */
+.ov-slate { inset: 0; background: #12100d; display: flex; flex-direction: column; padding: 3rem 4rem; font-family: var(--sans); }
+.slate-top { display: flex; justify-content: space-between; letter-spacing: .32em; font-size: .85rem; color: var(--bronze); border-bottom: 1px solid rgba(201,162,95,.4); padding-bottom: .7rem; }
+.slate-stripes { height: 1.6rem; margin: 1.4rem 0 1.8rem; background: repeating-linear-gradient(135deg, var(--bone) 0 1.6rem, #12100d 1.6rem 3.2rem); opacity: .9; }
+.slate-body { display: flex; gap: 3.5rem; align-items: center; flex: 1; }
+.slate-num { font-family: var(--serif); font-size: 11rem; line-height: .8; color: var(--bone); font-variant-numeric: lining-nums; }
+.ov-slate table { border-collapse: collapse; font-size: 1.15rem; }
+.ov-slate th { text-align: left; color: var(--bronze); font-weight: 500; letter-spacing: .2em; text-transform: uppercase; font-size: .75rem; padding: .45rem 2rem .45rem 0; vertical-align: baseline; }
+.ov-slate td { font-family: var(--serif); padding: .45rem 0; border-bottom: 1px solid rgba(239,228,204,.12); min-width: 22rem; }
+.slate-notes { font-size: .9rem; color: rgba(239,228,204,.7); max-width: 50rem; }
+.slate-tc { position: absolute; right: 4rem; bottom: 2.6rem; font: 500 1rem/1 ui-monospace, Menlo, monospace; color: var(--verd); letter-spacing: .1em; }
+
+/* ---------------------------------------------------------------- title */
+.ov-title { inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(10,8,6,.55), rgba(10,8,6,.88)); }
+.title-inner { text-align: center; color: var(--bronze); }
+.mark { width: 7rem; color: var(--bronze); display: block; margin: 0 auto 1.2rem; }
+.title-name { font-family: var(--serif); font-size: 4.6rem; letter-spacing: .14em; color: var(--bone); text-shadow: 0 .2rem 1.2rem rgba(0,0,0,.6); }
+.title-rule { height: 2px; width: 22rem; margin: 1rem auto; background: linear-gradient(90deg, transparent, var(--bronze), transparent); transform-origin: center; }
+.title-sub { font-family: var(--serif); font-style: italic; font-size: 1.35rem; color: var(--bone); opacity: .85; }
+.title-ep { margin-top: 1.4rem; letter-spacing: .35em; font-size: .8rem; color: var(--verd); text-transform: uppercase; }
+
+/* ---------------------------------------------------------- lower third */
+.ov-l3 { left: 4.2rem; bottom: 5.4rem; display: flex; align-items: stretch; filter: drop-shadow(0 .3rem .9rem rgba(0,0,0,.55)); transition: none; }
+.ov-l3.right { left: auto; right: 4.2rem; flex-direction: row-reverse; text-align: right; }
+.l3-glyph { width: 3.6rem; display: grid; place-items: center; font-family: var(--serif); font-size: 2rem; color: var(--ink); background: var(--bronze); }
+.who-yi .l3-glyph { background: var(--verd); }
+.l3-text { background: rgba(14,12,10,.88); padding: .55rem 1.3rem .6rem; border-top: 2px solid var(--bronze); }
+.who-yi .l3-text { border-top-color: var(--verd); }
+.l3-name { font-family: var(--serif); font-size: 1.6rem; letter-spacing: .18em; color: var(--bone); line-height: 1.1; }
+.l3-role { font-size: .78rem; letter-spacing: .12em; color: rgba(239,228,204,.72); text-transform: uppercase; margin-top: .2rem; }
+.ticker-up .ov-l3 { bottom: 7.6rem; }
+
+/* ---------------------------------------------------------------- subs */
+.ov-subs { position: absolute; left: 0; right: 0; bottom: 2.2rem; display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+.ticker-up .ov-subs { bottom: 4.4rem; }
+.sub { max-width: 46rem; text-align: center; font-size: 1.32rem; line-height: 1.32; font-weight: 500; color: #fff; padding: .18rem .7rem .24rem; background: rgba(8,7,6,.62); border-radius: .2rem; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+.sub span { box-shadow: inset 0 -0.12rem 0 var(--c); }
+.sub b { font-weight: 700; letter-spacing: .1em; font-size: .8em; margin-right: .3rem; }
+.ov-subs.two { align-items: stretch; padding: 0 6rem; }
+.ov-subs.two .sub { max-width: 34rem; }
+.ov-subs.two .side-l { align-self: flex-start; text-align: left; }
+.ov-subs.two .side-r { align-self: flex-end; text-align: right; }
+
+/* --------------------------------------------------------------- ticker */
+.ov-ticker { left: 0; right: 0; bottom: 0; height: 2.3rem; display: flex; background: rgba(12,10,8,.94); border-top: 2px solid var(--bronze); font-size: .95rem; }
+.tk-label { flex: none; padding: 0 1.1rem; display: grid; place-items: center; background: var(--bronze); color: var(--ink); font-weight: 700; letter-spacing: .22em; font-size: .8rem; }
+.tk-label.breaking { background: var(--cinnabar); color: #fff; }
+.tk-track { flex: 1; overflow: hidden; position: relative; }
+.tk-run { position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; will-change: transform; }
+.tk-run span { padding: 0 1.1rem; letter-spacing: .04em; }
+.tk-run i { color: var(--bronze); font-style: normal; font-size: .6rem; }
+
+/* ------------------------------------------------------------- breaking */
+.ov-breaking { left: 0; top: 4.6rem; display: flex; flex-direction: column; align-items: flex-start; filter: drop-shadow(0 .4rem 1rem rgba(0,0,0,.6)); }
+.bk-tag { background: var(--cinnabar); color: #fff; font-weight: 800; letter-spacing: .3em; font-size: 1rem; padding: .45rem 1.2rem .45rem 4.2rem; }
+.bk-head { background: rgba(244,238,226,.96); color: var(--ink); font-family: var(--serif); font-size: 2.1rem; padding: .35rem 1.6rem .4rem 4.2rem; letter-spacing: .02em; max-width: 60rem; }
+.bk-sub { background: rgba(14,12,10,.9); color: var(--bone); font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; padding: .35rem 1.6rem .4rem 4.2rem; }
+
+/* ---------------------------------------------------------------- cards */
+.ov-card.full { inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, rgba(24,20,16,.9), rgba(8,7,6,.97)); }
+.ov-card.inset { right: 3.6rem; top: 3rem; width: 27rem; }
+.card-box { background: rgba(18,15,12,.94); border: 1px solid rgba(201,162,95,.55); padding: 1.6rem 2rem 1.4rem; box-shadow: 0 .6rem 2.4rem rgba(0,0,0,.55), inset 0 0 0 .3rem rgba(201,162,95,.08); min-width: 30rem; max-width: 52rem; }
+.inset .card-box { min-width: 0; padding: 1.1rem 1.3rem 1rem; }
+.card-kicker { letter-spacing: .3em; text-transform: uppercase; font-size: .72rem; color: var(--verd); margin-bottom: .4rem; }
+.card-title { font-family: var(--serif); font-size: 2rem; color: var(--bone); margin-bottom: 1.1rem; line-height: 1.15; }
+.inset .card-title { font-size: 1.35rem; margin-bottom: .8rem; }
+.card-foot { margin-top: 1.1rem; font-size: .72rem; color: rgba(239,228,204,.55); letter-spacing: .06em; border-top: 1px solid rgba(239,228,204,.12); padding-top: .6rem; }
+.card-text { font-family: var(--serif); font-size: 1.3rem; line-height: 1.45; }
+.poll { display: flex; gap: 1.8rem; align-items: center; }
+.plastron { width: 6.5rem; flex: none; filter: drop-shadow(0 .2rem .4rem rgba(0,0,0,.5)); }
+.inset .plastron { width: 4.2rem; }
+.poll-bars { flex: 1; display: flex; flex-direction: column; gap: .8rem; min-width: 20rem; }
+.inset .poll-bars { min-width: 0; gap: .55rem; }
+.bar { display: grid; grid-template-columns: 1fr 3.4rem; grid-template-rows: auto .7rem; column-gap: .8rem; row-gap: .25rem; }
+.bar-label { grid-column: 1 / 3; font-size: .95rem; }
+.inset .bar-label { font-size: .8rem; }
+.bar-track { background: rgba(239,228,204,.1); position: relative; overflow: hidden; }
+.bar-fill { position: absolute; inset: 0; background: linear-gradient(90deg, var(--bronze-d), var(--bronze)); transform-origin: left; transform: scaleX(0); }
+.bar:nth-child(2) .bar-fill { background: linear-gradient(90deg, var(--verd-d), var(--verd)); }
+.bar:nth-child(3) .bar-fill { background: linear-gradient(90deg, #6a2a1e, var(--cinnabar)); }
+.bar-val { font: 600 .9rem/0.7rem var(--sans); text-align: right; color: var(--bone); font-variant-numeric: tabular-nums; }
+.sponsor { text-align: center; padding: .4rem 0 .2rem; }
+.jue { width: 5rem; color: var(--bronze); }
+.sp-name { font-family: var(--serif); font-size: 2.8rem; letter-spacing: .08em; color: var(--bone); margin-top: .4rem; }
+.sp-tag { font-family: var(--serif); font-style: italic; color: rgba(239,228,204,.8); font-size: 1.15rem; margin-top: .3rem; }
+.ov-card blockquote { margin: 0; font-family: var(--serif); font-size: 1.6rem; line-height: 1.35; }
+.q-by { margin-top: .8rem; color: var(--bronze); letter-spacing: .1em; }
+
+/* ------------------------------------------------------------------ end */
+.ov-end { inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(16,13,10,.92), rgba(5,4,3,.99)); }
+.end-inner { text-align: center; }
+.end-name { font-family: var(--serif); font-size: 3.4rem; letter-spacing: .14em; color: var(--bone); }
+.end-line { font-family: var(--serif); font-style: italic; color: var(--bronze); font-size: 1.25rem; margin-top: .6rem; }
+.end-next { margin-top: 2rem; font-size: 1rem; color: var(--bone); }
+.end-next span { color: var(--verd); letter-spacing: .3em; text-transform: uppercase; font-size: .72rem; margin-right: .6rem; }
+.end-credits { margin-top: 2.6rem; display: flex; gap: 1.6rem; justify-content: center; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: rgba(239,228,204,.5); }
+
+/* ------------------------------------------------------------ bug/label */
+.ov-bug { right: 1.6rem; top: 1.4rem; font-size: .66rem; letter-spacing: .26em; color: rgba(239,228,204,.9); display: flex; align-items: center; gap: .55rem; background: rgba(12,10,8,.55); padding: .4rem .75rem; border-radius: .15rem; }
+.live-dot { width: .55rem; height: .55rem; border-radius: 50%; background: var(--cinnabar); box-shadow: 0 0 .5rem var(--cinnabar); }
+.ov-label { font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; padding: .35rem .8rem; background: rgba(12,10,8,.8); border-left: 2px solid var(--bronze); }
+.ov-label.at-top-left { left: 1.4rem; top: 1.4rem; }
+.ov-label.at-top-right { right: 1.4rem; top: 1.4rem; border-left: 0; border-right: 2px solid var(--verd); }
+.ov-label.at-mid-left { left: 1.4rem; top: 1.4rem; }
+.ov-label.at-mid-right { left: calc(50% + 1.4rem); top: 1.4rem; border-left-color: var(--verd); }
+.ov-label.at-bottom-left { left: 1.4rem; bottom: 4.6rem; }
+.ov-label.at-bottom-right { right: 1.4rem; bottom: 4.6rem; border-left: 0; border-right: 2px solid var(--verd); }
+
+/* -------------------------------------------------------- preview chrome */
+#ui { position: fixed; left: 0; right: 0; bottom: 0; padding: .5rem .9rem; display: flex; gap: .8rem; align-items: center; background: linear-gradient(transparent, rgba(0,0,0,.7)); font: 12px/1 var(--sans); z-index: 10; opacity: .25; transition: opacity .2s; }
+#ui:hover { opacity: 1; }
+#ui button { background: #2a241d; color: var(--bone); border: 1px solid #5a4a36; border-radius: 3px; padding: 4px 10px; font: inherit; cursor: pointer; }
+#ui input[type=range] { flex: 1; accent-color: #c9a25f; }
+#ui .tc { font-variant-numeric: tabular-nums; min-width: 9em; text-align: right; }
+#msg { position: fixed; left: 1rem; top: 1rem; font: 13px/1.4 var(--sans); color: var(--bone); background: rgba(0,0,0,.6); padding: .6rem .8rem; border-radius: 4px; white-space: pre-wrap; z-index: 11; }
+html.ui-off #ui, html.ui-off #msg { display: none; }
+
+/* ------------------------------------------------- board-era additions */
+.ov-subs.subs-board { bottom: 1.2rem; gap: .2rem; }
+.subs-board .sub { font-size: 1.02rem; background: none; padding: 0 .4rem; text-shadow: 0 0 .5rem #000, 0 1px 2px #000; font-weight: 500; }
+.subs-board .sub span { box-shadow: none; }
+.ov-subs.subs-top { bottom: auto; top: 1.2rem; }
+.sub.offscreen span { font-style: italic; }
+.ov-chapter.full { inset: 0; display: grid; place-items: center; background: #0f0d0c; }
+.ov-chapter.lower { left: 0; right: 0; bottom: 3.4rem; display: grid; place-items: center; }
+.ch-inner { text-align: center; }
+.ch-num { font: 500 .9rem/1 'Avenir Next', 'Helvetica Neue', sans-serif; letter-spacing: .4em; color: #d9a04e; margin-bottom: .9rem; }
+.ch-title { font-family: var(--serif); font-size: 2.6rem; color: #ece3d0; letter-spacing: .02em; }
+.ov-chapter.lower .ch-title { font-size: 1.6rem; text-shadow: 0 0 1rem #000; }
+.ch-rule { width: 10rem; height: 2px; margin: .9rem auto; background: #d9a04e; transform-origin: center; }
+.ch-sub { font-family: var(--serif); font-style: italic; font-size: 1.15rem; color: #b8ae9e; }
+.ov-live { left: 2.2rem; bottom: 4.6rem; display: flex; align-items: stretch; font-family: ui-monospace, Menlo, monospace; filter: drop-shadow(0 .2rem .5rem rgba(0,0,0,.6)); }
+.lv-tag { background: #b02a17; color: #fff4e0; font-weight: 700; letter-spacing: .2em; padding: .35rem .7rem; display: flex; align-items: center; gap: .45rem; border: 2px solid #e8d2a8; border-right: 0; }
+.lv-dot { width: .6rem; height: .6rem; border-radius: 50%; background: #fff4e0; }
+.lv-body { background: rgba(232,210,168,.94); color: #2a1a0e; padding: .3rem .8rem .35rem; border: 2px solid #e8d2a8; }
+.lv-place { font-family: var(--serif); font-size: 1.05rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.lv-note { font-size: .7rem; letter-spacing: .12em; opacity: .8; }
