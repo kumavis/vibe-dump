@@ -1,0 +1,25 @@
+{
+  "name": "@vibe-dump/counterweight",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "playtest": "node tools/playtest.mjs",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "gallery": {
+    "title": "Counterweight",
+    "description": "You stand on a 7×7 stone plate balanced on a pivot. Move your weight so the plate tips and slides the monsters off the edge before they crowd you off it; every slide is previewed before you commit.",
+    "tags": [
+      "game"
+    ],
+    "status": "wip",
+    "models": [
+      "Fable 5.2",
+      "Opus 5.5"
+    ],
+    "thinking": "unknown"
+  }
+}

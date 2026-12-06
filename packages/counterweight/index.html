@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Counterweight</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <header class="hud">
+        <h1>Counterweight</h1>
+        <div class="stats">
+          <span class="stat" id="plate">Plate 1/3</span>
+          <span class="stat hp" id="hp" title="Brute bites you can take">HP 3</span>
+          <span class="stat" id="foes">Imps 3</span>
+          <span class="stat" id="brace">Brace ready</span>
+          <span class="stat" id="relics" hidden></span>
+        </div>
+      </header>
+
+      <p id="prompt" class="prompt" hidden></p>
+
+      <div id="stage">
+        <canvas id="board" aria-label="The plate"></canvas>
+        <div id="toast" aria-live="polite"></div>
+        <div id="card" hidden>
+          <h2 id="card-title"></h2>
+          <p id="card-cause"></p>
+          <p id="card-lesson"></p>
+          <ol id="card-strip" class="strip"></ol>
+          <div id="card-relics" class="relic-choices"></div>
+          <p class="big" id="card-score"></p>
+          <p class="small" id="card-seed-line">Seed <a id="card-seed" href="#"></a></p>
+          <div class="buttons" id="card-buttons">
+            <button id="card-new" type="button">New run (R)</button>
+            <button id="card-retry" type="button" class="ghost">Same seed (T)</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="status" class="status"></p>
+
+      <div class="controls">
+        <button id="go-btn" type="button" class="go">Do it (Enter)</button>
+        <button id="wait-btn" type="button" class="ghost">Wait (.)</button>
+        <button id="brace-btn" type="button" class="ghost">Brace (B)</button>
+        <button id="vault-btn" type="button" class="ghost" hidden aria-pressed="false">Vault (V)</button>
+        <button id="new-btn" type="button" class="ghost">New run (R)</button>
+      </div>
+
+      <section class="legend" aria-label="How to play">
+        <p><b>Make the monsters slide off the plate.</b> After everyone moves, the plate settles: on each axis, the heavier half against the lighter half. A difference of 4 slides everything loose 1 tile downhill, 8 slides it 2. Whatever slides off the edge or into a hole is gone, you included. The middle row and column count for neither half.</p>
+        <ul>
+          <li><b>Aim, then commit.</b> Arrow keys, WASD or Q E Z C aim a move; the ghosts show where everything ends up. Press the same key again, or Enter, to do it. With a mouse, hover a tile to aim and click to do it; on a touch screen, tap once to aim and again to do it.</li>
+          <li><b>Step</b> to a neighbouring tile. Walk into an imp to <b>shove</b> it one tile (not off the edge).</li>
+          <li><b>Brace</b> (B): you hold still through this turn's slide. Not two turns running.</li>
+          <li><b>Wait</b> (.): stay put. Monsters still move.</li>
+          <li><b>Imps</b> (weight 1) walk at you and push you one tile when they are next to you. <b>Brutes</b> (weight 3) can't be shoved, act every other turn and bite.</li>
+        </ul>
+        <p class="keys">
+          <span><span class="sw you"></span>you, weight 3</span>
+          <span><span class="sw imp"></span>imp, 1</span>
+          <span><span class="sw brute"></span>brute, 3</span>
+          <span><span class="sw post"></span>post, never slides</span>
+          <span><span class="sw incoming"></span>climbs on after this turn</span>
+          <span><span class="sw death"></span>this move kills you</span>
+        </p>
+        <p class="small">R new run · T same seed · seed <a id="seed-link" href="#"></a> · <a id="rule-link" href="#"></a></p>
+      </section>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
