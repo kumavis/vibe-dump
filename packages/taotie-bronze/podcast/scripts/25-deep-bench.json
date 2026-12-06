@@ -1,0 +1,610 @@
+{
+  "id": "25-deep-bench",
+  "title": "The Empty Xun",
+  "logline": "Subscribers only. DING and YI stop pretending anyone else is listening and fight about the new ritual rota, unpaired charges, Yi Yin's diet, which party the stems belong to, and whose mother Mother Wu is. They end up counting xun until DING asks a small question.",
+  "targetSeconds": 112,
+  "notes": {
+    "intent": "This is the insiders' episode: fluent, fast, relishing, and completely unexplained. Nothing is glossed. A viewer who knows nothing should still be able to follow who is scandalised (DING), who is better sourced and delighted (YI), and who just lost the point. The depth escalates in steps: the rota, the charges, the stems as parties, the 'recap', the mothers' roster, and finally a quarrel over whether to count the empty xun. It lands on a quiet beat: DING asking whether YI will be there. There is one deliberate callback to earlier episodes: 'No relation'.",
+    "factTable": [
+      {
+        "lines": "3, 4",
+        "claim": "Under Zu Jia, sacrifice to former kings and their consorts was regularised into a fixed cycle of five rituals: yong (drums), yi (feather dance), ji (meat), zai (grain) and xie (combined). The cycle first shows up in the Chu-group inscriptions (Zu Geng–Zu Jia). Those five rituals already existed under Wu Ding and Zu Geng; Zu Jia systematised them.",
+        "source": "Keightley, Sources of Shang History (1978), ch. 4 & app. on periodization; zh.wikipedia '周祭'; Baidu Baike '周祭制度'; en.wikipedia 'Shang dynasty religious practitioners' (Chu group).",
+        "confidence": "high",
+        "status": "consensus (the attribution to Zu Jia follows Dong Zuobin; details debated)"
+      },
+      {
+        "lines": "4",
+        "claim": "A full round of the cycle takes 36 or 37 xun, roughly a year. That figure comes from the mature, later form of the cycle (Huang group). Under Zu Jia it may have been shorter. Here it's YI quoting rumour about the planned rota, and she could be wrong.",
+        "source": "zh.wikipedia '周祭'; Baidu Baike '周祭制度'; Keightley, The Ancestral Landscape (2000), ch. 4.",
+        "confidence": "medium for Zu Jia's version",
+        "status": "consensus for the mature cycle"
+      },
+      {
+        "lines": "5–7",
+        "claim": "Wu Ding divined about his toothache and offered a dog and a sheep to Pan Geng. Wu Ding would have called Pan Geng 'Father Geng', because uncles are 'father' in Shang kin terms.",
+        "source": "Keightley's reconstruction, via en.wikipedia 'Wu Ding' (toothache ceremony); Keightley, Sources of Shang History, on kin terms (fu = father and father's brothers).",
+        "confidence": "high",
+        "status": "consensus"
+      },
+      {
+        "lines": "8–10",
+        "claim": "Paired positive and negative charges are characteristic of Wu Ding-period (Bin-group) divination, and they become much rarer in later groups, which mostly pose single charges.",
+        "source": "Keightley, Sources of Shang History, ch. 1 (complementary charges) and periodization discussion.",
+        "confidence": "medium-high",
+        "status": "consensus as a tendency, not an absolute rule"
+      },
+      {
+        "lines": "10–11",
+        "claim": "Que is a major Bin-group diviner of Wu Ding's reign. The Chu group emerged in Wu Ding's last years and served under Zu Geng and Zu Jia.",
+        "source": "Keightley 1978 (diviner lists); zh.wikipedia '贞人' (group tables); en.wikipedia 'Shang dynasty religious practitioners'.",
+        "confidence": "high",
+        "status": "consensus"
+      },
+      {
+        "lines": "12–16",
+        "claim": "K.C. Chang's hypothesis is that the stems mark ritual and kin divisions of the royal Zi clan. He grouped them into two moieties, one led by the Yi and Jia branches and one by the Ding branch (with Bing and Ren), and argued that the kingship alternated between the moieties. The main line here does run Xiao Yi → Wu Ding → Zu Jia, which fits it.",
+        "source": "K.C. Chang, Shang Civilization (Yale 1980), pp. 175–89; summarised in R. Eno, 'Shang Kingship and Shang Kinship', Indiana Univ. History G380 reader (2010), §3.4.",
+        "confidence": "the mapping DING = Ding moiety and YI = Yi–Jia moiety is exactly Chang's grouping",
+        "status": "contested hypothesis. Eno notes many points where it conflicts with the oracle data, and some of Chang's original arguments rest on superseded dating. Played here as a partisan quarrel: YI asserts it and DING denies it."
+      },
+      {
+        "lines": "15–16",
+        "claim": "Where Geng sits in Chang's two groups: I could not confirm. YI's 'bracket' line deliberately avoids claiming one.",
+        "source": "—",
+        "confidence": "unverified, so not claimed",
+        "status": "—"
+      },
+      {
+        "lines": "17–19",
+        "claim": "Yi Yin, Tang's minister, receives royal-style cult in the bones. Chang observed that Yi Yin's offerings fall on ding days and occur in the reigns of kings named Ding, and used this as evidence for the Ding moiety.",
+        "source": "Chang 1980, as summarised by Eno 2010 §3.4.",
+        "confidence": "medium. This is Chang's reading of the data, and I haven't checked it against the full corpus.",
+        "status": "contested (part of Chang's hypothesis). Voiced as YI's gossip, sourced to 'the Many Horse'."
+      },
+      {
+        "lines": "19",
+        "claim": "The Many Horse (duo ma) are a real Shang officer group. YI cites one as her source.",
+        "source": "Keightley, Sources of Shang History (1978); Keightley, Working for His Majesty (2012), on officer titles.",
+        "confidence": "high",
+        "status": "consensus"
+      },
+      {
+        "lines": "20",
+        "claim": "In the Chu-group inscriptions, Zu Ji, the dead elder son, is 'Elder Brother Ji' (Xiong Ji) and receives cult. Under Zu Jia, Zu Geng is likewise 'Elder Brother Geng'. Wu Ding's consorts in the later cycle are Mother/Ancestress Xin (Fu Hao), Wu (Fu Jing) and Gui.",
+        "source": "E. Shaughnessy (夏含夷), '商王武丁的末期' (on 兄己 and 兄庚 in Chu-group bones); en.wikipedia 'Wu Ding' and 'Fu Hao' (three consorts in the ritual cycle, Fu Hao = Mu Xin / Bi Xin, Fu Jing = Bi Wu).",
+        "confidence": "high for Xiong Ji and Xiong Geng and for Xin and Wu; medium for Gui as the third consort",
+        "status": "consensus"
+      },
+      {
+        "lines": "21",
+        "claim": "Temple names (stem names) are given after death, and cult falls on the day whose stem matches the name. So in Zu Geng's lifetime 'Geng' isn't yet his name, and he has no day.",
+        "source": "Keightley, The Ancestral Landscape, ch. 3–4; Eno 2010 §3.4.",
+        "confidence": "high",
+        "status": "consensus that they are posthumous. Why a given stem is chosen (birth day, death day, lot, or Chang's lineage branch) is contested."
+      },
+      {
+        "lines": "22",
+        "claim": "The regular cycle includes only those consorts whose sons became king (the 'statutory consorts' of main-line kings). So who is on the roster is succession politics.",
+        "source": "Baidu Baike '周祭制度' (有子为王的先妣); Ge Yinghui, '周祭卜辞中的直系先妣及相关问题', Peking University Journal 1990 no. 1.",
+        "confidence": "medium. Ge shows the roster under Zu Jia was not yet complete.",
+        "status": "consensus for the mature cycle"
+      },
+      {
+        "lines": "23–26",
+        "claim": "The Houmuwu ding was cast for Mother Wu (Fu Jing) by a son. Whether that was Zu Geng or Zu Jia is unresolved, and so is the reading Si/Hou Mu Wu. 'Mother' is classificatory: a king's sons call all of his consorts 'Mother', so the inscription alone cannot say whose birth mother she was.",
+        "source": "reference/houmuwu-ding/dossier.md; en.wikipedia 'Fu Jing (Shang dynasty)'; Keightley, Sources, on kin terms.",
+        "confidence": "high that the question is open; high on the classificatory use of mu",
+        "status": "consensus that it is unresolved"
+      },
+      {
+        "lines": "27–31",
+        "claim": "Mother Wu's offering falls on a wu day. The ji ritual is the meat offering. In the mature cycle there is an empty xun (kong xun) in the schedule.",
+        "source": "zh.wikipedia '周祭' (empty xun after the first yong xun; ji = meat offering); Keightley 2000 ch. 4.",
+        "confidence": "high for the wu day and ji = meat; medium for the exact place of the empty xun",
+        "status": "consensus. Which xun Mother Wu falls in is the hosts' quarrel and is not claimed as fact."
+      }
+    ],
+    "anachronisms": [
+      "Under Zu Geng the five-ritual rota is not yet in force. The hosts treat it as Chu's people's draft (Zu Jia's faction). That fits the Chu group being active under both brothers.",
+      "Nobody has a temple name while alive. Line 22 is the one deep-cut joke about this. Elsewhere the script follows the series convention of saying 'Geng' and 'Jia' for the living brothers.",
+      "'Ding side' and 'Yi side' are not attested Shang terms. They're the hosts' party slang for Chang's moieties, a modern hypothesis voiced as court gossip.",
+      "The hosts don't know that Zu Jia's son Kang Ding, and later Wu Yi, Wen Wu Ding and Di Yi, keep the Yi/Ding alternation going. That is dramatic irony for anyone who knows the king list.",
+      "'Subscribers only' and 'quick recap for new listeners' are the show's podcast framing, as in every episode.",
+      "Wu Ding's reign length (59 years, Book of Documents) is later tradition and is not used."
+    ],
+    "glossary": {
+      "Chu": "Diviner of Wu Ding's last years and of Zu Geng–Zu Jia; modern scholars name the 'Chu group' after him. In-world: 'Chu's people', 'Chu's lot'.",
+      "Que": "Senior diviner of Wu Ding's reign (Bin group). 'Que's bench' is the old guard.",
+      "yong, yi, ji, zai, xie": "The five rituals of the regular cycle: drums, feather dance, meat, grain, combined.",
+      "xun": "The ten-day week, from a jia day to a gui day.",
+      "empty xun": "A ten-day week in the cycle with no ancestral ritual scheduled.",
+      "Father Ding": "Wu Ding, as his sons call him.",
+      "Father Geng": "Pan Geng, as Wu Ding called him (an uncle; uncles are 'father').",
+      "Little Yi": "Xiao Yi, Wu Ding's father.",
+      "Elder Brother Ji": "Zu Ji (Xiao Ji), Wu Ding's elder son, who died before reigning and receives cult.",
+      "Geng / the king": "Zu Geng, reigning now.",
+      "Jia": "Zu Jia, Zu Geng's younger brother and the next king.",
+      "Mothers Xin, Wu and Gui": "Wu Ding's consorts in the cycle: Xin = Fu Hao, Wu = Fu Jing (DING's dedicatee), Gui = the third.",
+      "Yi Yin": "Minister of the founder Tang. In the bones he receives cult like a king. In Chang's theory he belongs to the Ding moiety.",
+      "Many Horse": "A Shang officer group (duo ma), probably in charge of horses and chariotry.",
+      "Ding side / Yi side": "Hosts' slang for K.C. Chang's two moieties of the royal clan (Ding with Bing and Ren; Yi with Jia).",
+      "pairing the charges": "Divining a matched positive and negative ('It will rain.' / 'It will perhaps not rain.').",
+      "plastron": "The flat underside of a turtle shell, used for cracking.",
+      "the ji round": "The meat-offering round of the cycle. DING's round."
+    },
+    "voice": "Respellings use the vetted set: Zoo, Jah, Gung, Jee, Chooeh, shoon, Ee, 'Mother Woo'. New ones: Chu → Choo; Xin → Shin; Gui → Gway; Yi Yin → Ee Yin; the rituals yong, yi, ji, zai, xie → 'yoong, ee, jee, dzai, shyeh'. The ritual list in line 5 is the line most likely to trip Chatterbox. If it garbles, the voice lab can drop to 'Yoong, ee, jee, and the rest.'"
+  },
+  "lines": [
+    {
+      "speaker": "yi",
+      "text": "Subscribers only, so I will just say it.",
+      "emotion": "conspiratorial",
+      "gap": 0.5,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.7,
+          "do": "lean-in"
+        },
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "side-eye"
+        }
+      ],
+      "say": "Subscribers only. So I will just say it."
+    },
+    {
+      "speaker": "ding",
+      "text": "Say nothing. These walls have ancestors.",
+      "say": "Say nothing. These walls, have ancestors.",
+      "emotion": "deadpan",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "eyes slide left, then right"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Chu's people are drawing up a rota. Every king, every queen, every day.",
+      "say": "Choo's people are drawing up a rota. Every king, every queen, every day.",
+      "emotion": "conspiratorial",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "recoil"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Yong, yi, ji, zai, xie. Thirty-six xun, then round again.",
+      "say": "Yoong, ee, jee, tsai, shyeh. Thirty six shoon, then round again.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.3,
+          "do": "knob wobble on each syllable"
+        },
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "shiver"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Father Ding never needed a rota. He asked.",
+      "say": "Father Ding never needed a rota. He asked.",
+      "emotion": "smug",
+      "gap": 0.4,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "He asked Father Geng about his teeth. With a dog.",
+      "say": "He asked Father Gung, about his teeth. With a dog.",
+      "emotion": "deadpan",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "look-to-camera"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "And a sheep. Do not leave out the sheep.",
+      "say": "And a sheep. Do not, leave out the sheep.",
+      "emotion": "angry",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.7,
+          "do": "eye-roll"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "And Chu's lot have stopped pairing the charges.",
+      "say": "And Choo's lot have stopped pairing the charges.",
+      "emotion": "conspiratorial",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "double-take"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "No negative?",
+      "say": "No... negative?",
+      "emotion": "surprised",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.3,
+          "do": "eyeWide"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "One charge, no perhaps. Old Que would crack his own plastron.",
+      "say": "One charge, no perhaps. Old Chooeh would crack his own plastron.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.6,
+          "do": "lid-pop"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Que's bench read for Father Ding. That is called continuity.",
+      "say": "Choo-eh's bench read for Father Ding. That, is called continuity.",
+      "emotion": "smug",
+      "gap": 0.4
+    },
+    {
+      "speaker": "yi",
+      "text": "That is called the Ding side, darling.",
+      "emotion": "smug",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.6,
+          "do": "wink"
+        },
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "brows lower"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "There is no Ding side. No relation.",
+      "say": "There is no Ding side. No relation.",
+      "emotion": "angry",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "ear-waggle"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Little Yi, then Father Ding, and now a Jia waiting. Do the stems.",
+      "say": "Little Ee, then Father Ding, and now a Jah waiting. Do the stems.",
+      "emotion": "smug",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "lean-in"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "You skipped the king.",
+      "emotion": "skeptical",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "slow-blink"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "The king is a bracket. Everybody knows the king is a bracket.",
+      "emotion": "deadpan",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "gasp"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "And why does Yi Yin only eat on ding days, under Ding kings?",
+      "say": "And why does Ee Yin only eat on ding days, under Ding kings?",
+      "emotion": "conspiratorial",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "recoil"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Yi Yin is a sensitive subject.",
+      "say": "Ee Yin... is a sensitive subject.",
+      "emotion": "panicked",
+      "gap": 0.6,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.3,
+          "do": "eyes dart to the altar"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Not a mouthful since Father Ding went up. Ask the Many Horse.",
+      "say": "Not a mouthful, since Father Ding went up. Ask the Many Horse.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.4,
+          "do": "lid flaps"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Quick recap for new listeners. Little Yi. Father Ding. Elder Brother Ji. Geng, then Jia. Mothers Xin, Wu and Gui. Keep up.",
+      "say": "Quick recap, for new listeners. Little Ee. Father Ding. Elder Brother Jee. Gung, then Jah. Mothers Shin, Woo, and Gway. Keep up.",
+      "emotion": "neutral",
+      "gap": 0.6,
+      "speed": 1.05,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.1,
+          "do": "look-to-camera"
+        },
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "slow-blink"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "You cannot say Geng. He is alive. He has no day yet.",
+      "say": "You cannot say Gung. He is alive. He has no day, yet.",
+      "emotion": "angry",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.4,
+          "do": "stomp"
+        },
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "lid-slam"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "On Jia's rota, a mother gets a day only if her son reigned.",
+      "say": "On Jah's rota, a mother gets a day... only if her son reigned.",
+      "emotion": "conspiratorial",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "brows lower"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Mother Wu will have her day.",
+      "say": "Mother Woo will have her day.",
+      "emotion": "smug",
+      "gap": 0.4,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Whose mother, though, Ding? Geng's, or Jia's?",
+      "say": "Whose mother, though, Ding? Gung's, or Jah's?",
+      "emotion": "skeptical",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.7,
+          "do": "lean-in"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Every son of Father Ding calls her Mother.",
+      "say": "Every son of Father Ding... calls her Mother.",
+      "emotion": "deadpan",
+      "gap": 1,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0,
+          "do": "eyes slide away, then back"
+        },
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "double-take"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "That's very good, and it isn't an answer.",
+      "emotion": "delighted",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.3,
+          "do": "lid-pop"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Wu day. Ji round. The meat round.",
+      "say": "Woo day. Jee round. The meat round.",
+      "emotion": "smug",
+      "gap": 0.4
+    },
+    {
+      "speaker": "yi",
+      "text": "Third xun of the ji, if Chu's people don't slip it.",
+      "say": "Third shoon of the jee, if Choo's people don't slip it.",
+      "emotion": "conspiratorial",
+      "gap": 0.2
+    },
+    {
+      "speaker": "ding",
+      "text": "Fourth.",
+      "emotion": "skeptical",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "side-eye"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Third, if you don't count the empty xun.",
+      "say": "Third. If you don't count, the empty shoon.",
+      "emotion": "smug",
+      "gap": 0.2
+    },
+    {
+      "speaker": "ding",
+      "text": "One always counts the empty xun.",
+      "say": "One always counts... the empty shoon.",
+      "emotion": "angry",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "stomp"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Will you be there? On her day?",
+      "say": "Will you be there? On her day?",
+      "emotion": "sad",
+      "gap": 1,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0,
+          "do": "sag, the fight gone out of him"
+        },
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "lid settles"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Third xun or fourth, I'll be right beside you. Somebody has to pour.",
+      "say": "Third shoon, or fourth. I'll be right beside you. Somebody has to pour.",
+      "emotion": "neutral",
+      "gap": 0.6,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "small smile"
+        },
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "hat-tip"
+        }
+      ]
+    }
+  ]
+}

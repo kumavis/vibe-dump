@@ -1,0 +1,357 @@
+{
+  "id": "21-explainer",
+  "title": "But why do I have seams?",
+  "logline": "YI explains piece-mould casting, tin-bronze and the problem of pouring eight hundred kilos at once, using DING as the worked example. DING objects to being a diagram.",
+  "targetSeconds": 70,
+  "notes": {
+    "intent": "A calm, delighted visual explainer. YI narrates and draws with real pleasure in the idea, and DING is the unwilling example who slowly comes round. Keep to one idea on the board at a time: every visual note says what arrives and what leaves. Spoken numbers stay few and round. Exact figures appear only on the board.",
+    "board": "Near-black board. Restrained palette: chalk-white outlines, terracotta for clay, warm molten orange for metal, pale gold for finished bronze, one cool blue for labels and arrows. Shapes draw themselves on as strokes, move with smooth transforms, and labels fade in beside what they name. The hosts sit in their usual places (DING left, YI right on her riser), with the board filling the frame between and behind them. DING's outline on the board is a simple front elevation of a fangding.",
+    "sources": [
+      "Seams: joins between mould sections show as raised ribs on the finished bronze. Smithsonian National Museum of Asian Art, 'Bronze Age casting' (asia-archive.si.edu/learn/ancient-chinese-bronzes/bronze-age-casting).",
+      "Flanges sit along the mould seams on Anyang vessels (Bagley 1987, Shang Ritual Bronzes in the Arthur M. Sackler Collections; summarised in research/03-form-and-foundry.md §3.1). For the Houmuwu ding, the seams are hidden under the corner flanges (reference/houmuwu-ding/dossier.md).",
+      "Piece-mould steps: a clay model, a clay mould taken from it and cut into sections, the sections fired and reassembled, and a core inside for a vessel's cavity. Also, piece-mould was most likely the only method in China until at least the end of the Shang. Metropolitan Museum of Art, 'Shang and Zhou Dynasties: The Bronze Age of China' essay (seen in search excerpts; a direct fetch was rate-limited).",
+      "The core is made by shaving down the model by the wall thickness, and spacers hold the mould sections off the core. Bagley 1987; Gettens 1969, The Freer Chinese Bronzes vol. II; Chase 1991, Ancient Chinese Bronze Art (via research/03 §3, §3.3).",
+      "Pure copper melts at 1085 °C. This is the standard handbook value.",
+      "Around 10 wt% tin, the equilibrium liquidus is about 1000 °C and the solidus about 830 °C. Getty Conservation Institute, Guidelines for the Conservation of Bronze, Visual Atlas fig. 132 (getty.edu/publications/bronze-guidelines/visual-atlas/132/).",
+      "Tin makes bronze harder than copper. This is general metallurgy (e.g. Wikipedia 'Bronze'), and research/02 notes that tin and lead also improve fluidity.",
+      "Houmuwu ding composition Cu 84.8 / Sn 11.6 / Pb 2.8 %. This is the classic published analysis, cited in research/02-patina-and-alloy.md.",
+      "Houmuwu ding mass 832.84 kg, height 133 cm. National Museum of China figure via Li 2011 (Wikipedia 'Houmuwu ding'); also reference/houmuwu-ding/dossier.md.",
+      "Helmet-shaped ('general's helmet') crucibles found at Shang foundry sites, including at Anyang with slag still on them. Academia Sinica Museum of the Institute of History and Philology, object 1393 (museum.sinica.edu.tw/en/exhibition/167/item/1393/)."
+    ],
+    "shaky": [
+      "Exactly how many crucibles were poured together for the Houmuwu ding, and how many workers it took. Popular sources give '70 to 80 crucibles', '70 to 80 craftsmen' or '200 to 300 workers'. I found no scholarly source that settles it. The script says 'most likely, many crucibles', and the board shows an unnumbered crowd of crucibles with the label 'estimates vary'.",
+      "The number of mould pieces for the Houmuwu ding: zh.wikipedia says 28, and a Chinese museum article says nearly 100. The script never states a number.",
+      "The handles: one source says they were pre-cast and set into the body mould, another says they were cast separately and attached. The script doesn't mention them.",
+      "'Harder once it sets' is true of tin-bronze against copper in general. I quote no hardness figure.",
+      "The 84.8/11.6/2.8 analysis is old (1950s to 80s). It is shown on the board as 'published analysis', not as a modern measurement."
+    ]
+  },
+  "lines": [
+    {
+      "speaker": "yi",
+      "text": "Here's a question. Why does Ding have seams?",
+      "emotion": "delighted",
+      "gap": 0.6,
+      "visual": "Black board. A white outline of DING (front view) draws itself on, stroke by stroke. Then the four corner edges pulse once, softly.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "double-take"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "I do not have seams. I have flanges.",
+      "say": "I do not have seams. I have... flanges.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "visual": "The corner ridges on the outline fill pale gold. The label 'flange' fades in beside one of them.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Flanges sit on seams. Hold still, you're the example.",
+      "say": "Flanges sit on seams. Hold still, you're the example.",
+      "emotion": "conspiratorial",
+      "gap": 0.2,
+      "visual": "A thin blue line draws down under each flange, labelled 'seam'. The gold flange sits right on top of it.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.7,
+          "do": "wink"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "I am not a diagram.",
+      "emotion": "angry",
+      "gap": 0.3,
+      "visual": "The DING outline gives a tiny indignant wobble, then shrinks to a corner of the board and fades.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "slow-blink"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "One: a clay model. Press clay round it, then cut that shell into pieces.",
+      "emotion": "delighted",
+      "gap": 0.4,
+      "visual": "Title '1 · the mould' writes on, then fades. A cross-section draws on: a solid terracotta block, the model. An outer layer wraps around it, and dashed cut lines split that layer into four sections, which slide outward and away.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "side-eye"
+        }
+      ],
+      "say": "One. A clay model. Press clay round it, then cut that shell into pieces."
+    },
+    {
+      "speaker": "yi",
+      "text": "Shave the model down by one wall's thickness. That's the core.",
+      "say": "Shave the model down, by one wall's thickness. That's the core.",
+      "emotion": "neutral",
+      "gap": 0.2,
+      "visual": "The model shrinks inward. A ghost of its old outline stays, and the band between old and new is hatched, labelled 'wall thickness'. The shrunken block is labelled 'core'."
+    },
+    {
+      "speaker": "yi",
+      "text": "Fit the pieces back around it, held apart by little spacers.",
+      "emotion": "neutral",
+      "gap": 0.2,
+      "visual": "The four sections slide back in around the core. Small squares labelled 'spacers' pop in between them. The empty gap between mould and core glows faintly.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "lean-in"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "And the gap becomes me.",
+      "say": "And the gap... becomes me.",
+      "emotion": "surprised",
+      "gap": 0.3,
+      "visual": "The glowing gap traces itself, and it is the U-shaped wall-and-floor section of a vessel.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.7,
+          "do": "nod"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Pour in bronze. Break the mould off.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "visual": "A blue arrow drops into the gap, and orange fills it from the bottom up and cools to gold. The mould sections crack along their joins and fall off the board. The core crumbles out.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "lid-pop"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "And wherever two pieces met, a little ridge.",
+      "emotion": "conspiratorial",
+      "gap": 0.2,
+      "visual": "On the gold cast, small fins stand up exactly where the mould joins were, labelled 'seam'. The cross-section fades. DING's outline returns to centre, and its corner flanges line up with the fins.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "slow-blink"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "So we decorated it.",
+      "say": "So... we decorated it.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "visual": "The plain fins on DING's outline grow notches and become the hooked, notched flanges.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "ear-waggle"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Two: why bronze?",
+      "emotion": "neutral",
+      "gap": 0.4,
+      "visual": "DING's outline fades out. Title '2 · the alloy' writes on, then fades. Two axes draw on: across, 'tin, % by weight' (0 to 20); up, 'melting temperature, °C'.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "shiver"
+        }
+      ],
+      "say": "Two. Why bronze?"
+    },
+    {
+      "speaker": "yi",
+      "text": "Copper alone melts near eleven hundred degrees. Add tin, and that drops.",
+      "say": "Copper alone melts near eleven hundred degrees. Add tin... and that drops.",
+      "emotion": "neutral",
+      "gap": 0.2,
+      "visual": "A dot appears at tin 0 %, and a number beside it counts up to '1085 °C'. Then a single smooth curve draws from the copper dot down and to the right, through about 1000 °C at 10 % tin. A small note under the axis: 'equilibrium liquidus, approx.'",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "lean-in"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "About a tenth tin: easier to pour, and harder once it sets.",
+      "say": "About a tenth tin. Easier to pour, and harder, once it sets.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "visual": "A marker drops onto the curve near 12 % tin. A label card slides in: 'Houmuwu ding (published analysis): Cu 84.8 · Sn 11.6 · Pb 2.8 %'. Then a second small tag below it: 'harder than copper'.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.4,
+          "do": "recoil"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "My recipe is private.",
+      "say": "My recipe... is private.",
+      "emotion": "angry",
+      "gap": 0.3,
+      "visual": "The label card is still there. DING glares at it, and it slides itself politely off the edge of the board.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "eye-roll"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Three: Ding weighs over eight hundred kilos.",
+      "say": "Three. Ding weighs, over eight hundred kilos.",
+      "emotion": "neutral",
+      "gap": 0.4,
+      "visual": "The graph fades. Title '3 · the scale' writes on, then fades. DING's outline returns with a big counter under it rolling up from 0.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Eight hundred and thirty-two. Point eight four.",
+      "say": "Eight hundred and thirty two... point eight four.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "visual": "The counter lands on '832.84 kg'. Beside it, small: 'height 133 cm'.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "look-to-camera"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "No crucible holds that much. So, most likely, many crucibles, poured at once.",
+      "say": "No crucible holds that much. So, most likely... many crucibles, poured at once.",
+      "emotion": "conspiratorial",
+      "gap": 0.3,
+      "visual": "DING's outline shrinks into a single mould outline at the centre. Around it, small helmet-shaped crucibles pop in, one by one and then many, in a ring. Each tips, and orange arrows converge on the one mould, whose fill rises in a single pour. A small tag says 'how many? estimates vary'.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "gasp"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "So: tin lets it pour. Pieces give it shape. Many hands make it huge.",
+      "say": "So. Tin lets it pour. Pieces give it shape. Many hands... make it huge.",
+      "emotion": "delighted",
+      "gap": 0.4,
+      "visual": "The aha. Three small icons from the earlier beats come back in turn as she names them: the curve, a mould section, the ring of crucibles. Each flies into DING's full outline, which fills gold from the feet up.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "slow-blink"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "And the seams are the proof. It's all written on his corners.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "visual": "Only the seams and flanges of the gold DING glow. Everything else dims, and the whole recipe reads off the corners.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "turns to look at his own corner"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "So I am a diagram.",
+      "say": "So... I am a diagram.",
+      "emotion": "sad",
+      "gap": 0.8,
+      "visual": "The board drains to black, leaving the two hosts in firelight.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "sag"
+        },
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "lean-in"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "The best one I know.",
+      "emotion": "delighted",
+      "gap": 0.4,
+      "visual": "Two-shot. DING's outline draws itself on the board one last time, small, in gold, beside him.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "puff-up"
+        },
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "hat-tip"
+        }
+      ]
+    }
+  ]
+}

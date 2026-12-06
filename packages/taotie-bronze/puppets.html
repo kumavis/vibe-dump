@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Pour Decisions — pose lab</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0b0a09; color: #d8cfc2; font: 12px/1.35 ui-sans-serif, system-ui, sans-serif; overflow: hidden; }
+      #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+      #panel { position: fixed; top: 0; right: 0; bottom: 0; width: 300px; overflow-y: auto; background: rgba(16, 14, 12, 0.88); border-left: 1px solid #2c2721; padding: 10px 12px 40px; box-sizing: border-box; }
+      #panel h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #b9a98f; margin: 14px 0 6px; }
+      #panel .row { display: grid; grid-template-columns: 74px 1fr 38px; gap: 6px; align-items: center; margin: 2px 0; }
+      #panel .row label { color: #a99f90; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #panel .row output { text-align: right; color: #7f776b; font-variant-numeric: tabular-nums; }
+      #panel input[type=range] { width: 100%; }
+      #panel .btns { display: flex; flex-wrap: wrap; gap: 4px; }
+      #panel button { background: #26211c; color: #dccfbd; border: 1px solid #3a332b; border-radius: 3px; padding: 3px 7px; font: inherit; cursor: pointer; }
+      #panel button.on { background: #5a4630; border-color: #8b6c48; }
+      #status { position: fixed; left: 12px; bottom: 10px; color: #8d8475; }
+      #caption { position: fixed; left: 0; right: 0; bottom: 6px; text-align: center; color: #e9dcc6; font: 600 15px/1.2 ui-sans-serif, system-ui, sans-serif; text-shadow: 0 1px 2px #000; pointer-events: none; }
+      html[data-ui='0'] #panel, html[data-ui='0'] #status { display: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+    <div id="panel"></div>
+    <div id="status">casting…</div>
+    <div id="caption"></div>
+    <script type="module" src="./src/podcast/puppets/lab.js"></script>
+  </body>
+</html>

@@ -1,0 +1,326 @@
+{
+  "id": "14-crack-report-mixed",
+  "title": "The Crack Report — mixed voices",
+  "logline": "Oracle-bone results called like election night: paired charges, margins of error, a failed verification, and the no-disaster tracker.",
+  "targetSeconds": 40,
+  "notes": "Election-night results desk, deadly serious, every crack sfx a 'breaking' sting. The joke is the format applied straight: the king 'calls it', a verification contradicts the forecast and the palace spins it, and the tracker's unbroken streak should feel ominous. Card afterLine values are 0-based indexes into the lines array, sfx entries included. MIXED-VOICE VARIANT of 04-crack-report: lines identical; YI = Dia (bf_emma-prompted) picked takes as recorded, DING = the approved Kokoro bm_lewis takes through the bronze-synth lab. See voiceOverrides.",
+  "lines": [
+    {
+      "sfx": "crack",
+      "gap": 0.15
+    },
+    {
+      "speaker": "yi",
+      "text": "It's time for the Crack Report!",
+      "emotion": "delighted",
+      "gap": 0.15,
+      "speed": 1.05,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "lid-pop"
+        }
+      ]
+    },
+    {
+      "sfx": "crack",
+      "gap": 0.15
+    },
+    {
+      "speaker": "yi",
+      "text": "Diviner Que, on rain: \"It will rain.\" \"It will perhaps not rain.\"",
+      "say": "Diviner Chooeh, on rain. It will rain. It will, perhaps, not rain.",
+      "emotion": "neutral",
+      "gap": 0.1,
+      "speed": 1.05
+    },
+    {
+      "speaker": "ding",
+      "text": "The king calls it. Rain.",
+      "emotion": "smug",
+      "gap": 0.15,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "nod"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Margin of error: one crack.",
+      "say": "Margin of error. One crack.",
+      "emotion": "deadpan",
+      "gap": 0.1
+    },
+    {
+      "sfx": "crack",
+      "gap": 0.15
+    },
+    {
+      "speaker": "yi",
+      "text": "Diviner Bin, on the harvest. Millet: favourable.",
+      "say": "Diviner Bin, on the harvest. Millet... favourable.",
+      "emotion": "neutral",
+      "gap": 0.1,
+      "speed": 1.05
+    },
+    {
+      "speaker": "ding",
+      "text": "The king calls it for millet.",
+      "emotion": "smug",
+      "gap": 0.15
+    },
+    {
+      "sfx": "crack",
+      "gap": 0.15
+    },
+    {
+      "speaker": "yi",
+      "text": "Diviner Zheng, on the royal toothache.",
+      "say": "Diviner Juhng, on the royal toothache.",
+      "emotion": "conspiratorial",
+      "gap": 0.1
+    },
+    {
+      "speaker": "yi",
+      "text": "Leading cause: Father Ding.",
+      "say": "Leading cause... Father Ding.",
+      "emotion": "deadpan",
+      "gap": 0.15,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "double-take"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "No relation.",
+      "emotion": "deadpan",
+      "gap": 0.15,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.3,
+          "do": "look-to-camera"
+        },
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "ear-waggle"
+        },
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "side-eye"
+        }
+      ]
+    },
+    {
+      "sfx": "crack",
+      "gap": 0.15
+    },
+    {
+      "speaker": "ding",
+      "text": "Now, a verification. Last week: \"It will rain.\"",
+      "say": "Now, a verification. Last week... it will rain.",
+      "emotion": "neutral",
+      "gap": 0.1
+    },
+    {
+      "speaker": "yi",
+      "text": "Carved afterwards: \"It did not rain.\"",
+      "say": "Carved afterwards. It did not rain.",
+      "emotion": "deadpan",
+      "gap": 0.15,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "sag"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "The palace calls that a close crack.",
+      "emotion": "smug",
+      "gap": 0.15,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "eye-roll"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "And our tracker: \"In the next ten days, no disaster.\"",
+      "say": "And our tracker. In the next ten days, no disaster.",
+      "emotion": "neutral",
+      "gap": 0.15
+    },
+    {
+      "speaker": "ding",
+      "text": "That's forty xun in a row.",
+      "say": "That's forty shoon, in a row.",
+      "emotion": "smug",
+      "gap": 0.15,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Nothing could possibly go wrong.",
+      "say": "Nothing could possibly, go wrong.",
+      "emotion": "delighted",
+      "gap": 0.15,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "wink"
+        },
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "look-to-camera"
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "afterLine": 1,
+      "title": "THE CRACK REPORT",
+      "body": "Live results from the royal diviners"
+    },
+    {
+      "afterLine": 3,
+      "title": "RAIN — Diviner Que",
+      "body": "\"It will rain.\" vs \"It will perhaps not rain.\""
+    },
+    {
+      "afterLine": 4,
+      "title": "KING CALLS IT",
+      "body": "RAIN ✓"
+    },
+    {
+      "afterLine": 5,
+      "title": "MARGIN OF ERROR",
+      "body": "± 1 crack"
+    },
+    {
+      "afterLine": 7,
+      "title": "HARVEST — Diviner Bin",
+      "body": "Millet: FAVOURABLE"
+    },
+    {
+      "afterLine": 10,
+      "title": "ROYAL TOOTHACHE — Diviner Zheng",
+      "body": "Leading cause: Father Ding (no relation)"
+    },
+    {
+      "afterLine": 15,
+      "title": "VERIFICATION",
+      "body": "Forecast: rain. Carved afterwards: did not rain."
+    },
+    {
+      "afterLine": 18,
+      "title": "NO-DISASTER TRACKER",
+      "body": "40 xun in a row and counting"
+    }
+  ],
+  "voiceOverrides": {
+    "_doc": "See tools/voice/run.sh. DING: approved Kokoro takes (dry) -> bronze-synth; YI: Dia picks as recorded, levelled per line with the production emotion gain kept (emotionGain) so raised lines stay louder.",
+    "ding": {
+      "fx": false,
+      "post": {
+        "design": "hybrid",
+        "amount": 0.3,
+        "headroom": true
+      }
+    },
+    "yi": {
+      "takes": "podcast/clips/14-crack-report-mixed/takes/yi/picks.json",
+      "fx": false,
+      "emotionGain": true
+    },
+    "sharedRoom": {
+      "rt60": 0.55,
+      "size": 1.0,
+      "damp_hz": 4500,
+      "predelay_ms": 12,
+      "mix": 0.12
+    },
+    "overlapDuck": {
+      "db": 8,
+      "delay": 0.15,
+      "ramp": 0.1
+    }
+  },
+  "variants": {
+    "_doc": "tools/voice/run.sh 14-crack-report-mixed --variant <name> -> podcast/clips/14-crack-report-mixed/variants/<name>/",
+    "ding-hybrid-0.60": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.6
+          }
+        }
+      }
+    },
+    "ding-hybrid-0.45": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.45
+          }
+        }
+      }
+    },
+    "ding-hybrid-0.15": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.15
+          }
+        }
+      }
+    },
+    "ding-dry": {
+      "voiceOverrides": {
+        "ding": {
+          "post": null
+        }
+      }
+    },
+    "ding-ring-subtle": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "preset": "subtle",
+            "design": null,
+            "amount": null,
+            "duckUnder": {
+              "db": 10,
+              "attack": 0.02,
+              "release": 0.15
+            }
+          }
+        }
+      }
+    }
+  }
+}

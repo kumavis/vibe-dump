@@ -1,0 +1,109 @@
+{
+  "id": "00-board",
+  "title": "Board demo — every primitive and verb",
+  "seed": 3,
+  "style": { "puppetry": "full", "look": "studio", "handheld": 0.04 },
+  "speakers": { "herald": { "name": "Herald", "color": "#c9b8e6", "offscreen": true } },
+  "subtitles": { "style": "board" },
+  "lines": { "1": { "emotion": "indignant" }, "8": { "emotion": "pompous" } },
+  "shots": [
+    { "t": 0, "shot": "two-shot" },
+    { "t": "L2-0.4", "shot": "two-shot" },
+    { "t": "L7-0.4", "shot": "cu-ding", "push": 0.06 },
+    { "t": "L9-0.4", "shot": "mcu-yi" }
+  ],
+  "cues": [
+    { "t": "L1", "who": "ding", "do": "puff-up" },
+    { "t": "L3@0.3", "who": "yi", "do": "nod" },
+    { "t": "L8", "who": "ding", "do": "side-eye" }
+  ],
+  "overlays": [
+    { "type": "chapter", "number": "II", "title": "The mould", "sub": "a vessel cast in pieces", "from": "L5-0.3", "to": "L5@end+0.2" }
+  ],
+  "board": {
+    "layout": [
+      { "t": 0, "layout": "over" },
+      { "t": "L2-0.4", "layout": "strip", "dur": 1.0 },
+      { "t": "L5-0.4", "layout": "full", "dur": 0.8 },
+      { "t": "L7-0.5", "layout": "over", "dur": 0.8 },
+      { "t": "L9-0.5", "layout": "inset", "dur": 1.0 }
+    ],
+    "camera": [
+      { "t": "L3@0.75", "center": [470, 300], "zoom": 1.7, "dur": 1.2 },
+      { "t": "L4@0.15", "center": [800, 450], "zoom": 1, "dur": 0.8 }
+    ],
+    "items": [
+      { "id": "trace", "type": "polygon", "color": "amber", "width": 4.5, "at": "L0@0.35", "dur": 1.4,
+        "points": [ { "who": "ding", "at": "faceTL" }, { "who": "ding", "at": "faceTR" }, { "who": "ding", "at": "faceBR" }, { "who": "ding", "at": "faceBL" } ], "until": "L1@end" },
+      { "id": "dingName", "type": "label", "text": "the worked example", "italic": true, "color": "amber", "size": 32, "anchor": { "who": "ding", "at": "faceTop", "offset": [0, -46] }, "at": "L0@0.7", "until": "L1@end" },
+      { "id": "lidTag", "type": "label", "text": "lid", "color": "verd", "anchor": { "who": "yi", "at": "top", "offset": [120, 30] }, "at": "L1@0.2", "until": "L1@end" },
+      { "id": "lidArrow", "type": "arrow", "color": "verd", "width": 2, "from": { "who": "yi", "at": "top", "offset": [90, 26] }, "to": { "who": "yi", "at": "top", "offset": [10, -8] }, "at": "L1@0.3", "dur": 0.5, "until": "L1@end" },
+
+      { "id": "cu", "type": "text", "text": "copper", "x": 1240, "y": 120, "size": 44, "at": "L2@0.05" },
+      { "id": "dial", "type": "arc", "c": [1240, 330], "r": 92, "a0": 225, "a1": -45, "color": "dim", "width": 4, "at": "L2@0.2" },
+      { "id": "temp", "type": "number", "x": 1240, "y": 330, "from": 20, "to": 1085, "suffix": " °C", "size": 46, "at": "L2@0.35", "dur": 2.6, "color": "amber" },
+      { "id": "f1", "type": "formula", "text": "Cu + Sn \\to bronze", "x": 1240, "y": 520, "size": 40, "at": "L3@0.05" },
+
+      { "id": "ax", "type": "axes", "box": [170, 80, 820, 430], "x": [0, 25], "y": [850, 1100], "xticks": 5, "yticks": 50, "xlabel": "tin, % by weight", "ylabel": "melts at, °C", "at": "L3@0.1", "dur": 1.2 },
+      { "id": "g1085", "type": "line", "from": [170, 106], "to": [990, 106], "color": "dim", "width": 2, "dash": "8 10", "at": "L3@0.15", "dur": 0.9 },
+      { "id": "liq", "type": "curve", "axes": "ax", "color": "chalk", "width": 3.5, "at": "L3@0.3", "dur": 1.6,
+        "data": [[0, 1085], [2.5, 1075], [5, 1062], [7.5, 1046], [10, 1027], [12.5, 1007], [15, 988], [17.5, 967], [20, 945], [22.5, 921], [25, 897]] },
+      { "id": "zone", "type": "area", "axes": "ax", "color": "verd", "at": "L3@0.7", "dur": 1.2, "base": 850,
+        "data": [[10, 1027], [12.5, 1007], [15, 988], [17.5, 967], [20, 945]] },
+      { "id": "zoneTag", "type": "label", "text": "the bronzes of Yin", "x": 640, "y": 470, "size": 22, "color": "verd", "italic": true, "at": "L3@0.9" },
+      { "id": "tin", "type": "number", "x": 1240, "y": 430, "from": 0, "to": 20, "prefix": "Sn ", "suffix": " %", "decimals": 1, "size": 34, "color": "cool", "at": "L3@0.6", "dur": 2.4 },
+      { "id": "mk", "type": "marker", "axes": "ax", "curve": "liq", "follow": "tin", "readout": "{y} °C", "at": "L3@0.6" },
+      { "id": "ax2", "type": "axes", "box": [1110, 170, 300, 300], "x": [0, 3], "y": [0, 100], "ylabel": "hardness", "at": "L4@0.25", "dur": 0.6 },
+      { "id": "hard", "type": "bars", "axes": "ax2", "barWidth": 0.8, "colors": ["cool", "amber"], "data": [[0.9, 38], [2.1, 100]], "at": "L4@0.35", "dur": 1.2 },
+      { "id": "hb1", "type": "label", "text": "Cu", "x": 1200, "y": 500, "size": 22, "color": "cool", "at": "L4@0.4" },
+      { "id": "hb2", "type": "label", "text": "Cu + Sn", "x": 1320, "y": 500, "size": 22, "color": "amber", "at": "L4@0.45" },
+      { "id": "note", "type": "text", "text": "≈ approximate liquidus, for illustration", "x": 580, "y": 590, "size": 18, "font": "sans", "color": "dim", "at": "L3@0.8" },
+
+      { "id": "mould", "type": "group", "origin": [800, 460], "at": "L6-0.2", "items": [
+        { "id": "core", "type": "path", "d": "M700 300 L900 300 L900 600 L700 600 Z", "fill": "dim", "fillOpacity": 0.45, "color": "dim", "at": "L6@0.05" },
+        { "id": "pl", "type": "polygon", "points": [[540, 250], [686, 250], [686, 622], [540, 622]], "color": "chalk", "fill": "chalk", "fillOpacity": 0.12, "enter": "fade", "enterFrom": [-260, 0], "at": "L6@0.2", "dur": 1.1 },
+        { "id": "pr", "type": "polygon", "points": [[914, 250], [1060, 250], [1060, 622], [914, 622]], "color": "chalk", "fill": "chalk", "fillOpacity": 0.12, "enter": "fade", "enterFrom": [260, 0], "at": "L6@0.28", "dur": 1.1 },
+        { "id": "pb", "type": "rect", "rect": [540, 626, 520, 60], "color": "chalk", "fill": "chalk", "fillOpacity": 0.12, "enter": "fade", "enterFrom": [0, 200], "at": "L6@0.36", "dur": 1.1 },
+        { "id": "s1", "type": "line", "from": [540, 624], "to": [686, 624], "color": "amber", "width": 2.5, "dash": "6 8", "at": "L6@0.62", "dur": 0.6 },
+        { "id": "s2", "type": "line", "from": [914, 624], "to": [1060, 624], "color": "amber", "width": 2.5, "dash": "6 8", "at": "L6@0.66", "dur": 0.6 },
+        { "id": "seamArrow", "type": "arrow", "from": [430, 540], "to": [536, 618], "bend": -30, "color": "amber", "width": 2.5, "label": "seam", "labelOffset": [-120, -90], "labelColor": "amber", "at": "L6@0.75", "dur": 0.7 },
+        { "id": "brace", "type": "brace", "from": [540, 622], "to": [540, 250], "depth": 20, "color": "dim", "width": 2, "label": "one mould\nsection", "labelSize": 20, "labelColor": "dim", "at": "L6@0.5", "dur": 0.8 },
+        { "id": "metal", "type": "path", "d": "M686 250 L700 250 L700 600 L900 600 L900 250 L914 250 L914 622 L686 622 Z", "color": "ember", "fill": "amber", "fillOpacity": 0.85, "width": 1.5, "enter": "fade", "at": "L9@0.45", "dur": 1.6 }
+      ] },
+      { "id": "frame", "type": "rect", "rect": [110, 60, 1380, 700], "r": 10, "color": "grid", "width": 2, "at": "L6-0.1", "dur": 1.4 },
+
+      { "id": "flange", "type": "polyline", "color": "amber", "width": 4,
+        "points": [ { "who": "ding", "at": "faceTL" }, { "who": "ding", "at": "faceBL" } ], "at": "L7@0.2", "dur": 1.0, "until": "L8@end" },
+      { "id": "flange2", "type": "polyline", "color": "amber", "width": 4,
+        "points": [ { "who": "ding", "at": "faceTR" }, { "who": "ding", "at": "faceBR" } ], "at": "L7@0.3", "dur": 1.0, "until": "L8@end" },
+      { "id": "flangeTag", "type": "label", "text": "seam  =  flange", "color": "amber", "size": 30, "anchor": { "who": "ding", "at": "faceBottom", "offset": [0, 46] }, "at": "L7@0.5", "until": "L8@end" },
+
+      { "id": "c1", "type": "polygon", "points": [[560, 110], [640, 110], [628, 170], [572, 170]], "color": "chalk", "fill": "ember", "fillOpacity": 0.35, "at": "L9@0.05", "dur": 0.6 },
+      { "id": "c2", "type": "polygon", "points": [[760, 80], [840, 80], [828, 140], [772, 140]], "color": "chalk", "fill": "ember", "fillOpacity": 0.35, "at": "L9@0.1", "dur": 0.6 },
+      { "id": "c3", "type": "polygon", "points": [[960, 110], [1040, 110], [1028, 170], [972, 170]], "color": "chalk", "fill": "ember", "fillOpacity": 0.35, "at": "L9@0.15", "dur": 0.6 },
+      { "id": "p1", "type": "arrow", "from": [628, 175], "to": [694, 246], "bend": 26, "color": "ember", "width": 3, "at": "L9@0.3", "dur": 0.6 },
+      { "id": "p2", "type": "arrow", "from": [800, 146], "to": [800, 240], "color": "ember", "width": 3, "at": "L9@0.33", "dur": 0.6 },
+      { "id": "p3", "type": "arrow", "from": [972, 175], "to": [906, 246], "bend": -26, "color": "ember", "width": 3, "at": "L9@0.36", "dur": 0.6 },
+      { "id": "kg", "type": "number", "x": 1270, "y": 300, "from": 0, "to": 832.84, "decimals": 2, "suffix": " kg", "size": 50, "color": "amber", "at": "L9@0.4", "dur": 2.4 },
+      { "id": "f2", "type": "formula", "text": "\\frac{832.84 kg}{n crucibles}", "x": 1270, "y": 420, "size": 34, "at": "L9@0.7" }
+    ],
+    "cues": [
+      { "t": "L2@0.95", "id": "temp", "do": "pulse", "color": "ember" },
+      { "t": "L3@0.95", "id": "liq", "do": "highlight", "color": "amber", "dur": 0.6 },
+      { "t": "L4@0.1", "id": "tin", "do": "count", "to": 12, "dur": 1.4 },
+      { "t": "L4@0.2", "id": "mk", "do": "pulse", "amount": 0.4 },
+      { "t": "L4", "ids": ["cu", "dial", "temp", "f1", "tin"], "do": "clear", "dur": 0.4 },
+      { "t": "L4@end+0.1", "do": "clear", "dur": 0.6 },
+      { "t": "L6@0.55", "id": "core", "do": "morph", "to": "M690 300 L910 300 L880 600 L720 600 Z", "dur": 1.2 },
+      { "t": "L6@0.85", "id": "core", "do": "color", "to": "verd" },
+      { "t": "L7-0.6", "ids": ["mould", "frame"], "do": "clear", "dur": 0.4 },
+      { "t": "L9-0.3", "id": "mould", "do": "show", "dur": 0.6 },
+      { "t": "L9-0.3", "id": "mould", "do": "move", "to": [700, 470], "dur": 0.9 },
+      { "t": "L9-0.3", "id": "mould", "do": "scale", "to": 0.8, "dur": 0.9 },
+      { "t": "L9@0.25", "id": "c1", "do": "rotate", "to": 32, "dur": 0.8 },
+      { "t": "L9@0.25", "id": "c3", "do": "rotate", "to": -32, "dur": 0.8 },
+      { "t": "L9@0.28", "id": "c2", "do": "move", "by": [0, -14], "dur": 0.5 },
+      { "t": "L9@end+0.6", "do": "clear", "dur": 0.8 }
+    ]
+  }
+}

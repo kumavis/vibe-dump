@@ -1,0 +1,346 @@
+{
+  "id": "22-bronze-valley",
+  "title": "Bronze Valley: Minimum Viable Vessel",
+  "logline": "Minutes before pitching the court, the co-founders' demo beaker cracks. DING refuses to pivot, the court's Axe arrives to call them in early, and the crack becomes the product.",
+  "targetSeconds": 70,
+  "notes": {
+    "intent": "Single-camera workplace comedy in real time. The engine is concrete: the demo is broken and the meeting has been moved up, so every line is them trying to fix the pitch on the way out. The jargon rides on top, and each piece of it is translated into a Shang thing: runway counted in xun, burn rate as charcoal, the exit as a royal tomb, traction as who cast you, disruption as a cup that divines. The button is visual: asked whether it holds wine, they turn to the cracked beaker as a single drip runs down the crack.",
+    "set": "A garage-like foundry shed at night, lit by the warm fire of a furnace (the same light as the studio look). On the back wall, oracle bones are pegged up like a planning board, carved with notes and arrows. Mould fragments and a clay core sit on a workbench. Centre: the demo, a small prototype wine beaker (a gu) on a stool.",
+    "yue": "The AXE (speaker 'yue') replaces the herald. He is on screen in the doorway for the last stretch only, with three lines, all short and flat. He has two habits: the grin straining toward a frown and failing, and a single chopping nod that ends discussions. The chopping nod is the very last image.",
+    "translations": "runway → three xun of charcoal; burn → charcoal; investors → the court; demo → a prototype gu; pivot → meat to wine; traction → cast for Mother Wu; exit → buried with a king; feature → 'pre-divined'; disruption → a cup that answers questions (a rival to the diviners)."
+  },
+  "lines": [
+    {
+      "sfx": "crack",
+      "gap": 0.6,
+      "visual": "Close on the small bronze prototype beaker on its stool. A hairline crack zips up its side."
+    },
+    {
+      "speaker": "yi",
+      "text": "No. No, no, no. That was the demo.",
+      "emotion": "panicked",
+      "gap": 0.4,
+      "visual": "Wide: the shed. YI on a crate-riser at screen right, staring at the beaker. DING at screen left, by the furnace.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.2,
+          "do": "lid-pop"
+        },
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "slow-blink"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "It was cooling. I said, let it cool.",
+      "say": "It was cooling. I said... let it cool.",
+      "emotion": "deadpan",
+      "gap": 0.3,
+      "visual": "DING, unmoved, framed with the furnace glow behind him.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "side-eye"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "It cracked while you were still saying it.",
+      "emotion": "angry",
+      "gap": 0.1,
+      "visual": "YI turns on DING.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "We pitch the court tonight. We have three xun of runway.",
+      "say": "We pitch the court tonight. We have three shoon, of runway.",
+      "emotion": "panicked",
+      "gap": 0.2,
+      "visual": "YI swings to the oracle-bone wall. One bone has 'three xun' carved on it with a long arrow.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.4,
+          "do": "hop"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "That is three xun of charcoal. Not the same thing.",
+      "say": "That is three shoon, of charcoal. Not the same thing.",
+      "emotion": "deadpan",
+      "gap": 0.3,
+      "visual": "DING nods toward a nearly empty charcoal basket by the furnace.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "sag"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "From the top. The problem?",
+      "emotion": "neutral",
+      "gap": 0.2,
+      "visual": "YI faces the bone wall like a planning board. The camera pushes in on them both, rehearsal mode.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "lean-in"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "The ancestors are hungry. The vessels are heavy.",
+      "say": "The ancestors are hungry. The vessels... are heavy.",
+      "emotion": "smug",
+      "gap": 0.2,
+      "visual": "DING delivers it to an imaginary court, off-camera left."
+    },
+    {
+      "speaker": "yi",
+      "text": "Solution: smaller vessels. Wine, not meat. We're pivoting.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "visual": "YI gestures at herself with a tilt of the lid.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "recoil"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "We are not pivoting. I was cast for Mother Wu.",
+      "say": "We are not pivoting. I was cast, for Mother Woo.",
+      "emotion": "angry",
+      "gap": 0.2,
+      "visual": "DING plants a leg. A little dust comes up off the floor.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.3,
+          "do": "stomp"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "You can't put that in every pitch.",
+      "emotion": "skeptical",
+      "gap": 0.1,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "eye-roll"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "It is our traction.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "ear-waggle"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Fine. And our exit strategy?",
+      "emotion": "neutral",
+      "gap": 0.2
+    },
+    {
+      "speaker": "ding",
+      "text": "A royal tomb. Buried with a king. Every founder's dream.",
+      "say": "A royal tomb. Buried, with a king. Every founder's dream.",
+      "emotion": "delighted",
+      "gap": 0.3,
+      "visual": "DING gazes up, misty, firelight on his mask.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "nod"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "We're making the afterlife a better place. One small thing: the product is cracked.",
+      "emotion": "conspiratorial",
+      "gap": 0.2,
+      "visual": "YI's eyes slide to the stool, and we cut to an insert of the cracked beaker.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "gaze to the beaker"
+        }
+      ],
+      "say": "We're making the afterlife a better place. One small thing. The product, is cracked."
+    },
+    {
+      "speaker": "yue",
+      "text": "Founders. The court will see you now.",
+      "emotion": "deadpan",
+      "gap": 0.5,
+      "visual": "The shed door scrapes open. The AXE stands in the doorway, backlit by torchlight, his huge toothy grin in silhouette. Nobody heard him come.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.3,
+          "do": "double-take"
+        },
+        {
+          "who": "ding",
+          "at": 0.4,
+          "do": "shiver"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Now? We're still rehearsing!",
+      "emotion": "panicked",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.3,
+          "do": "lid-hop"
+        }
+      ]
+    },
+    {
+      "speaker": "yue",
+      "text": "The court makes cuts. It likes to make them early.",
+      "emotion": "deadpan",
+      "gap": 0.4,
+      "visual": "Close on the AXE. The grin strains toward a frown of sympathy, and fails.",
+      "react": [
+        {
+          "who": "yue",
+          "at": 0.7,
+          "do": "grin strains toward a frown, and fails"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "It is not cracked.",
+      "emotion": "deadpan",
+      "gap": 0.8,
+      "visual": "Hold on DING, thinking, for a long beat before he speaks.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.6,
+          "do": "lean-in"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "It has been... pre-divined.",
+      "say": "It has been... pre divined.",
+      "emotion": "smug",
+      "gap": 0.4,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "double-take"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "A cup that answers questions. We're disrupting divination.",
+      "emotion": "delighted",
+      "gap": 0.1,
+      "visual": "YI spins to the bone wall. A new bone gets an arrow pointing straight up.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.3,
+          "do": "lid-pop"
+        },
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "yue",
+      "text": "The king has one question. Does it hold wine?",
+      "emotion": "deadpan",
+      "gap": 0.5,
+      "visual": "The AXE, still grinning, in the doorway.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "freeze, eyes wide"
+        },
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "freeze"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Ask it.",
+      "emotion": "deadpan",
+      "gap": 0.8,
+      "visual": "Button. All three turn slowly to the beaker on its stool. One bright drip of wine slides down the crack and taps onto the floor. On the tap, the AXE gives a single chopping nod, and we cut to black on it.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "turns slowly to the beaker"
+        },
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "turns slowly to the beaker"
+        },
+        {
+          "who": "yue",
+          "at": 1,
+          "do": "chopping nod"
+        }
+      ]
+    }
+  ]
+}

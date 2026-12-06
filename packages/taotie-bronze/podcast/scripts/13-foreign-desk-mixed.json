@@ -1,0 +1,294 @@
+{
+  "id": "13-foreign-desk-mixed",
+  "title": "Foreign desk — mixed voices",
+  "logline": "DING interviews YI on the frontier: Fu Hao's legacy, the Tufang, the Qiang, and these Zhou people out west.",
+  "targetSeconds": 45,
+  "notes": "Remote-interview energy: YI is bursting with banquet gossip and can't keep her lid on, DING keeps trying to run a proper foreign-affairs segment. The payoff is YI confidently writing off the Zhou (who will conquer the Shang and blame it on the drinking) — play her sure of herself, not winking. MIXED-VOICE VARIANT of 03-foreign-desk: lines identical; YI = Dia (bf_emma-prompted) picked takes as recorded, DING = the approved Kokoro bm_lewis takes through the bronze-synth lab. See voiceOverrides.",
+  "lines": [
+    {
+      "speaker": "ding",
+      "text": "To the frontier. Yi, you were at the victory banquets.",
+      "say": "To the frontier! Ee, you were at the victory banquets.",
+      "emotion": "neutral",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.8,
+          "do": "hop"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Every one. I was the wine.",
+      "say": "Every one! I was the wine.",
+      "emotion": "delighted",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.6,
+          "do": "lid-pop"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Fu Hao's legacy. Thirteen thousand troops against the Qiang.",
+      "say": "Foo How's legacy. Thirteen thousand troops, against the Chyang.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "ear-waggle"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Thirteen thousand! The generals still cry into me about it.",
+      "say": "Thirteen thousand! The generals still cry into me about it.",
+      "emotion": "delighted",
+      "gap": 0.1,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.3,
+          "do": "lid flaps wildly"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "She was buried with hundreds of bronzes.",
+      "emotion": "neutral",
+      "gap": 0.2
+    },
+    {
+      "speaker": "yi",
+      "text": "Her name on every lid. I've never been so jealous.",
+      "emotion": "conspiratorial",
+      "gap": 0.1,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.7,
+          "do": "sag"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "The Tufang?",
+      "say": "The Too-fahng?",
+      "emotion": "skeptical",
+      "gap": 0.2
+    },
+    {
+      "speaker": "yi",
+      "text": "Raiding in the north. Again. Taking it personally.",
+      "emotion": "deadpan",
+      "gap": 0.1,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "stomp"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "And the Qiang?",
+      "say": "And the Chyang?",
+      "emotion": "neutral",
+      "gap": 0.2
+    },
+    {
+      "speaker": "yi",
+      "text": "Mostly arriving as captives. Let's... not dwell.",
+      "say": "Mostly arriving as captives. Let's... not dwell.",
+      "emotion": "sad",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.6,
+          "do": "lid-slam"
+        },
+        {
+          "who": "ding",
+          "at": 0.7,
+          "do": "shiver"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Finally: these Zhou people. Out west.",
+      "say": "Finally, these Joe people. Out west.",
+      "emotion": "skeptical",
+      "gap": 0.4,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.7,
+          "do": "eye-roll"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "The Zhou! Darling. Millet farmers.",
+      "say": "The Joe! Darling. Millet farmers.",
+      "emotion": "smug",
+      "gap": 0.1,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.3,
+          "do": "laugh"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Any threat?",
+      "emotion": "neutral",
+      "gap": 0.2
+    },
+    {
+      "speaker": "yi",
+      "text": "They couldn't organise a banquet. And they barely drink. Who barely drinks?",
+      "say": "They couldn't organise a banquet. And they barely drink! Who barely drinks?",
+      "emotion": "smug",
+      "gap": 0.1,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "shake-no"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Mark my words: nobody will ever hear of the Zhou.",
+      "say": "Mark my words. Nobody, will ever hear of the Joe.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.9,
+          "do": "lid-pop"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Bold.",
+      "emotion": "surprised",
+      "gap": 0.3,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.2,
+          "do": "double-take"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Put it on a bone.",
+      "emotion": "delighted",
+      "gap": 0.1,
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "spin"
+        }
+      ]
+    }
+  ],
+  "voiceOverrides": {
+    "_doc": "See tools/voice/run.sh. DING: approved Kokoro takes (dry) -> bronze-synth; YI: Dia picks as recorded, levelled per line with the production emotion gain kept (emotionGain) so raised lines stay louder.",
+    "ding": {
+      "fx": false,
+      "post": {
+        "design": "hybrid",
+        "amount": 0.3,
+        "headroom": true
+      }
+    },
+    "yi": {
+      "takes": "podcast/clips/13-foreign-desk-mixed/takes/yi/picks.json",
+      "fx": false,
+      "emotionGain": true
+    },
+    "sharedRoom": {
+      "rt60": 0.55,
+      "size": 1.0,
+      "damp_hz": 4500,
+      "predelay_ms": 12,
+      "mix": 0.12
+    },
+    "overlapDuck": {
+      "db": 8,
+      "delay": 0.15,
+      "ramp": 0.1
+    }
+  },
+  "variants": {
+    "_doc": "tools/voice/run.sh 13-foreign-desk-mixed --variant <name> -> podcast/clips/13-foreign-desk-mixed/variants/<name>/",
+    "ding-hybrid-0.60": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.6
+          }
+        }
+      }
+    },
+    "ding-hybrid-0.45": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.45
+          }
+        }
+      }
+    },
+    "ding-hybrid-0.15": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "amount": 0.15
+          }
+        }
+      }
+    },
+    "ding-dry": {
+      "voiceOverrides": {
+        "ding": {
+          "post": null
+        }
+      }
+    },
+    "ding-ring-subtle": {
+      "voiceOverrides": {
+        "ding": {
+          "post": {
+            "preset": "subtle",
+            "design": null,
+            "amount": null
+          }
+        }
+      }
+    }
+  }
+}

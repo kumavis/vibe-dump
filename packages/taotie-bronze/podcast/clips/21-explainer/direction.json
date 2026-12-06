@@ -1,0 +1,6457 @@
+{
+ "id": "21",
+ "title": "But why do I have seams?",
+ "seed": 21,
+ "reacts": false,
+ "style": {
+  "puppetry": "full",
+  "look": "studio",
+  "handheld": 0.03
+ },
+ "cast": {
+  "ding": {
+   "emotion": "pompous"
+  },
+  "yi": {
+   "emotion": "delighted"
+  }
+ },
+ "subtitles": {
+  "style": "board"
+ },
+ "lines": {
+  "0": {
+   "listener": "pompous"
+  },
+  "1": {
+   "intensity": 1.1,
+   "listener": "delighted"
+  },
+  "2": {
+   "listener": "skeptical"
+  },
+  "3": {
+   "intensity": 1.2,
+   "listener": "delighted"
+  },
+  "4": {
+   "listener": "skeptical"
+  },
+  "5": {
+   "listener": "skeptical"
+  },
+  "6": {
+   "listener": "neutral"
+  },
+  "7": {
+   "intensity": 1.1,
+   "listener": "delighted"
+  },
+  "8": {
+   "listener": "surprised"
+  },
+  "9": {
+   "listener": "pompous"
+  },
+  "10": {
+   "intensity": 1.1,
+   "listener": "delighted"
+  },
+  "11": {
+   "listener": "neutral"
+  },
+  "12": {
+   "listener": "neutral"
+  },
+  "13": {
+   "listener": "skeptical"
+  },
+  "14": {
+   "intensity": 1.2,
+   "listener": "delighted"
+  },
+  "15": {
+   "listener": "pompous"
+  },
+  "16": {
+   "intensity": 1.2,
+   "listener": "delighted"
+  },
+  "17": {
+   "listener": "surprised"
+  },
+  "18": {
+   "listener": "pompous"
+  },
+  "19": {
+   "listener": "surprised"
+  },
+  "20": {
+   "intensity": 1.0,
+   "listener": "delighted"
+  },
+  "21": {
+   "listener": "sad"
+  }
+ },
+ "shots": [
+  {
+   "t": 0,
+   "shot": "two-shot",
+   "push": 0.04
+  },
+  {
+   "t": "L0@0.38",
+   "shot": {
+    "target": [
+     -390,
+     500,
+     0
+    ],
+    "azimuth": 20,
+    "elevation": 3,
+    "w": 1150,
+    "h": 1250,
+    "fov": 24
+   },
+   "push": 0.0
+  },
+  {
+   "t": "L2-0.1",
+   "shot": {
+    "target": [
+     -390,
+     500,
+     0
+    ],
+    "azimuth": 20,
+    "elevation": 3,
+    "w": 1150,
+    "h": 1250,
+    "fov": 24
+   },
+   "layout": "pip",
+   "inset": "cu-yi",
+   "corner": "top-right",
+   "insetSize": 0.26
+  },
+  {
+   "t": "L3-0.1",
+   "shot": {
+    "target": [
+     -390,
+     500,
+     0
+    ],
+    "azimuth": 20,
+    "elevation": 3,
+    "w": 1150,
+    "h": 1250,
+    "fov": 24
+   },
+   "push": 0.04
+  },
+  {
+   "t": "L3@end-0.15",
+   "shot": "cu-yi"
+  },
+  {
+   "t": "L4-0.45",
+   "shot": "two-shot"
+  },
+  {
+   "t": "L7-0.1",
+   "shot": "mcu-ding"
+  },
+  {
+   "t": "L8-0.1",
+   "shot": "two-shot"
+  },
+  {
+   "t": "L9@0.62",
+   "shot": {
+    "target": [
+     -390,
+     500,
+     0
+    ],
+    "azimuth": 20,
+    "elevation": 3,
+    "w": 1150,
+    "h": 1250,
+    "fov": 24
+   }
+  },
+  {
+   "t": "L11-0.3",
+   "shot": "two-shot"
+  },
+  {
+   "t": "L14-0.35",
+   "shot": "cu-ding",
+   "push": 0.05,
+   "layout": "pip",
+   "inset": "cu-yi",
+   "corner": "bottom-right",
+   "insetSize": 0.22
+  },
+  {
+   "t": "L15-0.35",
+   "shot": {
+    "target": [
+     -800,
+     560,
+     0
+    ],
+    "azimuth": 20,
+    "elevation": 3,
+    "w": 1300,
+    "h": 1420,
+    "fov": 24
+   }
+  },
+  {
+   "t": "L16@0.85",
+   "shot": {
+    "target": [
+     -800,
+     560,
+     0
+    ],
+    "azimuth": 20,
+    "elevation": 3,
+    "w": 1300,
+    "h": 1420,
+    "fov": 24
+   },
+   "layout": "pip",
+   "inset": "cu-yi",
+   "corner": "top-right",
+   "insetSize": 0.26
+  },
+  {
+   "t": "L17-0.15",
+   "shot": "two-shot"
+  },
+  {
+   "t": "L18-0.3",
+   "shot": {
+    "target": [
+     -800,
+     560,
+     0
+    ],
+    "azimuth": 20,
+    "elevation": 3,
+    "w": 1300,
+    "h": 1420,
+    "fov": 24
+   }
+  },
+  {
+   "t": "L20-0.5",
+   "shot": "wide",
+   "push": 0.22
+  }
+ ],
+ "cues": [
+  {
+   "t": "L0@0.5",
+   "who": "ding",
+   "set": {
+    "gazeX": -0.1,
+    "gazeY": -0.7
+   },
+   "dur": 0.9,
+   "in": 0.2,
+   "out": 0.3
+  },
+  {
+   "t": "L0@0.62",
+   "who": "ding",
+   "do": "shiver",
+   "amount": 0.5
+  },
+  {
+   "t": "L0@0.85",
+   "who": "ding",
+   "do": "double-take"
+  },
+  {
+   "t": "L1@0.6",
+   "who": "ding",
+   "do": "puff-up"
+  },
+  {
+   "t": "L2@0.7",
+   "who": "yi",
+   "do": "wink",
+   "side": "L"
+  },
+  {
+   "t": "L2@0.25",
+   "who": "ding",
+   "set": {
+    "gazeX": -0.6,
+    "gazeY": -0.5
+   },
+   "dur": 1.2,
+   "in": 0.2,
+   "out": 0.3
+  },
+  {
+   "t": "L3@0.05",
+   "who": "ding",
+   "do": "shake-no"
+  },
+  {
+   "t": "L3@0.5",
+   "who": "ding",
+   "do": "shiver",
+   "amount": 0.6
+  },
+  {
+   "t": "L3@end",
+   "who": "yi",
+   "do": "slow-blink"
+  },
+  {
+   "t": "L4@0.6",
+   "who": "ding",
+   "do": "side-eye"
+  },
+  {
+   "t": "L5@0.5",
+   "who": "ding",
+   "do": "shiver",
+   "amount": 0.4
+  },
+  {
+   "t": "L6@0.9",
+   "who": "ding",
+   "do": "lean-in"
+  },
+  {
+   "t": "L7@0.5",
+   "who": "ding",
+   "set": {
+    "eyeWide": 0.6,
+    "browL": 0.6,
+    "browR": 0.6
+   },
+   "dur": 1.0,
+   "in": 0.2,
+   "out": 0.4
+  },
+  {
+   "t": "L7@0.7",
+   "who": "yi",
+   "do": "nod"
+  },
+  {
+   "t": "L8@0.8",
+   "who": "yi",
+   "do": "lid-pop"
+  },
+  {
+   "t": "L9@0.85",
+   "who": "ding",
+   "do": "slow-blink"
+  },
+  {
+   "t": "L9@0.7",
+   "who": "ding",
+   "set": {
+    "gazeX": -0.7,
+    "gazeY": -0.4
+   },
+   "dur": 0.9,
+   "in": 0.2,
+   "out": 0.3
+  },
+  {
+   "t": "L10@0.45",
+   "who": "ding",
+   "do": "puff-up",
+   "amount": 0.7
+  },
+  {
+   "t": "L11@0.7",
+   "who": "ding",
+   "do": "shiver"
+  },
+  {
+   "t": "L12@0.8",
+   "who": "ding",
+   "do": "lean-in"
+  },
+  {
+   "t": "L13@0.4",
+   "who": "ding",
+   "do": "recoil"
+  },
+  {
+   "t": "L14@0.1",
+   "who": "ding",
+   "set": {
+    "gazeX": 0.85,
+    "gazeY": 0.55,
+    "eyeWide": -0.3
+   },
+   "dur": 1.3,
+   "in": 0.15,
+   "out": 0.3
+  },
+  {
+   "t": "L14@0.75",
+   "who": "yi",
+   "do": "eye-roll"
+  },
+  {
+   "t": "L15@0.8",
+   "who": "ding",
+   "do": "puff-up"
+  },
+  {
+   "t": "L16@0.9",
+   "who": "yi",
+   "do": "look-to-camera"
+  },
+  {
+   "t": "L17@0.7",
+   "who": "ding",
+   "do": "gasp"
+  },
+  {
+   "t": "L18@0.9",
+   "who": "ding",
+   "do": "slow-blink"
+  },
+  {
+   "t": "L19@0.45",
+   "who": "ding",
+   "set": {
+    "gazeX": -0.8,
+    "gazeY": -0.6
+   },
+   "dur": 1.4,
+   "in": 0.3,
+   "out": 0.4
+  },
+  {
+   "t": "L20@0.6",
+   "who": "ding",
+   "do": "sag"
+  },
+  {
+   "t": "L20@0.9",
+   "who": "yi",
+   "do": "lean-in"
+  },
+  {
+   "t": "L21@0.75",
+   "who": "ding",
+   "do": "puff-up"
+  },
+  {
+   "t": "L21@0.9",
+   "who": "yi",
+   "do": "hat-tip",
+   "amount": 0.6
+  }
+ ],
+ "overlays": [
+  {
+   "type": "lower-third",
+   "who": "yi",
+   "side": "right",
+   "role": "Narrator · wine box",
+   "from": "L0@0.02",
+   "to": "L0@0.36"
+  },
+  {
+   "type": "lower-third",
+   "who": "ding",
+   "role": "The worked example · fangding",
+   "from": "L1@0.05",
+   "to": "L1@0.6"
+  }
+ ],
+ "board": {
+  "background": "board",
+  "layout": [
+   {
+    "t": 0,
+    "layout": "over"
+   },
+   {
+    "t": "L4-0.45",
+    "layout": "rect",
+    "rect": [
+     0.695,
+     0.55,
+     0.28,
+     0.315
+    ],
+    "dur": 0.8
+   },
+   {
+    "t": "L9@0.62",
+    "layout": "over"
+   },
+   {
+    "t": "L11-0.3",
+    "layout": "rect",
+    "rect": [
+     0.725,
+     0.035,
+     0.255,
+     0.29
+    ],
+    "dur": 0.7
+   },
+   {
+    "t": "L14-0.35",
+    "layout": "over",
+    "dur": 0.35
+   },
+   {
+    "t": "L15-0.35",
+    "layout": "over"
+   },
+   {
+    "t": "L17-0.15",
+    "layout": "rect",
+    "rect": [
+     0.695,
+     0.55,
+     0.28,
+     0.315
+    ],
+    "dur": 0.6
+   },
+   {
+    "t": "L18-0.3",
+    "layout": "over",
+    "dur": 0.6
+   }
+  ],
+  "items": [
+   {
+    "id": "dim",
+    "type": "rect",
+    "rect": [
+     0,
+     0,
+     1600,
+     900
+    ],
+    "color": "board",
+    "width": 0,
+    "fill": "board",
+    "fillOpacity": 1,
+    "enter": "fade",
+    "at": "L0@0.55",
+    "dur": 0.9,
+    "until": "L4-0.5"
+   },
+   {
+    "id": "oBody",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -549,
+       1043,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       549,
+       1043,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       549,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       521,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       501,
+       465,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -501,
+       465,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -521,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -549,
+       985,
+       366
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 3,
+    "at": "L0@0.42",
+    "dur": 1.1,
+    "until": "L3@0.8"
+   },
+   {
+    "id": "oLegL",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -500,
+       465,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -500,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -340,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -340,
+       465,
+       340
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 3,
+    "at": "L0@0.62",
+    "dur": 0.6,
+    "until": "L3@0.8"
+   },
+   {
+    "id": "oLegR",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       500,
+       465,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       500,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       340,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       340,
+       465,
+       340
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 3,
+    "at": "L0@0.66",
+    "dur": 0.6,
+    "until": "L3@0.8"
+   },
+   {
+    "id": "oHandL",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -542,
+       1043,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -542,
+       1330,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -442,
+       1330,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -442,
+       1043,
+       0
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 3,
+    "at": "L0@0.72",
+    "dur": 0.5,
+    "until": "L3@0.8"
+   },
+   {
+    "id": "oHandR",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       542,
+       1043,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       542,
+       1330,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       442,
+       1330,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       442,
+       1043,
+       0
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 3,
+    "at": "L0@0.75",
+    "dur": 0.5,
+    "until": "L3@0.8"
+   },
+   {
+    "id": "cL",
+    "type": "line",
+    "from": {
+     "who": "ding",
+     "point": [
+      -521,
+      985,
+      380
+     ]
+    },
+    "to": {
+     "who": "ding",
+     "point": [
+      -501,
+      465,
+      380
+     ]
+    },
+    "color": "chalk",
+    "width": 5,
+    "at": "L0@0.9",
+    "dur": 0.4,
+    "until": "L3@0.8"
+   },
+   {
+    "id": "cR",
+    "type": "line",
+    "from": {
+     "who": "ding",
+     "point": [
+      521,
+      985,
+      380
+     ]
+    },
+    "to": {
+     "who": "ding",
+     "point": [
+      501,
+      465,
+      380
+     ]
+    },
+    "color": "chalk",
+    "width": 5,
+    "at": "L0@0.92",
+    "dur": 0.4,
+    "until": "L3@0.8"
+   },
+   {
+    "id": "flTag",
+    "type": "label",
+    "text": "flange",
+    "color": "amber",
+    "size": 30,
+    "italic": true,
+    "anchor": {
+     "who": "ding",
+     "point": [
+      -560,
+      1000,
+      380
+     ],
+     "offset": [
+      -80,
+      0
+     ]
+    },
+    "at": "L1@0.82",
+    "until": "L2@0.7"
+   },
+   {
+    "id": "sL",
+    "type": "line",
+    "from": {
+     "who": "ding",
+     "point": [
+      -521,
+      985,
+      380
+     ]
+    },
+    "to": {
+     "who": "ding",
+     "point": [
+      -501,
+      465,
+      380
+     ]
+    },
+    "color": "cool",
+    "width": 3,
+    "dash": "10 8",
+    "at": "L2@0.22",
+    "dur": 0.6,
+    "until": "L3@0.8"
+   },
+   {
+    "id": "sR",
+    "type": "line",
+    "from": {
+     "who": "ding",
+     "point": [
+      521,
+      985,
+      380
+     ]
+    },
+    "to": {
+     "who": "ding",
+     "point": [
+      501,
+      465,
+      380
+     ]
+    },
+    "color": "cool",
+    "width": 3,
+    "dash": "10 8",
+    "at": "L2@0.25",
+    "dur": 0.6,
+    "until": "L3@0.8"
+   },
+   {
+    "id": "seamTag",
+    "type": "label",
+    "text": "seam",
+    "color": "cool",
+    "size": 30,
+    "italic": true,
+    "anchor": {
+     "who": "ding",
+     "point": [
+      -560,
+      640,
+      380
+     ],
+     "offset": [
+      -70,
+      0
+     ]
+    },
+    "at": "L2@0.3",
+    "until": "L3@0.8"
+   },
+   {
+    "id": "t1",
+    "type": "text",
+    "text": "1 · the mould",
+    "x": 600,
+    "y": 400,
+    "size": 64,
+    "align": "center",
+    "color": "chalk",
+    "at": "L4-0.4",
+    "dur": 0.6,
+    "until": "L4@0.14"
+   },
+   {
+    "id": "note1",
+    "type": "label",
+    "text": "a slice through Ding, seen from above",
+    "x": 600,
+    "y": 52,
+    "size": 34,
+    "align": "center",
+    "italic": true,
+    "color": "chalk",
+    "at": "L4@0.08",
+    "dur": 0.7,
+    "until": "L9@0.45"
+   },
+   {
+    "id": "model",
+    "type": "polygon",
+    "points": [
+     [
+      329.1,
+      189.9
+     ],
+     [
+      870.9,
+      189.9
+     ],
+     [
+      870.9,
+      570.1
+     ],
+     [
+      329.1,
+      570.1
+     ]
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "fill": "#b8643e",
+    "fillOpacity": 0.55,
+    "at": "L4@0.22",
+    "dur": 0.7,
+    "until": "L8@0.8"
+   },
+   {
+    "id": "modelTag",
+    "type": "label",
+    "text": "clay model",
+    "x": 600,
+    "y": 390,
+    "size": 34,
+    "align": "center",
+    "color": "chalk",
+    "at": "L4@0.3",
+    "until": "L5@0.15"
+   },
+   {
+    "id": "pN",
+    "type": "polygon",
+    "points": [
+     [
+      265.1,
+      125.9
+     ],
+     [
+      934.9,
+      125.9
+     ],
+     [
+      870.9,
+      189.9
+     ],
+     [
+      329.1,
+      189.9
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "#b8643e",
+    "fillOpacity": 0.3,
+    "enter": "fade",
+    "at": "L4@0.42",
+    "dur": 0.7
+   },
+   {
+    "id": "pS",
+    "type": "polygon",
+    "points": [
+     [
+      329.1,
+      570.1
+     ],
+     [
+      870.9,
+      570.1
+     ],
+     [
+      934.9,
+      634.1
+     ],
+     [
+      265.1,
+      634.1
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "#b8643e",
+    "fillOpacity": 0.3,
+    "enter": "fade",
+    "at": "L4@0.42",
+    "dur": 0.7
+   },
+   {
+    "id": "pW",
+    "type": "polygon",
+    "points": [
+     [
+      265.1,
+      125.9
+     ],
+     [
+      329.1,
+      189.9
+     ],
+     [
+      329.1,
+      570.1
+     ],
+     [
+      265.1,
+      634.1
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "#b8643e",
+    "fillOpacity": 0.3,
+    "enter": "fade",
+    "at": "L4@0.42",
+    "dur": 0.7
+   },
+   {
+    "id": "pE",
+    "type": "polygon",
+    "points": [
+     [
+      934.9,
+      125.9
+     ],
+     [
+      934.9,
+      634.1
+     ],
+     [
+      870.9,
+      570.1
+     ],
+     [
+      870.9,
+      189.9
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "#b8643e",
+    "fillOpacity": 0.3,
+    "enter": "fade",
+    "at": "L4@0.42",
+    "dur": 0.7
+   },
+   {
+    "id": "shellTag",
+    "type": "label",
+    "text": "clay pressed round it",
+    "x": 964.9200000000001,
+    "y": 145.94,
+    "size": 32,
+    "align": "left",
+    "color": "#d98a62",
+    "at": "L4@0.38",
+    "until": "L4@0.64"
+   },
+   {
+    "id": "cut0",
+    "type": "line",
+    "from": [
+     329.1,
+     189.9
+    ],
+    "to": [
+     265.1,
+     125.9
+    ],
+    "color": "cool",
+    "width": 2.5,
+    "dash": "7 7",
+    "at": "L4@0.66",
+    "dur": 0.4,
+    "until": "L4@0.88"
+   },
+   {
+    "id": "cut1",
+    "type": "line",
+    "from": [
+     870.9,
+     189.9
+    ],
+    "to": [
+     934.9,
+     125.9
+    ],
+    "color": "cool",
+    "width": 2.5,
+    "dash": "7 7",
+    "at": "L4@0.69",
+    "dur": 0.4,
+    "until": "L4@0.88"
+   },
+   {
+    "id": "cut2",
+    "type": "line",
+    "from": [
+     870.9,
+     570.1
+    ],
+    "to": [
+     934.9,
+     634.1
+    ],
+    "color": "cool",
+    "width": 2.5,
+    "dash": "7 7",
+    "at": "L4@0.72",
+    "dur": 0.4,
+    "until": "L4@0.88"
+   },
+   {
+    "id": "cut3",
+    "type": "line",
+    "from": [
+     329.1,
+     570.1
+    ],
+    "to": [
+     265.1,
+     634.1
+    ],
+    "color": "cool",
+    "width": 2.5,
+    "dash": "7 7",
+    "at": "L4@0.75",
+    "dur": 0.4,
+    "until": "L4@0.88"
+   },
+   {
+    "id": "cutTag",
+    "type": "label",
+    "text": "cut into sections",
+    "x": 964.9200000000001,
+    "y": 145.94,
+    "size": 32,
+    "align": "left",
+    "color": "cool",
+    "at": "L4@0.68",
+    "until": "L5@0.12"
+   },
+   {
+    "id": "ghost",
+    "type": "polygon",
+    "points": [
+     [
+      329.1,
+      189.9
+     ],
+     [
+      870.9,
+      189.9
+     ],
+     [
+      870.9,
+      570.1
+     ],
+     [
+      329.1,
+      570.1
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "dash": "6 8",
+    "at": "L5@0.05",
+    "dur": 0.6,
+    "until": "L8@0.15"
+   },
+   {
+    "id": "band",
+    "type": "path",
+    "d": "M329.1 189.9 L870.9 189.9 L870.9 570.1 L329.1 570.1 Z M365.0 225.8 L365.0 534.2 L835.0 534.2 L835.0 225.8 Z",
+    "color": "cool",
+    "width": 0,
+    "fill": "cool",
+    "fillOpacity": 0.3,
+    "enter": "fade",
+    "at": "L5@0.4",
+    "dur": 0.6,
+    "until": "L6@0.5"
+   },
+   {
+    "id": "wallArrow",
+    "type": "arrow",
+    "from": [
+     1034.9,
+     252
+    ],
+    "to": [
+     853.0,
+     340
+    ],
+    "bend": 30,
+    "color": "cool",
+    "width": 3,
+    "at": "L5@0.42",
+    "dur": 0.5,
+    "until": "L6@0.5"
+   },
+   {
+    "id": "wallTag",
+    "type": "label",
+    "text": "one wall's\nthickness",
+    "x": 1004.9,
+    "y": 205,
+    "size": 34,
+    "color": "cool",
+    "at": "L5@0.45",
+    "until": "L6@0.5"
+   },
+   {
+    "id": "coreTag",
+    "type": "label",
+    "text": "core",
+    "x": 600,
+    "y": 390,
+    "size": 34,
+    "align": "center",
+    "color": "chalk",
+    "at": "L5@0.8",
+    "until": "L8@0.7"
+   },
+   {
+    "id": "sp0",
+    "type": "polygon",
+    "points": [
+     [
+      442,
+      199.9
+     ],
+     [
+      458,
+      199.9
+     ],
+     [
+      458,
+      215.9
+     ],
+     [
+      442,
+      215.9
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "chalk",
+    "fillOpacity": 0.85,
+    "enter": "fade",
+    "at": "L6@0.680",
+    "dur": 0.3,
+    "until": "L8@0.3"
+   },
+   {
+    "id": "sp1",
+    "type": "polygon",
+    "points": [
+     [
+      742,
+      199.9
+     ],
+     [
+      758,
+      199.9
+     ],
+     [
+      758,
+      215.9
+     ],
+     [
+      742,
+      215.9
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "chalk",
+    "fillOpacity": 0.85,
+    "enter": "fade",
+    "at": "L6@0.715",
+    "dur": 0.3,
+    "until": "L8@0.3"
+   },
+   {
+    "id": "sp2",
+    "type": "polygon",
+    "points": [
+     [
+      442,
+      544.1
+     ],
+     [
+      458,
+      544.1
+     ],
+     [
+      458,
+      560.1
+     ],
+     [
+      442,
+      560.1
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "chalk",
+    "fillOpacity": 0.85,
+    "enter": "fade",
+    "at": "L6@0.750",
+    "dur": 0.3,
+    "until": "L8@0.3"
+   },
+   {
+    "id": "sp3",
+    "type": "polygon",
+    "points": [
+     [
+      742,
+      544.1
+     ],
+     [
+      758,
+      544.1
+     ],
+     [
+      758,
+      560.1
+     ],
+     [
+      742,
+      560.1
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "chalk",
+    "fillOpacity": 0.85,
+    "enter": "fade",
+    "at": "L6@0.785",
+    "dur": 0.3,
+    "until": "L8@0.3"
+   },
+   {
+    "id": "sp4",
+    "type": "polygon",
+    "points": [
+     [
+      339.0,
+      372
+     ],
+     [
+      355.0,
+      372
+     ],
+     [
+      355.0,
+      388
+     ],
+     [
+      339.0,
+      388
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "chalk",
+    "fillOpacity": 0.85,
+    "enter": "fade",
+    "at": "L6@0.820",
+    "dur": 0.3,
+    "until": "L8@0.3"
+   },
+   {
+    "id": "sp5",
+    "type": "polygon",
+    "points": [
+     [
+      845.0,
+      372
+     ],
+     [
+      861.0,
+      372
+     ],
+     [
+      861.0,
+      388
+     ],
+     [
+      845.0,
+      388
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "chalk",
+    "fillOpacity": 0.85,
+    "enter": "fade",
+    "at": "L6@0.855",
+    "dur": 0.3,
+    "until": "L8@0.3"
+   },
+   {
+    "id": "spTag",
+    "type": "label",
+    "text": "spacers",
+    "x": 1004.9,
+    "y": 230,
+    "size": 34,
+    "color": "chalk",
+    "at": "L6@0.7",
+    "until": "L7@0.35"
+   },
+   {
+    "id": "spArrow",
+    "type": "arrow",
+    "from": [
+     1024.9,
+     252
+    ],
+    "to": [
+     863.0,
+     374
+    ],
+    "bend": 30,
+    "color": "chalk",
+    "width": 3,
+    "at": "L6@0.72",
+    "dur": 0.4,
+    "until": "L7@0.35"
+   },
+   {
+    "id": "gap",
+    "type": "path",
+    "d": "M329.1 189.9 L870.9 189.9 L870.9 570.1 L329.1 570.1 Z M365.0 225.8 L365.0 534.2 L835.0 534.2 L835.0 225.8 Z",
+    "color": "amber",
+    "width": 1.5,
+    "fill": "amber",
+    "fillOpacity": 0.2,
+    "enter": "fade",
+    "at": "L6@0.9",
+    "dur": 0.5,
+    "until": "L8@0.2"
+   },
+   {
+    "id": "gapTag",
+    "type": "label",
+    "text": "the gap\n=  the walls",
+    "x": 974.9,
+    "y": 450,
+    "size": 34,
+    "color": "amber",
+    "at": "L7@0.42",
+    "until": "L8@0.45"
+   },
+   {
+    "id": "pourArrow",
+    "type": "arrow",
+    "from": [
+     179.1,
+     39.9
+    ],
+    "to": [
+     347.0,
+     207.9
+    ],
+    "bend": -30,
+    "color": "cool",
+    "width": 4,
+    "headSize": 16,
+    "label": "molten bronze",
+    "labelOffset": [
+     -120,
+     -185
+    ],
+    "labelColor": "cool",
+    "labelSize": 34,
+    "at": "L8@0.0",
+    "dur": 0.45,
+    "until": "L8@0.6"
+   },
+   {
+    "id": "metal",
+    "type": "path",
+    "d": "M329.1 189.9 L870.9 189.9 L870.9 570.1 L329.1 570.1 Z M365.0 225.8 L365.0 534.2 L835.0 534.2 L835.0 225.8 Z",
+    "color": "ember",
+    "width": 1.5,
+    "fill": "ember",
+    "fillOpacity": 0.9,
+    "enter": "fade",
+    "at": "L8@0.12",
+    "dur": 0.6,
+    "until": "L9@0.5"
+   },
+   {
+    "id": "gold",
+    "type": "path",
+    "d": "M329.1 189.9 L870.9 189.9 L870.9 570.1 L329.1 570.1 Z M365.0 225.8 L365.0 534.2 L835.0 534.2 L835.0 225.8 Z",
+    "color": "amber",
+    "width": 1.5,
+    "fill": "amber",
+    "fillOpacity": 1,
+    "enter": "fade",
+    "at": "L8@0.38",
+    "dur": 0.8,
+    "until": "L9@0.5"
+   },
+   {
+    "id": "fin0",
+    "type": "polygon",
+    "points": [
+     [
+      319.1,
+      189.9
+     ],
+     [
+      289.1,
+      149.9
+     ],
+     [
+      329.1,
+      179.9
+     ]
+    ],
+    "color": "amber",
+    "width": 2,
+    "fill": "amber",
+    "fillOpacity": 1,
+    "enter": "fade",
+    "at": "L9@0.20",
+    "dur": 0.3,
+    "until": "L9@0.56"
+   },
+   {
+    "id": "fin1",
+    "type": "polygon",
+    "points": [
+     [
+      880.9,
+      189.9
+     ],
+     [
+      910.9,
+      149.9
+     ],
+     [
+      870.9,
+      179.9
+     ]
+    ],
+    "color": "amber",
+    "width": 2,
+    "fill": "amber",
+    "fillOpacity": 1,
+    "enter": "fade",
+    "at": "L9@0.23",
+    "dur": 0.3,
+    "until": "L9@0.56"
+   },
+   {
+    "id": "fin2",
+    "type": "polygon",
+    "points": [
+     [
+      880.9,
+      570.1
+     ],
+     [
+      910.9,
+      610.1
+     ],
+     [
+      870.9,
+      580.1
+     ]
+    ],
+    "color": "amber",
+    "width": 2,
+    "fill": "amber",
+    "fillOpacity": 1,
+    "enter": "fade",
+    "at": "L9@0.26",
+    "dur": 0.3,
+    "until": "L9@0.56"
+   },
+   {
+    "id": "fin3",
+    "type": "polygon",
+    "points": [
+     [
+      319.1,
+      570.1
+     ],
+     [
+      289.1,
+      610.1
+     ],
+     [
+      329.1,
+      580.1
+     ]
+    ],
+    "color": "amber",
+    "width": 2,
+    "fill": "amber",
+    "fillOpacity": 1,
+    "enter": "fade",
+    "at": "L9@0.29",
+    "dur": 0.3,
+    "until": "L9@0.56"
+   },
+   {
+    "id": "finTag",
+    "type": "label",
+    "text": "seam",
+    "x": 944.9,
+    "y": 129.9,
+    "size": 36,
+    "italic": true,
+    "color": "amber",
+    "at": "L9@0.28",
+    "until": "L9@0.56"
+   },
+   {
+    "id": "finArrow",
+    "type": "arrow",
+    "from": [
+     938.9,
+     149.9
+    ],
+    "to": [
+     910.9,
+     149.9
+    ],
+    "bend": 18,
+    "color": "amber",
+    "width": 3,
+    "at": "L9@0.28",
+    "dur": 0.3,
+    "until": "L9@0.56"
+   },
+   {
+    "id": "dim5",
+    "type": "rect",
+    "rect": [
+     0,
+     0,
+     1600,
+     900
+    ],
+    "color": "board",
+    "width": 0,
+    "fill": "board",
+    "fillOpacity": 1,
+    "enter": "fade",
+    "at": "L9@0.61",
+    "dur": 0.05,
+    "until": "L10@0.2"
+   },
+   {
+    "id": "mBody",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -549,
+       1043,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       549,
+       1043,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       549,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       521,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       501,
+       465,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -501,
+       465,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -521,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -549,
+       985,
+       366
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "at": "L9@0.62",
+    "dur": 0.35,
+    "until": "L11-0.2"
+   },
+   {
+    "id": "mLegL",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -500,
+       465,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -500,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -340,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -340,
+       465,
+       340
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "at": "L9@0.63",
+    "dur": 0.3,
+    "until": "L11-0.2"
+   },
+   {
+    "id": "mLegR",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       500,
+       465,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       500,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       340,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       340,
+       465,
+       340
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "at": "L9@0.63",
+    "dur": 0.3,
+    "until": "L11-0.2"
+   },
+   {
+    "id": "mcL",
+    "type": "line",
+    "from": {
+     "who": "ding",
+     "point": [
+      -521,
+      985,
+      380
+     ]
+    },
+    "to": {
+     "who": "ding",
+     "point": [
+      -501,
+      465,
+      380
+     ]
+    },
+    "color": "amber",
+    "width": 8,
+    "at": "L9@0.68",
+    "dur": 0.3,
+    "until": "L10@0.3"
+   },
+   {
+    "id": "mcR",
+    "type": "line",
+    "from": {
+     "who": "ding",
+     "point": [
+      521,
+      985,
+      380
+     ]
+    },
+    "to": {
+     "who": "ding",
+     "point": [
+      501,
+      465,
+      380
+     ]
+    },
+    "color": "amber",
+    "width": 8,
+    "at": "L9@0.7",
+    "dur": 0.3,
+    "until": "L10@0.3"
+   },
+   {
+    "id": "mTag",
+    "type": "label",
+    "text": "seam",
+    "color": "amber",
+    "size": 30,
+    "italic": true,
+    "anchor": {
+     "who": "ding",
+     "point": [
+      -560,
+      640,
+      380
+     ],
+     "offset": [
+      -70,
+      0
+     ]
+    },
+    "at": "L9@0.78",
+    "until": "L10@0.3"
+   },
+   {
+    "id": "nL",
+    "type": "polyline",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -551.0,
+       985.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -550.2307692307693,
+       965.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -531.4615384615385,
+       945.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -530.6923076923077,
+       925.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -547.9230769230769,
+       905.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -547.1538461538462,
+       885.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -528.3846153846154,
+       865.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -527.6153846153846,
+       845.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -544.8461538461538,
+       825.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -544.0769230769231,
+       805.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -525.3076923076923,
+       785.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -524.5384615384615,
+       765.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -541.7692307692307,
+       745.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -541.0,
+       725.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -522.2307692307693,
+       705.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -521.4615384615385,
+       685.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -538.6923076923076,
+       665.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -537.9230769230769,
+       645.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -519.1538461538462,
+       625.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -518.3846153846154,
+       605.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -535.6153846153846,
+       585.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -534.8461538461538,
+       565.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -516.0769230769231,
+       545.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -515.3076923076924,
+       525.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -532.5384615384615,
+       505.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -531.7692307692307,
+       485.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -513.0,
+       465.0,
+       380
+      ]
+     }
+    ],
+    "color": "amber",
+    "width": 6,
+    "at": "L10@0.3",
+    "dur": 0.9,
+    "until": "L11-0.2"
+   },
+   {
+    "id": "nR",
+    "type": "polyline",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       551.0,
+       985.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       550.2307692307693,
+       965.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       531.4615384615385,
+       945.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       530.6923076923077,
+       925.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       547.9230769230769,
+       905.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       547.1538461538462,
+       885.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       528.3846153846154,
+       865.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       527.6153846153846,
+       845.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       544.8461538461538,
+       825.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       544.0769230769231,
+       805.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       525.3076923076923,
+       785.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       524.5384615384615,
+       765.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       541.7692307692307,
+       745.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       541.0,
+       725.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       522.2307692307693,
+       705.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       521.4615384615385,
+       685.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       538.6923076923076,
+       665.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       537.9230769230769,
+       645.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       519.1538461538462,
+       625.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       518.3846153846154,
+       605.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       535.6153846153846,
+       585.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       534.8461538461538,
+       565.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       516.0769230769231,
+       545.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       515.3076923076924,
+       525.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       532.5384615384615,
+       505.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       531.7692307692307,
+       485.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       513.0,
+       465.0,
+       380
+      ]
+     }
+    ],
+    "color": "amber",
+    "width": 6,
+    "at": "L10@0.34",
+    "dur": 0.9,
+    "until": "L11-0.2"
+   },
+   {
+    "id": "nTag",
+    "type": "label",
+    "text": "flange",
+    "color": "amber",
+    "size": 30,
+    "italic": true,
+    "anchor": {
+     "who": "ding",
+     "point": [
+      -560,
+      640,
+      380
+     ],
+     "offset": [
+      -70,
+      0
+     ]
+    },
+    "at": "L10@0.45",
+    "until": "L11-0.2"
+   },
+   {
+    "id": "t2",
+    "type": "text",
+    "text": "2 · the alloy",
+    "x": 600,
+    "y": 400,
+    "size": 64,
+    "align": "center",
+    "color": "chalk",
+    "at": "L11-0.2",
+    "dur": 0.6,
+    "until": "L11@0.45"
+   },
+   {
+    "id": "ax",
+    "type": "axes",
+    "box": [
+     240,
+     130,
+     1090,
+     560
+    ],
+    "x": [
+     0,
+     20
+    ],
+    "y": [
+     800,
+     1100
+    ],
+    "color": "board",
+    "at": "L11@0.6",
+    "dur": 0.1,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "axX",
+    "type": "arrow",
+    "from": [
+     240,
+     690
+    ],
+    "to": [
+     1360,
+     690
+    ],
+    "color": "#8a7f72",
+    "width": 3,
+    "headSize": 12,
+    "at": "L11@0.62",
+    "dur": 0.7,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "axY",
+    "type": "arrow",
+    "from": [
+     240,
+     690
+    ],
+    "to": [
+     240,
+     100
+    ],
+    "color": "#8a7f72",
+    "width": 3,
+    "headSize": 12,
+    "at": "L11@0.62",
+    "dur": 0.7,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "xt0",
+    "type": "line",
+    "from": [
+     240.0,
+     690
+    ],
+    "to": [
+     240.0,
+     700
+    ],
+    "color": "#8a7f72",
+    "width": 3,
+    "at": "L11@0.75",
+    "dur": 0.2,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "xl0",
+    "type": "label",
+    "text": "0",
+    "x": 240.0,
+    "y": 730,
+    "size": 26,
+    "align": "center",
+    "color": "#b3a794",
+    "font": "sans",
+    "at": "L11@0.76",
+    "dur": 0.3,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "xt1",
+    "type": "line",
+    "from": [
+     512.5,
+     690
+    ],
+    "to": [
+     512.5,
+     700
+    ],
+    "color": "#8a7f72",
+    "width": 3,
+    "at": "L11@0.78",
+    "dur": 0.2,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "xl1",
+    "type": "label",
+    "text": "5",
+    "x": 512.5,
+    "y": 730,
+    "size": 26,
+    "align": "center",
+    "color": "#b3a794",
+    "font": "sans",
+    "at": "L11@0.79",
+    "dur": 0.3,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "xt2",
+    "type": "line",
+    "from": [
+     785.0,
+     690
+    ],
+    "to": [
+     785.0,
+     700
+    ],
+    "color": "#8a7f72",
+    "width": 3,
+    "at": "L11@0.81",
+    "dur": 0.2,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "xl2",
+    "type": "label",
+    "text": "10",
+    "x": 785.0,
+    "y": 730,
+    "size": 26,
+    "align": "center",
+    "color": "#b3a794",
+    "font": "sans",
+    "at": "L11@0.82",
+    "dur": 0.3,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "xt3",
+    "type": "line",
+    "from": [
+     1057.5,
+     690
+    ],
+    "to": [
+     1057.5,
+     700
+    ],
+    "color": "#8a7f72",
+    "width": 3,
+    "at": "L11@0.84",
+    "dur": 0.2,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "xl3",
+    "type": "label",
+    "text": "15",
+    "x": 1057.5,
+    "y": 730,
+    "size": 26,
+    "align": "center",
+    "color": "#b3a794",
+    "font": "sans",
+    "at": "L11@0.85",
+    "dur": 0.3,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "xt4",
+    "type": "line",
+    "from": [
+     1330.0,
+     690
+    ],
+    "to": [
+     1330.0,
+     700
+    ],
+    "color": "#8a7f72",
+    "width": 3,
+    "at": "L11@0.87",
+    "dur": 0.2,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "xl4",
+    "type": "label",
+    "text": "20",
+    "x": 1330.0,
+    "y": 730,
+    "size": 26,
+    "align": "center",
+    "color": "#b3a794",
+    "font": "sans",
+    "at": "L11@0.88",
+    "dur": 0.3,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "yt0",
+    "type": "line",
+    "from": [
+     230,
+     503.3
+    ],
+    "to": [
+     240,
+     503.3
+    ],
+    "color": "#8a7f72",
+    "width": 3,
+    "at": "L11@0.80",
+    "dur": 0.2,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "yl0",
+    "type": "label",
+    "text": "900",
+    "x": 222,
+    "y": 503.3,
+    "size": 26,
+    "align": "right",
+    "color": "#b3a794",
+    "font": "sans",
+    "at": "L11@0.80",
+    "dur": 0.3,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "yg0",
+    "type": "line",
+    "from": [
+     240,
+     503.3
+    ],
+    "to": [
+     1330,
+     503.3
+    ],
+    "color": "grid",
+    "width": 1.5,
+    "at": "L11@0.82",
+    "dur": 0.6,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "yt1",
+    "type": "line",
+    "from": [
+     230,
+     316.7
+    ],
+    "to": [
+     240,
+     316.7
+    ],
+    "color": "#8a7f72",
+    "width": 3,
+    "at": "L11@0.83",
+    "dur": 0.2,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "yl1",
+    "type": "label",
+    "text": "1000",
+    "x": 222,
+    "y": 316.7,
+    "size": 26,
+    "align": "right",
+    "color": "#b3a794",
+    "font": "sans",
+    "at": "L11@0.83",
+    "dur": 0.3,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "yg1",
+    "type": "line",
+    "from": [
+     240,
+     316.7
+    ],
+    "to": [
+     1330,
+     316.7
+    ],
+    "color": "grid",
+    "width": 1.5,
+    "at": "L11@0.85",
+    "dur": 0.6,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "yt2",
+    "type": "line",
+    "from": [
+     230,
+     130.0
+    ],
+    "to": [
+     240,
+     130.0
+    ],
+    "color": "#8a7f72",
+    "width": 3,
+    "at": "L11@0.86",
+    "dur": 0.2,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "yl2",
+    "type": "label",
+    "text": "1100",
+    "x": 222,
+    "y": 130.0,
+    "size": 26,
+    "align": "right",
+    "color": "#b3a794",
+    "font": "sans",
+    "at": "L11@0.86",
+    "dur": 0.3,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "yg2",
+    "type": "line",
+    "from": [
+     240,
+     130.0
+    ],
+    "to": [
+     1330,
+     130.0
+    ],
+    "color": "grid",
+    "width": 1.5,
+    "at": "L11@0.88",
+    "dur": 0.6,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "xlab",
+    "type": "label",
+    "text": "tin, % by weight",
+    "x": 1330,
+    "y": 774,
+    "size": 30,
+    "align": "right",
+    "italic": true,
+    "color": "chalk",
+    "at": "L11@0.85",
+    "until": "L14-0.5"
+   },
+   {
+    "id": "ylab",
+    "type": "label",
+    "text": "melting temperature, °C",
+    "x": 230,
+    "y": 66,
+    "size": 30,
+    "align": "left",
+    "italic": true,
+    "color": "chalk",
+    "at": "L11@0.9",
+    "until": "L14-0.5"
+   },
+   {
+    "id": "cuDot",
+    "type": "circle",
+    "c": [
+     240.0,
+     158.0
+    ],
+    "r": 11,
+    "color": "amber",
+    "fill": "amber",
+    "fillOpacity": 1,
+    "enter": "fade",
+    "at": "L12@0.02",
+    "dur": 0.3,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "cuNum",
+    "type": "number",
+    "x": 430,
+    "y": 140.0,
+    "from": 20,
+    "to": 1085,
+    "suffix": " °C",
+    "size": 50,
+    "color": "amber",
+    "at": "L12@0.06",
+    "dur": 2.65,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "cuTag",
+    "type": "label",
+    "text": "pure copper",
+    "x": 260,
+    "y": 204.0,
+    "size": 26,
+    "color": "#b3a794",
+    "italic": true,
+    "at": "L12@0.25",
+    "until": "L13@0.2"
+   },
+   {
+    "id": "liq",
+    "type": "curve",
+    "axes": "ax",
+    "data": [
+     [
+      0,
+      1085
+     ],
+     [
+      2.5,
+      1066
+     ],
+     [
+      5,
+      1045
+     ],
+     [
+      7.5,
+      1023
+     ],
+     [
+      10,
+      1000
+     ],
+     [
+      12.5,
+      978
+     ],
+     [
+      15,
+      956
+     ],
+     [
+      17.5,
+      934
+     ],
+     [
+      20,
+      912
+     ]
+    ],
+    "color": "chalk",
+    "width": 5,
+    "at": "L12@0.65",
+    "dur": 1.5,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "liqNote",
+    "type": "label",
+    "text": "equilibrium liquidus, approx.",
+    "x": 240,
+    "y": 774,
+    "size": 24,
+    "align": "left",
+    "font": "sans",
+    "color": "#b3a794",
+    "at": "L12@0.85",
+    "until": "L14-0.5"
+   },
+   {
+    "id": "tin",
+    "type": "number",
+    "x": 1500,
+    "y": 880,
+    "from": 0,
+    "to": 11.6,
+    "decimals": 1,
+    "size": 1,
+    "color": "board",
+    "at": "L13@0.04",
+    "dur": 1.0,
+    "until": "L14-0.5"
+   },
+   {
+    "id": "mk",
+    "type": "marker",
+    "axes": "ax",
+    "curve": "liq",
+    "follow": "tin",
+    "r": 12,
+    "size": 30,
+    "readout": "{x} % tin",
+    "xformat": {
+     "decimals": 1
+    },
+    "color": "amber",
+    "at": "L13@0.04",
+    "until": "L14-0.5"
+   },
+   {
+    "id": "mkT",
+    "type": "label",
+    "text": "≈ 990 °C",
+    "x": 850.2,
+    "y": 382.9,
+    "align": "right",
+    "size": 28,
+    "color": "amber",
+    "at": "L13@0.33",
+    "until": "L14-0.5"
+   },
+   {
+    "id": "card",
+    "type": "label",
+    "text": "Houmuwu ding (published analysis):\nCu 84.8 · Sn 11.6 · Pb 2.8 %",
+    "x": 905,
+    "y": 520,
+    "size": 28,
+    "align": "left",
+    "color": "chalk",
+    "enterFrom": [
+     60,
+     0
+    ],
+    "at": "L13@0.4",
+    "dur": 0.7,
+    "until": "L14@0.9"
+   },
+   {
+    "id": "hard",
+    "type": "label",
+    "text": "and harder than copper",
+    "x": 905,
+    "y": 618,
+    "size": 28,
+    "align": "left",
+    "italic": true,
+    "color": "cool",
+    "at": "L13@0.74",
+    "until": "L14-0.5"
+   },
+   {
+    "id": "dim3",
+    "type": "rect",
+    "rect": [
+     0,
+     0,
+     1600,
+     900
+    ],
+    "color": "board",
+    "width": 0,
+    "fill": "board",
+    "fillOpacity": 1,
+    "enter": "fade",
+    "at": "L15-0.35",
+    "dur": 0.3,
+    "until": "L17-0.1"
+   },
+   {
+    "id": "t3",
+    "type": "text",
+    "text": "3 · the scale",
+    "x": 420,
+    "y": 400,
+    "size": 64,
+    "align": "center",
+    "color": "chalk",
+    "at": "L15-0.3",
+    "dur": 0.6,
+    "until": "L15@0.3"
+   },
+   {
+    "id": "kBody",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -549,
+       1043,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       549,
+       1043,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       549,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       521,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       501,
+       465,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -501,
+       465,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -521,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -549,
+       985,
+       366
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "at": "L15@0.26",
+    "dur": 0.8,
+    "until": "L17@0.12"
+   },
+   {
+    "id": "kLegL",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -500,
+       465,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -500,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -340,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -340,
+       465,
+       340
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "at": "L15@0.32",
+    "dur": 0.5,
+    "until": "L17@0.12"
+   },
+   {
+    "id": "kLegR",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       500,
+       465,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       500,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       340,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       340,
+       465,
+       340
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "at": "L15@0.32",
+    "dur": 0.5,
+    "until": "L17@0.12"
+   },
+   {
+    "id": "kg",
+    "type": "number",
+    "x": 420,
+    "y": 420,
+    "from": 0,
+    "to": 800,
+    "decimals": 2,
+    "suffix": " kg",
+    "size": 64,
+    "color": "amber",
+    "at": "L15@0.3",
+    "dur": 2.0,
+    "ease": "inOut",
+    "until": "L17@0.12"
+   },
+   {
+    "id": "hcm",
+    "type": "label",
+    "text": "height 133 cm",
+    "x": 420,
+    "y": 490,
+    "size": 30,
+    "align": "center",
+    "color": "#b3a794",
+    "at": "L16@end+0.05",
+    "until": "L17@0.12"
+   },
+   {
+    "id": "mould",
+    "type": "polygon",
+    "points": [
+     [
+      468.2,
+      294.7
+     ],
+     [
+      468.2,
+      308.6
+     ],
+     [
+      475.0,
+      308.6
+     ],
+     [
+      479.8,
+      433.4
+     ],
+     [
+      480.0,
+      433.4
+     ],
+     [
+      480.0,
+      545.0
+     ],
+     [
+      518.4,
+      545.0
+     ],
+     [
+      518.4,
+      433.4
+     ],
+     [
+      681.6,
+      433.4
+     ],
+     [
+      681.6,
+      545.0
+     ],
+     [
+      720.0,
+      545.0
+     ],
+     [
+      720.0,
+      433.4
+     ],
+     [
+      720.2,
+      433.4
+     ],
+     [
+      725.0,
+      308.6
+     ],
+     [
+      731.8,
+      308.6
+     ],
+     [
+      731.8,
+      294.7
+     ]
+    ],
+    "color": "chalk",
+    "width": 3,
+    "fill": "#b8643e",
+    "fillOpacity": 0.25,
+    "at": "L17@0.06",
+    "dur": 0.8,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "fill",
+    "type": "polygon",
+    "points": [
+     [
+      468.2,
+      545
+     ],
+     [
+      468.2,
+      545
+     ],
+     [
+      475.0,
+      545
+     ],
+     [
+      479.8,
+      545
+     ],
+     [
+      480.0,
+      545
+     ],
+     [
+      480.0,
+      545
+     ],
+     [
+      518.4,
+      545
+     ],
+     [
+      518.4,
+      545
+     ],
+     [
+      681.6,
+      545
+     ],
+     [
+      681.6,
+      545
+     ],
+     [
+      720.0,
+      545
+     ],
+     [
+      720.0,
+      545
+     ],
+     [
+      720.2,
+      545
+     ],
+     [
+      725.0,
+      545
+     ],
+     [
+      731.8,
+      545
+     ],
+     [
+      731.8,
+      545
+     ]
+    ],
+    "color": "ember",
+    "width": 0,
+    "fill": "ember",
+    "fillOpacity": 0.9,
+    "enter": "fade",
+    "at": "L17@0.86",
+    "dur": 0.15,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "cr0",
+    "type": "polygon",
+    "origin": [
+     600.0,
+     106.0
+    ],
+    "points": [
+     [
+      570.0,
+      80.0
+     ],
+     [
+      630.0,
+      80.0
+     ],
+     [
+      626.0,
+      106.0
+     ],
+     [
+      616.0,
+      128.0
+     ],
+     [
+      600.0,
+      142.0
+     ],
+     [
+      584.0,
+      128.0
+     ],
+     [
+      574.0,
+      106.0
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.470",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa0",
+    "type": "arrow",
+    "from": [
+     600.0,
+     164.8
+    ],
+    "to": [
+     600.0,
+     276.5
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.860",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr1",
+    "type": "polygon",
+    "origin": [
+     762.7,
+     135.1
+    ],
+    "points": [
+     [
+      732.7,
+      109.1
+     ],
+     [
+      792.7,
+      109.1
+     ],
+     [
+      788.7,
+      135.1
+     ],
+     [
+      778.7,
+      157.1
+     ],
+     [
+      762.7,
+      171.1
+     ],
+     [
+      746.7,
+      157.1
+     ],
+     [
+      736.7,
+      135.1
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.520",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa1",
+    "type": "arrow",
+    "from": [
+     730.2,
+     188.1
+    ],
+    "to": [
+     668.3,
+     288.7
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.864",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr2",
+    "type": "polygon",
+    "origin": [
+     893.2,
+     216.7
+    ],
+    "points": [
+     [
+      863.2,
+      190.7
+     ],
+     [
+      923.2,
+      190.7
+     ],
+     [
+      919.2,
+      216.7
+     ],
+     [
+      909.2,
+      238.7
+     ],
+     [
+      893.2,
+      252.7
+     ],
+     [
+      877.2,
+      238.7
+     ],
+     [
+      867.2,
+      216.7
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.570",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa2",
+    "type": "arrow",
+    "from": [
+     834.5,
+     253.4
+    ],
+    "to": [
+     723.1,
+     323.0
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.868",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr3",
+    "type": "polygon",
+    "origin": [
+     965.6,
+     334.6
+    ],
+    "points": [
+     [
+      935.6,
+      308.6
+     ],
+     [
+      995.6,
+      308.6
+     ],
+     [
+      991.6,
+      334.6
+     ],
+     [
+      981.6,
+      356.6
+     ],
+     [
+      965.6,
+      370.6
+     ],
+     [
+      949.6,
+      356.6
+     ],
+     [
+      939.6,
+      334.6
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.640",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa3",
+    "type": "arrow",
+    "from": [
+     892.5,
+     347.7
+    ],
+    "to": [
+     753.6,
+     372.5
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.872",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr4",
+    "type": "polygon",
+    "origin": [
+     965.6,
+     465.4
+    ],
+    "points": [
+     [
+      935.6,
+      439.4
+     ],
+     [
+      995.6,
+      439.4
+     ],
+     [
+      991.6,
+      465.4
+     ],
+     [
+      981.6,
+      487.4
+     ],
+     [
+      965.6,
+      501.4
+     ],
+     [
+      949.6,
+      487.4
+     ],
+     [
+      939.6,
+      465.4
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.653",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa4",
+    "type": "arrow",
+    "from": [
+     892.5,
+     452.3
+    ],
+    "to": [
+     753.6,
+     427.5
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.876",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr5",
+    "type": "polygon",
+    "origin": [
+     893.2,
+     583.3
+    ],
+    "points": [
+     [
+      863.2,
+      557.3
+     ],
+     [
+      923.2,
+      557.3
+     ],
+     [
+      919.2,
+      583.3
+     ],
+     [
+      909.2,
+      605.3
+     ],
+     [
+      893.2,
+      619.3
+     ],
+     [
+      877.2,
+      605.3
+     ],
+     [
+      867.2,
+      583.3
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.666",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa5",
+    "type": "arrow",
+    "from": [
+     834.5,
+     546.6
+    ],
+    "to": [
+     723.1,
+     477.0
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.880",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr6",
+    "type": "polygon",
+    "origin": [
+     762.7,
+     664.9
+    ],
+    "points": [
+     [
+      732.7,
+      638.9
+     ],
+     [
+      792.7,
+      638.9
+     ],
+     [
+      788.7,
+      664.9
+     ],
+     [
+      778.7,
+      686.9
+     ],
+     [
+      762.7,
+      700.9
+     ],
+     [
+      746.7,
+      686.9
+     ],
+     [
+      736.7,
+      664.9
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.679",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa6",
+    "type": "arrow",
+    "from": [
+     730.2,
+     611.9
+    ],
+    "to": [
+     668.3,
+     511.3
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.884",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr7",
+    "type": "polygon",
+    "origin": [
+     600.0,
+     694.0
+    ],
+    "points": [
+     [
+      570.0,
+      668.0
+     ],
+     [
+      630.0,
+      668.0
+     ],
+     [
+      626.0,
+      694.0
+     ],
+     [
+      616.0,
+      716.0
+     ],
+     [
+      600.0,
+      730.0
+     ],
+     [
+      584.0,
+      716.0
+     ],
+     [
+      574.0,
+      694.0
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.692",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa7",
+    "type": "arrow",
+    "from": [
+     600.0,
+     635.2
+    ],
+    "to": [
+     600.0,
+     523.5
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.888",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr8",
+    "type": "polygon",
+    "origin": [
+     437.3,
+     664.9
+    ],
+    "points": [
+     [
+      407.3,
+      638.9
+     ],
+     [
+      467.3,
+      638.9
+     ],
+     [
+      463.3,
+      664.9
+     ],
+     [
+      453.3,
+      686.9
+     ],
+     [
+      437.3,
+      700.9
+     ],
+     [
+      421.3,
+      686.9
+     ],
+     [
+      411.3,
+      664.9
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.705",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa8",
+    "type": "arrow",
+    "from": [
+     469.8,
+     611.9
+    ],
+    "to": [
+     531.7,
+     511.3
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.892",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr9",
+    "type": "polygon",
+    "origin": [
+     306.8,
+     583.3
+    ],
+    "points": [
+     [
+      276.8,
+      557.3
+     ],
+     [
+      336.8,
+      557.3
+     ],
+     [
+      332.8,
+      583.3
+     ],
+     [
+      322.8,
+      605.3
+     ],
+     [
+      306.8,
+      619.3
+     ],
+     [
+      290.8,
+      605.3
+     ],
+     [
+      280.8,
+      583.3
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.718",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa9",
+    "type": "arrow",
+    "from": [
+     365.5,
+     546.6
+    ],
+    "to": [
+     476.9,
+     477.0
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.896",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr10",
+    "type": "polygon",
+    "origin": [
+     234.4,
+     465.4
+    ],
+    "points": [
+     [
+      204.4,
+      439.4
+     ],
+     [
+      264.4,
+      439.4
+     ],
+     [
+      260.4,
+      465.4
+     ],
+     [
+      250.4,
+      487.4
+     ],
+     [
+      234.4,
+      501.4
+     ],
+     [
+      218.4,
+      487.4
+     ],
+     [
+      208.4,
+      465.4
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.731",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa10",
+    "type": "arrow",
+    "from": [
+     307.5,
+     452.3
+    ],
+    "to": [
+     446.4,
+     427.5
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.900",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr11",
+    "type": "polygon",
+    "origin": [
+     234.4,
+     334.6
+    ],
+    "points": [
+     [
+      204.4,
+      308.6
+     ],
+     [
+      264.4,
+      308.6
+     ],
+     [
+      260.4,
+      334.6
+     ],
+     [
+      250.4,
+      356.6
+     ],
+     [
+      234.4,
+      370.6
+     ],
+     [
+      218.4,
+      356.6
+     ],
+     [
+      208.4,
+      334.6
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.744",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa11",
+    "type": "arrow",
+    "from": [
+     307.5,
+     347.7
+    ],
+    "to": [
+     446.4,
+     372.5
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.904",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr12",
+    "type": "polygon",
+    "origin": [
+     306.8,
+     216.7
+    ],
+    "points": [
+     [
+      276.8,
+      190.7
+     ],
+     [
+      336.8,
+      190.7
+     ],
+     [
+      332.8,
+      216.7
+     ],
+     [
+      322.8,
+      238.7
+     ],
+     [
+      306.8,
+      252.7
+     ],
+     [
+      290.8,
+      238.7
+     ],
+     [
+      280.8,
+      216.7
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.757",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa12",
+    "type": "arrow",
+    "from": [
+     365.5,
+     253.4
+    ],
+    "to": [
+     476.9,
+     323.0
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.908",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "cr13",
+    "type": "polygon",
+    "origin": [
+     437.3,
+     135.1
+    ],
+    "points": [
+     [
+      407.3,
+      109.1
+     ],
+     [
+      467.3,
+      109.1
+     ],
+     [
+      463.3,
+      135.1
+     ],
+     [
+      453.3,
+      157.1
+     ],
+     [
+      437.3,
+      171.1
+     ],
+     [
+      421.3,
+      157.1
+     ],
+     [
+      411.3,
+      135.1
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "ember",
+    "fillOpacity": 0.55,
+    "enter": "fade",
+    "at": "L17@0.770",
+    "dur": 0.25,
+    "until": "L18-0.15"
+   },
+   {
+    "id": "pa13",
+    "type": "arrow",
+    "from": [
+     469.8,
+     188.1
+    ],
+    "to": [
+     531.7,
+     288.7
+    ],
+    "color": "ember",
+    "width": 2.5,
+    "headSize": 10,
+    "at": "L17@0.912",
+    "dur": 0.4,
+    "until": "L18-0.2"
+   },
+   {
+    "id": "howMany",
+    "type": "label",
+    "text": "how many crucibles?  estimates vary",
+    "x": 600,
+    "y": 790,
+    "size": 30,
+    "align": "center",
+    "italic": true,
+    "color": "cool",
+    "at": "L17@0.7",
+    "until": "L18-0.15"
+   },
+   {
+    "id": "dim4",
+    "type": "rect",
+    "rect": [
+     0,
+     0,
+     1600,
+     900
+    ],
+    "color": "board",
+    "width": 0,
+    "fill": "board",
+    "fillOpacity": 1,
+    "enter": "fade",
+    "at": "L18-0.3",
+    "dur": 0.5,
+    "until": "L20@0.3"
+   },
+   {
+    "id": "aBody",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -549,
+       1043,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       549,
+       1043,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       549,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       521,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       501,
+       465,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -501,
+       465,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -521,
+       985,
+       366
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -549,
+       985,
+       366
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "fill": "amber",
+    "fillOpacity": 0.6,
+    "at": "L18@0.0",
+    "dur": 0.7,
+    "until": "L20-0.3"
+   },
+   {
+    "id": "aLegL",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -500,
+       465,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -500,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -340,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -340,
+       465,
+       340
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "fill": "amber",
+    "fillOpacity": 0.6,
+    "at": "L18@0.06",
+    "dur": 0.7,
+    "until": "L20-0.3"
+   },
+   {
+    "id": "aLegR",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       500,
+       465,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       500,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       340,
+       0,
+       340
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       340,
+       465,
+       340
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "fill": "amber",
+    "fillOpacity": 0.6,
+    "at": "L18@0.06",
+    "dur": 0.7,
+    "until": "L20-0.3"
+   },
+   {
+    "id": "aHandL",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -542,
+       1043,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -542,
+       1330,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -442,
+       1330,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -442,
+       1043,
+       0
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "fill": "amber",
+    "fillOpacity": 0.6,
+    "at": "L18@0.1",
+    "dur": 0.7,
+    "until": "L20-0.3"
+   },
+   {
+    "id": "aHandR",
+    "type": "polygon",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       542,
+       1043,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       542,
+       1330,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       442,
+       1330,
+       0
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       442,
+       1043,
+       0
+      ]
+     }
+    ],
+    "color": "chalk",
+    "width": 2.5,
+    "fill": "amber",
+    "fillOpacity": 0.6,
+    "at": "L18@0.1",
+    "dur": 0.7,
+    "until": "L20-0.3"
+   },
+   {
+    "id": "i1ax",
+    "type": "polyline",
+    "points": [
+     [
+      350,
+      310
+     ],
+     [
+      350,
+      440
+     ],
+     [
+      500,
+      440
+     ]
+    ],
+    "color": "dim",
+    "width": 2,
+    "at": "L18@0.17",
+    "dur": 0.3
+   },
+   {
+    "id": "i1c",
+    "type": "path",
+    "d": "M350 330 C 400 336, 450 370, 495 410",
+    "color": "chalk",
+    "width": 3.5,
+    "at": "L18@0.18",
+    "dur": 0.35
+   },
+   {
+    "id": "i1l",
+    "type": "label",
+    "text": "tin lets it pour",
+    "x": 420,
+    "y": 490,
+    "size": 32,
+    "align": "center",
+    "color": "chalk",
+    "at": "L18@0.18",
+    "until": "L18@0.42"
+   },
+   {
+    "id": "i2",
+    "type": "polygon",
+    "points": [
+     [
+      340,
+      320
+     ],
+     [
+      500,
+      320
+     ],
+     [
+      460,
+      360
+     ],
+     [
+      380,
+      360
+     ]
+    ],
+    "color": "chalk",
+    "width": 2,
+    "fill": "#b8643e",
+    "fillOpacity": 0.5,
+    "enter": "fade",
+    "at": "L18@0.43",
+    "dur": 0.3
+   },
+   {
+    "id": "i2l",
+    "type": "label",
+    "text": "pieces give it shape",
+    "x": 420,
+    "y": 490,
+    "size": 32,
+    "align": "center",
+    "color": "chalk",
+    "at": "L18@0.44",
+    "until": "L18@0.68"
+   },
+   {
+    "id": "i3c0",
+    "type": "polygon",
+    "points": [
+     [
+      476.5,
+      358.3
+     ],
+     [
+      503.5,
+      358.3
+     ],
+     [
+      501.7,
+      370.0
+     ],
+     [
+      497.2,
+      379.9
+     ],
+     [
+      490.0,
+      386.2
+     ],
+     [
+      482.8,
+      379.9
+     ],
+     [
+      478.3,
+      370.0
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "ember",
+    "fillOpacity": 0.6,
+    "enter": "fade",
+    "at": "L18@0.70",
+    "dur": 0.2
+   },
+   {
+    "id": "i3c1",
+    "type": "polygon",
+    "points": [
+     [
+      456.0,
+      400.7
+     ],
+     [
+      483.0,
+      400.7
+     ],
+     [
+      481.2,
+      412.4
+     ],
+     [
+      476.7,
+      422.3
+     ],
+     [
+      469.5,
+      428.6
+     ],
+     [
+      462.3,
+      422.3
+     ],
+     [
+      457.8,
+      412.4
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "ember",
+    "fillOpacity": 0.6,
+    "enter": "fade",
+    "at": "L18@0.71",
+    "dur": 0.2
+   },
+   {
+    "id": "i3c2",
+    "type": "polygon",
+    "points": [
+     [
+      406.5,
+      418.3
+     ],
+     [
+      433.5,
+      418.3
+     ],
+     [
+      431.7,
+      430.0
+     ],
+     [
+      427.2,
+      439.9
+     ],
+     [
+      420.0,
+      446.2
+     ],
+     [
+      412.8,
+      439.9
+     ],
+     [
+      408.3,
+      430.0
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "ember",
+    "fillOpacity": 0.6,
+    "enter": "fade",
+    "at": "L18@0.72",
+    "dur": 0.2
+   },
+   {
+    "id": "i3c3",
+    "type": "polygon",
+    "points": [
+     [
+      357.0,
+      400.7
+     ],
+     [
+      384.0,
+      400.7
+     ],
+     [
+      382.2,
+      412.4
+     ],
+     [
+      377.7,
+      422.3
+     ],
+     [
+      370.5,
+      428.6
+     ],
+     [
+      363.3,
+      422.3
+     ],
+     [
+      358.8,
+      412.4
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "ember",
+    "fillOpacity": 0.6,
+    "enter": "fade",
+    "at": "L18@0.73",
+    "dur": 0.2
+   },
+   {
+    "id": "i3c4",
+    "type": "polygon",
+    "points": [
+     [
+      336.5,
+      358.3
+     ],
+     [
+      363.5,
+      358.3
+     ],
+     [
+      361.7,
+      370.0
+     ],
+     [
+      357.2,
+      379.9
+     ],
+     [
+      350.0,
+      386.2
+     ],
+     [
+      342.8,
+      379.9
+     ],
+     [
+      338.3,
+      370.0
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "ember",
+    "fillOpacity": 0.6,
+    "enter": "fade",
+    "at": "L18@0.74",
+    "dur": 0.2
+   },
+   {
+    "id": "i3c5",
+    "type": "polygon",
+    "points": [
+     [
+      357.0,
+      315.9
+     ],
+     [
+      384.0,
+      315.9
+     ],
+     [
+      382.2,
+      327.6
+     ],
+     [
+      377.7,
+      337.5
+     ],
+     [
+      370.5,
+      343.8
+     ],
+     [
+      363.3,
+      337.5
+     ],
+     [
+      358.8,
+      327.6
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "ember",
+    "fillOpacity": 0.6,
+    "enter": "fade",
+    "at": "L18@0.75",
+    "dur": 0.2
+   },
+   {
+    "id": "i3c6",
+    "type": "polygon",
+    "points": [
+     [
+      406.5,
+      298.3
+     ],
+     [
+      433.5,
+      298.3
+     ],
+     [
+      431.7,
+      310.0
+     ],
+     [
+      427.2,
+      319.9
+     ],
+     [
+      420.0,
+      326.2
+     ],
+     [
+      412.8,
+      319.9
+     ],
+     [
+      408.3,
+      310.0
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "ember",
+    "fillOpacity": 0.6,
+    "enter": "fade",
+    "at": "L18@0.76",
+    "dur": 0.2
+   },
+   {
+    "id": "i3c7",
+    "type": "polygon",
+    "points": [
+     [
+      456.0,
+      315.9
+     ],
+     [
+      483.0,
+      315.9
+     ],
+     [
+      481.2,
+      327.6
+     ],
+     [
+      476.7,
+      337.5
+     ],
+     [
+      469.5,
+      343.8
+     ],
+     [
+      462.3,
+      337.5
+     ],
+     [
+      457.8,
+      327.6
+     ]
+    ],
+    "color": "chalk",
+    "width": 1.5,
+    "fill": "ember",
+    "fillOpacity": 0.6,
+    "enter": "fade",
+    "at": "L18@0.77",
+    "dur": 0.2
+   },
+   {
+    "id": "i3l",
+    "type": "label",
+    "text": "many hands make it huge",
+    "x": 420,
+    "y": 490,
+    "size": 32,
+    "align": "center",
+    "color": "chalk",
+    "at": "L18@0.7",
+    "until": "L18@end+0.1"
+   },
+   {
+    "id": "pcL",
+    "type": "polyline",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       -551.0,
+       985.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -550.2307692307693,
+       965.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -531.4615384615385,
+       945.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -530.6923076923077,
+       925.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -547.9230769230769,
+       905.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -547.1538461538462,
+       885.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -528.3846153846154,
+       865.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -527.6153846153846,
+       845.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -544.8461538461538,
+       825.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -544.0769230769231,
+       805.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -525.3076923076923,
+       785.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -524.5384615384615,
+       765.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -541.7692307692307,
+       745.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -541.0,
+       725.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -522.2307692307693,
+       705.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -521.4615384615385,
+       685.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -538.6923076923076,
+       665.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -537.9230769230769,
+       645.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -519.1538461538462,
+       625.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -518.3846153846154,
+       605.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -535.6153846153846,
+       585.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -534.8461538461538,
+       565.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -516.0769230769231,
+       545.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -515.3076923076924,
+       525.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -532.5384615384615,
+       505.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -531.7692307692307,
+       485.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       -513.0,
+       465.0,
+       380
+      ]
+     }
+    ],
+    "color": "amber",
+    "width": 4,
+    "at": "L19@0.12",
+    "dur": 0.8,
+    "until": "L20-0.3"
+   },
+   {
+    "id": "pcR",
+    "type": "polyline",
+    "points": [
+     {
+      "who": "ding",
+      "point": [
+       551.0,
+       985.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       550.2307692307693,
+       965.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       531.4615384615385,
+       945.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       530.6923076923077,
+       925.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       547.9230769230769,
+       905.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       547.1538461538462,
+       885.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       528.3846153846154,
+       865.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       527.6153846153846,
+       845.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       544.8461538461538,
+       825.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       544.0769230769231,
+       805.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       525.3076923076923,
+       785.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       524.5384615384615,
+       765.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       541.7692307692307,
+       745.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       541.0,
+       725.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       522.2307692307693,
+       705.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       521.4615384615385,
+       685.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       538.6923076923076,
+       665.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       537.9230769230769,
+       645.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       519.1538461538462,
+       625.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       518.3846153846154,
+       605.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       535.6153846153846,
+       585.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       534.8461538461538,
+       565.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       516.0769230769231,
+       545.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       515.3076923076924,
+       525.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       532.5384615384615,
+       505.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       531.7692307692307,
+       485.0,
+       380
+      ]
+     },
+     {
+      "who": "ding",
+      "point": [
+       513.0,
+       465.0,
+       380
+      ]
+     }
+    ],
+    "color": "amber",
+    "width": 4,
+    "at": "L19@0.15",
+    "dur": 0.8,
+    "until": "L20-0.3"
+   },
+   {
+    "id": "proof",
+    "type": "label",
+    "text": "the recipe is written\non the corners",
+    "x": 400,
+    "y": 440,
+    "size": 36,
+    "align": "center",
+    "italic": true,
+    "color": "amber",
+    "at": "L19@0.52",
+    "until": "L20-0.3"
+   }
+  ],
+  "cues": [
+   {
+    "t": "L0@0.55",
+    "id": "dim",
+    "do": "fade",
+    "to": 0.8,
+    "dur": 0.9
+   },
+   {
+    "t": "L1-0.1",
+    "id": "dim",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.7
+   },
+   {
+    "t": "L0@end",
+    "ids": [
+     "cL",
+     "cR"
+    ],
+    "do": "pulse",
+    "amount": 0.25,
+    "color": "chalk",
+    "dur": 0.7
+   },
+   {
+    "t": "L1@0.78",
+    "ids": [
+     "cL",
+     "cR"
+    ],
+    "do": "color",
+    "to": "amber",
+    "dur": 0.4
+   },
+   {
+    "t": "L1@0.78",
+    "ids": [
+     "cL",
+     "cR"
+    ],
+    "do": "set",
+    "props": {
+     "width": 9
+    }
+   },
+   {
+    "t": "L2@0.22",
+    "ids": [
+     "cL",
+     "cR"
+    ],
+    "do": "fade",
+    "to": 0.55,
+    "dur": 0.4
+   },
+   {
+    "t": "L2@0.45",
+    "ids": [
+     "cL",
+     "cR"
+    ],
+    "do": "fade",
+    "to": 1,
+    "dur": 0.4
+   },
+   {
+    "t": "L2@0.45",
+    "ids": [
+     "cL",
+     "cR"
+    ],
+    "do": "pulse",
+    "amount": 0.2,
+    "color": "amber",
+    "dur": 0.7
+   },
+   {
+    "t": "L5@0.15",
+    "id": "note1",
+    "do": "fade",
+    "to": 0.45,
+    "dur": 0.8
+   },
+   {
+    "t": "L4@0.86",
+    "id": "pN",
+    "do": "move",
+    "by": [
+     0,
+     -46
+    ],
+    "dur": 0.8
+   },
+   {
+    "t": "L6@0.02",
+    "id": "pN",
+    "do": "move",
+    "by": [
+     0,
+     46
+    ],
+    "dur": 0.9
+   },
+   {
+    "t": "L8@0.6",
+    "id": "pN",
+    "do": "move",
+    "by": [
+     0,
+     -36
+    ],
+    "dur": 0.9,
+    "ease": "in"
+   },
+   {
+    "t": "L8@0.66",
+    "id": "pN",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.8
+   },
+   {
+    "t": "L4@0.86",
+    "id": "pS",
+    "do": "move",
+    "by": [
+     0,
+     46
+    ],
+    "dur": 0.8
+   },
+   {
+    "t": "L6@0.02",
+    "id": "pS",
+    "do": "move",
+    "by": [
+     0,
+     -46
+    ],
+    "dur": 0.9
+   },
+   {
+    "t": "L8@0.6",
+    "id": "pS",
+    "do": "move",
+    "by": [
+     0,
+     516
+    ],
+    "dur": 0.9,
+    "ease": "in"
+   },
+   {
+    "t": "L8@0.66",
+    "id": "pS",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.8
+   },
+   {
+    "t": "L4@0.86",
+    "id": "pW",
+    "do": "move",
+    "by": [
+     -46,
+     0
+    ],
+    "dur": 0.8
+   },
+   {
+    "t": "L6@0.02",
+    "id": "pW",
+    "do": "move",
+    "by": [
+     46,
+     0
+    ],
+    "dur": 0.9
+   },
+   {
+    "t": "L8@0.6",
+    "id": "pW",
+    "do": "move",
+    "by": [
+     -276,
+     240
+    ],
+    "dur": 0.9,
+    "ease": "in"
+   },
+   {
+    "t": "L8@0.66",
+    "id": "pW",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.8
+   },
+   {
+    "t": "L4@0.86",
+    "id": "pE",
+    "do": "move",
+    "by": [
+     46,
+     0
+    ],
+    "dur": 0.8
+   },
+   {
+    "t": "L6@0.02",
+    "id": "pE",
+    "do": "move",
+    "by": [
+     -46,
+     0
+    ],
+    "dur": 0.9
+   },
+   {
+    "t": "L8@0.6",
+    "id": "pE",
+    "do": "move",
+    "by": [
+     276,
+     240
+    ],
+    "dur": 0.9,
+    "ease": "in"
+   },
+   {
+    "t": "L8@0.66",
+    "id": "pE",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.8
+   },
+   {
+    "t": "L5@0.15",
+    "id": "model",
+    "do": "morph",
+    "to": [
+     [
+      365.0,
+      225.8
+     ],
+     [
+      835.0,
+      225.8
+     ],
+     [
+      835.0,
+      534.2
+     ],
+     [
+      365.0,
+      534.2
+     ]
+    ],
+    "dur": 1.3
+   },
+   {
+    "t": "L7@0.35",
+    "id": "gap",
+    "do": "highlight",
+    "color": "amber",
+    "to": 1,
+    "dur": 0.5
+   },
+   {
+    "t": "L7@0.35",
+    "id": "gap",
+    "do": "pulse",
+    "amount": 0.05,
+    "color": "amber",
+    "dur": 0.8
+   },
+   {
+    "t": "L8@0.78",
+    "ids": [
+     "model",
+     "coreTag"
+    ],
+    "do": "clear",
+    "dur": 0.5
+   },
+   {
+    "t": "L9@0.38",
+    "id": "fin0",
+    "do": "pulse",
+    "amount": 0.6,
+    "color": "amber",
+    "dur": 0.6
+   },
+   {
+    "t": "L9@0.38",
+    "id": "fin1",
+    "do": "pulse",
+    "amount": 0.6,
+    "color": "amber",
+    "dur": 0.6
+   },
+   {
+    "t": "L9@0.38",
+    "id": "fin2",
+    "do": "pulse",
+    "amount": 0.6,
+    "color": "amber",
+    "dur": 0.6
+   },
+   {
+    "t": "L9@0.38",
+    "id": "fin3",
+    "do": "pulse",
+    "amount": 0.6,
+    "color": "amber",
+    "dur": 0.6
+   },
+   {
+    "t": "L9@0.61",
+    "id": "dim5",
+    "do": "fade",
+    "to": 0.88,
+    "dur": 0.05
+   },
+   {
+    "t": "L9@0.86",
+    "id": "dim5",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.7
+   },
+   {
+    "t": "L9@0.85",
+    "ids": [
+     "mcL",
+     "mcR"
+    ],
+    "do": "pulse",
+    "amount": 0.3,
+    "color": "amber",
+    "dur": 0.8
+   },
+   {
+    "t": "L14-0.45",
+    "id": "card",
+    "do": "move",
+    "by": [
+     180,
+     -480
+    ],
+    "dur": 0.5
+   },
+   {
+    "t": "L14@0.62",
+    "id": "card",
+    "do": "move",
+    "by": [
+     900,
+     0
+    ],
+    "dur": 0.7,
+    "ease": "in"
+   },
+   {
+    "t": "L15@0.32",
+    "id": "dim3",
+    "do": "fade",
+    "to": 0.0,
+    "dur": 0.6
+   },
+   {
+    "t": "L16@0.03",
+    "id": "kg",
+    "do": "count",
+    "from": 800,
+    "to": 832.84,
+    "dur": 2.9,
+    "ease": "out"
+   },
+   {
+    "t": "L16@0.96",
+    "id": "kg",
+    "do": "pulse",
+    "amount": 0.14,
+    "color": "amber",
+    "dur": 0.7
+   },
+   {
+    "t": "L17@0.87",
+    "id": "fill",
+    "do": "morph",
+    "to": [
+     [
+      468.2,
+      294.7
+     ],
+     [
+      468.2,
+      308.6
+     ],
+     [
+      475.0,
+      308.6
+     ],
+     [
+      479.8,
+      433.4
+     ],
+     [
+      480.0,
+      433.4
+     ],
+     [
+      480.0,
+      545.0
+     ],
+     [
+      518.4,
+      545.0
+     ],
+     [
+      518.4,
+      433.4
+     ],
+     [
+      681.6,
+      433.4
+     ],
+     [
+      681.6,
+      545.0
+     ],
+     [
+      720.0,
+      545.0
+     ],
+     [
+      720.0,
+      433.4
+     ],
+     [
+      720.2,
+      433.4
+     ],
+     [
+      725.0,
+      308.6
+     ],
+     [
+      731.8,
+      308.6
+     ],
+     [
+      731.8,
+      294.7
+     ]
+    ],
+    "dur": 0.85,
+    "ease": "inOut"
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr0",
+    "do": "rotate",
+    "to": 0.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr1",
+    "do": "rotate",
+    "to": 18.9,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr2",
+    "do": "rotate",
+    "to": 33.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr3",
+    "do": "rotate",
+    "to": 33.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr4",
+    "do": "rotate",
+    "to": 33.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr5",
+    "do": "rotate",
+    "to": 33.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr6",
+    "do": "rotate",
+    "to": 33.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr7",
+    "do": "rotate",
+    "to": -33.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr8",
+    "do": "rotate",
+    "to": -33.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr9",
+    "do": "rotate",
+    "to": -33.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr10",
+    "do": "rotate",
+    "to": -33.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr11",
+    "do": "rotate",
+    "to": -33.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr12",
+    "do": "rotate",
+    "to": -33.0,
+    "dur": 0.4
+   },
+   {
+    "t": "L17@0.84",
+    "id": "cr13",
+    "do": "rotate",
+    "to": -18.9,
+    "dur": 0.4
+   },
+   {
+    "t": "L18-0.3",
+    "id": "dim4",
+    "do": "fade",
+    "to": 0.72,
+    "dur": 0.5
+   },
+   {
+    "t": "L20-0.5",
+    "id": "dim4",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.9
+   },
+   {
+    "t": "L18@0.0",
+    "id": "aBody",
+    "do": "set",
+    "props": {
+     "fill": 0
+    }
+   },
+   {
+    "t": "L18@0.06",
+    "id": "aLegL",
+    "do": "set",
+    "props": {
+     "fill": 0
+    }
+   },
+   {
+    "t": "L18@0.06",
+    "id": "aLegR",
+    "do": "set",
+    "props": {
+     "fill": 0
+    }
+   },
+   {
+    "t": "L18@0.1",
+    "id": "aHandL",
+    "do": "set",
+    "props": {
+     "fill": 0
+    }
+   },
+   {
+    "t": "L18@0.1",
+    "id": "aHandR",
+    "do": "set",
+    "props": {
+     "fill": 0
+    }
+   },
+   {
+    "t": "L18@0.93",
+    "id": "aLegL",
+    "do": "set",
+    "props": {
+     "fill": 1
+    }
+   },
+   {
+    "t": "L18@0.93",
+    "id": "aLegR",
+    "do": "set",
+    "props": {
+     "fill": 1
+    }
+   },
+   {
+    "t": "L18@0.97",
+    "id": "aBody",
+    "do": "set",
+    "props": {
+     "fill": 1
+    }
+   },
+   {
+    "t": "L18@end+0.04",
+    "id": "aHandL",
+    "do": "set",
+    "props": {
+     "fill": 1
+    }
+   },
+   {
+    "t": "L18@end+0.04",
+    "id": "aHandR",
+    "do": "set",
+    "props": {
+     "fill": 1
+    }
+   },
+   {
+    "t": "L18@0.36",
+    "id": "i1ax",
+    "do": "move",
+    "by": [
+     650,
+     90
+    ],
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.36",
+    "id": "i1ax",
+    "do": "scale",
+    "to": 0.3,
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.36+0.45",
+    "id": "i1ax",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.15
+   },
+   {
+    "t": "L18@0.36",
+    "id": "i1c",
+    "do": "move",
+    "by": [
+     650,
+     90
+    ],
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.36",
+    "id": "i1c",
+    "do": "scale",
+    "to": 0.3,
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.36+0.45",
+    "id": "i1c",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.15
+   },
+   {
+    "t": "L18@0.61",
+    "id": "i2",
+    "do": "move",
+    "by": [
+     650,
+     90
+    ],
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.61",
+    "id": "i2",
+    "do": "scale",
+    "to": 0.3,
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.61+0.45",
+    "id": "i2",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.15
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c0",
+    "do": "move",
+    "by": [
+     650,
+     90
+    ],
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c0",
+    "do": "scale",
+    "to": 0.3,
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88+0.45",
+    "id": "i3c0",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.15
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c1",
+    "do": "move",
+    "by": [
+     650,
+     90
+    ],
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c1",
+    "do": "scale",
+    "to": 0.3,
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88+0.45",
+    "id": "i3c1",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.15
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c2",
+    "do": "move",
+    "by": [
+     650,
+     90
+    ],
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c2",
+    "do": "scale",
+    "to": 0.3,
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88+0.45",
+    "id": "i3c2",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.15
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c3",
+    "do": "move",
+    "by": [
+     650,
+     90
+    ],
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c3",
+    "do": "scale",
+    "to": 0.3,
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88+0.45",
+    "id": "i3c3",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.15
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c4",
+    "do": "move",
+    "by": [
+     650,
+     90
+    ],
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c4",
+    "do": "scale",
+    "to": 0.3,
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88+0.45",
+    "id": "i3c4",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.15
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c5",
+    "do": "move",
+    "by": [
+     650,
+     90
+    ],
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c5",
+    "do": "scale",
+    "to": 0.3,
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88+0.45",
+    "id": "i3c5",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.15
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c6",
+    "do": "move",
+    "by": [
+     650,
+     90
+    ],
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c6",
+    "do": "scale",
+    "to": 0.3,
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88+0.45",
+    "id": "i3c6",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.15
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c7",
+    "do": "move",
+    "by": [
+     650,
+     90
+    ],
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88",
+    "id": "i3c7",
+    "do": "scale",
+    "to": 0.3,
+    "dur": 0.55,
+    "ease": "in"
+   },
+   {
+    "t": "L18@0.88+0.45",
+    "id": "i3c7",
+    "do": "fade",
+    "to": 0,
+    "dur": 0.15
+   },
+   {
+    "t": "L19@0.05",
+    "ids": [
+     "aBody",
+     "aLegL",
+     "aLegR",
+     "aHandL",
+     "aHandR"
+    ],
+    "do": "fade",
+    "to": 0.22,
+    "dur": 0.8
+   },
+   {
+    "t": "L19@0.55",
+    "ids": [
+     "pcL",
+     "pcR"
+    ],
+    "do": "highlight",
+    "color": "amber",
+    "to": 1,
+    "dur": 0.4
+   },
+   {
+    "t": "L19@0.7",
+    "ids": [
+     "pcL",
+     "pcR"
+    ],
+    "do": "pulse",
+    "amount": 0.3,
+    "color": "amber",
+    "dur": 0.9
+   }
+  ]
+ }
+}

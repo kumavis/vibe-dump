@@ -1,0 +1,74 @@
+{
+  "_doc": "Voice-side overrides for this clip (tools/voice/voice.py loads podcast/clips/<id>/overrides.json and deep-merges it over the script's voiceOverrides; see tools/voice/run.sh). DING = Kokoro bm_lewis cast settings, dry, + bronze-synth preset subtle (ring ducked under the other speakers); Snatched news footage outside the feast: open air with a doorway slap, feast murmur bed, handheld level riding, DING dragged left to right. Rewritten as DING's monologue (nine DING lines, one AXE line); YI is on screen but silent (env.yi all zero). DING still pans -0.4 -> +0.5 across his lines and the handheld level ride stays.",
+  "voiceOverrides": {
+    "ding": {
+      "fx": false,
+      "post": {
+        "preset": "subtle",
+        "headroom": true,
+        "duckUnder": {
+          "db": 10,
+          "attack": 0.02,
+          "release": 0.15
+        }
+      }
+    },
+    "yue": {
+      "fx": false
+    },
+    "sharedRoom": {
+      "rt60": 0.7,
+      "size": 1.3,
+      "damp_hz": 4000,
+      "predelay_ms": 15,
+      "mix": 0.08,
+      "send": {
+        "yue": 0.7
+      }
+    },
+    "panRamp": {
+      "ding": [
+        -0.4,
+        0.5
+      ]
+    },
+    "levelRide": {
+      "db": 1.0,
+      "period": 2.0,
+      "seed": 3
+    },
+    "bed": {
+      "kind": "murmur",
+      "rel_db": -30
+    }
+  },
+  "variants": {
+    "yue-am_adam": {
+      "voiceOverrides": {
+        "yue": {
+          "cast": {
+            "voice": "am_adam",
+            "speed": 0.88,
+            "pitch": -0.5
+          }
+        }
+      }
+    },
+    "yue-am_michael": {
+      "voiceOverrides": {
+        "yue": {
+          "cast": {
+            "voice": "am_michael",
+            "speed": 0.9,
+            "pitch": 0.0
+          }
+        }
+      }
+    },
+    "no-murmur": {
+      "voiceOverrides": {
+        "bed": null
+      }
+    }
+  }
+}

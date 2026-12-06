@@ -1,0 +1,82 @@
+{
+  "id": "00",
+  "title": "Engine demo",
+  "seed": 7,
+  "duration": 24,
+  "style": { "puppetry": "full", "look": "studio", "handheld": 0.12 },
+  "cast": { "ding": { "emotion": "pompous" }, "yi": { "emotion": "smug" } },
+  "lines": {
+    "0": { "listener": "skeptical" },
+    "2": { "listener": "delighted" },
+    "4": { "listener": "deadpan" }
+  },
+  "styles": [
+    { "from": "L0@0.5", "to": "L0@end+0.15", "puppetry": "relief" },
+    { "from": "L1-0.2", "to": "L1@end+0.15", "puppetry": "muppet" },
+    { "from": "L2-0.2", "to": "L2@end+0.1", "puppetry": "stepped", "step": 8 },
+    { "from": "L3-0.1", "to": "L4@end+0.15", "puppetry": "resonance" },
+    { "from": "L5-0.2", "to": 30, "puppetry": "cartoon" }
+  ],
+  "shots": [
+    { "t": 0, "shot": "wide-high", "to": "wide", "dur": 2.6 },
+    { "t": "L0-0.1", "shot": "wide", "push": 0.14 },
+    { "t": "L0@0.5", "shot": "mcu-ding", "orbit": -6 },
+    { "t": "L1-0.15", "shot": "ots-yi", "push": 0.08 },
+    { "t": "L1@0.6", "shot": "cu-yi", "crash": true },
+    { "t": "L2-0.2", "layout": "split", "left": "mcu-ding", "right": "mcu-yi", "step": 8, "shake": 0.25 },
+    { "t": "L3-0.1", "shot": "low-yi", "layout": "pip", "inset": "cu-ding", "corner": "top-left", "insetSize": 0.27 },
+    { "t": "L4-0.02", "shot": "cu-ding", "crash": true, "shake": 0.6 },
+    { "t": "L5-0.2", "shot": "two-shot", "orbit": 16, "push": 0.1 },
+    { "t": "L5@end+0.35", "shot": "wide", "to": "wide-high", "blend": 0.5 }
+  ],
+  "looks": [
+    { "t": "L2-0.2", "look": "breaking-news" },
+    { "t": "L5-0.2", "look": "commercial", "dur": 0.7 },
+    { "t": "L5@end+1.2", "look": "temple", "dur": 0.6 }
+  ],
+  "patina": [
+    { "t": "L5@0.15", "who": "ding", "preset": "as-cast", "dur": 1.6 },
+    { "t": "L5@end+1.2", "who": "ding", "preset": "excavated-green", "dur": 0.8 },
+    { "t": "L5@0.3", "who": "yi", "age": 0.15, "dur": 1.5 }
+  ],
+  "cues": [
+    { "t": "L0@0.04", "who": "ding", "do": "puff-up" },
+    { "t": "L0@0.3", "who": "yi", "do": "side-eye" },
+    { "t": "L0@0.92", "who": "ding", "do": "wink", "side": "L" },
+    { "line": 1, "at": 0.03, "who": "yi", "do": "hat-tip" },
+    { "line": 1, "at": 0.45, "who": "ding", "do": "side-eye" },
+    { "line": 1, "at": 0.72, "who": "ding", "do": "ear-waggle" },
+    { "t": "L2@0.0", "who": "yi", "set": { "browTilt": 0.8, "eyeWide": -0.5 }, "dur": 1.4 },
+    { "t": "L2@0.18", "who": "ding", "do": "stomp", "side": "R" },
+    { "t": "L2@0.55", "who": "yi", "do": "lid-pop" },
+    { "t": "L2@0.82", "who": "ding", "do": "nod" },
+    { "t": "L3@0.15", "who": "ding", "do": "sag", "dur": 1.6 },
+    { "t": "L3@0.55", "who": "yi", "do": "slow-blink" },
+    { "t": "L4@0.0", "who": "ding", "do": "gasp" },
+    { "t": "L4@0.3", "who": "yi", "do": "recoil" },
+    { "t": "L4@0.45", "who": "ding", "do": "shake-no" },
+    { "t": "L4@0.62", "who": "ding", "do": "shiver" },
+    { "t": "L4@end+0.05", "who": "yi", "do": "lid-slam" },
+    { "t": "L5@0.0", "who": "yi", "do": "lean-in", "dur": 1.8 },
+    { "t": "L5@0.45", "who": "ding", "do": "double-take" },
+    { "t": "L5@0.85", "who": "yi", "do": "look-to-camera" },
+    { "t": "L5@end+0.05", "who": "yi", "do": "laugh" },
+    { "t": "L5@end+0.1", "who": "ding", "do": "hop" },
+    { "t": "L5@end+0.75", "who": "ding", "do": "spin" }
+  ],
+  "overlays": [
+    { "type": "slate", "from": 0, "to": 1.0, "clip": "00", "title": "Engine demo — every style, shot and overlay", "style": "full → relief → muppet → stepped → resonance → cartoon", "look": "studio → breaking-news → commercial → temple", "date": "2026-11-13", "fade": 0.15 },
+    { "type": "title", "from": 1.0, "to": 2.45, "episode": "Episode 0 · The pilot", "fade": 0.3 },
+    { "type": "bug", "from": 2.45, "to": "L2-0.15" },
+    { "type": "bug", "from": "L2@end+0.1", "to": "L5@end+1.8" },
+    { "type": "lower-third", "who": "ding", "from": "L0@0.12", "to": "L0@0.8" },
+    { "type": "lower-third", "who": "yi", "side": "right", "from": "L1@0.08", "to": "L1@0.75" },
+    { "type": "breaking", "from": "L2@0.02", "to": "L2@end", "headline": "King consults turtles. Again.", "sub": "Diviners say cracks “inconclusive”" },
+    { "type": "ticker", "breaking": true, "from": "L2-0.1", "to": "L4@end+0.2", "text": ["Millet futures steady", "Zhou border: “just visiting”", "Ancestors decline to comment", "Rain forecast pending sacrifice"] },
+    { "type": "label", "at": "mid-left", "text": "Ding · the palace", "from": "L2-0.1", "to": "L2@end" },
+    { "type": "label", "at": "mid-right", "text": "Yi · the wine cellar", "from": "L2-0.1", "to": "L2@end" },
+    { "type": "card", "kind": "poll", "layout": "inset", "from": "L3-0.05", "to": "L4@end+0.2", "title": "Should the king ask again?", "items": [ { "label": "Yes, until it says yes", "value": 12 }, { "label": "No", "value": 81 }, { "label": "Ask the ancestors", "value": 7 } ], "footer": "Sample: 1 plastron · Margin of error: ±1 ancestor" },
+    { "type": "card", "kind": "sponsor", "layout": "full", "from": "L5@end+1.85", "to": "L5@end+2.45", "name": "Shang Millet Wine", "tagline": "Aged in bronze since 1200 BCE", "fade": 0.2 },
+    { "type": "end", "from": "L5@end+2.45", "to": 99, "fade": 0.25, "next": "Who really owns the Mandate of Heaven?", "credits": ["Ding — himself", "Yi — herself", "Cast at Anyang"] }
+  ]
+}

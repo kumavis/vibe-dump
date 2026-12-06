@@ -1,0 +1,51 @@
+{
+  "_doc": "Voice-side overrides for this clip (tools/voice/voice.py loads podcast/clips/<id>/overrides.json and deep-merges it over the script's voiceOverrides; see tools/voice/run.sh). DING = Kokoro bm_lewis cast settings, dry, + bronze-synth preset subtle (ring ducked under the other speakers); YI = Chatterbox picks as recorded. Explainer: closer, drier, steadier; YI slightly forward.",
+  "voiceOverrides": {
+    "ding": {
+      "fx": false,
+      "post": {
+        "preset": "subtle",
+        "headroom": true,
+        "duckUnder": {
+          "db": 10,
+          "attack": 0.02,
+          "release": 0.15
+        }
+      }
+    },
+    "yi": {
+      "takes": "podcast/clips/21-explainer/takes/yi/picks.json",
+      "fx": false,
+      "emotionGain": true,
+      "gain_db": 1.0
+    },
+    "sharedRoom": {
+      "rt60": 0.35,
+      "size": 0.7,
+      "damp_hz": 5000,
+      "predelay_ms": 6,
+      "mix": 0.07,
+      "send": {
+        "yi": 0.7,
+        "ding": 1.0
+      }
+    }
+  },
+  "variants": {},
+  "scratch": {
+    "_doc": "tools/voice/run.sh <id> --scratch: provisional track for blocking (YI = Kokoro bf_emma stand-in at her cast speed, dry; DING and the AXE as final). voice.json carries \"scratch\": true.",
+    "voiceOverrides": {
+      "yi": {
+        "cast": {
+          "voice": "bf_emma",
+          "speed": 1.05,
+          "pitch": 0.0
+        },
+        "fx": false,
+        "takes": null,
+        "emotionGain": null,
+        "gain_db": null
+      }
+    }
+  }
+}

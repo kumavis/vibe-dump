@@ -1,0 +1,243 @@
+{
+  "id": "24-succulent-meal",
+  "title": "A Succulent Meal",
+  "logline": "The court's Axe hauls DING out of the ancestral feast, and DING plays it to the camera as the great injustice of the age. The charge turns out to be feasting on the wrong day under the new ritual calendar.",
+  "targetSeconds": 45,
+  "notes": {
+    "intent": "Snatched news footage of a grand man's removal. DING orates at full volume and full dignity while being dragged. The AXE is unhurried, literal, and grinning. YI is the delighted bystander who keeps popping into frame. The comedy is DING's dignity under handling, not the original footage. The charge comes late and is tiny and bureaucratic: the new fixed ritual calendar says this ancestor isn't due until next xun.",
+    "source": "Shape only, from the famous arrest footage: appeal to grand principle, demand for the charge, the connoisseur's compliment on the officer's hold, the turn to the onlookers, the indignity of being handled. The one borrowed phrase is 'a succulent meal', which is literally DING's job description. Nobody is named or imitated, and every line is original.",
+    "camera": "Handheld, a beat late, reframing constantly, slight zoom hunting. Night temple courtyard during a feast: smoke, torches, the blurred shapes of other vessels on the altar. DING is dragged across frame from left to right over the whole piece, with the AXE's grinning face often looming out of focus in the foreground. Firelight look throughout.",
+    "yue": "The AXE has hooked one of DING's upright handles with his blade's corner and is towing him, unhurried. He has four lines, all short and flat. His habits are the grin straining toward a frown and failing, and the chopping nod that ends discussions (used on his last line)."
+  },
+  "lines": [
+    {
+      "speaker": "ding",
+      "text": "Unhand my handle! This is the ancestral feast!",
+      "emotion": "angry",
+      "gap": 0.3,
+      "visual": "The camera whips in late: smoke, torches, then DING already at frame-left, sliding right with the AXE's blade hooked through one upright handle. The AXE's grin is huge and soft-focus in the foreground.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.3,
+          "do": "legs scrabble on the flagstones"
+        },
+        {
+          "who": "yue",
+          "at": 0.8,
+          "do": "grin"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "I am a sacred vessel, at a sacred meal!",
+      "say": "I am a sacred vessel... at a sacred meal!",
+      "emotion": "angry",
+      "gap": 0.2,
+      "visual": "The camera finds focus on DING's mask, which plays straight to the lens.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "look-to-camera"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "Oh! Ding is being removed!",
+      "emotion": "delighted",
+      "gap": 0.1,
+      "visual": "YI pops up into the bottom-right corner of the frame, too close to the lens, lid bouncing.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.2,
+          "do": "lid-pop"
+        },
+        {
+          "who": "yi",
+          "at": 0.7,
+          "do": "hop"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Removed? For holding a meal? A succulent meal? That is my purpose!",
+      "say": "Removed? For holding a meal? A succulent meal? That, is my purpose!",
+      "emotion": "angry",
+      "gap": 0.2,
+      "visual": "The camera swings back to DING, who is now centre-frame and still moving right.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.85,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "yue",
+      "text": "Keep moving, please.",
+      "emotion": "deadpan",
+      "gap": 0.2,
+      "visual": "The AXE's grin passes right across the lens, filling it.",
+      "react": [
+        {
+          "who": "yue",
+          "at": 0.5,
+          "do": "grin"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "By the handle, not the leg. A professional.",
+      "say": "By the handle... not the leg. A professional.",
+      "emotion": "smug",
+      "gap": 0.3,
+      "visual": "A quick tilt down to the hooked handle, then back up to DING's face, now gracious.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.1,
+          "do": "glances down at the grip"
+        },
+        {
+          "who": "ding",
+          "at": 0.8,
+          "do": "nod"
+        }
+      ]
+    },
+    {
+      "speaker": "yue",
+      "text": "Thank you. I trained.",
+      "emotion": "deadpan",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "yue",
+          "at": 0.5,
+          "do": "grin strains toward modesty, and fails"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Nobles! Ancestors! See how the court treats its heaviest servant!",
+      "say": "Nobles! Ancestors! See how the court treats, its heaviest servant!",
+      "emotion": "angry",
+      "gap": 0.2,
+      "visual": "The camera loses him: a whip pan to the crowd of blurred vessels on the altar, then back. DING has slid on to frame-right.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.3,
+          "do": "turns to address the crowd"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "We're seeing it! Keep going!",
+      "emotion": "delighted",
+      "gap": 0.1,
+      "visual": "YI, from the bottom corner again.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.5,
+          "do": "lid-hop"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Name my offence, Axe!",
+      "emotion": "angry",
+      "gap": 0.2,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.6,
+          "do": "stomp"
+        }
+      ]
+    },
+    {
+      "speaker": "yue",
+      "text": "Unscheduled feasting. This ancestor is not due until next xun.",
+      "say": "Unscheduled feasting. This ancestor, is not due until next shoon.",
+      "emotion": "deadpan",
+      "gap": 0.4,
+      "visual": "The AXE stops walking for the first time. He is close and grinning.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.9,
+          "do": "double-take"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "Next xun?",
+      "say": "Next... shoon?",
+      "emotion": "surprised",
+      "gap": 0.6,
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.5,
+          "do": "sag"
+        }
+      ]
+    },
+    {
+      "speaker": "yi",
+      "text": "New calendar, darling. All fixed.",
+      "emotion": "conspiratorial",
+      "gap": 0.2,
+      "visual": "YI, fully in frame now, lid tipped like a hat.",
+      "react": [
+        {
+          "who": "yi",
+          "at": 0.6,
+          "do": "hat-tip"
+        }
+      ]
+    },
+    {
+      "speaker": "ding",
+      "text": "I shall return in exactly ten days!",
+      "say": "I shall return, in exactly, ten days!",
+      "emotion": "smug",
+      "gap": 0.3,
+      "visual": "DING is towed out of frame-right mid-sentence, so the last words come from off-screen. The camera whips after him and finds only a doorway and smoke.",
+      "react": [
+        {
+          "who": "ding",
+          "at": 0.4,
+          "do": "puff-up"
+        }
+      ]
+    },
+    {
+      "speaker": "yue",
+      "text": "See you then.",
+      "emotion": "deadpan",
+      "gap": 0.4,
+      "visual": "The AXE's grinning face slides back into the doorway, close to the lens. One chopping nod, and the camera cuts out on it.",
+      "react": [
+        {
+          "who": "yue",
+          "at": 0.8,
+          "do": "chopping nod"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+ "0": "'Mine... wine' - most takes send a comma for the ellipsis (Dia stops at '...'; the as-written t3 did stop after 'Mine').",
+ "6": "Script ends on a dash (cut off by DING). Dia cannot render a cut-off; it finishes the sentence, so the mix should duck or cut it under DING's line. Overlaps the previous line: recorded clean, hard onset kept.",
+ "8": "Overlaps the previous line: recorded clean, onset kept. The as-written takes stay near the anchor pitch (about +1 st); the variant ('furious! And they drink with me!') is the raised one.",
+ "10": "Overlaps the previous line: recorded clean, onset kept. The loudest/highest of the argument lines.",
+ "16": "Ellipsis sent as a comma (the as-written take stopped at 'happens'). react calls for laughs; takes 4-5 end with a (laughs) cue.",
+ "4": "Angry. An earlier CAPS variant ('YOU') was spelled out by Dia ('Y O'); variants now use '!' only."
+}

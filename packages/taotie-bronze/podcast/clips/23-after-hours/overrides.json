@@ -1,0 +1,119 @@
+{
+  "_doc": "Voice-side overrides for this clip (tools/voice/voice.py loads podcast/clips/<id>/overrides.json and deep-merges it over the script's voiceOverrides; see tools/voice/run.sh). DING = Kokoro bm_lewis cast settings, dry, + bronze-synth preset subtle (ring ducked under the other speakers); YI = Chatterbox picks as recorded. Hushed night gallery: long room tail, gallery room-tone bed; torch sweeps freeze the puppets; DING's lines 8/11 split mid-word around the sweeps and 18 cut off. Revision: torch sweeps 2 and 3 (lines 9, 10, 15) are cut (cutLines: zero-length in voice.json, indices kept), so DING's 8/11 split now plays as one sentence; line 16 gap shortened to 0.3 s (no sweep before it).",
+  "voiceOverrides": {
+    "ding": {
+      "fx": false,
+      "post": {
+        "preset": "subtle",
+        "headroom": true,
+        "duckUnder": {
+          "db": 10,
+          "attack": 0.02,
+          "release": 0.15
+        }
+      }
+    },
+    "yi": {
+      "takes": "podcast/clips/23-after-hours/takes/yi/picks.json",
+      "fx": false,
+      "emotionGain": true
+    },
+    "sharedRoom": {
+      "rt60": 1.6,
+      "size": 1.6,
+      "damp_hz": 3500,
+      "predelay_ms": 20,
+      "mix": 0.16
+    },
+    "bed": {
+      "kind": "gallery",
+      "rel_db": -52
+    },
+    "splits": [
+      {
+        "speaker": "yi",
+        "head": 5,
+        "tail": 7,
+        "source": "take",
+        "cutAt": "picks",
+        "word": "pot",
+        "rest": "take",
+        "restGap": 0.25,
+        "prev": "fancy"
+      },
+      {
+        "speaker": "ding",
+        "head": 8,
+        "tail": 11,
+        "full": "They sell me in the gift shop. As a pencil sharpener.",
+        "word": "sharpener"
+      },
+      {
+        "speaker": "ding",
+        "head": 18,
+        "full": "Not once, in all these centuries, has anybody bothered to dust me.",
+        "after": "anybody"
+      }
+    ],
+    "cutLines": [
+      9,
+      10,
+      14,
+      15,
+      16,
+      17
+    ],
+    "gaps": {
+      "18": 0.9
+    }
+  },
+  "variants": {
+    "no-bed": {
+      "voiceOverrides": {
+        "bed": null
+      }
+    }
+  },
+  "scratch": {
+    "_doc": "tools/voice/run.sh <id> --scratch: provisional track for blocking (YI = Kokoro bf_emma stand-in at her cast speed, dry; DING and the AXE as final). voice.json carries \"scratch\": true.",
+    "voiceOverrides": {
+      "yi": {
+        "cast": {
+          "voice": "bf_emma",
+          "speed": 1.05,
+          "pitch": 0.0
+        },
+        "fx": false,
+        "takes": null,
+        "emotionGain": null,
+        "gain_db": null
+      },
+      "splits": [
+        {
+          "speaker": "yi",
+          "head": 5,
+          "tail": 7,
+          "full": "That's not what the boy said. He called you a fancy pot.",
+          "word": "pot",
+          "rest": "tts",
+          "restText": "A fancy pot, Ding.",
+          "restGap": 0.25,
+          "prev": "fancy"
+        },
+        {
+          "speaker": "ding",
+          "head": 8,
+          "tail": 11,
+          "full": "They sell me in the gift shop. As a pencil sharpener.",
+          "word": "sharpener"
+        },
+        {
+          "speaker": "ding",
+          "head": 18,
+          "full": "Not once, in all these centuries, has anybody bothered to dust me.",
+          "after": "anybody"
+        }
+      ]
+    }
+  }
+}
