@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stillwatch</title>
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-BG9EtzRr.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-PowvNuav.css">
+  </head>
+  <body>
+    <main id="app">
+      <header class="hud">
+        <h1>Stillwatch</h1>
+        <div class="stats">
+          <span class="stat" id="floor">Floor 1/5</span>
+          <span class="stat oil" id="oil">Oil 40</span>
+          <span class="stat" id="turn">Turn 1</span>
+        </div>
+      </header>
+
+      <p id="prompt" class="prompt empty"></p>
+
+      <div class="play">
+      <div class="left">
+      <div id="stage">
+        <canvas id="board" aria-label="The room"></canvas>
+        <div id="card" hidden>
+          <h2 id="card-title"></h2>
+          <p id="card-cause"></p>
+          <p id="card-lesson"></p>
+          <p class="big" id="card-score"></p>
+          <p class="small" id="card-facts"></p>
+          <p class="small">Seed <a id="card-seed" href="#"></a></p>
+          <div class="buttons">
+            <button id="card-new" type="button">New run (R)</button>
+            <button id="card-retry" type="button" class="ghost">Same seed (T)</button>
+          </div>
+        </div>
+      </div>
+      <p id="toast" aria-live="polite"></p>
+      </div>
+      <aside class="side">
+      <p id="status" class="status"></p>
+
+      <div class="controls">
+        <div class="padwrap"><span class="padlabel">Step</span><div class="pad" id="steppad"></div></div>
+        <div class="padwrap"><span class="padlabel">Look</span><div class="pad look" id="lookpad"></div></div>
+      </div>
+      <div class="controls">
+        <button id="new-btn" type="button" class="ghost">New run (R)</button>
+        <button id="same-btn" type="button" class="ghost">Same seed (T)</button>
+      </div>
+
+      <section class="legend" aria-label="How to play">
+        <p><b>Reach the stair in each of five rooms.</b> At the end of every turn, each <b>Drifter (D)</b> that is not lit takes one step toward you, and each <b>Moth (M)</b> that your lantern lights takes one step toward you. Lit Drifters and unlit Moths stay put. One that steps onto you ends the run. Every Still that will move shows its step as an arrow, and the small number is how many steps it needs to reach you.</p>
+        <ul>
+          <li><b>Step</b>: arrows, WASD, Q E Z C for diagonals, or click a tile next to you. Stepping keeps your facing.</li>
+          <li><b>Look</b>: Shift + any step key, the Look pad, or click any tile further away (or right-click). Costs a turn.</li>
+          <li><b>Wait</b>: Space, or click yourself. <b>Kindle</b> a brazier next to you: F, or click it. 3 oil; anything in its glow turns to stone.</li>
+          <li>The lantern burns 1 oil a turn. Flasks give +10. With no oil, nothing holds the Drifters.</li>
+          <li>Hover a tile or a pad button to see what that action would make everything do.</li>
+        </ul>
+        <p class="small">R new run · T same seed · seed <a id="seed-link" href="#"></a></p>
+      </section>
+      </aside>
+      </div>
+    </main>
+  </body>
+</html>
