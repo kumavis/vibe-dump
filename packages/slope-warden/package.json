@@ -1,0 +1,20 @@
+{
+  "name": "@vibe-dump/slope-warden",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "playtest": "node tools/playtest.mjs",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "gallery": {
+    "title": "Slope Warden",
+    "description": "Snow piles up on a mountain of numbered patches, and any patch that reaches 4 spills onto the ones below. Blast small slides into rock early, with an exact preview of every chain, so the big one misses the village.",
+    "tags": ["game"],
+    "status": "wip",
+    "models": ["Fable 5.2", "Opus 5.5"],
+    "thinking": "unknown"
+  }
+}

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Slope Warden</title>
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-riuyb8tY.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BvjtqdRh.css">
+  </head>
+  <body>
+    <main id="app">
+      <div id="boardwrap">
+        <canvas id="board" aria-label="The mountain"></canvas>
+        <div id="card" hidden>
+          <h2 id="card-title"></h2>
+          <p id="card-cause"></p>
+          <p id="card-lesson"></p>
+          <p class="big" id="card-score"></p>
+          <p class="small" id="card-facts"></p>
+          <div class="buttons">
+            <button id="card-new" type="button">New mountain (N)</button>
+            <button id="card-retry" type="button" class="ghost">Same mountain (R)</button>
+            <button id="card-hide" type="button" class="ghost">Look at the slide</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="top">
+        <header>
+          <h1>Slope Warden</h1>
+          <div class="stats">
+            <span class="stat" id="st-storm">Storm 1/5</span>
+            <span class="stat" id="st-turn">Turn 1/10</span>
+            <span class="stat blast" id="st-blasts">Blasts 3</span>
+            <span class="stat" id="st-houses">Houses 5/5</span>
+          </div>
+        </header>
+
+        <p id="prompt" class="prompt" hidden></p>
+      </div>
+
+      <aside id="panel">
+
+        <div class="rule">
+          <b>A patch holding 4 spills them: 2 straight down, 1 down-left, 1 down-right.</b>
+          Rock, the side edges and the fields swallow snow; a house falls at 4. Three houses down ends the run.
+        </div>
+
+        <div class="tools" role="group" aria-label="Pointer tool">
+          <button id="tool-blast" type="button" aria-pressed="true">Blast (X)</button>
+          <button id="tool-shovel" type="button" aria-pressed="false">Shovel (Q / E)</button>
+          <button id="pass-btn" type="button" class="pass">Pass (Space)</button>
+        </div>
+
+        <div id="readout" aria-live="polite">
+          <p id="ro-pass"></p>
+          <p id="ro-act"></p>
+        </div>
+
+        <section class="legend" aria-label="How to play">
+          <p><b>Blast</b> (costs 1 of your blasts): a patch drops all its snow onto the patch straight below it. Above rock, that snow is gone.</p>
+          <p><b>Shovel</b> (free): move 1 snow sideways, only in the 2 rows above the village, never onto a patch holding 3.</p>
+          <p><b>Pass</b>: do nothing. After any move, one snow lands per amber dot. Survive 5 storms of 10 turns.</p>
+          <p class="keys">
+            <span><i class="sw fl"></i> snow lands here</span>
+            <span><i class="sw th"></i> spills if you pass</span>
+            <span><i class="sw cy"></i> your move's slide</span>
+            <span><i class="sw sh"></i> shovel rows</span>
+          </p>
+          <p class="small">Point at a patch to see exactly what a move does. Arrows move the cursor, X blast, Q / E shovel left / right, Space pass. Any key skips a slide. N new mountain, R same mountain. Seed <a id="seed-link" href="#"></a></p>
+        </section>
+      </aside>
+    </main>
+  </body>
+</html>

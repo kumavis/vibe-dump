@@ -1,0 +1,25 @@
+{
+  "name": "@vibe-dump/stillwatch",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "playtest": "node tools/playtest.mjs",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "gallery": {
+    "title": "Stillwatch",
+    "description": "Pale things in a dark room move only while your lantern is off them. Choose where to look, mind the oil, and reach the stair through five small rooms.",
+    "tags": [
+      "game"
+    ],
+    "status": "wip",
+    "models": [
+      "Fable 5.2",
+      "Opus 5.5"
+    ],
+    "thinking": "unknown"
+  }
+}

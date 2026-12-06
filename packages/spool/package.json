@@ -1,0 +1,20 @@
+{
+  "name": "@vibe-dump/spool",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "playtest": "node tools/playtest.mjs",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "gallery": {
+    "title": "Spool",
+    "description": "A turn-based dungeon where every random number the run will use is printed on a ribbon at the top. You step, bump and wait so that the monsters draw the bad numbers and you draw the good ones, and the run ends when the spool runs out.",
+    "tags": ["game"],
+    "status": "wip",
+    "models": ["Fable 5.2", "Opus 5.5"],
+    "thinking": "unknown"
+  }
+}

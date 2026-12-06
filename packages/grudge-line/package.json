@@ -1,0 +1,20 @@
+{
+  "name": "@vibe-dump/grudge-line",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "playtest": "node tools/playtest.mjs",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "gallery": {
+    "title": "Grudge Line",
+    "description": "Send a line of heirs down a five-floor well. Whatever kills one takes the best thing they carried, gets a name, and waits on that floor for the next heir, using your old item against you.",
+    "tags": ["game"],
+    "status": "wip",
+    "models": ["Fable 5.2", "Opus 5.5"],
+    "thinking": "unknown"
+  }
+}

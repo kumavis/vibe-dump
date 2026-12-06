@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Undecided Keep</title>
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-BWRG0Ltd.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cn_hvLGz.css">
+  </head>
+  <body>
+    <main id="app">
+      <header class="hud">
+        <h1>The Undecided Keep</h1>
+        <div class="stats">
+          <span class="stat" id="floor">Floor 1/6</span>
+          <span class="stat lamp" id="lamp" title="Turns left on this floor">Lamp 9</span>
+          <span class="stat hp" id="hearts" title="Monster hits you can take, for the whole run">Hearts 3</span>
+          <span class="stat malice" id="malice" title="What the Author can spend: Monster 2, Wall 1">Malice 1</span>
+        </div>
+      </header>
+
+      <p id="prompt" class="prompt"></p>
+
+      <div class="play">
+        <div id="stage">
+          <canvas id="board" aria-label="The keep"></canvas>
+          <div id="card" hidden>
+            <h2 id="card-title"></h2>
+            <p id="card-cause"></p>
+            <p id="card-lesson"></p>
+            <p class="big" id="card-score"></p>
+            <p class="small">Seed <a id="card-seed" href="#"></a></p>
+            <div class="buttons">
+              <button id="card-retry" type="button">Same seed (T)</button>
+              <button id="card-new" type="button" class="ghost">New keep (R)</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="side">
+          <div class="pattern">
+            <canvas id="sample" aria-label="Sample pattern"></canvas>
+            <div>
+              <h2 id="pattern-name">Pattern: Cloister</h2>
+              <p class="small">Every floor is built only from pairs that touch in this drawing.</p>
+            </div>
+          </div>
+          <ul id="rules" class="rules"></ul>
+          <p class="author" id="author"></p>
+          <p class="inspect" id="inspect">Hover or tap a dark cell (not decided yet): its small tiles are what it could still become.</p>
+        </aside>
+      </div>
+
+      <p id="status" class="status"></p>
+
+      <div class="controls">
+        <button id="wait-btn" type="button">Wait (Space)</button>
+        <button id="retry-btn" type="button" class="ghost">Same seed (T)</button>
+        <button id="new-btn" type="button" class="ghost">New keep (R)</button>
+      </div>
+
+      <section class="legend" aria-label="How to play">
+        <p><b>Reach the green exit on each of 6 floors.</b> Cells marked with small tiles are not decided yet: the small tiles are what they could still become. When you step into one, the Author decides it, inside the rules beside the board.</p>
+        <ul>
+          <li><b>Step</b>: arrows or WASD, or tap a cell next to you. Stepping into a Wall the Author just made leaves you where you were.</li>
+          <li><b>Wait</b>: Space or tap yourself. Costs a turn of lamp and gives the Author 1 malice.</li>
+          <li><b>Strike</b>: step into a Monster. It dies; you lose 1 heart.</li>
+          <li>A Monster hits you (1 heart) at the end of every turn you end beside it, except the turn it appears. Cells it can hit are outlined red.</li>
+          <li><b>Inspect</b>: hover or tap any cell, or Shift + arrows.</li>
+        </ul>
+        <p class="keys">
+          <span class="sw wall"></span>Wall
+          <span class="sw hall"></span>Hall
+          <span class="sw room"></span>Room
+          <span class="sw mon"></span>Monster
+          <span class="sw exit"></span>exit
+          <span class="sw route"></span>your shortest way, counting undecided cells as open
+        </p>
+        <p class="small">R new keep · T same seed · seed <a id="seed-link" href="#"></a> · best <span id="best">0</span></p>
+      </section>
+    </main>
+  </body>
+</html>

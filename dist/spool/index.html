@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spool</title>
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-dL9fAm7G.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CBCNos8k.css">
+  </head>
+  <body>
+    <main id="app">
+      <header class="hud">
+        <h1>Spool</h1>
+        <div class="stats">
+          <span class="stat" id="floor">Floor 1/5</span>
+          <span class="stat hp" id="hp" title="Hit points">HP 9/9</span>
+          <span class="stat" id="guard" title="A monster hits you when its number is at least this">Guard 5</span>
+          <span class="stat spool" id="left" title="Numbers left on the spool. When it runs out, the run ends.">Spool 80</span>
+          <span class="stat" id="charges" title="Splice charges">Splice 2</span>
+        </div>
+      </header>
+
+      <p id="prompt" class="prompt" hidden></p>
+
+      <div id="stage">
+        <canvas id="board" aria-label="The ribbon of numbers and the dungeon"></canvas>
+      </div>
+      <div id="card" hidden>
+        <h2 id="card-title"></h2>
+        <p id="card-cause"></p>
+        <p id="card-lesson"></p>
+        <p class="small" id="card-facts"></p>
+        <div id="card-ribbon" aria-label="Every number drawn this run, and who drew it"></div>
+        <p class="small">Seed <a id="card-seed" href="#"></a></p>
+        <div class="buttons">
+          <button id="card-new" type="button">New run (R)</button>
+          <button id="card-retry" type="button" class="ghost">Same seed (T)</button>
+        </div>
+      </div>
+
+      <p id="status" class="status"></p>
+
+      <div class="controls">
+        <button id="wait-btn" type="button">Wait (Space)</button>
+        <button id="splice-btn" type="button">Splice (F)</button>
+        <button id="new-btn" type="button" class="ghost">New run (R)</button>
+      </div>
+
+      <section class="legend" aria-label="How to play">
+        <p><b>Every random number this run will use is on the ribbon, in order.</b> Whoever draws next takes the first one: you, then each awake monster, nearest first. Reach the stairs on floor 5 before the spool runs out.</p>
+        <ul>
+          <li><b>Step</b>: arrows, WASD, Q E Z C for diagonals, or click a tile. Steps cost nothing unless a monster near you acts.</li>
+          <li><b>Bump</b> a monster to attack: you draw one number and hit if it is at least the monster's Guard.</li>
+          <li><b>Wait</b> (Space): you burn the next number, then the monsters act. It costs one number.</li>
+          <li><b>Splice</b> (F): swap the next two numbers. Free, but you only have a few.</li>
+          <li>Anything that uses a number asks first: the ribbon shows who will eat each one. Press the key again (or Enter) to do it. With a mouse, hover to see it and click to do it.</li>
+        </ul>
+        <p class="keys">
+          <span class="k you">@</span> you
+          <span class="k goblin">g</span> goblin, swings when it gets next to you
+          <span class="k moth">m</span> moth, eats a number every turn
+          <span class="k mirror">M</span> mirror-beast, attacks with 7 minus its number
+          <span class="sw reach"></span> a monster can reach you here this turn · <b>4+</b> on a monster: what you need to hit it
+        </p>
+        <p class="small">R new run · T same seed · seed <a id="seed-link" href="#"></a> <span id="best"></span></p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grudge Line</title>
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-BjjR_o2A.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D_RB8Psa.css">
+  </head>
+  <body>
+    <main id="app">
+      <header class="hud">
+        <h1>Grudge Line</h1>
+        <div class="stats">
+          <span class="stat" id="heir">Heir 1/7</span>
+          <span class="stat" id="floor">Floor 1/5</span>
+          <span class="stat hp" id="hp">Health 10/10</span>
+          <span class="stat draught" id="draught" title="After a while on one floor, the draught brings a rat out of the dark">Wanderer in 45</span>
+        </div>
+      </header>
+
+      <p id="prompt" class="prompt" hidden></p>
+
+      <div class="layout">
+        <section class="play">
+          <div id="stage">
+            <canvas id="board" aria-label="The floor"></canvas>
+            <div id="toast" aria-live="polite"></div>
+            <div id="card" hidden>
+              <h2 id="card-title"></h2>
+              <p id="card-cause"></p>
+              <p id="card-saved"></p>
+              <ol id="card-log" class="small"></ol>
+              <label id="card-epitaph-row" class="epi">Epitaph <input id="card-epitaph" maxlength="48" placeholder="a few words for the stone" autocomplete="off" /></label>
+              <div class="buttons">
+                <button id="card-next" type="button">Next heir (Enter)</button>
+                <button id="card-new" type="button" class="ghost">New saga (R)</button>
+                <button id="card-retry" type="button" class="ghost">Same seed (T)</button>
+              </div>
+            </div>
+          </div>
+          <p id="status" class="status"></p>
+          <div class="slots" id="slots"></div>
+          <div class="controls">
+            <button id="wait-btn" type="button">Wait (Space)</button>
+            <button id="take-btn" type="button" class="ghost">Take (G)</button>
+            <button id="abandon-btn" type="button" class="ghost">Abandon saga</button>
+          </div>
+        </section>
+
+        <aside class="saga" aria-label="The saga">
+          <h2>The well</h2>
+          <ol id="well" class="well"></ol>
+          <h2>The family</h2>
+          <ol id="tree" class="tree"></ol>
+        </aside>
+      </div>
+
+      <section class="legend" aria-label="How to play">
+        <p><b>Get one heir out of the bottom of floor 5.</b> The floors stay the same for the whole saga. Whatever kills an heir takes the most valuable thing they carried, gets a name, and waits on that floor for the next heir. The rest stays on the body.</p>
+        <ul>
+          <li><b>Move or strike</b>: arrows, WASD, Q E Z C for diagonals, or tap a tile. Walk into a creature to strike it. Only your best strike bonus counts.</li>
+          <li><b>Use an item</b>: 1 or 2 (or its Use button), then a direction or tap a tile in line.</li>
+          <li><b>Drop</b>: X then 1 or 2, or the Drop button. A dropped item stays on that floor for any later heir.</li>
+          <li><b>Wait</b>: Space, or tap yourself. <b>Take</b>: G picks up what you stand on.</li>
+          <li><b>Tinted tiles</b> are where a creature will hurt you if you end your turn there, with the damage. Red: a strike. Orange: thrown fire. Purple: a hook. Yellow: a sling.</li>
+        </ul>
+        <p class="small">R new saga · T restart this seed · seed <a id="seed-link" href="#"></a> · the saga is saved in this browser</p>
+      </section>
+    </main>
+  </body>
+</html>

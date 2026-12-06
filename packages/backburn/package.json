@@ -1,0 +1,24 @@
+{
+  "name": "@vibe-dump/backburn",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "playtest": "node tools/playtest.mjs"
+  },
+  "gallery": {
+    "title": "Backburn",
+    "description": "A wildfire crosses three small meadows on the wind. Get the flock to the gate by lighting the grass downwind and standing in the ash. Turn-based, every spread drawn a turn ahead, seed in the URL.",
+    "tags": [
+      "game"
+    ],
+    "status": "wip",
+    "models": [
+      "Fable 5.2",
+      "Opus 5.5"
+    ],
+    "thinking": "unknown"
+  }
+}

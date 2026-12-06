@@ -1,0 +1,20 @@
+{
+  "name": "@vibe-dump/procession",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "playtest": "node tools/playtest.mjs",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "gallery": {
+    "title": "Procession",
+    "description": "A small hall that stays the same between attempts. Each earlier run can walk it again beside you, repeating its exact moves, so one run holds the gate while another draws the hound.",
+    "tags": ["game"],
+    "status": "wip",
+    "models": ["Fable 5.2", "Opus 5.5"],
+    "thinking": "unknown"
+  }
+}

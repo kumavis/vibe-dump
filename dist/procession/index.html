@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Procession</title>
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-CxUNR5ZX.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CMlP1y4i.css">
+  </head>
+  <body>
+    <main id="app">
+      <header class="hud">
+        <h1>Procession</h1>
+        <div class="stats">
+          <span class="stat" id="run">Run 1 of 6</span>
+          <span class="stat hp" id="hp">HP 3</span>
+          <span class="stat lamp" id="lamp">Lamp 70</span>
+          <span class="stat" id="key">Key: on the floor</span>
+        </div>
+      </header>
+
+      <p id="prompt" class="prompt"></p>
+
+      <div class="play">
+        <div id="stage">
+          <canvas id="board" aria-label="The hall"></canvas>
+          <div id="card" hidden>
+            <h2 id="card-title"></h2>
+            <p id="card-cause"></p>
+            <p id="card-lesson"></p>
+            <div class="buttons">
+              <button id="card-next" type="button">Next run (Enter)</button>
+              <button id="card-clear" type="button" class="ghost">Start this hall over (Shift+C)</button>
+              <button id="card-new" type="button" class="ghost">New hall (N)</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="side">
+          <div class="controls">
+            <button id="wait-btn" type="button">Wait (Space)</button>
+            <button id="end-btn" type="button" class="ghost">End run here (X)</button>
+          </div>
+          <h2 class="side-h">Past runs <span class="small" id="invite-note">invite up to 3 before you move</span></h2>
+          <ol id="runs" class="runs"></ol>
+          <p class="small" id="no-runs">No past runs yet. Every run you play is kept and can walk beside a later one.</p>
+          <div class="controls small-controls">
+            <button id="clear-btn" type="button" class="ghost">Clear this hall's runs (Shift+C)</button>
+            <button id="new-btn" type="button" class="ghost">New hall (N)</button>
+          </div>
+        </aside>
+      </div>
+
+      <section class="legend" aria-label="How to play">
+        <p><b>Ring the bell at the top of the hall.</b> The hall is the same every run. Each run you finish is kept, and before you move you can invite up to three of them back: their echoes repeat those runs' moves, exactly, beside you.</p>
+        <ul>
+          <li><b>Move</b>: arrows or WASD, Q E Z C for diagonals, or tap a tile. Walking into a hound or an echo hits it; into the gate with the key opens it; into the bell rings it.</li>
+          <li><b>Wait</b>: Space or tap yourself. <b>End run here</b>: X twice. That run's echo will walk here and stay.</li>
+          <li><b>Invite</b>: 1 to 6 or tap a past run, before your first move.</li>
+          <li>The <b>portcullis</b> is up only while something stands on the <b>plate</b>. A <b>hound</b> runs two steps a turn and bites the nearest thing that moved; anything standing still is safe.</li>
+          <li>An echo whose move is blocked waits and tries the same move next turn. A run that died fades when its echo reaches the same point.</li>
+        </ul>
+        <p class="small">Reddish floor: a hound's reach. Bright red tiles next to you: stepping there gets you bitten. Coloured arrows: each echo's next step (z: it waits this turn, !: it is blocked and will try again). Seed <a id="seed-link" href="#"></a> · N new hall · Shift+C start this hall over</p>
+      </section>
+    </main>
+  </body>
+</html>

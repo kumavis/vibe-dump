@@ -1,0 +1,25 @@
+{
+  "name": "@vibe-dump/undecided-keep",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "playtest": "node tools/playtest.mjs",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "gallery": {
+    "title": "The Undecided Keep",
+    "description": "Cross six small floors that are not decided until you step into them. A hostile Author picks the worst tile the visible rules allow, so you choose which side to approach each cell from to leave it no bad choice.",
+    "tags": [
+      "game"
+    ],
+    "status": "wip",
+    "models": [
+      "Fable 5.2",
+      "Opus 5.5"
+    ],
+    "thinking": "unknown"
+  }
+}
