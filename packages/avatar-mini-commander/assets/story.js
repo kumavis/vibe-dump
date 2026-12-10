@@ -122,9 +122,9 @@ function fmtX(x) {
   return (Math.round(x / 100) / 10).toLocaleString('en-US', {maximumFractionDigits: 1}) + 'k';
 }
 function chapterLabels(w, x, xmin, xmax) {
-  const names = ['forge', 'gorge', 'reserve', 'postcombat', 'illustrated', 'targeted'];
-  const desktop = ['Forge Default', 'Gorge native', 'Draw reserve', 'Postcombat pilot', 'Illustrated decks', 'Worst matchup first'];
-  const mobile = ['Forge', 'Gorge', 'Reserve', 'Postcombat', 'Illustrated', 'Targeted'];
+  const names = ['forge', 'gorge', 'reserve', 'postcombat', 'illustrated', 'targeted', 'historical'];
+  const desktop = ['Forge Default', 'Gorge native', 'Draw reserve', 'Postcombat pilot', 'Illustrated decks', 'Worst matchup first', 'Frozen finalists'];
+  const mobile = ['Forge', 'Gorge', 'Reserve', 'Postcombat', 'Illustrated', 'Targeted', 'Fixed decks'];
   const rangesOnPlot = [];
   names.forEach((key, i) => {
     const left = boundaries[key];
@@ -297,7 +297,7 @@ function detail() {
     '<ul aria-label="Deck changes">' + p.changes.map((c) => '<li>' + html(c) + '</li>').join('') + '</ul>' : '';
   $('chart-detail').innerHTML = '<h3>' + html(p.name) + '</h3><div class="checkpoint-values">' + values +
     '</div><div id="checkpoint-matrix" class="matrix-wrap" hidden></div><p>' + html(p.note) + '</p>' + changes;
-  if (mode.value === 'all-matchups') {
+  if (Object.keys(p.pairs).length) {
     const wrapper = $('checkpoint-matrix');
     wrapper.hidden = false;
     wrapper.replaceChildren(matrixTable(p.pairs, 'Win rates at ' + p.name));
@@ -357,10 +357,7 @@ function preview(index) {
   detail();
 }
 function tooltipValues(p) {
-  if (mode.value === 'balance') {
-    return '<span>Mean ' + points(p.mean) + ' · Worst ' + points(p.worst) + '</span>';
-  }
-  const rows = currentSeries().filter(({key}) => p.pairs[key])
+  const rows = pairSeries.filter(({key}) => p.pairs[key])
     .map(({key, color}) => ({label: pairName(key), color, value: rate(p.pairs[key])}))
     .sort((a, b) => b.value - a.value);
   return '<ul>' + rows.map(({label, color, value}) =>
@@ -465,6 +462,9 @@ function showFinalMatrix(data) {
   $('result-metrics').innerHTML = vals.map(([val, text]) => '<div class="result-metric"><strong>' + val + '</strong><span>' + text + '</span></div>').join('');
 }
 showFinalMatrix(study.finalPairs);
+if (Object.keys(study.forgePairs || {}).length) {
+  $('forge-matrix').replaceChildren(matrixTable(study.forgePairs, 'Forge Default on the same finalist'));
+}
 
 const galleryObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver((entries, observer) => {
   for (const {target, isIntersecting} of entries) {
