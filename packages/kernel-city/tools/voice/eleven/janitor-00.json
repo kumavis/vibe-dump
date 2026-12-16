@@ -1,0 +1,74 @@
+{
+ "scene": "janitor",
+ "beat": 0,
+ "who": "dee",
+ "text": "Morning, Rota. | You swept the log folder at midnight.",
+ "prompt": "Morning, Rota. [pause] You swept the log folder at midnight.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "xHtUqSDRcYEFOWYMQ54g",
+ "credits": 30,
+ "duration_secs": 4.48,
+ "words": [
+  {
+   "text": "Morning,",
+   "type": "word",
+   "start": 0,
+   "end": 0.507
+  },
+  {
+   "text": "Rota.",
+   "type": "word",
+   "start": 0.533,
+   "end": 1.4
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 1.92,
+   "end": 1.98
+  },
+  {
+   "text": "You",
+   "type": "word",
+   "start": 2,
+   "end": 2.16
+  },
+  {
+   "text": "swept",
+   "type": "word",
+   "start": 2.24,
+   "end": 2.56
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 2.6,
+   "end": 2.64
+  },
+  {
+   "text": "log",
+   "type": "word",
+   "start": 2.8,
+   "end": 3.04
+  },
+  {
+   "text": "folder",
+   "type": "word",
+   "start": 3.12,
+   "end": 3.44
+  },
+  {
+   "text": "at",
+   "type": "word",
+   "start": 3.52,
+   "end": 3.6
+  },
+  {
+   "text": "midnight.",
+   "type": "word",
+   "start": 3.68,
+   "end": 4.56
+  }
+ ]
+}

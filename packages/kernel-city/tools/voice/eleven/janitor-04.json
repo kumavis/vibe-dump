@@ -1,0 +1,110 @@
+{
+ "scene": "janitor",
+ "beat": 4,
+ "who": "dee",
+ "text": "And your fresh diary's empty. | Gabby never stops talking. || So where's she writing?",
+ "prompt": "And your fresh diary's empty. [pause] Gabby never stops talking. [long pause] So where's she writing?",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "hq08Zim4bSY0ZZqdKtnD",
+ "credits": 50.5,
+ "duration_secs": 7.68,
+ "words": [
+  {
+   "text": "And",
+   "type": "word",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "text": "your",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.4
+  },
+  {
+   "text": "fresh",
+   "type": "word",
+   "start": 0.48,
+   "end": 0.72
+  },
+  {
+   "text": "diary's",
+   "type": "word",
+   "start": 0.8,
+   "end": 1.36
+  },
+  {
+   "text": "empty.",
+   "type": "word",
+   "start": 1.44,
+   "end": 1.947
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 1.973,
+   "end": 2.64
+  },
+  {
+   "text": "Gabby",
+   "type": "word",
+   "start": 2.72,
+   "end": 3.04
+  },
+  {
+   "text": "never",
+   "type": "word",
+   "start": 3.2,
+   "end": 3.44
+  },
+  {
+   "text": "stops",
+   "type": "word",
+   "start": 3.6,
+   "end": 3.92
+  },
+  {
+   "text": "talking.",
+   "type": "word",
+   "start": 4,
+   "end": 4.587
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 4.613,
+   "end": 4.8
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 5.2,
+   "end": 6
+  },
+  {
+   "text": "So",
+   "type": "word",
+   "start": 6.08,
+   "end": 6.32
+  },
+  {
+   "text": "where's",
+   "type": "word",
+   "start": 6.56,
+   "end": 6.8
+  },
+  {
+   "text": "she",
+   "type": "word",
+   "start": 6.88,
+   "end": 7.04
+  },
+  {
+   "text": "writing?",
+   "type": "word",
+   "start": 7.28,
+   "end": 7.76
+  }
+ ]
+}

@@ -1,0 +1,213 @@
+{
+ "scene": "cold_open",
+ "beat": 0,
+ "who": "dee_vo",
+ "prompt": "[slowly] Kernel City. [pause] Rain on the harbor. [long pause] This whole town is one computer, [pause] running Linux. [long pause] Down at the water, the hardware: [pause] iron ships that never sleep.",
+ "source_text": "Kernel City. | Rain on the harbor. || This whole town is one computer, | running Linux. || Down at the water, the hardware: | iron ships that never sleep.",
+ "generation_id": "VutuXfOrKIHiQATS5Uqu",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 100.5,
+ "duration_secs": 14.72,
+ "file_duration_secs": 14.72,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.2
+  },
+  {
+   "text": "Kernel",
+   "type": "word",
+   "start": 0.24,
+   "end": 0.8
+  },
+  {
+   "text": "City.",
+   "type": "word",
+   "start": 1.04,
+   "end": 1.56
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 1.6,
+   "end": 2.56
+  },
+  {
+   "text": "Rain",
+   "type": "word",
+   "start": 2.64,
+   "end": 2.96
+  },
+  {
+   "text": "on",
+   "type": "word",
+   "start": 3.12,
+   "end": 3.2
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 3.24,
+   "end": 3.28
+  },
+  {
+   "text": "harbor.",
+   "type": "word",
+   "start": 3.36,
+   "end": 4
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 4.16,
+   "end": 4.64
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 4.88,
+   "end": 5.2
+  },
+  {
+   "text": "This",
+   "type": "word",
+   "start": 5.32,
+   "end": 5.44
+  },
+  {
+   "text": "whole",
+   "type": "word",
+   "start": 5.52,
+   "end": 5.76
+  },
+  {
+   "text": "town",
+   "type": "word",
+   "start": 5.84,
+   "end": 6.24
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 6.36,
+   "end": 6.48
+  },
+  {
+   "text": "one",
+   "type": "word",
+   "start": 6.6,
+   "end": 6.72
+  },
+  {
+   "text": "computer,",
+   "type": "word",
+   "start": 6.8,
+   "end": 7.84
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 7.856,
+   "end": 7.904
+  },
+  {
+   "text": "running",
+   "type": "word",
+   "start": 7.92,
+   "end": 8.16
+  },
+  {
+   "text": "Linux.",
+   "type": "word",
+   "start": 8.24,
+   "end": 8.973
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 9.147,
+   "end": 9.493
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 9.667,
+   "end": 9.92
+  },
+  {
+   "text": "Down",
+   "type": "word",
+   "start": 10.04,
+   "end": 10.16
+  },
+  {
+   "text": "at",
+   "type": "word",
+   "start": 10.24,
+   "end": 10.32
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 10.36,
+   "end": 10.4
+  },
+  {
+   "text": "water,",
+   "type": "word",
+   "start": 10.48,
+   "end": 11.12
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 11.2,
+   "end": 11.28
+  },
+  {
+   "text": "hardware:",
+   "type": "word",
+   "start": 11.36,
+   "end": 12.4
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 12.416,
+   "end": 12.464
+  },
+  {
+   "text": "iron",
+   "type": "word",
+   "start": 12.48,
+   "end": 12.8
+  },
+  {
+   "text": "ships",
+   "type": "word",
+   "start": 12.96,
+   "end": 13.36
+  },
+  {
+   "text": "that",
+   "type": "word",
+   "start": 13.44,
+   "end": 13.6
+  },
+  {
+   "text": "never",
+   "type": "word",
+   "start": 13.76,
+   "end": 14
+  },
+  {
+   "text": "sleep.",
+   "type": "word",
+   "start": 14.08,
+   "end": 14.8
+  }
+ ]
+}

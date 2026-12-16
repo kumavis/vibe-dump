@@ -1,0 +1,68 @@
+{
+ "scene": "janitor",
+ "beat": 5,
+ "who": "dee",
+ "text": "Let's see what tossing a file asks the kernel.",
+ "prompt": "Let's see what tossing a file asks the kernel.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "QsPAszCbxIgm8fqJ0HDo",
+ "credits": 23,
+ "duration_secs": 2.96,
+ "words": [
+  {
+   "text": "Let's",
+   "type": "word",
+   "start": 0,
+   "end": 0.28
+  },
+  {
+   "text": "see",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.48
+  },
+  {
+   "text": "what",
+   "type": "word",
+   "start": 0.6,
+   "end": 0.72
+  },
+  {
+   "text": "tossing",
+   "type": "word",
+   "start": 0.76,
+   "end": 1.12
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 1.2,
+   "end": 1.28
+  },
+  {
+   "text": "file",
+   "type": "word",
+   "start": 1.36,
+   "end": 1.76
+  },
+  {
+   "text": "asks",
+   "type": "word",
+   "start": 1.84,
+   "end": 2.16
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 2.24,
+   "end": 2.28
+  },
+  {
+   "text": "kernel.",
+   "type": "word",
+   "start": 2.32,
+   "end": 3.04
+  }
+ ]
+}

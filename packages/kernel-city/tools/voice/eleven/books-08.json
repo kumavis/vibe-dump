@@ -1,0 +1,219 @@
+{
+ "scene": "books",
+ "beat": 8,
+ "who": "dee_vo",
+ "prompt": "[slowly] So I checked the drum: [pause] the kernel's log, [pause] D message. [pause] A dying disk complains there first. [long pause] Only start-up notes. [long pause] [dryly] The disk had nothing to confess.",
+ "source_text": "So I checked the drum: | the kernel's log, | D message. | A dying disk complains there first. || Only start-up notes. || The disk had nothing to confess.",
+ "generation_id": "fmNeGYE009IHFf5wLkDw",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 104,
+ "duration_secs": 13.76,
+ "file_duration_secs": 13.76,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.16
+  },
+  {
+   "text": "So",
+   "type": "word",
+   "start": 0.24,
+   "end": 0.4
+  },
+  {
+   "text": "I",
+   "type": "word",
+   "start": 0.48,
+   "end": 0.56
+  },
+  {
+   "text": "checked",
+   "type": "word",
+   "start": 0.72,
+   "end": 1.12
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 1.16,
+   "end": 1.2
+  },
+  {
+   "text": "drum:",
+   "type": "word",
+   "start": 1.28,
+   "end": 1.92
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.56,
+   "end": 2.62
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 2.64,
+   "end": 2.72
+  },
+  {
+   "text": "kernel's",
+   "type": "word",
+   "start": 2.8,
+   "end": 3.28
+  },
+  {
+   "text": "log,",
+   "type": "word",
+   "start": 3.36,
+   "end": 4.24
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 4.4,
+   "end": 4.496
+  },
+  {
+   "text": "D",
+   "type": "word",
+   "start": 4.528,
+   "end": 4.56
+  },
+  {
+   "text": "message.",
+   "type": "word",
+   "start": 4.64,
+   "end": 5.48
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 5.76,
+   "end": 5.808
+  },
+  {
+   "text": "A",
+   "type": "word",
+   "start": 5.824,
+   "end": 5.84
+  },
+  {
+   "text": "dying",
+   "type": "word",
+   "start": 5.92,
+   "end": 6.24
+  },
+  {
+   "text": "disk",
+   "type": "word",
+   "start": 6.32,
+   "end": 6.64
+  },
+  {
+   "text": "complains",
+   "type": "word",
+   "start": 6.72,
+   "end": 7.28
+  },
+  {
+   "text": "there",
+   "type": "word",
+   "start": 7.4,
+   "end": 7.52
+  },
+  {
+   "text": "first.",
+   "type": "word",
+   "start": 7.76,
+   "end": 8.08
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 9.04,
+   "end": 9.131
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 9.177,
+   "end": 9.269
+  },
+  {
+   "text": "Only",
+   "type": "word",
+   "start": 9.314,
+   "end": 9.36
+  },
+  {
+   "text": "start-up",
+   "type": "word",
+   "start": 9.44,
+   "end": 9.84
+  },
+  {
+   "text": "notes.",
+   "type": "word",
+   "start": 9.92,
+   "end": 10.4
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 10.526,
+   "end": 10.777
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 10.903,
+   "end": 11.154
+  },
+  {
+   "text": "[dryly]",
+   "type": "word",
+   "start": 11.28,
+   "end": 11.536
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 11.6,
+   "end": 11.76
+  },
+  {
+   "text": "disk",
+   "type": "word",
+   "start": 11.84,
+   "end": 12.08
+  },
+  {
+   "text": "had",
+   "type": "word",
+   "start": 12.16,
+   "end": 12.32
+  },
+  {
+   "text": "nothing",
+   "type": "word",
+   "start": 12.4,
+   "end": 12.72
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 12.8,
+   "end": 12.88
+  },
+  {
+   "text": "confess.",
+   "type": "word",
+   "start": 13.04,
+   "end": 13.84
+  }
+ ]
+}

@@ -1,0 +1,195 @@
+{
+ "scene": "cold_open",
+ "beat": 5,
+ "who": "dee_vo",
+ "prompt": "[slowly] Midnight on Daemon Row. [long pause] Gabby, a background program, [pause] was writing her diary. [pause] A log file. [long pause] Rota, the night janitor, [pause] made his rounds.",
+ "source_text": "Midnight on Daemon Row. || Gabby, a background program, | was writing her diary. | A log file. || Rota, the night janitor, | made his rounds.",
+ "generation_id": "LAylufNXNTHoSD9i4tF0",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 94,
+ "duration_secs": 13.68,
+ "file_duration_secs": 13.68,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.267
+  },
+  {
+   "text": "Midnight",
+   "type": "word",
+   "start": 0.32,
+   "end": 1.04
+  },
+  {
+   "text": "on",
+   "type": "word",
+   "start": 1.44,
+   "end": 1.6
+  },
+  {
+   "text": "Daemon",
+   "type": "word",
+   "start": 1.76,
+   "end": 2.16
+  },
+  {
+   "text": "Row.",
+   "type": "word",
+   "start": 2.24,
+   "end": 2.76
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 2.8,
+   "end": 3.2
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 3.52,
+   "end": 3.92
+  },
+  {
+   "text": "Gabby,",
+   "type": "word",
+   "start": 4,
+   "end": 4.72
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 4.8,
+   "end": 4.88
+  },
+  {
+   "text": "background",
+   "type": "word",
+   "start": 4.96,
+   "end": 5.36
+  },
+  {
+   "text": "program,",
+   "type": "word",
+   "start": 5.44,
+   "end": 6.32
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 6.336,
+   "end": 6.384
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 6.4,
+   "end": 6.56
+  },
+  {
+   "text": "writing",
+   "type": "word",
+   "start": 6.64,
+   "end": 6.96
+  },
+  {
+   "text": "her",
+   "type": "word",
+   "start": 7.04,
+   "end": 7.12
+  },
+  {
+   "text": "diary.",
+   "type": "word",
+   "start": 7.2,
+   "end": 7.787
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 7.813,
+   "end": 8.48
+  },
+  {
+   "text": "A",
+   "type": "word",
+   "start": 8.52,
+   "end": 8.56
+  },
+  {
+   "text": "log",
+   "type": "word",
+   "start": 8.64,
+   "end": 8.88
+  },
+  {
+   "text": "file.",
+   "type": "word",
+   "start": 8.96,
+   "end": 9.38
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 9.4,
+   "end": 9.44
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 9.88,
+   "end": 10.4
+  },
+  {
+   "text": "Rota,",
+   "type": "word",
+   "start": 10.48,
+   "end": 11.12
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 11.16,
+   "end": 11.2
+  },
+  {
+   "text": "night",
+   "type": "word",
+   "start": 11.28,
+   "end": 11.44
+  },
+  {
+   "text": "janitor,",
+   "type": "word",
+   "start": 11.52,
+   "end": 12.4
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 12.416,
+   "end": 12.464
+  },
+  {
+   "text": "made",
+   "type": "word",
+   "start": 12.48,
+   "end": 12.64
+  },
+  {
+   "text": "his",
+   "type": "word",
+   "start": 12.72,
+   "end": 12.8
+  },
+  {
+   "text": "rounds.",
+   "type": "word",
+   "start": 12.88,
+   "end": 13.68
+  }
+ ]
+}

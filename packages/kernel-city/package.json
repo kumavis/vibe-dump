@@ -1,0 +1,31 @@
+{
+  "name": "@vibe-dump/kernel-city",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "three": "^0.160.0"
+  },
+  "gallery": {
+    "title": "Kernel City",
+    "description": "A noir detective, a disk that's full, and the Linux internals behind it: an 11-minute three.js episode you can watch in three switchable worlds and three cast styles.",
+    "tags": [
+      "tutorial",
+      "art"
+    ],
+    "status": "wip",
+    "models": [
+      "Opus 5.5"
+    ],
+    "thinking": "ultracode",
+    "thumbnail": {
+      "waitFor": "body.ready",
+      "click": "#go",
+      "settle": 7000
+    }
+  }
+}

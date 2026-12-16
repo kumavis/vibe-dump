@@ -1,0 +1,249 @@
+{
+ "scene": "failed_save",
+ "beat": 1,
+ "who": "dee_vo",
+ "prompt": "[slowly] The kernel stamped her ticket: [pause] minus twenty-eight. [pause] Minus means no. [long pause] Up top, the concierge who books her rides [pause] stamped it again: [pause] minus one, error twenty-eight. [long pause] [dryly] Politer. [pause] Same news.",
+ "source_text": "The kernel stamped her ticket: | minus twenty-eight. | Minus means no. || Up top, the concierge who books her rides | stamped it again: | minus one, error twenty-eight. || Politer. | Same news.",
+ "generation_id": "EJnQB5l6vN6FLcAB27rl",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 130,
+ "duration_secs": 17.68,
+ "file_duration_secs": 17.68,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.2
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 0.24,
+   "end": 0.32
+  },
+  {
+   "text": "kernel",
+   "type": "word",
+   "start": 0.4,
+   "end": 0.88
+  },
+  {
+   "text": "stamped",
+   "type": "word",
+   "start": 1.04,
+   "end": 1.44
+  },
+  {
+   "text": "her",
+   "type": "word",
+   "start": 1.52,
+   "end": 1.68
+  },
+  {
+   "text": "ticket:",
+   "type": "word",
+   "start": 1.76,
+   "end": 2.32
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.96,
+   "end": 3.08
+  },
+  {
+   "text": "minus",
+   "type": "word",
+   "start": 3.12,
+   "end": 3.52
+  },
+  {
+   "text": "twenty-eight.",
+   "type": "word",
+   "start": 3.68,
+   "end": 4.84
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 5.28,
+   "end": 5.34
+  },
+  {
+   "text": "Minus",
+   "type": "word",
+   "start": 5.36,
+   "end": 5.84
+  },
+  {
+   "text": "means",
+   "type": "word",
+   "start": 5.92,
+   "end": 6.24
+  },
+  {
+   "text": "no.",
+   "type": "word",
+   "start": 6.32,
+   "end": 6.68
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 6.72,
+   "end": 7.24
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 7.5,
+   "end": 7.84
+  },
+  {
+   "text": "Up",
+   "type": "word",
+   "start": 7.92,
+   "end": 8
+  },
+  {
+   "text": "top,",
+   "type": "word",
+   "start": 8.08,
+   "end": 8.64
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 8.68,
+   "end": 8.72
+  },
+  {
+   "text": "concierge",
+   "type": "word",
+   "start": 8.88,
+   "end": 9.44
+  },
+  {
+   "text": "who",
+   "type": "word",
+   "start": 9.52,
+   "end": 9.6
+  },
+  {
+   "text": "books",
+   "type": "word",
+   "start": 9.72,
+   "end": 9.84
+  },
+  {
+   "text": "her",
+   "type": "word",
+   "start": 9.92,
+   "end": 10
+  },
+  {
+   "text": "rides",
+   "type": "word",
+   "start": 10.24,
+   "end": 10.48
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 10.8,
+   "end": 10.86
+  },
+  {
+   "text": "stamped",
+   "type": "word",
+   "start": 10.88,
+   "end": 11.2
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 11.24,
+   "end": 11.28
+  },
+  {
+   "text": "again:",
+   "type": "word",
+   "start": 11.48,
+   "end": 12.16
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 12.24,
+   "end": 12.48
+  },
+  {
+   "text": "minus",
+   "type": "word",
+   "start": 12.56,
+   "end": 12.64
+  },
+  {
+   "text": "one,",
+   "type": "word",
+   "start": 12.72,
+   "end": 13.2
+  },
+  {
+   "text": "error",
+   "type": "word",
+   "start": 13.36,
+   "end": 13.68
+  },
+  {
+   "text": "twenty-eight.",
+   "type": "word",
+   "start": 13.76,
+   "end": 14.427
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 14.453,
+   "end": 14.507
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 14.533,
+   "end": 15.12
+  },
+  {
+   "text": "[dryly]",
+   "type": "word",
+   "start": 15.187,
+   "end": 15.453
+  },
+  {
+   "text": "Politer.",
+   "type": "word",
+   "start": 15.52,
+   "end": 16.32
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 16.56,
+   "end": 16.62
+  },
+  {
+   "text": "Same",
+   "type": "word",
+   "start": 16.64,
+   "end": 16.88
+  },
+  {
+   "text": "news.",
+   "type": "word",
+   "start": 16.96,
+   "end": 17.68
+  }
+ ]
+}

@@ -1,0 +1,118 @@
+{
+ "scene": "hangup",
+ "beat": 8,
+ "who": "dee",
+ "generation_id": "0XrSj0TNsHFGM8mrCi1c",
+ "prompt": "Send it. [long pause] [dryly] It's called kill, [pause] but all it does is send the telegram.",
+ "duration_secs": 6.24,
+ "credits": 46.5,
+ "model_id": "eleven_v4",
+ "voice": {
+  "voice_id": "SelSdDWwcxTX0bKhCFsR",
+  "name": "Kernel City Detective"
+ },
+ "words": [
+  {
+   "text": "Send",
+   "type": "word",
+   "start": 0,
+   "end": 0.32
+  },
+  {
+   "text": "it.",
+   "type": "word",
+   "start": 0.4,
+   "end": 0.64
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 0.857,
+   "end": 1.291
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 1.509,
+   "end": 1.943
+  },
+  {
+   "text": "[dryly]",
+   "type": "word",
+   "start": 2.16,
+   "end": 2.267
+  },
+  {
+   "text": "It's",
+   "type": "word",
+   "start": 2.293,
+   "end": 2.4
+  },
+  {
+   "text": "called",
+   "type": "word",
+   "start": 2.56,
+   "end": 2.72
+  },
+  {
+   "text": "kill,",
+   "type": "word",
+   "start": 2.88,
+   "end": 3.84
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 3.92,
+   "end": 4.112
+  },
+  {
+   "text": "but",
+   "type": "word",
+   "start": 4.176,
+   "end": 4.24
+  },
+  {
+   "text": "all",
+   "type": "word",
+   "start": 4.32,
+   "end": 4.4
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 4.48,
+   "end": 4.64
+  },
+  {
+   "text": "does",
+   "type": "word",
+   "start": 4.76,
+   "end": 4.88
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 4.96,
+   "end": 5.04
+  },
+  {
+   "text": "send",
+   "type": "word",
+   "start": 5.16,
+   "end": 5.28
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 5.32,
+   "end": 5.36
+  },
+  {
+   "text": "telegram.",
+   "type": "word",
+   "start": 5.44,
+   "end": 6.32
+  }
+ ]
+}

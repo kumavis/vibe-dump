@@ -1,0 +1,146 @@
+{
+ "scene": "janitor",
+ "beat": 7,
+ "who": "dee_vo",
+ "text": "A brand-new process every time I run him. | Never remembers a face. || Some nights I envy him.",
+ "prompt": "[slowly] A brand-new process every time I run him. [pause] Never remembers a face. [long pause] [wearily] Some nights I envy him.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "GqvR5Gu9LApRgGaKJshS",
+ "credits": 64.5,
+ "duration_secs": 9.12,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.067
+  },
+  {
+   "text": "A",
+   "type": "word",
+   "start": 0.08,
+   "end": 0.16
+  },
+  {
+   "text": "brand-new",
+   "type": "word",
+   "start": 0.32,
+   "end": 1.04
+  },
+  {
+   "text": "process",
+   "type": "word",
+   "start": 1.2,
+   "end": 1.92
+  },
+  {
+   "text": "every",
+   "type": "word",
+   "start": 2.32,
+   "end": 2.72
+  },
+  {
+   "text": "time",
+   "type": "word",
+   "start": 2.8,
+   "end": 3.04
+  },
+  {
+   "text": "I",
+   "type": "word",
+   "start": 3.12,
+   "end": 3.2
+  },
+  {
+   "text": "run",
+   "type": "word",
+   "start": 3.28,
+   "end": 3.52
+  },
+  {
+   "text": "him.",
+   "type": "word",
+   "start": 3.68,
+   "end": 4.16
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 4.48,
+   "end": 4.6
+  },
+  {
+   "text": "Never",
+   "type": "word",
+   "start": 4.64,
+   "end": 4.88
+  },
+  {
+   "text": "remembers",
+   "type": "word",
+   "start": 4.96,
+   "end": 5.44
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 5.52,
+   "end": 5.6
+  },
+  {
+   "text": "face.",
+   "type": "word",
+   "start": 5.68,
+   "end": 6.2
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 6.24,
+   "end": 6.4
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 6.453,
+   "end": 6.56
+  },
+  {
+   "text": "[wearily]",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.184
+  },
+  {
+   "text": "Some",
+   "type": "word",
+   "start": 7.2,
+   "end": 7.44
+  },
+  {
+   "text": "nights",
+   "type": "word",
+   "start": 7.52,
+   "end": 7.84
+  },
+  {
+   "text": "I",
+   "type": "word",
+   "start": 7.92,
+   "end": 8
+  },
+  {
+   "text": "envy",
+   "type": "word",
+   "start": 8.16,
+   "end": 8.48
+  },
+  {
+   "text": "him.",
+   "type": "word",
+   "start": 8.56,
+   "end": 9.2
+  }
+ ]
+}

@@ -1,0 +1,135 @@
+{
+ "scene": "books",
+ "beat": 6,
+ "who": "dee",
+ "prompt": "Sixty-four by the street count. [pause] Ninety-five by the books. [long pause] Thirty-one gigs, [pause] and no name on it.",
+ "source_text": "Sixty-four by the street count. | Ninety-five by the books. || Thirty-one gigs, | and no name on it.",
+ "generation_id": "YvciuwJ8wGMMi4rBfwGq",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 61,
+ "duration_secs": 8.8,
+ "file_duration_secs": 8.8,
+ "words": [
+  {
+   "text": "Sixty-four",
+   "type": "word",
+   "start": 0,
+   "end": 0.8
+  },
+  {
+   "text": "by",
+   "type": "word",
+   "start": 0.96,
+   "end": 1.04
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 1.12,
+   "end": 1.16
+  },
+  {
+   "text": "street",
+   "type": "word",
+   "start": 1.2,
+   "end": 1.44
+  },
+  {
+   "text": "count.",
+   "type": "word",
+   "start": 1.52,
+   "end": 2
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.14,
+   "end": 2.56
+  },
+  {
+   "text": "Ninety-five",
+   "type": "word",
+   "start": 2.64,
+   "end": 3.44
+  },
+  {
+   "text": "by",
+   "type": "word",
+   "start": 3.52,
+   "end": 3.6
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 3.68,
+   "end": 3.76
+  },
+  {
+   "text": "books.",
+   "type": "word",
+   "start": 3.84,
+   "end": 4.4
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 4.627,
+   "end": 5.08
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 5.307,
+   "end": 5.76
+  },
+  {
+   "text": "Thirty-one",
+   "type": "word",
+   "start": 5.84,
+   "end": 6.32
+  },
+  {
+   "text": "gigs,",
+   "type": "word",
+   "start": 6.48,
+   "end": 7.44
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 7.456,
+   "end": 7.504
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 7.52,
+   "end": 7.6
+  },
+  {
+   "text": "no",
+   "type": "word",
+   "start": 7.76,
+   "end": 7.92
+  },
+  {
+   "text": "name",
+   "type": "word",
+   "start": 8,
+   "end": 8.24
+  },
+  {
+   "text": "on",
+   "type": "word",
+   "start": 8.32,
+   "end": 8.4
+  },
+  {
+   "text": "it.",
+   "type": "word",
+   "start": 8.52,
+   "end": 8.88
+  }
+ ]
+}

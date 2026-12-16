@@ -1,0 +1,92 @@
+{
+ "scene": "janitor",
+ "beat": 3,
+ "who": "dee",
+ "text": "You tossed twenty. | Thirty-one's missing. || It grew after you swept.",
+ "prompt": "You tossed twenty. [pause] Thirty-one's missing. [long pause] It grew after you swept.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "HW55qT3o7BnMuyYVnAo1",
+ "credits": 43,
+ "duration_secs": 6.56,
+ "words": [
+  {
+   "text": "You",
+   "type": "word",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "text": "tossed",
+   "type": "word",
+   "start": 0.28,
+   "end": 0.64
+  },
+  {
+   "text": "twenty.",
+   "type": "word",
+   "start": 0.72,
+   "end": 1.227
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 1.253,
+   "end": 1.92
+  },
+  {
+   "text": "Thirty-one's",
+   "type": "word",
+   "start": 2.08,
+   "end": 2.72
+  },
+  {
+   "text": "missing.",
+   "type": "word",
+   "start": 2.96,
+   "end": 3.28
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 3.507,
+   "end": 3.96
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 4.187,
+   "end": 4.64
+  },
+  {
+   "text": "It",
+   "type": "word",
+   "start": 4.76,
+   "end": 4.88
+  },
+  {
+   "text": "grew",
+   "type": "word",
+   "start": 4.96,
+   "end": 5.28
+  },
+  {
+   "text": "after",
+   "type": "word",
+   "start": 5.36,
+   "end": 5.6
+  },
+  {
+   "text": "you",
+   "type": "word",
+   "start": 5.72,
+   "end": 5.84
+  },
+  {
+   "text": "swept.",
+   "type": "word",
+   "start": 5.88,
+   "end": 6.64
+  }
+ ]
+}

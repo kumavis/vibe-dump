@@ -1,0 +1,194 @@
+{
+ "scene": "not_its_name",
+ "beat": 0,
+ "who": "dee_vo",
+ "text": "A file isn't its name. || The file is this house: | an eye-node. || It knows the size, the owner, | and where the data lives.",
+ "prompt": "[slowly] A file isn't its name. [long pause] The file is this house: [pause] an eye-node. [long pause] It knows the size, the owner, [pause] and where the data lives.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "JIcB8WeAWLeayj7qRVh3",
+ "credits": 83,
+ "duration_secs": 12.88,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.067
+  },
+  {
+   "text": "A",
+   "type": "word",
+   "start": 0.08,
+   "end": 0.16
+  },
+  {
+   "text": "file",
+   "type": "word",
+   "start": 0.4,
+   "end": 0.96
+  },
+  {
+   "text": "isn't",
+   "type": "word",
+   "start": 1.28,
+   "end": 1.76
+  },
+  {
+   "text": "its",
+   "type": "word",
+   "start": 1.92,
+   "end": 2.16
+  },
+  {
+   "text": "name.",
+   "type": "word",
+   "start": 2.32,
+   "end": 2.84
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 2.88,
+   "end": 3.36
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 3.6,
+   "end": 4
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 4.08,
+   "end": 4.16
+  },
+  {
+   "text": "file",
+   "type": "word",
+   "start": 4.24,
+   "end": 4.8
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 4.96,
+   "end": 5.12
+  },
+  {
+   "text": "this",
+   "type": "word",
+   "start": 5.2,
+   "end": 5.36
+  },
+  {
+   "text": "house:",
+   "type": "word",
+   "start": 5.44,
+   "end": 6.32
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 6.64,
+   "end": 6.736
+  },
+  {
+   "text": "an",
+   "type": "word",
+   "start": 6.768,
+   "end": 6.8
+  },
+  {
+   "text": "eye-node.",
+   "type": "word",
+   "start": 6.96,
+   "end": 7.827
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 7.973,
+   "end": 8.267
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 8.413,
+   "end": 8.6
+  },
+  {
+   "text": "It",
+   "type": "word",
+   "start": 8.64,
+   "end": 8.72
+  },
+  {
+   "text": "knows",
+   "type": "word",
+   "start": 8.8,
+   "end": 9.04
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 9.12,
+   "end": 9.2
+  },
+  {
+   "text": "size,",
+   "type": "word",
+   "start": 9.28,
+   "end": 10.08
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 10.16,
+   "end": 10.24
+  },
+  {
+   "text": "owner,",
+   "type": "word",
+   "start": 10.32,
+   "end": 11.12
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 11.136,
+   "end": 11.184
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 11.2,
+   "end": 11.52
+  },
+  {
+   "text": "where",
+   "type": "word",
+   "start": 11.6,
+   "end": 11.76
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 11.8,
+   "end": 11.84
+  },
+  {
+   "text": "data",
+   "type": "word",
+   "start": 11.92,
+   "end": 12.16
+  },
+  {
+   "text": "lives.",
+   "type": "word",
+   "start": 12.24,
+   "end": 12.96
+  }
+ ]
+}

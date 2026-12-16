@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Kernel City</title>
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-CSdd64M6.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cj2DV_3C.css">
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+    <div id="cards"></div>
+    <div id="chapter" hidden><span class="n"></span><span class="t"></span></div>
+    <div id="caption"><span class="who"></span><span class="line"></span></div>
+    <div id="bar" hidden>
+      <button id="play" aria-label="Play">▶</button>
+      <span id="clock">0:00</span>
+      <div id="scrub"><div class="ticks"></div><div class="fill"></div><div class="knob"></div></div>
+      <span id="dur">0:00</span>
+      <select id="world" aria-label="World" title="World"></select>
+      <select id="cast" aria-label="Cast" title="Cast"></select>
+      <select id="track" aria-label="Audio track" title="Audio track"></select>
+      <button id="cc" aria-label="Captions" class="on">CC</button>
+    </div>
+    <div id="start" hidden>
+      <div class="box">
+        <div class="series"></div>
+        <h1></h1>
+        <div class="ep"></div>
+        <button id="go">▶ Play episode</button>
+        <div class="hint">space play/pause · ← → 5 s · [ ] scene · C captions</div>
+      </div>
+    </div>
+  </body>
+</html>

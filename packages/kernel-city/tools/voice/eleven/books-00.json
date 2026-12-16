@@ -1,0 +1,171 @@
+{
+ "scene": "books",
+ "beat": 0,
+ "who": "dee_vo",
+ "prompt": "[slowly] Every program I start begins as a copy of me: [pause] a fork. [long pause] Then the copy changes hats, [pause] and becomes the program.",
+ "source_text": "Every program I start begins as a copy of me: | a fork. || Then the copy changes hats, | and becomes the program.",
+ "generation_id": "MvU3VZx68A75WIAnjUfq",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 72,
+ "duration_secs": 11.84,
+ "file_duration_secs": 11.84,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.2
+  },
+  {
+   "text": "Every",
+   "type": "word",
+   "start": 0.24,
+   "end": 0.56
+  },
+  {
+   "text": "program",
+   "type": "word",
+   "start": 0.64,
+   "end": 1.2
+  },
+  {
+   "text": "I",
+   "type": "word",
+   "start": 1.32,
+   "end": 1.44
+  },
+  {
+   "text": "start",
+   "type": "word",
+   "start": 1.72,
+   "end": 2
+  },
+  {
+   "text": "begins",
+   "type": "word",
+   "start": 2.32,
+   "end": 2.88
+  },
+  {
+   "text": "as",
+   "type": "word",
+   "start": 2.96,
+   "end": 3.04
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 3.12,
+   "end": 3.2
+  },
+  {
+   "text": "copy",
+   "type": "word",
+   "start": 3.28,
+   "end": 3.6
+  },
+  {
+   "text": "of",
+   "type": "word",
+   "start": 3.68,
+   "end": 3.84
+  },
+  {
+   "text": "me:",
+   "type": "word",
+   "start": 3.92,
+   "end": 4.72
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 5.2,
+   "end": 5.248
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 5.264,
+   "end": 5.28
+  },
+  {
+   "text": "fork.",
+   "type": "word",
+   "start": 5.44,
+   "end": 6.64
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 7.44,
+   "end": 7.467
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 7.48,
+   "end": 7.507
+  },
+  {
+   "text": "Then",
+   "type": "word",
+   "start": 7.52,
+   "end": 7.76
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 8.08,
+   "end": 8.16
+  },
+  {
+   "text": "copy",
+   "type": "word",
+   "start": 8.24,
+   "end": 8.56
+  },
+  {
+   "text": "changes",
+   "type": "word",
+   "start": 8.64,
+   "end": 9.04
+  },
+  {
+   "text": "hats,",
+   "type": "word",
+   "start": 9.12,
+   "end": 9.88
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 10.16,
+   "end": 10.256
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 10.288,
+   "end": 10.32
+  },
+  {
+   "text": "becomes",
+   "type": "word",
+   "start": 10.44,
+   "end": 10.88
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 10.96,
+   "end": 11.04
+  },
+  {
+   "text": "program.",
+   "type": "word",
+   "start": 11.32,
+   "end": 11.92
+  }
+ ]
+}

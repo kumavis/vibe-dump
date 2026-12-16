@@ -1,0 +1,159 @@
+{
+ "scene": "cold_open",
+ "beat": 2,
+ "who": "dee_vo",
+ "prompt": "[slowly] Between them, the Undercliff: [pause] the kernel, the heart of Linux. [long pause] It runs the machines, [pause] and the rest of us.",
+ "source_text": "Between them, the Undercliff: | the kernel, the heart of Linux. || It runs the machines, | and the rest of us.",
+ "generation_id": "uwXOyjoQSHbTQBIgxXWS",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 70.5,
+ "duration_secs": 10.4,
+ "file_duration_secs": 10.4,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.067
+  },
+  {
+   "text": "Between",
+   "type": "word",
+   "start": 0.08,
+   "end": 0.56
+  },
+  {
+   "text": "them,",
+   "type": "word",
+   "start": 0.64,
+   "end": 1.28
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 1.6,
+   "end": 1.68
+  },
+  {
+   "text": "Undercliff:",
+   "type": "word",
+   "start": 1.84,
+   "end": 2.96
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 3.28,
+   "end": 3.376
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 3.408,
+   "end": 3.44
+  },
+  {
+   "text": "kernel,",
+   "type": "word",
+   "start": 3.52,
+   "end": 4.28
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 4.56,
+   "end": 4.64
+  },
+  {
+   "text": "heart",
+   "type": "word",
+   "start": 4.8,
+   "end": 5.2
+  },
+  {
+   "text": "of",
+   "type": "word",
+   "start": 5.36,
+   "end": 5.44
+  },
+  {
+   "text": "Linux.",
+   "type": "word",
+   "start": 5.52,
+   "end": 6.093
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 6.107,
+   "end": 6.133
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 6.147,
+   "end": 6.88
+  },
+  {
+   "text": "It",
+   "type": "word",
+   "start": 6.96,
+   "end": 7.04
+  },
+  {
+   "text": "runs",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.36
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 7.4,
+   "end": 7.44
+  },
+  {
+   "text": "machines,",
+   "type": "word",
+   "start": 7.52,
+   "end": 8.52
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 8.8,
+   "end": 9.04
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 9.12,
+   "end": 9.2
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 9.36,
+   "end": 9.4
+  },
+  {
+   "text": "rest",
+   "type": "word",
+   "start": 9.44,
+   "end": 9.68
+  },
+  {
+   "text": "of",
+   "type": "word",
+   "start": 9.76,
+   "end": 9.84
+  },
+  {
+   "text": "us.",
+   "type": "word",
+   "start": 10,
+   "end": 10.4
+  }
+ ]
+}

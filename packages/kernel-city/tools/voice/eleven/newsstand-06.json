@@ -1,0 +1,218 @@
+{
+ "scene": "newsstand",
+ "beat": 6,
+ "who": "dee_vo",
+ "text": "The kernel's rule. || Space comes back | only when the last name is down, | and the last hand is off the door. || An open file is a hand.",
+ "prompt": "[slowly] The kernel's rule. [long pause] Space comes back [pause] only when the last name is down, [pause] and the last hand is off the door. [long pause] An open file is a hand.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "VnGkSa9S8W2uLbJr7iIK",
+ "credits": 89,
+ "duration_secs": 13.2,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.2
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 0.24,
+   "end": 0.4
+  },
+  {
+   "text": "kernel's",
+   "type": "word",
+   "start": 0.48,
+   "end": 1.12
+  },
+  {
+   "text": "rule.",
+   "type": "word",
+   "start": 1.28,
+   "end": 1.88
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 1.92,
+   "end": 2
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 2.08,
+   "end": 3.2
+  },
+  {
+   "text": "Space",
+   "type": "word",
+   "start": 3.44,
+   "end": 3.68
+  },
+  {
+   "text": "comes",
+   "type": "word",
+   "start": 3.76,
+   "end": 4
+  },
+  {
+   "text": "back",
+   "type": "word",
+   "start": 4.08,
+   "end": 4.48
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 5.04,
+   "end": 5.1
+  },
+  {
+   "text": "only",
+   "type": "word",
+   "start": 5.12,
+   "end": 5.52
+  },
+  {
+   "text": "when",
+   "type": "word",
+   "start": 5.6,
+   "end": 5.68
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 5.76,
+   "end": 5.84
+  },
+  {
+   "text": "last",
+   "type": "word",
+   "start": 5.92,
+   "end": 6.24
+  },
+  {
+   "text": "name",
+   "type": "word",
+   "start": 6.36,
+   "end": 6.48
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 6.56,
+   "end": 6.64
+  },
+  {
+   "text": "down,",
+   "type": "word",
+   "start": 6.72,
+   "end": 7.52
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 7.536,
+   "end": 7.584
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 7.6,
+   "end": 7.68
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 7.72,
+   "end": 7.76
+  },
+  {
+   "text": "last",
+   "type": "word",
+   "start": 7.84,
+   "end": 8.16
+  },
+  {
+   "text": "hand",
+   "type": "word",
+   "start": 8.24,
+   "end": 8.72
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 8.88,
+   "end": 8.96
+  },
+  {
+   "text": "off",
+   "type": "word",
+   "start": 9.04,
+   "end": 9.2
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 9.28,
+   "end": 9.32
+  },
+  {
+   "text": "door.",
+   "type": "word",
+   "start": 9.36,
+   "end": 9.78
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 9.8,
+   "end": 9.84
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 10.32,
+   "end": 10.88
+  },
+  {
+   "text": "An",
+   "type": "word",
+   "start": 10.96,
+   "end": 11.04
+  },
+  {
+   "text": "open",
+   "type": "word",
+   "start": 11.12,
+   "end": 11.44
+  },
+  {
+   "text": "file",
+   "type": "word",
+   "start": 11.6,
+   "end": 12.08
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 12.24,
+   "end": 12.4
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 12.44,
+   "end": 12.48
+  },
+  {
+   "text": "hand.",
+   "type": "word",
+   "start": 12.56,
+   "end": 13.28
+  }
+ ]
+}

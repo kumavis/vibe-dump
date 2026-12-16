@@ -1,0 +1,122 @@
+{
+ "scene": "newsstand",
+ "beat": 3,
+ "who": "dee",
+ "text": "Gabby dot log dot one. | Deleted. || The name Rota gave it, before he tossed it.",
+ "prompt": "Gabby dot log dot one. [pause] Deleted. [long pause] The name Rota gave it, before he tossed it.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "CtjGUKmDQtOAjr18JNGV",
+ "credits": 48,
+ "duration_secs": 8.32,
+ "words": [
+  {
+   "text": "Gabby",
+   "type": "word",
+   "start": 0,
+   "end": 0.48
+  },
+  {
+   "text": "dot",
+   "type": "word",
+   "start": 0.56,
+   "end": 0.72
+  },
+  {
+   "text": "log",
+   "type": "word",
+   "start": 0.88,
+   "end": 1.28
+  },
+  {
+   "text": "dot",
+   "type": "word",
+   "start": 1.44,
+   "end": 1.6
+  },
+  {
+   "text": "one.",
+   "type": "word",
+   "start": 1.76,
+   "end": 2.16
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.336,
+   "end": 2.864
+  },
+  {
+   "text": "Deleted.",
+   "type": "word",
+   "start": 3.04,
+   "end": 3.6
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 3.64,
+   "end": 3.84
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 4.32,
+   "end": 5.28
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 5.36,
+   "end": 5.44
+  },
+  {
+   "text": "name",
+   "type": "word",
+   "start": 5.52,
+   "end": 5.76
+  },
+  {
+   "text": "Rota",
+   "type": "word",
+   "start": 5.84,
+   "end": 6.16
+  },
+  {
+   "text": "gave",
+   "type": "word",
+   "start": 6.2,
+   "end": 6.4
+  },
+  {
+   "text": "it,",
+   "type": "word",
+   "start": 6.52,
+   "end": 6.96
+  },
+  {
+   "text": "before",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.28
+  },
+  {
+   "text": "he",
+   "type": "word",
+   "start": 7.36,
+   "end": 7.44
+  },
+  {
+   "text": "tossed",
+   "type": "word",
+   "start": 7.52,
+   "end": 7.84
+  },
+  {
+   "text": "it.",
+   "type": "word",
+   "start": 7.92,
+   "end": 8.4
+  }
+ ]
+}

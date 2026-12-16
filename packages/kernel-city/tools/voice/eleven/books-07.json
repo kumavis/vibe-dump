@@ -1,0 +1,51 @@
+{
+ "scene": "books",
+ "beat": 7,
+ "who": "dee",
+ "prompt": "[quietly] Unless the disk is dying.",
+ "source_text": "Unless the disk is dying.",
+ "generation_id": "swkN5wYdJ3CHrfpBjB9R",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 17.5,
+ "duration_secs": 2,
+ "file_duration_secs": 2.0,
+ "words": [
+  {
+   "text": "[quietly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.133
+  },
+  {
+   "text": "Unless",
+   "type": "word",
+   "start": 0.16,
+   "end": 0.56
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 0.6,
+   "end": 0.64
+  },
+  {
+   "text": "disk",
+   "type": "word",
+   "start": 0.72,
+   "end": 0.96
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 1.04,
+   "end": 1.2
+  },
+  {
+   "text": "dying.",
+   "type": "word",
+   "start": 1.24,
+   "end": 2
+  }
+ ]
+}

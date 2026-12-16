@@ -1,0 +1,140 @@
+{
+ "scene": "newsstand",
+ "beat": 7,
+ "who": "dee_vo",
+ "text": "Rota took down the sign. | Gabby never let go. || She never knew she was holding on.",
+ "prompt": "[slowly] Rota took down the sign. [pause] Gabby never let go. [long pause] [softly] She never knew she was holding on.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "9t9XHpodFCVbJWstWmnP",
+ "credits": 59,
+ "duration_secs": 8.64,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.26
+  },
+  {
+   "text": "Rota",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.8
+  },
+  {
+   "text": "took",
+   "type": "word",
+   "start": 1.04,
+   "end": 1.28
+  },
+  {
+   "text": "down",
+   "type": "word",
+   "start": 1.36,
+   "end": 1.6
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 1.68,
+   "end": 1.84
+  },
+  {
+   "text": "sign.",
+   "type": "word",
+   "start": 2.08,
+   "end": 2.36
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.4,
+   "end": 3.36
+  },
+  {
+   "text": "Gabby",
+   "type": "word",
+   "start": 3.52,
+   "end": 3.92
+  },
+  {
+   "text": "never",
+   "type": "word",
+   "start": 4,
+   "end": 4.32
+  },
+  {
+   "text": "let",
+   "type": "word",
+   "start": 4.4,
+   "end": 4.56
+  },
+  {
+   "text": "go.",
+   "type": "word",
+   "start": 4.64,
+   "end": 4.987
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 5.013,
+   "end": 5.467
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 5.893,
+   "end": 6.48
+  },
+  {
+   "text": "[softly]",
+   "type": "word",
+   "start": 6.493,
+   "end": 6.547
+  },
+  {
+   "text": "She",
+   "type": "word",
+   "start": 6.56,
+   "end": 6.72
+  },
+  {
+   "text": "never",
+   "type": "word",
+   "start": 6.8,
+   "end": 7.04
+  },
+  {
+   "text": "knew",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.36
+  },
+  {
+   "text": "she",
+   "type": "word",
+   "start": 7.44,
+   "end": 7.52
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 7.6,
+   "end": 7.76
+  },
+  {
+   "text": "holding",
+   "type": "word",
+   "start": 7.92,
+   "end": 8.08
+  },
+  {
+   "text": "on.",
+   "type": "word",
+   "start": 8.16,
+   "end": 8.72
+  }
+ ]
+}

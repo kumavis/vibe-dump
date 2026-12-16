@@ -1,0 +1,214 @@
+{
+ "scene": "hangup",
+ "beat": 7,
+ "who": "dee_vo",
+ "generation_id": "kTc2hoYhYmrotaRotsQe",
+ "prompt": "[slowly] Her sheet listed the telegrams she catches. [long pause] Hang-up was lit, [pause] so it wouldn't shut her down. [long pause] Her manual said what she'd do instead: [pause] reopen her diary.",
+ "duration_secs": 12.72,
+ "credits": 99,
+ "model_id": "eleven_v4",
+ "voice": {
+  "voice_id": "SelSdDWwcxTX0bKhCFsR",
+  "name": "Kernel City Detective"
+ },
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.133
+  },
+  {
+   "text": "Her",
+   "type": "word",
+   "start": 0.16,
+   "end": 0.32
+  },
+  {
+   "text": "sheet",
+   "type": "word",
+   "start": 0.48,
+   "end": 0.88
+  },
+  {
+   "text": "listed",
+   "type": "word",
+   "start": 1.04,
+   "end": 1.44
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 1.52,
+   "end": 1.6
+  },
+  {
+   "text": "telegrams",
+   "type": "word",
+   "start": 1.76,
+   "end": 2.32
+  },
+  {
+   "text": "she",
+   "type": "word",
+   "start": 2.44,
+   "end": 2.56
+  },
+  {
+   "text": "catches.",
+   "type": "word",
+   "start": 2.72,
+   "end": 3.307
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 3.333,
+   "end": 3.68
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 4,
+   "end": 4.4
+  },
+  {
+   "text": "Hang-up",
+   "type": "word",
+   "start": 4.48,
+   "end": 4.88
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 4.96,
+   "end": 5.04
+  },
+  {
+   "text": "lit,",
+   "type": "word",
+   "start": 5.12,
+   "end": 5.76
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 6.08,
+   "end": 6.14
+  },
+  {
+   "text": "so",
+   "type": "word",
+   "start": 6.16,
+   "end": 6.24
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 6.32,
+   "end": 6.4
+  },
+  {
+   "text": "wouldn't",
+   "type": "word",
+   "start": 6.48,
+   "end": 6.72
+  },
+  {
+   "text": "shut",
+   "type": "word",
+   "start": 6.76,
+   "end": 6.88
+  },
+  {
+   "text": "her",
+   "type": "word",
+   "start": 6.96,
+   "end": 7.04
+  },
+  {
+   "text": "down.",
+   "type": "word",
+   "start": 7.24,
+   "end": 7.587
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 7.733,
+   "end": 8.027
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 8.173,
+   "end": 8.4
+  },
+  {
+   "text": "Her",
+   "type": "word",
+   "start": 8.48,
+   "end": 8.56
+  },
+  {
+   "text": "manual",
+   "type": "word",
+   "start": 8.8,
+   "end": 9.04
+  },
+  {
+   "text": "said",
+   "type": "word",
+   "start": 9.12,
+   "end": 9.36
+  },
+  {
+   "text": "what",
+   "type": "word",
+   "start": 9.44,
+   "end": 9.52
+  },
+  {
+   "text": "she'd",
+   "type": "word",
+   "start": 9.56,
+   "end": 9.76
+  },
+  {
+   "text": "do",
+   "type": "word",
+   "start": 9.84,
+   "end": 9.92
+  },
+  {
+   "text": "instead:",
+   "type": "word",
+   "start": 10.2,
+   "end": 11.04
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 11.056,
+   "end": 11.104
+  },
+  {
+   "text": "reopen",
+   "type": "word",
+   "start": 11.12,
+   "end": 11.68
+  },
+  {
+   "text": "her",
+   "type": "word",
+   "start": 11.8,
+   "end": 11.92
+  },
+  {
+   "text": "diary.",
+   "type": "word",
+   "start": 12,
+   "end": 12.8
+  }
+ ]
+}
