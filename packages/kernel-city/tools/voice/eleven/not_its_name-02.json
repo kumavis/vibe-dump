@@ -1,0 +1,158 @@
+{
+ "scene": "not_its_name",
+ "beat": 2,
+ "who": "dee_vo",
+ "text": "The house counts its signposts: | its links. || Our demo took it from two to one. | The house never blinked.",
+ "prompt": "[slowly] The house counts its signposts: [pause] its links. [long pause] Our demo took it from two to one. [pause] The house never blinked.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "q6hHkb0Z66DEg2r5kQWa",
+ "credits": 69.5,
+ "duration_secs": 10.48,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.2
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 0.24,
+   "end": 0.4
+  },
+  {
+   "text": "house",
+   "type": "word",
+   "start": 0.48,
+   "end": 0.88
+  },
+  {
+   "text": "counts",
+   "type": "word",
+   "start": 1.04,
+   "end": 1.44
+  },
+  {
+   "text": "its",
+   "type": "word",
+   "start": 1.56,
+   "end": 1.68
+  },
+  {
+   "text": "signposts:",
+   "type": "word",
+   "start": 1.76,
+   "end": 3
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 3.28,
+   "end": 3.34
+  },
+  {
+   "text": "its",
+   "type": "word",
+   "start": 3.36,
+   "end": 3.6
+  },
+  {
+   "text": "links.",
+   "type": "word",
+   "start": 3.68,
+   "end": 4.267
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 4.293,
+   "end": 4.56
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 4.64,
+   "end": 5.44
+  },
+  {
+   "text": "Our",
+   "type": "word",
+   "start": 5.52,
+   "end": 5.6
+  },
+  {
+   "text": "demo",
+   "type": "word",
+   "start": 5.68,
+   "end": 6
+  },
+  {
+   "text": "took",
+   "type": "word",
+   "start": 6.08,
+   "end": 6.24
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 6.32,
+   "end": 6.4
+  },
+  {
+   "text": "from",
+   "type": "word",
+   "start": 6.48,
+   "end": 6.56
+  },
+  {
+   "text": "two",
+   "type": "word",
+   "start": 6.72,
+   "end": 7.04
+  },
+  {
+   "text": "to",
+   "type": "word",
+   "start": 7.28,
+   "end": 7.44
+  },
+  {
+   "text": "one.",
+   "type": "word",
+   "start": 7.52,
+   "end": 8.16
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 8.48,
+   "end": 8.576
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 8.608,
+   "end": 8.64
+  },
+  {
+   "text": "house",
+   "type": "word",
+   "start": 8.72,
+   "end": 9.2
+  },
+  {
+   "text": "never",
+   "type": "word",
+   "start": 9.52,
+   "end": 9.76
+  },
+  {
+   "text": "blinked.",
+   "type": "word",
+   "start": 9.84,
+   "end": 10.56
+  }
+ ]
+}

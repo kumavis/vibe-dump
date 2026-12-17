@@ -1,0 +1,1606 @@
+{
+  "title": "The Missing Thirty-One",
+  "series": "Kernel City",
+  "episode": "1",
+  "music": {
+    "title": "Kernel City (Main Title)",
+    "notes": "An original noir-jazz score: brushed drums, upright bass, piano and vibes for the Heights, a sustained synth pad for the kernel below. One main theme (a slow minor piano melody) opens and closes the episode and turns major once when the house folds; Dee's walking bass enters with her. Stings are short band hits on the clue, reveal and button marks; the long silences are left to the pad and the rain."
+  },
+  "cast": {
+    "dee_vo": {
+      "name": "Dee (V.O.)",
+      "what": "Dee's own voice-over: bash, PID 2048, telling the case after it closed; a shell believes only what a command shows her",
+      "voice": "af_sarah",
+      "speed": 0.85,
+      "provider": "elevenlabs",
+      "voice_id": "SelSdDWwcxTX0bKhCFsR",
+      "model": "eleven_v4"
+    },
+    "dee": {
+      "name": "Dee Shell",
+      "what": "an interactive bash login shell on pts/0, PID 2048, running as user juno",
+      "voice": "af_sarah",
+      "speed": 0.85,
+      "provider": "elevenlabs",
+      "voice_id": "SelSdDWwcxTX0bKhCFsR",
+      "model": "eleven_v4",
+      "look": "1.9 m. Tall navy #1F2A44 capsule body (r 0.28) with a flared trench-coat cone skirt to the knees; cream #F2E8D5 sphere head (r 0.38) with two navy oval eyes and a separate navy eyelid slab; wide-brim navy fedora with a mustard #E7B03A band and a cream '$' badge (she keeps '$' always). A 0.12 m mustard block cursor blinks at 1 Hz beside her right shoulder whenever she waits for input. Every command she runs pops out of her as a 0.9 m mini-Dee (same look, simplified, no skirt) with the program name stencilled on its hat; a mini launched through sudo wears a pink #FF4F7B '#' badge. Inverted-hull navy outline.",
+      "fx": "crunch-y"
+    },
+    "tracy": {
+      "name": "Tracy",
+      "what": "strace: a stenographer who attaches with ptrace and writes down every system call; a brand-new process each time Dee runs him",
+      "voice": "am_adam",
+      "speed": 1.08,
+      "look": "1.3 m. Thin cream #F2E8D5 cylinder body (r 0.16), navy #1F2A44 sphere head (r 0.3) with cream oval eyes behind mustard #E7B03A torus spectacles; a mustard pencil behind one ear; a cream steno pad from which a paper tape (0.08 m wide plane, CanvasTexture of syscall lines, scrolling UVs) spools onto the ground. A taut navy line (thin TubeGeometry) runs from the clip in his hand to whoever he traces; the traced figure moves in stop-start jerks while attached."
+    },
+    "pip": {
+      "name": "Pip",
+      "what": "the /proc newsstand: procfs, which prints every answer from live kernel data the moment it is read",
+      "voice": "bm_lewis",
+      "speed": 1,
+      "look": "1.4 m, seen inside his kiosk. Squat teal #0E9C9A rounded-box body, cream #F2E8D5 sphere head (r 0.36) with navy eyes, navy flat cap, cream sleeve garters. Behind him a wall of numbered pigeonholes (1, 2, ... 1312, ... 2048). Papers slide from a brass slot already warm (halftone dot steam), and dissolve into dots once read. He never leaves the kiosk."
+    },
+    "odette": {
+      "name": "Odette",
+      "what": "a text-editor process on Writers' Walk; the victim",
+      "voice": "bf_emma",
+      "speed": 1,
+      "look": "1.6 m. Slim capsule in navy-light #5B6684, cream #F2E8D5 sphere head with navy eyes, a tall mustard #E7B03A quill feather rising from the crown; carries an armful of cream pages (thin boxes). On a failed save the pages scatter and get stamped pink #FF4F7B '-28'; on success they settle with a mustard '8192' stamp."
+    },
+    "gabby": {
+      "name": "Gabby",
+      "what": "gabbyd, PID 1312, user gabby: a chatty logging daemon that holds its log open on file descriptor 3",
+      "voice": "af_bella",
+      "speed": 1.08,
+      "look": "1.2 m. Round pink #FF4F7B sphere body (r 0.45), cream #F2E8D5 head (r 0.33) with navy eyes and a mustard #E7B03A megaphone horn for a mouth. Holds a pen from which a pale pink #FFC2D1 diary ribbon runs down her street into the lift-1 cage at the cliff edge with every line she writes. Belt keyring with paper tags 0, 1, 2 in cream and tag 3 in pink; tag strings are invisible until /proc is read."
+    },
+    "rota": {
+      "name": "Rota",
+      "what": "logrotate, the night janitor, started by logrotate.timer (daily, in the hour after midnight; on this host at 00:00)",
+      "voice": "am_michael",
+      "speed": 0.95,
+      "look": "1.7 m. Stout navy #1F2A44 cylinder (r 0.35) in cream #F2E8D5 overalls, cream head with navy eyes and a box moustache; push broom; a mustard #E7B03A pinwheel hat that spins when he works and droops when he is sheepish. Carries a cream bale stamped '.gz'."
+    },
+    "sudo": {
+      "name": "Sudo",
+      "what": "sudo, the doorman to root; he speaks once per episode, and because sudo caches the credential for only 15 minutes after each use, after a longer gap he reappears silently with his glove out",
+      "voice": "bf_isabella",
+      "speed": 1,
+      "look": "1.85 m. Navy #1F2A44 box body with tails, cream #F2E8D5 head with navy eyes, white gloves, a pink #FF4F7B '#' lapel badge. Stands in doorways with one gloved hand out."
+    }
+  },
+  "districts": [
+    {
+      "id": "init_hill",
+      "name": "Init Hill",
+      "subsystem": "PID 1 (init / systemd)",
+      "pos": [
+        0,
+        -158
+      ],
+      "size": [
+        56,
+        44
+      ],
+      "landmark": "White box manor on a raised mound (top y=52); door is an extruded '1', weathervane '1'; long low ORPHANAGE wing; a ring of keys (unit files) over the door.",
+      "why": "Highest point, dead centre: the first user process and ancestor of almost every user process; orphans are re-parented here (or to the nearest subreaper, such as systemd --user) and reaped. Stands right above kthreadd's Guild Hall."
+    },
+    {
+      "id": "daemon_row",
+      "name": "Daemon Row",
+      "subsystem": "long-running services (daemons)",
+      "pos": [
+        -150,
+        -112
+      ],
+      "size": [
+        80,
+        52
+      ],
+      "landmark": "Shuttered terraced townhouses (box rows, navy roofs) whose chimneys vent paper log tape, each with a small utility meter by the door (its cgroup); Rota's yard behind with a timer clock on a post (systemd timer); street signposts here are file names such as /var/log/gabby.log; Gabby's ribbon runs down her street to the lift-1 cage at the cliff edge.",
+      "why": "Daemons are the heaviest disk writers, so they live above the storage column and its file lifts."
+    },
+    {
+      "id": "writers_walk",
+      "name": "Writers' Walk",
+      "subsystem": "ordinary user applications",
+      "pos": [
+        -70,
+        -112
+      ],
+      "size": [
+        60,
+        52
+      ],
+      "landmark": "Narrow gabled houses with lit desks in the windows; Odette's house carries a quill weathervane.",
+      "why": "Between the daemons and the summit, where ordinary programs live."
+    },
+    {
+      "id": "terminal_row",
+      "name": "Terminal Row",
+      "subsystem": "shells, sessions, pseudo-terminals",
+      "pos": [
+        76,
+        -112
+      ],
+      "size": [
+        60,
+        52
+      ],
+      "landmark": "Offices with venetian-blind windows above a telephone switchboard whose jacks read pts/0, pts/1...; Dee's office sign is an extruded '$'.",
+      "why": "Its switchboard cables plunge straight down the cliff to the TTY Switch House below."
+    },
+    {
+      "id": "gated_estates",
+      "name": "The Gated Estates",
+      "subsystem": "containers (namespaces; cgroups)",
+      "pos": [
+        156,
+        -116
+      ],
+      "size": [
+        70,
+        60
+      ],
+      "landmark": "Walled compounds, each numbering its own houses from 1 with a little '1' statue; utility meters on the gates (cgroup memory/CPU/IO limits); paper-thin walls.",
+      "why": "Containers are ordinary Heights processes with a different view on the same kernel. Every house in the city has a cgroup meter (systemd puts each service and session in its own cgroup); the Estates add the walls (namespaces). Above the network column because each brings virtual network plumbing."
+    },
+    {
+      "id": "library_lane",
+      "name": "Library Lane",
+      "subsystem": "shared libraries; libc syscall wrappers",
+      "pos": [
+        0,
+        -74
+      ],
+      "size": [
+        390,
+        10
+      ],
+      "landmark": "Promenade along the cliff edge with a striped concierge booth at the top of every lift; racks of read-only shared books.",
+      "why": "The last step in user space before any lift: libc loads the lift number and arguments and turns raw tickets into -1/errno."
+    },
+    {
+      "id": "talking_clock",
+      "name": "The Talking Clock",
+      "subsystem": "vDSO",
+      "pos": [
+        40,
+        -84
+      ],
+      "size": [
+        8,
+        6
+      ],
+      "landmark": "A clock face on a pillar at the cliff edge that residents read with no lift.",
+      "why": "The kernel publishes the time into user space; it sits right above the Clock Tower."
+    },
+    {
+      "id": "the_cliff",
+      "name": "The Cliff and the Lifts",
+      "subsystem": "user/kernel boundary; system calls",
+      "pos": [
+        0,
+        -62
+      ],
+      "size": [
+        396,
+        10
+      ],
+      "landmark": "Sheer face rendered as a hatched section cut (strata + 45-degree navy hatching); brass mustard cage lifts on rails with x86-64 numbers on the doors: 0 1 3 82 87 89 137 217 257 262 263 332 above VFS Plaza; 9 11 12 above the Allotments; 103 above the Clock Tower; 56 59 61 101 231 above Task Hall; 62 above the Signal Post; 16 above the TTY Switch House; 22 293 above the IPC Tubes; 41 42 44 45 above the Socket Exchange.",
+      "why": "The privilege boundary; lifts (system calls) are the only way through, and each sits above the district that answers it."
+    },
+    {
+      "id": "syscall_concourse",
+      "name": "Syscall Concourse",
+      "subsystem": "syscall entry and dispatch",
+      "pos": [
+        0,
+        -51
+      ],
+      "size": [
+        396,
+        8
+      ],
+      "landmark": "Arcade at the cliff foot with a departures board listing every lift number and destination (the syscall table); teal-capped lift operators at each lift.",
+      "why": "Every lift lands here first."
+    },
+    {
+      "id": "vfs_plaza",
+      "name": "VFS Plaza",
+      "subsystem": "Virtual File System; procfs; sysfs",
+      "pos": [
+        -136,
+        -26
+      ],
+      "size": [
+        56,
+        36
+      ],
+      "landmark": "Round plaza; a fountain of thousands of little signposts (dentry cache) crowned by a giant extruded '/'; floor mosaic of the mount table; a row of OPEN FILE TURNSTILES (struct file) along one side; Pip's /proc newsstand kiosk with numbered pigeonholes; the /sys Records Office with a wall atlas of devices.",
+      "why": "Directly under the file lifts: every file call lands in the VFS first. procfs and sysfs are filesystems mounted into it with no disk beneath."
+    },
+    {
+      "id": "filesystem_row",
+      "name": "Filesystem Row and the Inode Yard",
+      "subsystem": "ext4, btrfs, xfs; inodes",
+      "pos": [
+        -182,
+        -12
+      ],
+      "size": [
+        30,
+        66
+      ],
+      "landmark": "ext4 Hall (brick box, JOURNAL ledger at the door, ORPHAN LIST clipboard on the wall); btrfs copy-on-write tree house; XFS long warehouse. The Inode Yard: rows of small paper houses with plaques 'INODE n / size / owner / links', each wired up the cliff to its signposts; a mustard gantry crane on rails.",
+      "why": "Filesystems are reached only through the VFS, so they open onto the plaza."
+    },
+    {
+      "id": "page_cache",
+      "name": "Page Cache Warehouses",
+      "subsystem": "page cache and writeback",
+      "pos": [
+        -128,
+        20
+      ],
+      "size": [
+        40,
+        40
+      ],
+      "landmark": "Tall racked warehouses of numbered crates (file pages in RAM); dirty crates tagged pink; flusher kworkers push trolleys downhill.",
+      "why": "Between the VFS above and the Block Yard below, exactly where the cache sits in the I/O path; its east wall is shared with the Allotments because the cache is memory."
+    },
+    {
+      "id": "allotments",
+      "name": "The Allotments",
+      "subsystem": "memory management",
+      "pos": [
+        -71,
+        0
+      ],
+      "size": [
+        70,
+        70
+      ],
+      "landmark": "Terraced numbered garden plots (page frames); Buddy Land Office; Slab Bakery; Map Office (page tables); the Bailiff's hut (kswapd); the Reaper's desk (OOM killer, an office not a resident); a tmpfs tent pegged into the soil at the west edge.",
+      "why": "Between storage and the Theatre because both constantly need memory; next to the page cache, above the RAM soil."
+    },
+    {
+      "id": "scheduler_theatre",
+      "name": "Scheduler's Theatre",
+      "subsystem": "CPU scheduler (EEVDF since 6.6)",
+      "pos": [
+        0,
+        -12
+      ],
+      "size": [
+        64,
+        44
+      ],
+      "landmark": "One stage per CPU (each hardware thread) cut from bedrock #2A2A33 pushing up through the floor; queue lines at each stage door (per-CPU run queues); a stage manager with a clipboard; the night watchman (PID 0, idle task) dozing with a lantern on empty stages.",
+      "why": "Dead centre under Init Hill: everything that runs passes through it, and the cores are hardware."
+    },
+    {
+      "id": "clock_tower",
+      "name": "The Clock Tower",
+      "subsystem": "timers; printk ring buffer (dmesg)",
+      "pos": [
+        40,
+        -38
+      ],
+      "size": [
+        12,
+        12
+      ],
+      "landmark": "Drum tower, an 'O' in plan; the cream paper band of the kernel's ring buffer (the printk log) wraps the drum; the tick is the timer interrupt. Lift 103 (syslog) above it is the old door; modern dmesg reads the band as /dev/kmsg through the read lift, via a pneumatic line from VFS Plaza to the drum.",
+      "why": "Beside the Theatre whose ticks it keeps; every subsystem writes to the log, so it stands near the centre."
+    },
+    {
+      "id": "kernel_guild_hall",
+      "name": "Kernel Guild Hall",
+      "subsystem": "kthreadd (PID 2) and kernel threads",
+      "pos": [
+        0,
+        36
+      ],
+      "size": [
+        44,
+        22
+      ],
+      "landmark": "Long hall with a hard-hat '2' over the door; job-ticket spikes (workqueues); kworkers and ksoftirqd dockhands asleep on bunks.",
+      "why": "Kernel threads perform on the same stages but never climb the cliff (no user address space)."
+    },
+    {
+      "id": "task_hall",
+      "name": "Task Hall and the Copy Shop",
+      "subsystem": "process management: clone/fork, execve, exit, wait",
+      "pos": [
+        62,
+        -22
+      ],
+      "size": [
+        28,
+        28
+      ],
+      "landmark": "Register of every task (task_struct ledger); the Copy Shop (fork/clone, copy-on-write) and a fitting room (execve: same PID, new program).",
+      "why": "Under the clone/execve/wait4 lifts, next to the Theatre that runs the tasks."
+    },
+    {
+      "id": "signal_post",
+      "name": "Signal Post Office",
+      "subsystem": "signals",
+      "pos": [
+        91,
+        -26
+      ],
+      "size": [
+        18,
+        20
+      ],
+      "landmark": "Post office with a wall of telegram slots, one per task; teal clerks file each telegram in its task's slot, and the lift operators hand it over with that resident's next ticket.",
+      "why": "Under lift 62 (kill), beside Task Hall."
+    },
+    {
+      "id": "tty_switch",
+      "name": "TTY Switch House",
+      "subsystem": "TTY layer, line discipline, ptys",
+      "pos": [
+        72,
+        8
+      ],
+      "size": [
+        28,
+        16
+      ],
+      "landmark": "Switchboard cables arriving from Terminal Row; a line-discipline clerk edits lines before passing them on.",
+      "why": "Directly below Terminal Row."
+    },
+    {
+      "id": "ipc_tubes",
+      "name": "IPC Tubes",
+      "subsystem": "pipes and FIFOs (pipefs)",
+      "pos": [
+        64,
+        36
+      ],
+      "size": [
+        32,
+        16
+      ],
+      "landmark": "Pneumatic tubes from Heights houses dip down into a buffer canister (64 KiB by default) and rise again.",
+      "why": "A pipe is a kernel buffer, never a direct line between two houses."
+    },
+    {
+      "id": "socket_exchange",
+      "name": "Socket Exchange",
+      "subsystem": "socket layer",
+      "pos": [
+        150,
+        -28
+      ],
+      "size": [
+        60,
+        22
+      ],
+      "landmark": "Rows of numbered post boxes (sockets), including AF_UNIX boxes whose letters never leave the city.",
+      "why": "Under the socket lifts."
+    },
+    {
+      "id": "protocol_house",
+      "name": "Protocol Sorting House",
+      "subsystem": "TCP/IP stack and routing",
+      "pos": [
+        150,
+        0
+      ],
+      "size": [
+        60,
+        26
+      ],
+      "landmark": "Sorting office stamping sequence numbers, a resend shelf, a signpost forest of routes.",
+      "why": "Between sockets above and the pier below."
+    },
+    {
+      "id": "netfilter_customs",
+      "name": "Netfilter Customs",
+      "subsystem": "netfilter / nftables, conntrack",
+      "pos": [
+        150,
+        22
+      ],
+      "size": [
+        60,
+        8
+      ],
+      "landmark": "A row of customs booths checking packet papers against a rulebook; a conntrack ledger.",
+      "why": "On the road every packet takes in or out."
+    },
+    {
+      "id": "qdisc_platforms",
+      "name": "Qdisc Platforms",
+      "subsystem": "traffic control / queueing disciplines",
+      "pos": [
+        150,
+        42
+      ],
+      "size": [
+        50,
+        16
+      ],
+      "landmark": "Railway platforms where packets wait their turn.",
+      "why": "The last queue before the driver."
+    },
+    {
+      "id": "block_yard",
+      "name": "Block Yard",
+      "subsystem": "block layer (blk-mq, I/O schedulers)",
+      "pos": [
+        -150,
+        66
+      ],
+      "size": [
+        76,
+        30
+      ],
+      "landmark": "Rail yard: freight cars are I/O requests, signal boxes are schedulers (mq-deadline, BFQ, Kyber, none), parallel tracks are hardware queues.",
+      "why": "Turns file pages into sectors on a device, between the cache and the docks."
+    },
+    {
+      "id": "storage_docks",
+      "name": "Storage Docks",
+      "subsystem": "block device drivers (NVMe, SATA, virtio-blk)",
+      "pos": [
+        -150,
+        106
+      ],
+      "size": [
+        76,
+        28
+      ],
+      "landmark": "Cranes loading freight onto ships; the NVMe ship stencilled 'nvme0'; an IRQ bell tower on the pier.",
+      "why": "Drivers are the edge where the kernel meets hardware."
+    },
+    {
+      "id": "swap_barge",
+      "name": "The Swap Barge",
+      "subsystem": "swap space",
+      "pos": [
+        -96,
+        114
+      ],
+      "size": [
+        26,
+        10
+      ],
+      "landmark": "A barge moored between the docks and the Allotments' shore.",
+      "why": "Swap is memory kept on block storage, so it floats between the two."
+    },
+    {
+      "id": "interrupt_exchange",
+      "name": "Interrupt Exchange",
+      "subsystem": "interrupt controller (APIC), IRQ routing",
+      "pos": [
+        0,
+        102
+      ],
+      "size": [
+        36,
+        16
+      ],
+      "landmark": "Bell-rope exchange; ropes from every pier run up to particular stages (IRQ affinity).",
+      "why": "Directly below the Theatre: a bell can stop any stage mid-performance."
+    },
+    {
+      "id": "device_registry",
+      "name": "Device Registry",
+      "subsystem": "device model, kobjects, uevents",
+      "pos": [
+        52,
+        104
+      ],
+      "size": [
+        36,
+        18
+      ],
+      "landmark": "Records quay with a uevent noticeboard; udevd, a Heights resident on Daemon Row, rides the socket lift down (netlink) to read each arrival.",
+      "why": "New hardware is announced at the waterline where it arrives."
+    },
+    {
+      "id": "module_quay",
+      "name": "Module Quay",
+      "subsystem": "loadable kernel modules",
+      "pos": [
+        92,
+        108
+      ],
+      "size": [
+        24,
+        20
+      ],
+      "landmark": "Prefab quay sections delivered by barge and bolted on (insmod/modprobe).",
+      "why": "Code arrives from outside and is fixed onto the running kernel."
+    },
+    {
+      "id": "nic_pier",
+      "name": "NIC Pier",
+      "subsystem": "network drivers",
+      "pos": [
+        152,
+        106
+      ],
+      "size": [
+        48,
+        36
+      ],
+      "landmark": "Cables and ferries heading out to sea (the rest of the network); an IRQ bell tower.",
+      "why": "Packets leave hardware here for the world."
+    },
+    {
+      "id": "boot_lighthouse",
+      "name": "Boot Lighthouse",
+      "subsystem": "firmware/UEFI and bootloader",
+      "pos": [
+        -182,
+        168
+      ],
+      "size": [
+        14,
+        14
+      ],
+      "landmark": "Lighthouse on an offshore rock.",
+      "why": "The first light every morning; reserved for the boot episode."
+    }
+  ],
+  "scenes": [
+    {
+      "id": "cold_open",
+      "title": "Midnight in Kernel City",
+      "district": "daemon_row",
+      "light": "night",
+      "lead": 20.0,
+      "tail": 0.3,
+      "music": {
+        "cue": "Kernel City (Main Title)",
+        "mood": "midnight rain on the Heights: a low kernel pad and the harbour bell, then brushes and upright bass creep in and the piano states the theme, lonely and slow",
+        "tempo": 60,
+        "key": "D minor",
+        "feel": "slow blues",
+        "intensity": 0.45
+      },
+      "beats": [
+        {
+          "who": "dee_vo",
+          "line": "Kernel City. | Rain on the harbor. || This whole town is one computer, | running Linux. || Down at the water, the hardware: | iron ships that never sleep.",
+          "hold": 0.2,
+          "stage": "Ships (devices) moored at the quay; the nvme0 ship's IRQ bell tower rings once and a pink ripple runs along the quay. Navy rain strokes fall on twos. Lamp discs glow on the Undercliff terrace.",
+          "shot": "Extreme wide at sea level among the moored ships.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "Up top, the Heights. | Every lit window is a running program. | A process. || I'm one of them.",
+          "gap": 1.2,
+          "hold": 0.2,
+          "stage": "The crane rises past the hatched cliff face to the Heights: terraced houses with lit windows, residents (processes) at their doors and desks.",
+          "shot": "Slow crane up the section-hatched cliff face to the Heights.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "Between them, the Undercliff: | the kernel, the heart of Linux. || It runs the machines, | and the rest of us.",
+          "gap": 0.8,
+          "stage": "The camera settles mid-cliff in section view: the teal Undercliff terrace below the hatched cut, the ships beyond; lamp discs glow on the terrace.",
+          "shot": "Medium-wide on the cliff face in section view.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "Nobody climbs that cliff. || A program that needs the kernel | rides a numbered lift: | a system call. || Down with a request. | Up with a ticket.",
+          "hold": 0.3,
+          "stage": "A brass lift cage with '1' on its door slides down the cliff with a resident inside and comes back up holding a paper ticket. Teal lift operators at the Concourse; the departures board flickers.",
+          "shot": "Tracking the lift cage down the cliff face and back up.",
+          "card": {
+            "kind": "diagram",
+            "title": "KERNEL CITY, IN SECTION",
+            "lines": [
+              "THE HEIGHTS ...... user space (programs)",
+              "THE CLIFF ........ lifts = system calls",
+              "THE UNDERCLIFF ... the kernel",
+              "THE HARBOUR ...... hardware"
+            ],
+            "outAt": {
+              "1": "@3",
+              "2": "@4"
+            }
+          }
+        },
+        {
+          "who": "dee_vo",
+          "line": "That drum is the kernel's log. || It takes notes all night, | like a cop who never goes home. || When it fills, | the oldest lines go.",
+          "gap": 1.5,
+          "stage": "The Clock Tower drum turns; a benign boot-time kernel line (no error, nothing about this case) prints onto the cream paper band while the oldest line at the far side is overwritten.",
+          "shot": "Slow push-in on the Clock Tower drum; the printed band fills the frame.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "Midnight on Daemon Row. || Gabby, a background program, | was writing her diary. | A log file. || Rota, the night janitor, | made his rounds.",
+          "gap": 1.5,
+          "stage": "Daemon Row: the timer clock on its post strikes 00:00. Rota steps out of his yard; his pinwheel hat starts to spin. Through Gabby's window she chatters; her pale pink ribbon runs down the street into the lift-1 cage at the cliff edge with every line.",
+          "shot": "Wide street-level shot of Daemon Row in rain, Rota crossing frame; Gabby's lit window in the background.",
+          "card": null
+        },
+        {
+          "who": "rota",
+          "line": "Diary's past twenty gigs. || Rename it, set out a fresh one, | bale a copy, | toss the old.",
+          "hold": 1.4,
+          "stage": "Rota rides lift 82 (rename); as his ticket comes back, the signpost 'gabby.log' repaints itself to read 'gabby.log.1'. He rides lift 257 (openat, O_CREAT) and a blank 'gabby.log' sign rises, its wire running down to a dark, empty house. He ties a '.gz' bale (gzip, a child he forks), then rides lift 87 (unlink) himself. Below, the kernel crane in the Inode Yard unhooks the wire to 'gabby.log.1'; as Rota's ticket comes back the sign drops away and the wire goes slack.",
+          "shot": "Medium on Rota at the signposts; then the camera drops alone down the cliff in section view to the Inode Yard and the crane.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "Neat work. | The old diary had no name now. || But nobody noticed the lights stayed on.",
+          "gap": 0.7,
+          "hold": 3.8,
+          "sting": {
+            "kind": "dread",
+            "at": "end"
+          },
+          "stage": "Clue C0: the house INODE 1835021 has lost its last signpost, but its windows stay lit, and pale pink pages from Gabby's lift-1 rides keep arriving at its door. Nearby, the house under the fresh 'gabby.log' sign stays dark. Hold 2.5 s with no movement but the pages.",
+          "shot": "Locked-off medium on the lit nameless house, rain in front of the lamps; hold, then a registration wipe to the title.",
+          "card": {
+            "kind": "title",
+            "title": "KERNEL CITY",
+            "lines": [
+              "Episode 1",
+              "The Missing Thirty-One"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "failed_save",
+      "title": "No Space Left",
+      "district": "writers_walk",
+      "light": "day (overcast morning, light rain, 09:20)",
+      "lead": 1.25,
+      "tail": 0.3,
+      "music": {
+        "cue": "No Space Left",
+        "mood": "grey drizzle on Writers' Walk: a hopeful piano figure that stops dead on the failed save; vibes left hanging, the kernel pad under the cutaway; Dee's walking bass enters with her",
+        "tempo": 84,
+        "key": "F minor",
+        "feel": "brushed swing",
+        "intensity": 0.35
+      },
+      "beats": [
+        {
+          "who": "odette",
+          "line": "Four months on chapter twelve! || I pressed save, | sent my pages down the lift, | and it came back with this.",
+          "hold": 1.2,
+          "sting": {
+            "kind": "stop",
+            "at": "end"
+          },
+          "stage": "Odette at her lamplit desk folds her pages into a parcel, walks to Library Lane and steps into lift 1 ('write'); she returns holding a pink-stamped ticket, pages fluttering.",
+          "shot": "Medium through her window, then a tracking shot along Library Lane to the lift; end on a close-up of the ticket in her hand.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "The kernel stamped her ticket: | minus twenty-eight. | Minus means no. || Up top, the concierge who books her rides | stamped it again: | minus one, error twenty-eight. || Politer. | Same news.",
+          "hold": 1.45,
+          "stage": "Cutaway: at the foot of lift 1 an operator weighs the parcel against an ext4 gauge reading FREE: 0 and stamps '-28' in pink. At the top, the striped Library Lane concierge restamps it '-1 / errno 28'.",
+          "shot": "Section view: the camera drops to the operator's stamp, then rides the shaft back up to the concierge's booth.",
+          "card": {
+            "kind": "diagram",
+            "title": "LIFT 1 - write - THE TICKET",
+            "lines": [
+              "write(4, \"Chapter Twelve...\", 8192)",
+              "kernel stamps ......... -28",
+              "libc restamps ......... -1, errno 28",
+              "ENOSPC: No space left on device"
+            ],
+            "outAt": {
+              "1": "@1-0.1",
+              "2": "@5-0.1",
+              "3": "@5.end-0.1"
+            }
+          }
+        },
+        {
+          "who": "dee_vo",
+          "line": "That's where I came in, | out of the drizzle. || Dee Shell, | the program behind your terminal's prompt. || You type. | I run.",
+          "gap": 0.6,
+          "stage": "Dee walks in through the rain, trench coat swinging; her mustard cursor blinks by her shoulder. She tips her hat to Odette.",
+          "shot": "Low-angle medium on Dee arriving under a lamp; rain strokes catch the light.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "Error 28. | No space left on device. || The filesystem says it's full. | Let's read its books.",
+          "say": "Error twenty-eight. | No space left on device. || The filesystem says it's full. | Let's read its books.",
+          "stage": "Dee takes the ticket and reads it; Odette clutches her pages.",
+          "shot": "Two-shot, Dee in foreground holding the ticket, Odette behind.",
+          "card": null
+        }
+      ]
+    },
+    {
+      "id": "books",
+      "title": "The Books Don't Balance",
+      "district": "terminal_row",
+      "light": "interior (venetian-blind shadows, rain on the window, 09:35)",
+      "lead": 1.5,
+      "tail": 0.4,
+      "music": {
+        "cue": "The Books Don't Balance",
+        "mood": "office interior, rain on the blinds: walking bass counting the figures, piano comping in the low register; the tension tightens when the two numbers refuse to meet, then thins to bass alone for the dmesg red herring",
+        "tempo": 96,
+        "key": "D minor",
+        "feel": "walking",
+        "intensity": 0.35
+      },
+      "beats": [
+        {
+          "who": "dee_vo",
+          "line": "Every program I start begins as a copy of me: | a fork. || Then the copy changes hats, | and becomes the program.",
+          "stage": "Dee at her desk; a mini-Dee pops out of her in a puff of halftone dots (fork), shimmers (exec), and 'df' stencils onto its hat. It runs out of the door toward lift 137.",
+          "shot": "Medium on Dee at the desk, blind stripes across her; the camera follows the mini-Dee to the door.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "First, df. | Disk free. | It reads the filesystem's books. || A hundred gigs. | Ninety-five used. | None available.",
+          "say": "First, D F. | Disk free. | It reads the filesystem's books. || A hundred gigs. | Ninety-five used. | None available.",
+          "hold": 0.3,
+          "stage": "The mini-Dee returns and pins card 1 to the corkboard, then vanishes in a halftone puff as Dee takes it (reaped). Cutaway: ext4 Hall's ledger page 'used / free / reserved for root'.",
+          "shot": "Insert on the corkboard as the card pins; pink circle strokes '100%'.",
+          "card": {
+            "kind": "terminal",
+            "title": "df",
+            "lines": [
+              "$ df -h /",
+              "Filesystem      Size  Used Avail Use% Mounted on",
+              "/dev/nvme0n1p2  100G   95G     0 100% /"
+            ],
+            "outAt": {
+              "1": 6.45
+            }
+          }
+        },
+        {
+          "who": "odette",
+          "line": "Ninety-five of a hundred is full? | Where'd the other five go?",
+          "gap": 0.15,
+          "stage": "Odette in the client chair, pages on her knees.",
+          "shot": "Over-the-shoulder from Dee onto Odette.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "The filesystem holds those back for the administrator. || Normal. | Not our thief.",
+          "gap": 0.15,
+          "stage": "Dee taps the reserved line on the ext4 ledger cutaway.",
+          "shot": "Medium two-shot.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "Then du, disk usage, | walks every street | and counts every file it can name. || Some doors are locked. | Sudo has the keys.",
+          "say": "Then D U, disk usage, | walks every street | and counts every file it can name. || Some doors are locked. | Sue-doo has the keys.",
+          "stage": "A second mini-Dee, hat 'du', heads for the door: it needs root to read every street, and Sudo stands in the doorway.",
+          "shot": "Medium on Dee; the camera pans to the door as the mini-Dee reaches Sudo.",
+          "card": null
+        },
+        {
+          "who": "sudo",
+          "line": "Password, Detective.",
+          "gap": 0.15,
+          "hold": 2.6,
+          "stage": "Sudo holds out a gloved hand; Dee nods; a pink '#' badge pins onto the mini-Dee (not onto Dee, who keeps her '$'). Montage: the '#' mini-Dee walks every Heights street with a clicker counter, riding the file lifts (257 openat, 217 getdents64, 262 newfstatat) and skipping the /proc kiosk and other mounts (-x). It returns and pins card 2.",
+          "shot": "Doorway medium on Sudo; a print-registration snap as the badge pins on; quick montage; insert on card 2.",
+          "card": {
+            "kind": "terminal",
+            "title": "du",
+            "lines": [
+              "$ sudo du -xsh /",
+              "64G     /"
+            ],
+            "outAt": {
+              "1": 2.4
+            }
+          }
+        },
+        {
+          "who": "dee",
+          "line": "Sixty-four by the street count. | Ninety-five by the books. || Thirty-one gigs, | and no name on it.",
+          "hold": 2.0,
+          "sting": {
+            "kind": "clue",
+            "at": "end"
+          },
+          "stage": "Dee draws the two bars on the corkboard in chalk; Odette stares at the pink bracket.",
+          "shot": "Push-in on the corkboard diagram.",
+          "card": {
+            "kind": "diagram",
+            "title": "THE BOOKS DON'T BALANCE",
+            "lines": [
+              "df (the filesystem's books) ..... 95G used",
+              "du (files you can name) ......... 64G",
+              "in use, no name ................. 31G ?"
+            ],
+            "outAt": {
+              "2": 5.45
+            }
+          }
+        },
+        {
+          "who": "dee",
+          "line": "Unless the disk is dying.",
+          "hold": 0.5,
+          "stage": "Odette stares at the pink bracket; Dee glances out of the window toward the Clock Tower.",
+          "shot": "Close on Dee under the hat brim.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "So I checked the drum: | the kernel's log, | dmesg. | A dying disk complains there first. || Only start-up notes. || The disk had nothing to confess.",
+          "say": "So I checked the drum: | the kernel's log, | D message. | A dying disk complains there first. || Only start-up notes. || The disk had nothing to confess.",
+          "hold": 0.4,
+          "stage": "A '#' mini-Dee with hat 'dmesg' rides the file lifts (257 to open /dev/kmsg, then the read lift, 0); a pneumatic line from VFS Plaza to the Clock Tower drum carries the band's lines; card 3 pins up. The band shows only the two boot lines. The disk isn't complaining.",
+          "shot": "Whip-pan from the office window down to the Clock Tower band; close on the printed lines, then back to the pinned card.",
+          "card": {
+            "kind": "terminal",
+            "title": "dmesg",
+            "lines": [
+              "$ sudo dmesg | grep -iE 'i/o error|ext4-fs error|nvme nvme0'",
+              "[    1.214503] nvme nvme0: pci function 0000:01:00.0",
+              "[    1.230118] nvme nvme0: 8/0/0 default/read/poll queues",
+              "$"
+            ],
+            "outAt": {
+              "1": 9.15
+            }
+          }
+        },
+        {
+          "who": "dee",
+          "line": "Not the disk. | Something changed overnight. || Who works nights? || The janitor.",
+          "hold": 1.0,
+          "sting": {
+            "kind": "button",
+            "at": "end"
+          },
+          "stage": "Dee unpins the cards, puts on her hat and heads for the door; the cursor stops blinking.",
+          "shot": "Medium on Dee at the corkboard; she walks out of frame.",
+          "card": null
+        }
+      ]
+    },
+    {
+      "id": "janitor",
+      "title": "The Janitor",
+      "district": "daemon_row",
+      "light": "day (grey morning, 09:50)",
+      "lead": 1.6,
+      "tail": 0.5,
+      "music": {
+        "cue": "The Night Janitor",
+        "mood": "grey yard: a sheepish brushed swing for Rota with a lazy vibes figure, dropping to bass and vibes when the numbers turn; a bright little piano skip each time Tracy unfolds",
+        "tempo": 90,
+        "key": "G minor",
+        "feel": "brushed swing",
+        "intensity": 0.4
+      },
+      "beats": [
+        {
+          "who": "dee",
+          "line": "Morning, Rota. | You swept the log folder at midnight.",
+          "stage": "Rota's yard: he leans on his broom beside a stack of '.gz' bales, pinwheel still. Dee and Odette approach.",
+          "shot": "Wide establishing of the yard, then a medium on Rota.",
+          "card": null
+        },
+        {
+          "who": "rota",
+          "line": "Diary hit twenty gigs. | I renamed it gabby.log.1, | and set out a fresh one.",
+          "say": "Diary hit twenty gigs. | I renamed it gabby dot log dot one, | and set out a fresh one.",
+          "gap": 0.15,
+          "stage": "Rota points out each step: the renamed signpost's empty post, then the blank fresh 'gabby.log' signpost.",
+          "shot": "Medium on Rota.",
+          "card": null
+        },
+        {
+          "who": "rota",
+          "line": "Then I baled a copy, | and tossed the old one. || Clean yard.",
+          "hold": 0.4,
+          "stage": "Rota pats the '.gz' bale. Through Gabby's window she is still chattering, her ribbon running down the street into lift 1; below, the house under the fresh 'gabby.log' sign is dark (clue C3).",
+          "shot": "Medium on Rota; rack focus to Gabby's window and the ribbon; hold 2 s.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "You tossed twenty. | Thirty-one's missing. || It grew after you swept.",
+          "hold": 1.85,
+          "sting": {
+            "kind": "clue",
+            "at": "end"
+          },
+          "stage": "Dee chalks '20' and '31' on Rota's fence.",
+          "shot": "Close-up of Dee's face under the hat brim.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "And your fresh diary's empty. | Gabby never stops talking. || So where's she writing?",
+          "hold": 1.0,
+          "stage": "A mini-Dee with hat 'ls' returns and pins card 4 to Rota's fence; the pink circle strokes the '0' size of gabby.log.",
+          "shot": "Insert on the card.",
+          "card": {
+            "kind": "terminal",
+            "title": "ls",
+            "lines": [
+              "$ ls -lh /var/log | grep gabby",
+              "-rw-r----- 1 gabby adm    0 Dec 15 00:00 gabby.log",
+              "-rw-r----- 1 gabby adm 2.1G Dec 15 00:03 gabby.log.1.gz"
+            ]
+          }
+        },
+        {
+          "who": "dee",
+          "line": "Let's see what tossing a file asks the kernel.",
+          "stage": "Dee's cursor blinks; a mini-Dee pops out of her.",
+          "shot": "Medium on Dee.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "So I called in Tracy. | strace, by trade. || He writes down every lift a program rides.",
+          "say": "So I called in Tracy. | Ess-trace, by trade. || He writes down every lift a program rides.",
+          "stage": "A mini-Dee folds and refolds like paper into Tracy (fork, then exec of strace). He adjusts his spectacles and flips open his steno pad.",
+          "shot": "Medium on the paper fold-and-unfold transformation.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "A brand-new process every time I run him. | Never remembers a face. || Some nights I envy him.",
+          "stage": "Tracy adjusts his spectacles; his steno pad is blank.",
+          "shot": "Close on the blank pad.",
+          "card": null
+        },
+        {
+          "who": "tracy",
+          "line": "Hi! Have we met?",
+          "gap": 0.15,
+          "hold": 0.5,
+          "sting": {
+            "kind": "button",
+            "at": "end"
+          },
+          "stage": "Tracy offers his hand brightly.",
+          "shot": "Close two-shot, Tracy beaming up at Dee.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "Every time. || I'll give a file a second name, | then delete one, | the way Rota did.",
+          "gap": 0.15,
+          "hold": 3.0,
+          "stage": "Dee runs the demo: two signposts, 'draft.txt' and 'nickname.txt', wired to one small old house (draft.txt dates from November). Tracy himself pops out a small paper mini with hat 'rm' (strace forks and execs rm as its own child) and clips his line onto it as it rides lift 263 down; it comes back with a '0' ticket and the 'nickname.txt' sign drops away. Tracy's tape prints card 5.",
+          "shot": "Medium on the two signposts, then follow the rm mini to the lift; insert on card 5 with the pink circle on '2', the unlinkat line and '1'.",
+          "card": {
+            "kind": "terminal",
+            "title": "hard link + strace",
+            "lines": [
+              "$ ln draft.txt nickname.txt",
+              "$ ls -li draft.txt nickname.txt",
+              "2883614 -rw-r--r-- 2 juno juno 9 Nov 30 17:12 draft.txt",
+              "2883614 -rw-r--r-- 2 juno juno 9 Nov 30 17:12 nickname.txt",
+              "$ strace -e trace=unlinkat rm nickname.txt",
+              "unlinkat(AT_FDCWD, \"nickname.txt\", 0)   = 0",
+              "+++ exited with 0 +++",
+              "$ ls -li draft.txt",
+              "2883614 -rw-r--r-- 1 juno juno 9 Nov 30 17:12 draft.txt"
+            ],
+            "outAt": {
+              "0": 1.3,
+              "1": 3.8,
+              "2": 4.75,
+              "5": 9.65,
+              "7": 13.45
+            }
+          }
+        },
+        {
+          "who": "tracy",
+          "line": "Lift 263: unlinkat! || One name removed. | Nothing destroyed. || Zero means granted!",
+          "say": "Lift two sixty-three: un-link at! || One name removed. | Nothing destroyed. || Zero means granted!",
+          "hold": 1.6,
+          "sting": {
+            "kind": "clue",
+            "at": "end"
+          },
+          "stage": "Tracy tears off his tape and hands it to Dee with a flourish.",
+          "shot": "Close on the tape in Tracy's hand, then up to his face.",
+          "card": null
+        }
+      ]
+    },
+    {
+      "id": "not_its_name",
+      "title": "A File Is Not Its Name",
+      "district": "filesystem_row",
+      "light": "interior (kernel lamplight, fixed hour)",
+      "lead": 7.0,
+      "tail": 2.0,
+      "music": {
+        "cue": "Inode Yard",
+        "mood": "the breather: kernel lamplight under the cliff; a sustained pad, slow vibes, the bass touching one low note per bar; contemplative, nothing hurries; vibes state a fragment of the main theme in each hold; the pad and the yard's hum fill the lead",
+        "tempo": 0,
+        "key": "D minor",
+        "feel": "rubato",
+        "intensity": 0.4
+      },
+      "beats": [
+        {
+          "who": "dee_vo",
+          "line": "A file isn't its name. || The file is this house: | an inode. || It knows the size, the owner, | and where the data lives.",
+          "say": "A file isn't its name. || The file is this house: | an eye-node. || It knows the size, the owner, | and where the data lives.",
+          "hold": 4.5,
+          "stage": "The camera leaves Dee at the cliff railing and dives alone down the file-lift shaft into the Inode Yard: rows of paper houses with plaques 'INODE / size / owner / links', each wired up the cliff to signposts on the Heights.",
+          "shot": "Crane down the hatched cliff section into the yard; slow dolly along the house plaques.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "A name's just a signpost on the street, | wired down to the house. || One house can have two. | Or none.",
+          "gap": 0.4,
+          "hold": 3.0,
+          "stage": "Tilt up one wire from a house plaque to its signpost on the Heights.",
+          "shot": "Slow tilt up the cliff section along the wire.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "The house counts its signposts: | its links. || Our demo took it from two to one. | The house never blinked.",
+          "hold": 4.5,
+          "stage": "House INODE 2883614: two wires ran up to 'draft.txt' and 'nickname.txt'; one wire hangs slack and the plaque flips 'links: 2' to 'links: 1'.",
+          "shot": "Close on the plaque as it flips; tilt up the remaining wire to its signpost.",
+          "card": {
+            "kind": "diagram",
+            "title": "NAMES POINT AT INODES",
+            "lines": [
+              "\"draft.txt\"    --+",
+              "\"nickname.txt\" --+--> INODE 2883614   links 2 -> 1",
+              "\"gabby.log.1\"    -X-> INODE 1835021   links 1 -> 0"
+            ],
+            "outAt": {
+              "1": "@1",
+              "2": "@3"
+            }
+          }
+        },
+        {
+          "who": "dee_vo",
+          "line": "Midnight. | Rota took down the last sign. | Zero links. || The space never came back.",
+          "gap": 1.5,
+          "stage": "Replay of the cold open's midnight shot, printed in section tint (navy line on cream): the crane unhooks 'gabby.log.1', plaque INODE 1835021 flips 'links: 1' to 'links: 0' with a pink stamp, and the house does not fall; its windows stay lit, Gabby's pages still arriving.",
+          "shot": "Match cut to the cold-open framing in section tint.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "A house with no name, | and the lights still on. || Somebody was holding the door.",
+          "gap": 0.8,
+          "hold": 4.0,
+          "sting": {
+            "kind": "dread",
+            "at": "end"
+          },
+          "stage": "Hold on the lit house. Faintly, for one frame, a pink string flickers at its door and is gone.",
+          "shot": "Slow push-in on the door; cut.",
+          "card": null
+        }
+      ]
+    },
+    {
+      "id": "newsstand",
+      "title": "Who's Holding the Door",
+      "district": "vfs_plaza",
+      "light": "interior (kernel lamplight below, morning above)",
+      "lead": 1.8,
+      "tail": 0.4,
+      "music": {
+        "cue": "Who's Holding the Door",
+        "mood": "the reveal: ticking hi-hat and plucked bass under the newsstand, vibes climbing as the papers print; a full-band hit when string 3 is traced to the house, then everything drops out but the pad",
+        "tempo": 92,
+        "key": "C minor",
+        "feel": "walking",
+        "intensity": 0.55
+      },
+      "beats": [
+        {
+          "who": "pip",
+          "line": "Morning, Detective! | This is /proc. || News on every running program, | printed as you ask.",
+          "say": "Morning, Detective! | This is slash prock. || News on every running program, | printed as you ask.",
+          "stage": "Pip in his kiosk beside the signpost fountain and its giant '/'; behind him the pigeonholes. Dee stands at the top of the file lifts on Library Lane; the shaft runs between them.",
+          "shot": "Crane shot in section view, from Dee at the cliff top down the shaft to Pip's kiosk; settle on Pip.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "Gabby talks all day, | but her new diary's empty. || She's process 1312. | What's she holding?",
+          "say": "Gabby talks all day, | but her new diary's empty. || She's process thirteen-twelve. | What's she holding?",
+          "stage": "Sudo is at the lift top; a gloved hand, Dee nods, the '#' badges pin on. Dee sends two '#' mini-Dees down the file lifts: 'ls' rides 257 then 217, 'readlink' rides 89.",
+          "shot": "Medium on Dee at the railing; the minis drop out of frame in the lift.",
+          "card": null
+        },
+        {
+          "who": "pip",
+          "line": "Every file a program opens | gets a numbered tag on a string: | a file descriptor. || Look at tag three.",
+          "hold": 2.5,
+          "circleAt": "@3.end-0.5",
+          "sting": {
+            "kind": "reveal",
+            "at": "end"
+          },
+          "stage": "Pip pulls papers from pigeonhole 1312; they print as he hands them over, halftone steam rising. The reveal: Gabby's keyring strings print in for the first time. Tags 0, 1 and 2 run to a '/dev/null' drain; pink tag 3 runs down the cliff, through an Open File Turnstile, to the lit house with no sign. Card 6 pins up; the pink circle strokes '3'.",
+          "shot": "Close on the warm papers, then a long tracking shot following string 3 from Gabby's belt down to the turnstile and the house.; insert on the card.",
+          "card": {
+            "kind": "terminal",
+            "title": "/proc/1312/fd",
+            "lines": [
+              "$ sudo ls /proc/1312/fd",
+              "0  1  2  3",
+              "$ sudo readlink /proc/1312/fd/3",
+              "/var/log/gabby.log.1 (deleted)"
+            ],
+            "outAt": {
+              "1": "@3.end-0.6"
+            }
+          }
+        },
+        {
+          "who": "dee",
+          "line": "gabby.log.1. | Deleted. || The name Rota gave it, before he tossed it.",
+          "say": "Gabby dot log dot one. | Deleted. || The name Rota gave it, before he tossed it.",
+          "gap": 0.15,
+          "hold": 0.3,
+          "circleAt": "@1",
+          "stage": "The pink circle strokes '(deleted)'. The pink plate snaps into register.",
+          "shot": "Insert on the card; registration snap; cut to Dee's face.",
+          "card": null
+        },
+        {
+          "who": "pip",
+          "line": "Size and links, | while the paper's still warm?",
+          "hold": 0.2,
+          "stage": "Pip slides one more paper out; a '#' mini-Dee with hat 'stat' rides lift 332 (statx) and pins card 7 beside the first. Under the byte count, a pink hand-lettered note: '= 31G, the way df counts'.",
+          "shot": "Medium on Pip with a wink; insert on the card.",
+          "card": {
+            "kind": "terminal",
+            "title": "stat -L",
+            "lines": [
+              "$ sudo stat -L -c '%i: %s bytes, %h links' /proc/1312/fd/3",
+              "1835021: 33281782417 bytes, 0 links"
+            ],
+            "outAt": {
+              "1": "@1.end"
+            }
+          }
+        },
+        {
+          "who": "dee",
+          "line": "Thirty-one gigs. | Zero links. | No name anywhere. || And Gabby's still got it open.",
+          "gap": 0.15,
+          "hold": 1.5,
+          "circleAt": "@1",
+          "sting": {
+            "kind": "clue",
+            "at": "end"
+          },
+          "stage": "The pink circle strokes '0 links'. The house plaque in the yard matches: INODE 1835021, links 0.",
+          "shot": "Split: card insert, then the house plaque.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "The kernel's rule. || Space comes back | only when the last name is down, | and the last hand is off the door. || An open file is a hand.",
+          "hold": 0.3,
+          "stage": "Diagram animates on the plaque: LINKS 0 (mustard tick), HELD 1 (pink, string to Gabby's tag 3).",
+          "shot": "Wide in section: signpost gone above, string taut from Gabby down to the house.",
+          "card": {
+            "kind": "diagram",
+            "title": "WHEN IS SPACE FREED?",
+            "lines": [
+              "no name points at it ........ yes",
+              "no one holds it open ......... NO: Gabby, fd 3"
+            ],
+            "outAt": {
+              "0": "@2",
+              "1": "@3"
+            }
+          }
+        },
+        {
+          "who": "dee_vo",
+          "line": "Rota took down the sign. | Gabby never let go. || She never knew she was holding on.",
+          "gap": 0.6,
+          "hold": 2.1,
+          "stage": "Hold on the taut pink string.",
+          "shot": "Slow push-in on Gabby's tag 3.",
+          "card": null
+        }
+      ]
+    },
+    {
+      "id": "hangup",
+      "title": "The Hang-Up",
+      "district": "daemon_row",
+      "light": "day (late morning, sun breaking, 10:30)",
+      "lead": 0.3,
+      "tail": 0.3,
+      "music": {
+        "cue": "The Hang-Up",
+        "mood": "tense: bass and brushes in stop-time with long rests; a held breath before the kill; the band falls back in, relieved, when Gabby opens her fresh diary",
+        "tempo": 112,
+        "key": "C minor",
+        "feel": "stop-time",
+        "intensity": 0.4
+      },
+      "beats": [
+        {
+          "who": "dee",
+          "line": "Gabby.",
+          "stage": "Gabby's parlour: Dee, Odette and Rota crowd the doorway; Dee calls in.",
+          "shot": "Medium from inside the parlour toward the doorway.",
+          "card": null
+        },
+        {
+          "who": "gabby",
+          "line": "Me? I just write my diary! | Though my pen's been skipping since breakfast.",
+          "say": "Me?! I just write my diary! | Though my pen's been skipping since breakfast.",
+          "gap": 0.15,
+          "hold": 0.3,
+          "stage": "Gabby chatters, her ribbon running down the street into lift 1; her pen sputters and a tiny pink '-28' stamp puffs out (clue C7).",
+          "shot": "Medium on Gabby, with Dee, Odette and Rota crowded in the doorway.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "Error 28. | Same wall Odette hit.",
+          "gap": 0.15,
+          "hold": 0.3,
+          "stage": "Dee, aside, glances at Odette's pink-stamped ticket.",
+          "shot": "Close on Dee.",
+          "card": null,
+          "say": "Error twenty-eight. | Same wall Odette hit."
+        },
+        {
+          "who": "dee",
+          "line": "You've been writing into a house with no name, kid. || It ate the disk.",
+          "stage": "Dee kneels to Gabby's level and points down the street at the lift her ribbon runs into.",
+          "shot": "Close two-shot at Gabby's height.",
+          "card": null
+        },
+        {
+          "who": "rota",
+          "line": "That's on me. | Should've sent her a hang-up telegram after I swept.",
+          "hold": 0.5,
+          "stage": "Rota's pinwheel droops.",
+          "shot": "Close on Rota, hat in hand.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "Does she even listen for one? | Let's check her status sheet.",
+          "gap": 0.15,
+          "hold": 0.8,
+          "stage": "A mini-Dee with hat 'grep' reads Gabby's status sheet (world-readable, no '#' needed) and pins card 8. The pink circle strokes '4001'.",
+          "shot": "Insert on the card.",
+          "card": {
+            "kind": "terminal",
+            "title": "SigCgt: the signals she catches. 1 = hang-up (HUP)",
+            "lines": [
+              "$ grep SigCgt /proc/1312/status",
+              "SigCgt: 0000000000004001"
+            ],
+            "outAt": {
+              "0": "@1-0.12",
+              "1": 8.0
+            }
+          }
+        },
+        {
+          "who": "dee_vo",
+          "line": "A signal is a telegram the kernel delivers. || By default, | a hang-up shuts a program down.",
+          "stage": "Diagram flash on the card: hex 4001 -> binary; bit 0 lights (HUP); bit 14 stays dim.",
+          "shot": "Hold on the card.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "Her sheet listed the telegrams she catches. || Hang-up was lit, | so it wouldn't shut her down. || Her manual said what she'd do instead: | reopen her diary.",
+          "hold": 0.8,
+          "sting": {
+            "kind": "clue",
+            "at": "end"
+          },
+          "stage": "A page of Gabby's manual flips open beside the card: 'SIGHUP: reopen log file'.",
+          "shot": "Slow push-in to the lit bit, then the manual page.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "Send it. || It's called kill, | but all it does is send the telegram.",
+          "gap": 0.7,
+          "hold": 2.3,
+          "sting": {
+            "kind": "stop",
+            "at": "end"
+          },
+          "stage": "Sudo is at the lift top; a gloved hand, Dee nods, the '#' badge pins on. A '#' mini-Dee with hat 'kill' rides lift 62 down. At the Signal Post Office a teal clerk pins a 'HUP' telegram in slot 1312.",
+          "shot": "Follow the mini down lift 62 in section view; insert on the telegram being pinned.",
+          "card": {
+            "kind": "terminal",
+            "title": "kill",
+            "lines": [
+              "$ sudo kill -HUP 1312",
+              "$"
+            ],
+            "outAt": {
+              "1": 10.5
+            }
+          }
+        },
+        {
+          "who": "dee_vo",
+          "line": "The kernel filed it in her slot, | like a summons with her name on it. || On her next ride up, | she dropped the old diary | and opened the new one.",
+          "hold": 1.4,
+          "stage": "Gabby rides lift 1 down with her next line; at the bottom the operator hands her the telegram from slot 1312 with her ticket; she reads it as the cage reaches the top. She rides lift 3 to hand back pink tag 3 (its string slithers away), then lift 257 to open 'gabby.log' by name; a fresh tag 3 string prints in, running to the house under the 'gabby.log' signpost, whose windows light up.",
+          "shot": "Medium on lift 1's top door as Gabby emerges; close on the tags swapping.",
+          "card": null
+        },
+        {
+          "who": "gabby",
+          "line": "Oh! A fresh diary! | Lovely!",
+          "hold": 0.6,
+          "stage": "Gabby beams and writes; her ribbon runs into lift 1 as before, and the house under 'gabby.log' glows brighter.",
+          "shot": "Close on Gabby, then on the newly lit house.",
+          "card": null
+        }
+      ]
+    },
+    {
+      "id": "house_down",
+      "title": "The House Comes Down",
+      "district": "filesystem_row",
+      "light": "interior below, then day (10:35, bright sun) on Writers' Walk",
+      "lead": 9.0,
+      "tail": 0.5,
+      "music": {
+        "cue": "The House Folds",
+        "mood": "the release: the kernel pad swells, the house folds to a slow rubato statement of the main theme on piano and vibes, turning warm and major; brushes come back in the sun on Writers' Walk",
+        "tempo": 0,
+        "key": "D major",
+        "feel": "rubato",
+        "intensity": 0.6
+      },
+      "beats": [
+        {
+          "who": "dee_vo",
+          "line": "Last sign down. | Last hand off the door. || The old house folded flat, | like a case file going back in the drawer. || The kernel took back all thirty-one gigs.",
+          "hold": 3.8,
+          "stage": "Inode Yard, through the lead (9 s) and the line, each change on the words that name it: house 1835021 still stands in the lead, its last string already gone; its windows go out on 'the door'; it folds flat like a paper model on 'folded flat' and its plaque reads FREED; rows of pink block tiles in the yard flip to cream on 'like a case file'; the ORPHAN LIST clipboard in ext4 Hall crosses off 1835021 on 'back in the drawer'. On 'The kernel took back all thirty-one gigs': a 'df' mini-Dee, its papers stamped at the foot of lift 137, rides up and pins card 10, handing Dee 'Avail 31G' on 'gigs'.",
+          "shot": "Wide on the house folding; tilt up to the cliff; insert on the card with the pink circle on Avail '31G'.",
+          "card": {
+            "kind": "terminal",
+            "title": "df",
+            "lines": [
+              "$ df -h /",
+              "Filesystem      Size  Used Avail Use% Mounted on",
+              "/dev/nvme0n1p2  100G   64G   31G  68% /"
+            ],
+            "outAt": {
+              "1": 13.8
+            }
+          }
+        },
+        {
+          "who": "odette",
+          "line": "Saved! | Chapter twelve is in!",
+          "hold": 0.5,
+          "sting": {
+            "kind": "lift",
+            "at": "start"
+          },
+          "stage": "Writers' Walk in sun: Odette rides lift 1; her ticket comes back with a mustard '8192' stamp (bytes written); her pages settle.",
+          "shot": "Smash cut up to Odette at the lift top; close on the mustard stamp.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "Next time df and du can't agree, | don't hunt for a name. || Ask /proc who's still holding the door.",
+          "say": "Next time D F and D U can't agree, | don't hunt for a name. || Ask slash prock who's still holding the door.",
+          "hold": 1.3,
+          "sting": {
+            "kind": "button",
+            "at": "end"
+          },
+          "stage": "Dee pins a tip card to Odette's door, tips her hat, and walks off down Library Lane.",
+          "shot": "Medium on Dee at the door; insert on the tip card.",
+          "card": {
+            "kind": "diagram",
+            "title": "DEE'S TIP: df and du disagree?",
+            "lines": [
+              "$ sudo lsof +L1            # open files with no name",
+              "$ sudo find /proc/[0-9]*/fd -lname '*(deleted)'",
+              "Fix: make the holder reopen its file, or restart it,",
+              "or: sudo truncate -s 0 /proc/PID/fd/N"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tag",
+      "title": "Case Closed",
+      "district": "terminal_row",
+      "light": "dusk (rain returns, mustard lamps on, 18:40)",
+      "lead": 2.5,
+      "tail": 7.5,
+      "music": {
+        "cue": "Case Closed (End Title)",
+        "mood": "dusk, the rain back on the blinds: the main theme reprised on piano over a brushed slow blues, the bass walking it out; a long tail under the end card",
+        "tempo": 66,
+        "key": "D minor",
+        "feel": "slow blues",
+        "intensity": 0.45
+      },
+      "beats": [
+        {
+          "who": "rota",
+          "line": "New rule. | After every sweep, I send Gabby the hang-up. || No more ghosts.",
+          "hold": 0.3,
+          "stage": "Rota at Dee's office door writes in his rulebook; the page pins up as a card. His pinwheel spins again.",
+          "shot": "Medium on Rota in the doorway, rain behind; insert on the card.",
+          "card": {
+            "kind": "terminal",
+            "title": "Rota's new rule",
+            "lines": [
+              "$ cat /etc/logrotate.d/gabbyd",
+              "/var/log/gabby.log {",
+              "    size 20G",
+              "    rotate 4",
+              "    compress",
+              "    create 0640 gabby adm",
+              "    postrotate",
+              "        kill -HUP \"$(cat /run/gabbyd.pid)\"",
+              "    endscript",
+              "}"
+            ]
+          }
+        },
+        {
+          "who": "tracy",
+          "line": "Hi! I'm Tracy. Have we met?",
+          "gap": 0.15,
+          "stage": "Dee runs strace on Rota's test sweep; a fresh Tracy unfolds from a mini-Dee and offers his hand.",
+          "shot": "Close on Tracy.",
+          "card": null
+        },
+        {
+          "who": "dee",
+          "line": "Every time.",
+          "gap": 0.15,
+          "hold": 1.3,
+          "sting": {
+            "kind": "button",
+            "at": "end"
+          },
+          "stage": "Dee's half-smile; Tracy finishes his tape and exits in a halftone puff (his process ends).",
+          "shot": "Close on Dee's half-smile, Tracy in the background.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "Case closed. | The rain came back. || Deleting a file only takes down a name. || The space waits for the last name, | and the last hand.",
+          "gap": 0.5,
+          "hold": 0.2,
+          "stage": "The camera pulls out of Dee's window, up and over the Heights toward the Clock Tower; the band turns.",
+          "shot": "Long pull-back and crane over the rainy Heights at dusk to the Clock Tower.",
+          "card": null
+        },
+        {
+          "who": "dee_vo",
+          "line": "It's all in my history: | every command, every case. || Like that paper ring on the drum, | sooner or later it writes over everything.",
+          "hold": 2.0,
+          "stage": "On the drum band, the newest kernel line (a benign boot-range line, nothing about this case) prints over the oldest. Registration wipe to the end card.",
+          "shot": "Close on the band as the line overwrites; registration wipe.",
+          "card": {
+            "kind": "title",
+            "title": "KERNEL CITY",
+            "lines": [
+              "Next: The Funeral Nobody Attended"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "concepts": [
+    {
+      "term": "System calls and error numbers",
+      "scene": "failed_save",
+      "plain": "A program can't touch the disk itself: it asks the kernel through a numbered system call, and gets back a result or an error number (here 28, ENOSPC, 'no space left on device').",
+      "keys": [
+        "system call",
+        "twenty-eight"
+      ]
+    },
+    {
+      "term": "df versus du",
+      "scene": "books",
+      "plain": "df reads the filesystem's own block counts; du adds up the files it can find by name. When they disagree, something without a name is using space. (ext4 also keeps 5% back for root.)",
+      "keys": [
+        "d f",
+        "d u",
+        "disk free",
+        "disk usage"
+      ]
+    },
+    {
+      "term": "rm only removes a name (unlink)",
+      "scene": "janitor",
+      "plain": "Deleting a file asks the kernel to remove one name from a directory, not to destroy the data; strace shows it as unlinkat(...) = 0.",
+      "keys": [
+        "un-link",
+        "unlink",
+        "second name"
+      ]
+    },
+    {
+      "term": "Inodes and link counts",
+      "scene": "not_its_name",
+      "plain": "The real file is an inode, a record of size, owner and where the data lives; names are links pointing at it, and the inode counts them. A file can have two names, or none.",
+      "keys": [
+        "eye-node",
+        "inode",
+        "signpost",
+        "link"
+      ]
+    },
+    {
+      "term": "/proc and file descriptors",
+      "scene": "newsstand",
+      "plain": "/proc is a window into the kernel, printed when you read it; /proc/<pid>/fd lists a process's open files by their small numbers (file descriptors), and shows '(deleted)' when the name is gone.",
+      "keys": [
+        "slash prock",
+        "file descriptor"
+      ]
+    },
+    {
+      "term": "The last-reference rule",
+      "scene": "newsstand",
+      "plain": "The kernel frees a file's space only when no name points at it and no process still has it open or mapped.",
+      "keys": [
+        "kernel's rule",
+        "last name",
+        "last hand"
+      ]
+    },
+    {
+      "term": "Signals and handlers",
+      "scene": "hangup",
+      "plain": "A signal is a message the kernel delivers to a process; by default SIGHUP ends it, but a program can catch it (SigCgt in /proc/<pid>/status shows which) and, by convention, reopen its log.",
+      "keys": [
+        "signal",
+        "hang-up",
+        "telegram"
+      ]
+    }
+  ]
+}

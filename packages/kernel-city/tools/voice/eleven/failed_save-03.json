@@ -1,0 +1,135 @@
+{
+ "scene": "failed_save",
+ "beat": 3,
+ "who": "dee",
+ "prompt": "Error twenty-eight. [pause] No space left on device. [long pause] The filesystem says it's full. [pause] Let's read its books.",
+ "source_text": "Error twenty-eight. | No space left on device. || The filesystem says it's full. | Let's read its books.",
+ "generation_id": "7ykOz7gwGNXa18f1Dg2u",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 63,
+ "duration_secs": 9.04,
+ "file_duration_secs": 9.04,
+ "words": [
+  {
+   "text": "Error",
+   "type": "word",
+   "start": 0,
+   "end": 0.4
+  },
+  {
+   "text": "twenty-eight.",
+   "type": "word",
+   "start": 0.56,
+   "end": 1.227
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 1.253,
+   "end": 2
+  },
+  {
+   "text": "No",
+   "type": "word",
+   "start": 2.08,
+   "end": 2.24
+  },
+  {
+   "text": "space",
+   "type": "word",
+   "start": 2.4,
+   "end": 2.72
+  },
+  {
+   "text": "left",
+   "type": "word",
+   "start": 2.8,
+   "end": 2.96
+  },
+  {
+   "text": "on",
+   "type": "word",
+   "start": 3.04,
+   "end": 3.12
+  },
+  {
+   "text": "device.",
+   "type": "word",
+   "start": 3.44,
+   "end": 3.787
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 3.813,
+   "end": 3.92
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 4,
+   "end": 4.96
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 5.04,
+   "end": 5.12
+  },
+  {
+   "text": "filesystem",
+   "type": "word",
+   "start": 5.48,
+   "end": 5.84
+  },
+  {
+   "text": "says",
+   "type": "word",
+   "start": 5.92,
+   "end": 6
+  },
+  {
+   "text": "it's",
+   "type": "word",
+   "start": 6.08,
+   "end": 6.24
+  },
+  {
+   "text": "full.",
+   "type": "word",
+   "start": 6.32,
+   "end": 6.667
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 6.693,
+   "end": 7.68
+  },
+  {
+   "text": "Let's",
+   "type": "word",
+   "start": 7.76,
+   "end": 8
+  },
+  {
+   "text": "read",
+   "type": "word",
+   "start": 8.08,
+   "end": 8.16
+  },
+  {
+   "text": "its",
+   "type": "word",
+   "start": 8.24,
+   "end": 8.32
+  },
+  {
+   "text": "books.",
+   "type": "word",
+   "start": 8.4,
+   "end": 9.12
+  }
+ ]
+}

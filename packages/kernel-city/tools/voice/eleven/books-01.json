@@ -1,0 +1,153 @@
+{
+ "scene": "books",
+ "beat": 1,
+ "who": "dee",
+ "prompt": "First, D F. [pause] Disk free. [pause] It reads the filesystem's books. [long pause] A hundred gigs. [pause] Ninety-five used. [pause] None available.",
+ "source_text": "First, D F. | Disk free. | It reads the filesystem's books. || A hundred gigs. | Ninety-five used. | None available.",
+ "generation_id": "yc1RVwQNfGiv1UrpsZnx",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 75,
+ "duration_secs": 11.6,
+ "file_duration_secs": 11.6,
+ "words": [
+  {
+   "text": "First,",
+   "type": "word",
+   "start": 0,
+   "end": 0.88
+  },
+  {
+   "text": "D",
+   "type": "word",
+   "start": 0.96,
+   "end": 1.12
+  },
+  {
+   "text": "F.",
+   "type": "word",
+   "start": 1.28,
+   "end": 1.68
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.24,
+   "end": 2.3
+  },
+  {
+   "text": "Disk",
+   "type": "word",
+   "start": 2.32,
+   "end": 2.56
+  },
+  {
+   "text": "free.",
+   "type": "word",
+   "start": 2.64,
+   "end": 3.36
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 3.68,
+   "end": 3.74
+  },
+  {
+   "text": "It",
+   "type": "word",
+   "start": 3.76,
+   "end": 3.84
+  },
+  {
+   "text": "reads",
+   "type": "word",
+   "start": 3.92,
+   "end": 4.16
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 4.24,
+   "end": 4.32
+  },
+  {
+   "text": "filesystem's",
+   "type": "word",
+   "start": 4.4,
+   "end": 5.12
+  },
+  {
+   "text": "books.",
+   "type": "word",
+   "start": 5.2,
+   "end": 5.707
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 5.733,
+   "end": 6.08
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 6.4,
+   "end": 7.04
+  },
+  {
+   "text": "A",
+   "type": "word",
+   "start": 7.08,
+   "end": 7.12
+  },
+  {
+   "text": "hundred",
+   "type": "word",
+   "start": 7.2,
+   "end": 7.52
+  },
+  {
+   "text": "gigs.",
+   "type": "word",
+   "start": 7.68,
+   "end": 8.4
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 8.64,
+   "end": 8.7
+  },
+  {
+   "text": "Ninety-five",
+   "type": "word",
+   "start": 8.72,
+   "end": 9.28
+  },
+  {
+   "text": "used.",
+   "type": "word",
+   "start": 9.52,
+   "end": 10.48
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 10.512,
+   "end": 10.608
+  },
+  {
+   "text": "None",
+   "type": "word",
+   "start": 10.64,
+   "end": 10.8
+  },
+  {
+   "text": "available.",
+   "type": "word",
+   "start": 11.08,
+   "end": 11.68
+  }
+ ]
+}

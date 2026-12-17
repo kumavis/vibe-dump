@@ -1,0 +1,88 @@
+{
+ "scene": "hangup",
+ "beat": 5,
+ "who": "dee",
+ "generation_id": "6WNO5LyFNQ7z8ezTGHBI",
+ "prompt": "Does she even listen for one? [pause] Let's check her status sheet.",
+ "duration_secs": 4.4,
+ "credits": 33.5,
+ "model_id": "eleven_v4",
+ "voice": {
+  "voice_id": "SelSdDWwcxTX0bKhCFsR",
+  "name": "Kernel City Detective"
+ },
+ "words": [
+  {
+   "text": "Does",
+   "type": "word",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "text": "she",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.4
+  },
+  {
+   "text": "even",
+   "type": "word",
+   "start": 0.48,
+   "end": 0.72
+  },
+  {
+   "text": "listen",
+   "type": "word",
+   "start": 0.8,
+   "end": 1.2
+  },
+  {
+   "text": "for",
+   "type": "word",
+   "start": 1.28,
+   "end": 1.44
+  },
+  {
+   "text": "one?",
+   "type": "word",
+   "start": 1.52,
+   "end": 2.24
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.72,
+   "end": 2.816
+  },
+  {
+   "text": "Let's",
+   "type": "word",
+   "start": 2.848,
+   "end": 2.96
+  },
+  {
+   "text": "check",
+   "type": "word",
+   "start": 3.04,
+   "end": 3.2
+  },
+  {
+   "text": "her",
+   "type": "word",
+   "start": 3.28,
+   "end": 3.36
+  },
+  {
+   "text": "status",
+   "type": "word",
+   "start": 3.56,
+   "end": 3.76
+  },
+  {
+   "text": "sheet.",
+   "type": "word",
+   "start": 3.84,
+   "end": 4.48
+  }
+ ]
+}

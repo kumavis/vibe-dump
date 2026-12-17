@@ -1,0 +1,34 @@
+{
+ "scene": "tag",
+ "beat": 2,
+ "who": "dee",
+ "generation_id": "wAKzRuTnfkeuRu4rRHnh",
+ "prompt": "[dryly] Every time.",
+ "duration_secs": 1.68,
+ "credits": 9.5,
+ "model_id": "eleven_v4",
+ "voice": {
+  "voice_id": "SelSdDWwcxTX0bKhCFsR",
+  "name": "Kernel City Detective"
+ },
+ "words": [
+  {
+   "text": "[dryly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.26
+  },
+  {
+   "text": "Every",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.64
+  },
+  {
+   "text": "time.",
+   "type": "word",
+   "start": 0.8,
+   "end": 1.68
+  }
+ ]
+}

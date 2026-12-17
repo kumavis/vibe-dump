@@ -1,0 +1,134 @@
+{
+ "scene": "not_its_name",
+ "beat": 4,
+ "who": "dee_vo",
+ "text": "A house with no name, | and the lights still on. || Somebody was holding the door.",
+ "prompt": "[slowly] A house with no name, [pause] and the lights still on. [long pause] [softly] Somebody was holding the door.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "mvB70vflprCnX6JeYZJk",
+ "credits": 58,
+ "duration_secs": 7.84,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.067
+  },
+  {
+   "text": "A",
+   "type": "word",
+   "start": 0.08,
+   "end": 0.16
+  },
+  {
+   "text": "house",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.8
+  },
+  {
+   "text": "with",
+   "type": "word",
+   "start": 0.88,
+   "end": 1.12
+  },
+  {
+   "text": "no",
+   "type": "word",
+   "start": 1.28,
+   "end": 1.44
+  },
+  {
+   "text": "name,",
+   "type": "word",
+   "start": 1.6,
+   "end": 2.32
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.64,
+   "end": 3
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 3.04,
+   "end": 3.12
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 3.2,
+   "end": 3.28
+  },
+  {
+   "text": "lights",
+   "type": "word",
+   "start": 3.36,
+   "end": 3.84
+  },
+  {
+   "text": "still",
+   "type": "word",
+   "start": 4.16,
+   "end": 4.48
+  },
+  {
+   "text": "on.",
+   "type": "word",
+   "start": 4.56,
+   "end": 5
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 5.12,
+   "end": 5.36
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 5.48,
+   "end": 5.72
+  },
+  {
+   "text": "[softly]",
+   "type": "word",
+   "start": 5.84,
+   "end": 6.064
+  },
+  {
+   "text": "Somebody",
+   "type": "word",
+   "start": 6.112,
+   "end": 6.4
+  },
+  {
+   "text": "was",
+   "type": "word",
+   "start": 6.48,
+   "end": 6.64
+  },
+  {
+   "text": "holding",
+   "type": "word",
+   "start": 6.72,
+   "end": 7.04
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.2
+  },
+  {
+   "text": "door.",
+   "type": "word",
+   "start": 7.4,
+   "end": 7.84
+  }
+ ]
+}

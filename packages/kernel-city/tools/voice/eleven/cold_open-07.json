@@ -1,0 +1,141 @@
+{
+ "scene": "cold_open",
+ "beat": 7,
+ "who": "dee_vo",
+ "prompt": "[slowly] Neat work. [pause] The old diary had no name now. [long pause] [quietly] But nobody noticed the lights stayed on.",
+ "source_text": "Neat work. | The old diary had no name now. || But nobody noticed the lights stayed on.",
+ "generation_id": "QxyneWghnzI7hgJJdm3c",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 61,
+ "duration_secs": 8.32,
+ "file_duration_secs": 8.32,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.16
+  },
+  {
+   "text": "Neat",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.64
+  },
+  {
+   "text": "work.",
+   "type": "word",
+   "start": 0.72,
+   "end": 1.36
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.08,
+   "end": 2.32
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 2.4,
+   "end": 2.48
+  },
+  {
+   "text": "old",
+   "type": "word",
+   "start": 2.56,
+   "end": 2.72
+  },
+  {
+   "text": "diary",
+   "type": "word",
+   "start": 2.8,
+   "end": 3.36
+  },
+  {
+   "text": "had",
+   "type": "word",
+   "start": 3.44,
+   "end": 3.6
+  },
+  {
+   "text": "no",
+   "type": "word",
+   "start": 3.68,
+   "end": 3.84
+  },
+  {
+   "text": "name",
+   "type": "word",
+   "start": 3.92,
+   "end": 4.16
+  },
+  {
+   "text": "now.",
+   "type": "word",
+   "start": 4.24,
+   "end": 4.64
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 4.777,
+   "end": 5.051
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 5.189,
+   "end": 5.463
+  },
+  {
+   "text": "[quietly]",
+   "type": "word",
+   "start": 5.6,
+   "end": 5.664
+  },
+  {
+   "text": "But",
+   "type": "word",
+   "start": 5.68,
+   "end": 5.84
+  },
+  {
+   "text": "nobody",
+   "type": "word",
+   "start": 5.92,
+   "end": 6.32
+  },
+  {
+   "text": "noticed",
+   "type": "word",
+   "start": 6.4,
+   "end": 6.88
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 6.96,
+   "end": 7.04
+  },
+  {
+   "text": "lights",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.44
+  },
+  {
+   "text": "stayed",
+   "type": "word",
+   "start": 7.52,
+   "end": 7.76
+  },
+  {
+   "text": "on.",
+   "type": "word",
+   "start": 7.84,
+   "end": 8.4
+  }
+ ]
+}

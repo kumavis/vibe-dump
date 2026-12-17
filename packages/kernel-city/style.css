@@ -1,0 +1,665 @@
+/* Kernel City — the Paper Section identity for everything that is not WebGL:
+   pinned index cards, the chapter title block, the caption slip, the title
+   plate, the start card and the player bar. Four inks on one paper. */
+:root {
+  --u: 1.28px; /* 1/1000 of the film frame's width; set by film.js */
+  --fw: 100vw;
+  --fh: 56.25vw;
+  --fx: 0px;
+  --fy: 0px;
+
+  --paper: #f2e8d5;
+  --card: #f6eedc;
+  --paper-night: #1b2140;
+  --navy: #1f2a44;
+  --pink: #ff4f7b;
+  --teal: #0e9c9a;
+  --mustard: #e7b03a;
+  --navy-light: #5b6684;
+  --pink-pale: #ffc2d1;
+  --rule: rgba(31, 42, 68, 0.13);
+
+  /* a typewriter for cards, a stencil-ish condensed face for labels, a hand for notes */
+  --type: 'Courier Prime', 'Courier New', Courier, 'Nimbus Mono PS', 'Liberation Mono', monospace;
+  --label: 'DIN Condensed', 'Bahnschrift Condensed', 'Bahnschrift', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+  --hand: 'Bradley Hand', 'Segoe Print', 'Noteworthy', 'Marker Felt', 'Comic Neue', cursive;
+  --sans: 'Avenir Next', Avenir, 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+
+  /* paper tooth for anything the post pass does not reach */
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85 .35' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .12 0 0 0 0 .16 0 0 0 0 .27 0 0 0 .55 -.22'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0d1020;
+  color: var(--navy);
+  font-family: var(--sans);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+#gl { position: fixed; display: block; }
+
+/* every overlay lives inside the 16:9 film frame */
+#cards, #chapter, #caption {
+  position: fixed;
+  left: var(--fx);
+  width: var(--fw);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- captions
+   A printed slip of the paper, navy type, the speaker on an index tab.
+   Dee's voice-over (.vo) is her inner voice: a night-navy slip, the line
+   typed in italic Courier in cream, the tab a cream "DEE" with a small pink
+   V.O. A legacy narrator line (.narr) gets a ruled band and no tab. */
+#caption {
+  top: calc(var(--fy) + var(--fh) * 0.835);
+  display: flex;
+  justify-content: center;
+  padding: 0 calc(var(--u) * 90);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+#caption.on { opacity: 1; }
+body.video #caption { transition: none; }
+body.nocc #caption { display: none; }
+#caption .slip {
+  position: relative;
+  max-width: calc(var(--u) * 820);
+  background: var(--fibre), var(--paper);
+  color: var(--navy);
+  padding: calc(var(--u) * 6) calc(var(--u) * 16) calc(var(--u) * 7);
+  border: calc(var(--u) * 1.2) solid var(--navy);
+  box-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 rgba(15, 20, 40, 0.38);
+  text-align: center;
+}
+#caption .line {
+  font: 600 calc(var(--u) * 21) / 1.32 var(--sans);
+  letter-spacing: 0.005em;
+}
+#caption .who {
+  position: absolute;
+  left: calc(var(--u) * -1.2);
+  bottom: 100%;
+  padding: calc(var(--u) * 3) calc(var(--u) * 9) calc(var(--u) * 1);
+  font: 700 calc(var(--u) * 15) / 1 var(--label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--paper);
+  background: var(--navy);
+}
+#caption .who:empty { display: none; }
+#caption.narr .slip {
+  border-left: none;
+  border-right: none;
+  border-width: calc(var(--u) * 2.2);
+  border-style: double;
+  border-color: var(--navy);
+  box-shadow: none;
+  background: var(--fibre), var(--paper);
+}
+#caption.narr .line { font-weight: 500; font-style: italic; }
+
+/* voice-over: the detective thinking out loud */
+#caption.vo .slip {
+  background: var(--fibre), var(--paper-night);
+  color: var(--paper);
+  border: calc(var(--u) * 1.2) solid rgba(242, 232, 213, 0.55);
+  border-left: calc(var(--u) * 5) solid var(--mustard);
+  box-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 rgba(5, 8, 20, 0.5);
+  padding: calc(var(--u) * 7) calc(var(--u) * 18) calc(var(--u) * 8);
+  text-align: left;
+}
+#caption.vo .line {
+  font: italic 700 calc(var(--u) * 21) / 1.34 var(--type);
+  letter-spacing: 0;
+}
+#caption.vo .who {
+  left: calc(var(--u) * -5);
+  color: var(--navy);
+  background: var(--paper);
+  border: calc(var(--u) * 1.2) solid var(--paper-night);
+  border-bottom: none;
+}
+#caption .who small {
+  margin-left: calc(var(--u) * 6);
+  font: 700 calc(var(--u) * 11.5) / 1 var(--label);
+  letter-spacing: 0.1em;
+  color: var(--pink);
+  vertical-align: calc(var(--u) * 1);
+}
+
+/* ---------------------------------------------------------------- chapter
+   A drawing-sheet title block: the scene number in a navy cell, the title in
+   stencil caps, the place and the hour under it. Its pink plate snaps into
+   register as it prints. */
+#chapter {
+  top: calc(var(--fy) + var(--u) * 30);
+  padding-left: calc(var(--u) * 34);
+  --reg: 0;
+}
+#chapter .lbl {
+  display: inline-flex;
+  align-items: stretch;
+  background: var(--fibre), var(--paper);
+  border: calc(var(--u) * 1.6) solid var(--navy);
+  box-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 rgba(15, 20, 40, 0.35);
+}
+#chapter .n {
+  display: grid;
+  place-items: center;
+  min-width: calc(var(--u) * 54);
+  padding: calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 2);
+  background: var(--navy);
+  color: var(--paper);
+  font: 700 calc(var(--u) * 34) / 1 var(--label);
+  letter-spacing: 0.04em;
+  text-shadow: calc(var(--u) * 5 * var(--reg)) calc(var(--u) * 2 * var(--reg)) 0 rgba(255, 79, 123, calc(0.9 * var(--reg)));
+}
+#chapter .tx {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(var(--u) * 6) calc(var(--u) * 16) calc(var(--u) * 5) calc(var(--u) * 13);
+  border-left: calc(var(--u) * 1.6) solid var(--navy);
+}
+#chapter .t {
+  font: 700 calc(var(--u) * 27) / 1 var(--label);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--navy);
+  padding-top: calc(var(--u) * 3);
+  text-shadow: calc(var(--u) * 5 * var(--reg)) calc(var(--u) * 2 * var(--reg)) 0 rgba(255, 79, 123, calc(0.9 * var(--reg)));
+}
+#chapter .sub {
+  margin-top: calc(var(--u) * 4);
+  padding-top: calc(var(--u) * 4);
+  border-top: calc(var(--u) * 1) solid var(--rule);
+  font: 700 calc(var(--u) * 11.5) / 1 var(--type);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--navy-light);
+}
+#chapter .sub:empty { display: none; }
+
+/* ---------------------------------------------------------------- cards
+   Cream index cards pushed into the scene with a mustard pin: a pink header
+   rule, faint navy ruled lines, typewriter text. */
+#cards { top: var(--fy); height: var(--fh); overflow: hidden; }
+.card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  color: var(--navy);
+  background: var(--fibre), var(--card);
+  box-shadow:
+    0 calc(var(--u) * 1.5) 0 rgba(31, 42, 68, 0.25),
+    calc(var(--u) * 5) calc(var(--u) * 9) calc(var(--u) * 16) rgba(10, 14, 30, 0.42);
+  will-change: transform, opacity;
+}
+.card .pin {
+  position: absolute;
+  left: calc(100% - var(--u) * 34);
+  top: calc(var(--u) * -7);
+  width: calc(var(--u) * 20);
+  height: calc(var(--u) * 20);
+  border-radius: 50%;
+  transform-origin: 50% 50%;
+  background: radial-gradient(circle at 36% 32%, #fbe3a2 0 14%, var(--mustard) 34%, #b98516 100%);
+  box-shadow:
+    0 0 0 calc(var(--u) * 1.4) var(--navy),
+    calc(var(--u) * 4) calc(var(--u) * 5) calc(var(--u) * 3) rgba(10, 14, 30, 0.35);
+  z-index: 2;
+}
+.card .ct {
+  height: calc(var(--u) * 34);
+  padding: calc(var(--u) * 12) calc(var(--u) * 22) 0;
+  font: 700 calc(var(--u) * 13) / 1 var(--type);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--navy-light);
+  border-bottom: calc(var(--u) * 1.6) solid var(--pink);
+  box-shadow: 0 calc(var(--u) * 2.6) 0 -0px rgba(255, 79, 123, 0.35);
+}
+.card .cb {
+  position: relative;
+  padding: calc(var(--u) * 14) calc(var(--u) * 22) calc(var(--u) * 16);
+  font: 700 calc(var(--u) * 14.5) / 1.5 var(--type);
+  white-space: pre;
+  min-height: calc(var(--u) * 52);
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.5em - var(--u) * 1), var(--rule) calc(1.5em - var(--u) * 1), var(--rule) 1.5em);
+  background-position: 0 calc(var(--u) * 14 + 0.22em);
+}
+.card .l { position: relative; height: 1.5em; }
+.card .out { color: #34405e; }
+.card .cmd { color: var(--navy); }
+.card .ps { color: var(--teal); }
+.card .cm { color: var(--navy-light); font-weight: 400; }
+.card .cur {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.08em;
+  margin-left: 0.04em;
+  vertical-align: -0.2em;
+  background: var(--navy);
+}
+.card .circ {
+  position: absolute;
+  top: -0.24em;
+  height: 1.92em;
+  overflow: visible;
+  pointer-events: none;
+}
+.card .circ path {
+  fill: none;
+  stroke: var(--pink);
+  stroke-width: 18px; /* user units: hundredths of an em, ~2.6 film units */
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+}
+.card .note {
+  margin: calc(var(--u) * -10) calc(var(--u) * 22) calc(var(--u) * 12) auto;
+  width: max-content;
+  font: 700 calc(var(--u) * 21) / 1 var(--hand);
+  color: var(--pink);
+  transform: rotate(-2.5deg);
+  transform-origin: 100% 50%;
+}
+
+/* diagram cards: graph paper, navy and pink, rows that draw on */
+.card.diagram .ct {
+  font: 700 calc(var(--u) * 17) / 1 var(--label);
+  letter-spacing: 0.1em;
+  color: var(--navy);
+  border-bottom-color: var(--navy);
+  box-shadow: none;
+}
+.card.diagram .cb {
+  background-image:
+    linear-gradient(to right, rgba(31, 42, 68, 0.07) calc(var(--u) * 1), transparent calc(var(--u) * 1)),
+    linear-gradient(to bottom, rgba(31, 42, 68, 0.07) calc(var(--u) * 1), transparent calc(var(--u) * 1));
+  background-size: calc(var(--u) * 14) calc(var(--u) * 14);
+  background-position: calc(var(--u) * 22) 0;
+  font-weight: 700;
+}
+.card.diagram .l { height: 1.75em; line-height: 1.75em; }
+.card.diagram .row { display: flex; align-items: center; }
+.card.diagram .lab { width: var(--lab); flex: none; }
+.card.diagram .dots {
+  position: relative;
+  width: calc(var(--u) * 34);
+  flex: none;
+  height: 1em;
+  margin-right: 0.8ch;
+}
+.card.diagram .dots i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 55%;
+  border-top: calc(var(--u) * 2) dotted var(--navy);
+  transform-origin: 0 50%;
+}
+.card.diagram .dots i::after {
+  content: '';
+  position: absolute;
+  right: calc(var(--u) * -3);
+  top: calc(var(--u) * -5.5);
+  border: calc(var(--u) * 4.5) solid transparent;
+  border-left: calc(var(--u) * 6) solid var(--navy);
+  border-right: none;
+}
+.card.diagram .val { white-space: pre; }
+.card.diagram .row .val:not(.stamp) { min-width: var(--val); }
+.card.diagram .bad, .card.diagram .pk { color: var(--pink); }
+.card.diagram .ok .tick { color: var(--mustard); margin-right: 0.4ch; -webkit-text-stroke: calc(var(--u) * 0.6) #9a6d10; }
+.card.diagram .cross { color: var(--pink); margin-right: 0.4ch; }
+.card.diagram .stamp {
+  display: inline-block;
+  padding: 0 0.45ch;
+  line-height: 1.25em;
+  color: var(--pink);
+  border: calc(var(--u) * 2) solid var(--pink);
+  border-radius: calc(var(--u) * 3);
+  font-family: var(--label);
+  font-size: 1.15em;
+  letter-spacing: 0.06em;
+  mix-blend-mode: multiply;
+}
+.card.diagram .bar {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * 150);
+  height: calc(var(--u) * 13);
+  margin-left: 1.4ch;
+  border-left: calc(var(--u) * 1.5) solid var(--navy);
+}
+.card.diagram .bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--navy);
+}
+.card.diagram .bar.bad i {
+  background: repeating-linear-gradient(-45deg, var(--pink) 0 calc(var(--u) * 2.4), transparent 0 calc(var(--u) * 5.5));
+  border: calc(var(--u) * 1.6) solid var(--pink);
+}
+
+/* ---------------------------------------------------------------- title plate
+   A full-frame drawing sheet, wiped on with its pink plate leading. */
+.plate { position: absolute; inset: 0; }
+.plate .pk, .plate .sheet { position: absolute; inset: 0; }
+.plate .pk { background: var(--pink); }
+.plate .sheet {
+  --reg: 0;
+  background: var(--fibre), var(--paper);
+  display: grid;
+  place-items: center;
+  color: var(--navy);
+}
+.plate .rule {
+  position: absolute;
+  inset: calc(var(--u) * 18);
+  border: calc(var(--u) * 2.5) solid var(--navy);
+  outline: calc(var(--u) * 1) solid var(--navy);
+  outline-offset: calc(var(--u) * 5);
+}
+.plate .tp { text-align: center; transform: translateY(calc(var(--u) * -14)); }
+.plate .ttl {
+  position: relative;
+  font: 700 calc(var(--u) * 128) / 0.9 var(--label);
+  letter-spacing: 0.09em;
+  padding-left: 0.09em;
+}
+.plate .ttl::before {
+  content: attr(data-t);
+  position: absolute;
+  inset: 0;
+  padding-left: 0.09em;
+  color: var(--pink);
+  transform: translate(calc(var(--u) * 16 * var(--reg)), calc(var(--u) * 5 * var(--reg)));
+  opacity: var(--reg);
+  mix-blend-mode: multiply;
+}
+.plate .ground {
+  height: calc(var(--u) * 16);
+  margin: calc(var(--u) * 8) calc(var(--u) * -30) calc(var(--u) * 26);
+  border-top: calc(var(--u) * 3) solid var(--navy);
+  background: repeating-linear-gradient(-45deg, rgba(31, 42, 68, 0.55) 0 calc(var(--u) * 1.6), transparent 0 calc(var(--u) * 7));
+}
+.plate .ep {
+  font: 700 calc(var(--u) * 17) / 1 var(--type);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--navy-light);
+}
+.plate .ep:empty { display: none; }
+.plate .nm {
+  margin-top: calc(var(--u) * 12);
+  font: 700 calc(var(--u) * 38) / 1.1 var(--type);
+  color: var(--navy);
+}
+.plate .block {
+  position: absolute;
+  right: calc(var(--u) * 18);
+  top: calc(var(--u) * 18);
+  display: flex;
+  border-bottom: calc(var(--u) * 1.6) solid var(--navy);
+  border-left: calc(var(--u) * 1.6) solid var(--navy);
+  font: 700 calc(var(--u) * 11) / 1 var(--type);
+  letter-spacing: 0.14em;
+  color: var(--navy);
+}
+.plate .block > * { padding: calc(var(--u) * 9) calc(var(--u) * 14); border-right: calc(var(--u) * 1) solid var(--rule); }
+.plate .block b { background: var(--navy); color: var(--paper); }
+
+/* ---------------------------------------------------------------- player bar
+   A navy paper strip: cream type, a mustard pin for the playhead. */
+#bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(rgba(27, 33, 64, 0.0), rgba(27, 33, 64, 0.92) 38%);
+  font: 700 13px/1 var(--type);
+  color: var(--paper);
+  transition: opacity 0.4s;
+  z-index: 5;
+}
+body.idle #bar { opacity: 0; }
+body.idle { cursor: none; }
+#bar button {
+  background: var(--paper);
+  border: 2px solid var(--navy);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  color: var(--navy);
+  border-radius: 0;
+  min-width: 40px;
+  height: 30px;
+  font: 700 13px/1 var(--type);
+  cursor: pointer;
+}
+#bar button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45); }
+#bar select {
+  background: transparent;
+  border: 2px solid var(--paper);
+  color: var(--paper);
+  border-radius: 0;
+  height: 30px;
+  padding: 0 6px;
+  font: 700 12px/1 var(--type);
+  cursor: pointer;
+  max-width: 15em;
+}
+#bar select option { color: #111; background: #fff; }
+#bar select[hidden] { display: none; }
+@media (max-width: 640px) { #bar select { max-width: 7.5em; font-size: 11px; } }
+/* three pickers (world, cast, track) don't fit beside the scrubber on a phone:
+   they wrap to a second row of their own, with CC */
+@media (max-width: 480px) {
+  #bar { flex-wrap: wrap; gap: 8px; }
+  #bar #scrub { flex: 1 1 50%; }
+  #bar select { order: 1; flex: 1 1 25%; min-width: 0; max-width: none; padding: 0 3px; }
+  #bar #cc { order: 1; }
+}
+#bar #cc:not(.on) { opacity: 0.5; background: transparent; color: var(--paper); border-color: var(--paper); }
+#scrub {
+  position: relative;
+  flex: 1;
+  height: 26px;
+  cursor: pointer;
+  touch-action: none;
+}
+#scrub::before,
+#scrub .fill {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 11px;
+  height: 4px;
+  background: rgba(242, 232, 213, 0.22);
+}
+#scrub .fill { right: auto; background: var(--mustard); }
+#scrub .knob {
+  position: absolute;
+  top: 5px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #fbe3a2 0 14%, var(--mustard) 36%, #b98516 100%);
+  box-shadow: 0 0 0 2px var(--navy), 2px 3px 2px rgba(0, 0, 0, 0.4);
+}
+#scrub .ticks i {
+  position: absolute;
+  top: 6px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  background: var(--pink);
+}
+
+/* ---------------------------------------------------------------- start card
+   The poster frame under a night wash, and one big index card pinned to it. */
+#start {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, rgba(27, 33, 64, 0.25), rgba(13, 16, 32, 0.78));
+  z-index: 6;
+}
+#start .box {
+  position: relative;
+  text-align: center;
+  padding: clamp(22px, 4vw, 44px) clamp(26px, 5vw, 64px) clamp(20px, 3vw, 34px);
+  background: var(--fibre), var(--card);
+  color: var(--navy);
+  transform: rotate(-1.2deg);
+  box-shadow: 0 2px 0 rgba(31, 42, 68, 0.3), 10px 18px 34px rgba(5, 8, 20, 0.55);
+  border-top: 3px solid var(--pink);
+}
+#start .box::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #fbe3a2 0 14%, var(--mustard) 34%, #b98516 100%);
+  box-shadow: 0 0 0 2px var(--navy), 5px 6px 4px rgba(10, 14, 30, 0.35);
+}
+#start .series {
+  font: 700 clamp(30px, 6.4vw, 84px) / 0.95 var(--label);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--navy);
+  text-shadow: 4px 1px 0 rgba(255, 79, 123, 0.55);
+  padding-bottom: 0.18em;
+  border-bottom: 3px solid var(--navy);
+  box-shadow: 0 9px 0 -6px transparent;
+  background: linear-gradient(transparent calc(100% - 0px), transparent);
+}
+#start h1 {
+  font: 700 clamp(20px, 3.2vw, 40px) / 1.1 var(--type);
+  margin: 0.6em 0 0.25em;
+  color: var(--navy);
+}
+#start .ep {
+  font: 700 clamp(11px, 1.3vw, 15px) / 1 var(--type);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--navy-light);
+}
+#start .ep::before { content: 'Episode '; }
+#start button {
+  margin-top: 1.3em;
+  font: 700 clamp(14px, 1.6vw, 19px) / 1 var(--label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.75em 1.6em 0.6em;
+  border-radius: 0;
+  border: 2px solid var(--navy);
+  background: var(--mustard);
+  color: var(--navy);
+  box-shadow: 3px 3px 0 var(--navy);
+  cursor: pointer;
+}
+#start button:hover { background: #f0c35a; }
+#start button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--navy); }
+#start .hint { margin-top: 1.3em; font: 700 12px var(--type); color: var(--navy-light); }
+
+body.video #bar,
+body.video #start { display: none !important; }
+
+/* ---------------------------------------------------------------- ?world=textmode
+   The Text Mode version (film.js adds body.world-textmode): the same overlay
+   set as console dialogs. The 16-colour VGA palette replaces the four inks,
+   cells are flat blue with a light-grey double rule and a hard black drop
+   shadow, and every face is a monospace. Scoped: the default film is untouched. */
+body.world-textmode {
+  --paper: #0000aa;
+  --card: #0000aa;
+  --paper-night: #000000;
+  --navy: #aaaaaa;
+  --pink: #ff5555;
+  --teal: #55ffff;
+  --mustard: #ffff55;
+  --navy-light: #55ffff;
+  --pink-pale: #ff55ff;
+  --rule: rgba(85, 85, 255, 0.55);
+  --fibre: linear-gradient(transparent, transparent);
+  --type: 'Px437 IBM VGA 8x16', 'Perfect DOS VGA 437', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
+  --label: var(--type);
+  --hand: var(--type);
+  --sans: var(--type);
+  background: #000;
+}
+body.world-textmode #caption .slip {
+  color: #ffffff;
+  border: calc(var(--u) * 3.6) double var(--navy);
+  box-shadow: calc(var(--u) * 9) calc(var(--u) * 9) 0 #000;
+}
+body.world-textmode #caption .line { font-weight: 400; letter-spacing: 0; }
+body.world-textmode #caption .who { letter-spacing: 0.04em; }
+body.world-textmode #caption.narr .slip { border-left: none; border-right: none; }
+body.world-textmode #caption.vo .slip {
+  color: #55ffff;
+  background: #000;
+  border: calc(var(--u) * 3.6) double #00aaaa;
+  border-left: calc(var(--u) * 6) solid var(--mustard);
+}
+body.world-textmode #caption.vo .line { font-style: normal; font-weight: 400; }
+body.world-textmode #caption.vo .who { color: #000; background: #00aaaa; border-color: #00aaaa; }
+body.world-textmode #chapter .lbl {
+  border: calc(var(--u) * 3.6) double var(--navy);
+  box-shadow: calc(var(--u) * 9) calc(var(--u) * 9) 0 #000;
+}
+body.world-textmode #chapter .n { color: #0000aa; }
+body.world-textmode #chapter .t { color: #ffffff; letter-spacing: 0.02em; }
+body.world-textmode #chapter .tx { border-left-color: var(--navy); }
+body.world-textmode .card {
+  color: #ffffff;
+  outline: calc(var(--u) * 3.6) double var(--navy);
+  outline-offset: calc(var(--u) * -7);
+  box-shadow: calc(var(--u) * 10) calc(var(--u) * 10) 0 #000;
+}
+body.world-textmode .card .pin {
+  border-radius: 0;
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+  background: var(--mustard);
+  box-shadow: calc(var(--u) * 4) calc(var(--u) * 4) 0 #000;
+}
+body.world-textmode .card .ct { color: #55ffff; box-shadow: none; }
+body.world-textmode .card .out { color: #aaaaaa; }
+body.world-textmode .card .cmd { color: #ffffff; }
+body.world-textmode .card .cm { color: #5555ff; }
+body.world-textmode .plate .pk { background: #00aaaa; }
+body.world-textmode .plate .ttl { color: #ffffff; font-size: calc(var(--u) * 100); letter-spacing: 0.05em; }
+body.world-textmode .plate .ttl::before { mix-blend-mode: normal; color: #ff5555; }
+body.world-textmode .plate .nm { color: #ffff55; }
+body.world-textmode .plate .rule { border-style: double; border-width: calc(var(--u) * 6); }
+body.world-textmode #start .box { transform: none; border: 4px double var(--navy); box-shadow: 12px 12px 0 #000; }
+body.world-textmode #start .box::before { display: none; }
+body.world-textmode #start .series { text-shadow: none; color: #ffffff; }
+body.world-textmode #start button { color: #000; border-color: #000; box-shadow: 4px 4px 0 #000; }
+body.world-textmode #bar select {
+  color: #ffffff;
+  background: #0000aa;
+  border: 2px solid #aaaaaa;
+  box-shadow: 3px 3px 0 #000;
+}
+body.world-textmode #bar select option { color: #ffffff; background: #0000aa; }

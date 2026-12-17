@@ -1,0 +1,153 @@
+{
+ "scene": "cold_open",
+ "beat": 1,
+ "who": "dee_vo",
+ "prompt": "[slowly] Up top, the Heights. [pause] Every lit window is a running program. [pause] A process. [long pause] [quietly] I'm one of them.",
+ "source_text": "Up top, the Heights. | Every lit window is a running program. | A process. || I'm one of them.",
+ "generation_id": "FqnNCZLuuLJOkBwzBa9R",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 67.5,
+ "duration_secs": 9.76,
+ "file_duration_secs": 9.76,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.133
+  },
+  {
+   "text": "Up",
+   "type": "word",
+   "start": 0.16,
+   "end": 0.4
+  },
+  {
+   "text": "top,",
+   "type": "word",
+   "start": 0.48,
+   "end": 1.52
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 1.6,
+   "end": 1.68
+  },
+  {
+   "text": "Heights.",
+   "type": "word",
+   "start": 1.84,
+   "end": 2.48
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.52,
+   "end": 2.88
+  },
+  {
+   "text": "Every",
+   "type": "word",
+   "start": 3.36,
+   "end": 3.68
+  },
+  {
+   "text": "lit",
+   "type": "word",
+   "start": 3.76,
+   "end": 3.92
+  },
+  {
+   "text": "window",
+   "type": "word",
+   "start": 4,
+   "end": 4.48
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 4.64,
+   "end": 4.72
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 4.8,
+   "end": 4.84
+  },
+  {
+   "text": "running",
+   "type": "word",
+   "start": 4.88,
+   "end": 5.2
+  },
+  {
+   "text": "program.",
+   "type": "word",
+   "start": 5.28,
+   "end": 5.92
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 5.96,
+   "end": 6.4
+  },
+  {
+   "text": "A",
+   "type": "word",
+   "start": 6.44,
+   "end": 6.48
+  },
+  {
+   "text": "process.",
+   "type": "word",
+   "start": 6.56,
+   "end": 7.36
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 7.543,
+   "end": 7.909
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 8.091,
+   "end": 8.457
+  },
+  {
+   "text": "[quietly]",
+   "type": "word",
+   "start": 8.64,
+   "end": 8.704
+  },
+  {
+   "text": "I'm",
+   "type": "word",
+   "start": 8.72,
+   "end": 8.88
+  },
+  {
+   "text": "one",
+   "type": "word",
+   "start": 8.96,
+   "end": 9.12
+  },
+  {
+   "text": "of",
+   "type": "word",
+   "start": 9.16,
+   "end": 9.2
+  },
+  {
+   "text": "them.",
+   "type": "word",
+   "start": 9.28,
+   "end": 9.84
+  }
+ ]
+}

@@ -1,0 +1,213 @@
+{
+ "scene": "cold_open",
+ "beat": 4,
+ "who": "dee_vo",
+ "prompt": "[slowly] That drum is the kernel's log. [long pause] [wearily] It takes notes all night, [pause] like a cop who never goes home. [long pause] When it fills, [pause] the oldest lines go.",
+ "source_text": "That drum is the kernel's log. || It takes notes all night, | like a cop who never goes home. || When it fills, | the oldest lines go.",
+ "generation_id": "wozK9ck8ZVbLdV0SRcQ6",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 92.5,
+ "duration_secs": 12.48,
+ "file_duration_secs": 12.48,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.2
+  },
+  {
+   "text": "That",
+   "type": "word",
+   "start": 0.24,
+   "end": 0.48
+  },
+  {
+   "text": "drum",
+   "type": "word",
+   "start": 0.56,
+   "end": 1.12
+  },
+  {
+   "text": "is",
+   "type": "word",
+   "start": 1.52,
+   "end": 1.68
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 1.72,
+   "end": 1.76
+  },
+  {
+   "text": "kernel's",
+   "type": "word",
+   "start": 1.92,
+   "end": 2.48
+  },
+  {
+   "text": "log.",
+   "type": "word",
+   "start": 2.56,
+   "end": 3.08
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 3.12,
+   "end": 3.376
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 3.552,
+   "end": 3.904
+  },
+  {
+   "text": "[wearily]",
+   "type": "word",
+   "start": 4.08,
+   "end": 4.187
+  },
+  {
+   "text": "It",
+   "type": "word",
+   "start": 4.213,
+   "end": 4.24
+  },
+  {
+   "text": "takes",
+   "type": "word",
+   "start": 4.4,
+   "end": 4.56
+  },
+  {
+   "text": "notes",
+   "type": "word",
+   "start": 4.64,
+   "end": 4.96
+  },
+  {
+   "text": "all",
+   "type": "word",
+   "start": 5.04,
+   "end": 5.28
+  },
+  {
+   "text": "night,",
+   "type": "word",
+   "start": 5.36,
+   "end": 6.08
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 6.4,
+   "end": 6.46
+  },
+  {
+   "text": "like",
+   "type": "word",
+   "start": 6.48,
+   "end": 6.64
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 6.72,
+   "end": 6.8
+  },
+  {
+   "text": "cop",
+   "type": "word",
+   "start": 6.88,
+   "end": 7.2
+  },
+  {
+   "text": "who",
+   "type": "word",
+   "start": 7.28,
+   "end": 7.36
+  },
+  {
+   "text": "never",
+   "type": "word",
+   "start": 7.52,
+   "end": 7.76
+  },
+  {
+   "text": "goes",
+   "type": "word",
+   "start": 7.84,
+   "end": 8.08
+  },
+  {
+   "text": "home.",
+   "type": "word",
+   "start": 8.24,
+   "end": 8.48
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 8.656,
+   "end": 9.008
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 9.184,
+   "end": 9.44
+  },
+  {
+   "text": "When",
+   "type": "word",
+   "start": 9.52,
+   "end": 9.6
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 9.64,
+   "end": 9.68
+  },
+  {
+   "text": "fills,",
+   "type": "word",
+   "start": 9.84,
+   "end": 10.6
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 10.88,
+   "end": 10.94
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 10.96,
+   "end": 11.04
+  },
+  {
+   "text": "oldest",
+   "type": "word",
+   "start": 11.12,
+   "end": 11.52
+  },
+  {
+   "text": "lines",
+   "type": "word",
+   "start": 11.6,
+   "end": 11.92
+  },
+  {
+   "text": "go.",
+   "type": "word",
+   "start": 12,
+   "end": 12.56
+  }
+ ]
+}

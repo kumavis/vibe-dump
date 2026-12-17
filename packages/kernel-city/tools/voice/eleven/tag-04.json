@@ -1,0 +1,190 @@
+{
+ "scene": "tag",
+ "beat": 4,
+ "who": "dee_vo",
+ "generation_id": "3y2ShGwUGdEPMLULzxJU",
+ "prompt": "[slowly] It's all in my history: [pause] every command, every case. [long pause] [wearily] Like that paper ring on the drum, [pause] sooner or later it writes over everything.",
+ "duration_secs": 12.32,
+ "credits": 87.5,
+ "model_id": "eleven_v4",
+ "voice": {
+  "voice_id": "SelSdDWwcxTX0bKhCFsR",
+  "name": "Kernel City Detective"
+ },
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.067
+  },
+  {
+   "text": "It's",
+   "type": "word",
+   "start": 0.08,
+   "end": 0.48
+  },
+  {
+   "text": "all",
+   "type": "word",
+   "start": 0.56,
+   "end": 0.88
+  },
+  {
+   "text": "in",
+   "type": "word",
+   "start": 1.04,
+   "end": 1.2
+  },
+  {
+   "text": "my",
+   "type": "word",
+   "start": 1.28,
+   "end": 1.44
+  },
+  {
+   "text": "history:",
+   "type": "word",
+   "start": 1.52,
+   "end": 2.32
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.88,
+   "end": 2.94
+  },
+  {
+   "text": "every",
+   "type": "word",
+   "start": 2.96,
+   "end": 3.2
+  },
+  {
+   "text": "command,",
+   "type": "word",
+   "start": 3.28,
+   "end": 4.4
+  },
+  {
+   "text": "every",
+   "type": "word",
+   "start": 4.48,
+   "end": 4.72
+  },
+  {
+   "text": "case.",
+   "type": "word",
+   "start": 4.88,
+   "end": 5.44
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 5.48,
+   "end": 5.68
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 5.973,
+   "end": 6.56
+  },
+  {
+   "text": "[wearily]",
+   "type": "word",
+   "start": 6.613,
+   "end": 6.827
+  },
+  {
+   "text": "Like",
+   "type": "word",
+   "start": 6.88,
+   "end": 7.04
+  },
+  {
+   "text": "that",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.28
+  },
+  {
+   "text": "paper",
+   "type": "word",
+   "start": 7.36,
+   "end": 7.76
+  },
+  {
+   "text": "ring",
+   "type": "word",
+   "start": 7.84,
+   "end": 8.08
+  },
+  {
+   "text": "on",
+   "type": "word",
+   "start": 8.12,
+   "end": 8.16
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 8.24,
+   "end": 8.32
+  },
+  {
+   "text": "drum,",
+   "type": "word",
+   "start": 8.4,
+   "end": 9.36
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 9.44,
+   "end": 9.5
+  },
+  {
+   "text": "sooner",
+   "type": "word",
+   "start": 9.52,
+   "end": 9.84
+  },
+  {
+   "text": "or",
+   "type": "word",
+   "start": 9.92,
+   "end": 10
+  },
+  {
+   "text": "later",
+   "type": "word",
+   "start": 10.16,
+   "end": 10.32
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 10.56,
+   "end": 10.72
+  },
+  {
+   "text": "writes",
+   "type": "word",
+   "start": 10.88,
+   "end": 11.04
+  },
+  {
+   "text": "over",
+   "type": "word",
+   "start": 11.2,
+   "end": 11.36
+  },
+  {
+   "text": "everything.",
+   "type": "word",
+   "start": 11.52,
+   "end": 12.4
+  }
+ ]
+}

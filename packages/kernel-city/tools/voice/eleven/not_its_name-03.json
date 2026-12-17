@@ -1,0 +1,134 @@
+{
+ "scene": "not_its_name",
+ "beat": 3,
+ "who": "dee_vo",
+ "text": "Midnight. | Rota took down the last sign. | Zero links. || The space never came back.",
+ "prompt": "[slowly] Midnight. [pause] Rota took down the last sign. [pause] Zero links. [long pause] [quietly] The space never came back.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "vhoHRzPQiE534dhBBrIZ",
+ "credits": 63,
+ "duration_secs": 8.96,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "text": "Midnight.",
+   "type": "word",
+   "start": 0.32,
+   "end": 1.2
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.08,
+   "end": 2.14
+  },
+  {
+   "text": "Rota",
+   "type": "word",
+   "start": 2.16,
+   "end": 2.48
+  },
+  {
+   "text": "took",
+   "type": "word",
+   "start": 2.56,
+   "end": 2.72
+  },
+  {
+   "text": "down",
+   "type": "word",
+   "start": 2.8,
+   "end": 3.04
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 3.12,
+   "end": 3.2
+  },
+  {
+   "text": "last",
+   "type": "word",
+   "start": 3.28,
+   "end": 3.6
+  },
+  {
+   "text": "sign.",
+   "type": "word",
+   "start": 3.76,
+   "end": 4.48
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 4.8,
+   "end": 5.08
+  },
+  {
+   "text": "Zero",
+   "type": "word",
+   "start": 5.18,
+   "end": 5.28
+  },
+  {
+   "text": "links.",
+   "type": "word",
+   "start": 5.36,
+   "end": 5.94
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 5.96,
+   "end": 6
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 6.16,
+   "end": 6.88
+  },
+  {
+   "text": "[quietly]",
+   "type": "word",
+   "start": 7.04,
+   "end": 7.104
+  },
+  {
+   "text": "The",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.2
+  },
+  {
+   "text": "space",
+   "type": "word",
+   "start": 7.28,
+   "end": 7.76
+  },
+  {
+   "text": "never",
+   "type": "word",
+   "start": 7.84,
+   "end": 8.08
+  },
+  {
+   "text": "came",
+   "type": "word",
+   "start": 8.16,
+   "end": 8.4
+  },
+  {
+   "text": "back.",
+   "type": "word",
+   "start": 8.6,
+   "end": 9.04
+  }
+ ]
+}

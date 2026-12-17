@@ -1,0 +1,105 @@
+{
+ "scene": "books",
+ "beat": 3,
+ "who": "dee",
+ "prompt": "The filesystem holds those back for the administrator. [long pause] Normal. [pause] Not our thief.",
+ "source_text": "The filesystem holds those back for the administrator. || Normal. | Not our thief.",
+ "generation_id": "pCyjHuX2pJ0GRWF7Smbs",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 49,
+ "duration_secs": 7.04,
+ "file_duration_secs": 7.04,
+ "words": [
+  {
+   "text": "The",
+   "type": "word",
+   "start": 0,
+   "end": 0.16
+  },
+  {
+   "text": "filesystem",
+   "type": "word",
+   "start": 0.24,
+   "end": 0.88
+  },
+  {
+   "text": "holds",
+   "type": "word",
+   "start": 0.96,
+   "end": 1.28
+  },
+  {
+   "text": "those",
+   "type": "word",
+   "start": 1.4,
+   "end": 1.52
+  },
+  {
+   "text": "back",
+   "type": "word",
+   "start": 1.6,
+   "end": 1.84
+  },
+  {
+   "text": "for",
+   "type": "word",
+   "start": 1.92,
+   "end": 2
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 2.04,
+   "end": 2.08
+  },
+  {
+   "text": "administrator.",
+   "type": "word",
+   "start": 2.16,
+   "end": 2.96
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 3.2,
+   "end": 3.68
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 3.92,
+   "end": 4.4
+  },
+  {
+   "text": "Normal.",
+   "type": "word",
+   "start": 4.64,
+   "end": 4.96
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 5.12,
+   "end": 5.6
+  },
+  {
+   "text": "Not",
+   "type": "word",
+   "start": 5.76,
+   "end": 5.92
+  },
+  {
+   "text": "our",
+   "type": "word",
+   "start": 6,
+   "end": 6.08
+  },
+  {
+   "text": "thief.",
+   "type": "word",
+   "start": 6.16,
+   "end": 7.04
+  }
+ ]
+}

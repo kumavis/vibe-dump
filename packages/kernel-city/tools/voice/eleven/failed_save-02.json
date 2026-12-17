@@ -1,0 +1,189 @@
+{
+ "scene": "failed_save",
+ "beat": 2,
+ "who": "dee_vo",
+ "prompt": "[slowly] That's where I came in, [pause] out of the drizzle. [long pause] Dee Shell, [pause] the program behind your terminal's prompt. [long pause] You type. [pause] I run.",
+ "source_text": "That's where I came in, | out of the drizzle. || Dee Shell, | the program behind your terminal's prompt. || You type. | I run.",
+ "generation_id": "g9n1bG7ZVOlSO8WSjdQ7",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 86.5,
+ "duration_secs": 11.6,
+ "file_duration_secs": 11.6,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.16
+  },
+  {
+   "text": "That's",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.64
+  },
+  {
+   "text": "where",
+   "type": "word",
+   "start": 0.72,
+   "end": 0.96
+  },
+  {
+   "text": "I",
+   "type": "word",
+   "start": 1.2,
+   "end": 1.28
+  },
+  {
+   "text": "came",
+   "type": "word",
+   "start": 1.44,
+   "end": 1.6
+  },
+  {
+   "text": "in,",
+   "type": "word",
+   "start": 1.68,
+   "end": 1.96
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2,
+   "end": 2.8
+  },
+  {
+   "text": "out",
+   "type": "word",
+   "start": 2.88,
+   "end": 2.96
+  },
+  {
+   "text": "of",
+   "type": "word",
+   "start": 3.04,
+   "end": 3.12
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 3.16,
+   "end": 3.2
+  },
+  {
+   "text": "drizzle.",
+   "type": "word",
+   "start": 3.28,
+   "end": 3.8
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 3.84,
+   "end": 3.92
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 4.4,
+   "end": 4.96
+  },
+  {
+   "text": "Dee",
+   "type": "word",
+   "start": 5.04,
+   "end": 5.2
+  },
+  {
+   "text": "Shell,",
+   "type": "word",
+   "start": 5.28,
+   "end": 5.78
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 5.88,
+   "end": 6.16
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 6.24,
+   "end": 6.32
+  },
+  {
+   "text": "program",
+   "type": "word",
+   "start": 6.56,
+   "end": 6.8
+  },
+  {
+   "text": "behind",
+   "type": "word",
+   "start": 6.92,
+   "end": 7.2
+  },
+  {
+   "text": "your",
+   "type": "word",
+   "start": 7.28,
+   "end": 7.36
+  },
+  {
+   "text": "terminal's",
+   "type": "word",
+   "start": 7.56,
+   "end": 7.92
+  },
+  {
+   "text": "prompt.",
+   "type": "word",
+   "start": 8.16,
+   "end": 8.547
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 8.693,
+   "end": 8.987
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 9.133,
+   "end": 9.44
+  },
+  {
+   "text": "You",
+   "type": "word",
+   "start": 9.52,
+   "end": 9.6
+  },
+  {
+   "text": "type.",
+   "type": "word",
+   "start": 9.68,
+   "end": 10.107
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 10.133,
+   "end": 10.72
+  },
+  {
+   "text": "I",
+   "type": "word",
+   "start": 10.8,
+   "end": 10.96
+  },
+  {
+   "text": "run.",
+   "type": "word",
+   "start": 11.04,
+   "end": 11.68
+  }
+ ]
+}

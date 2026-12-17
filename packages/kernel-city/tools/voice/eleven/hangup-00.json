@@ -1,0 +1,22 @@
+{
+ "scene": "hangup",
+ "beat": 0,
+ "who": "dee",
+ "generation_id": "SdAkXqcfNohK3lyrLcEm",
+ "prompt": "Gabby.",
+ "duration_secs": 0.72,
+ "credits": 3,
+ "model_id": "eleven_v4",
+ "voice": {
+  "voice_id": "SelSdDWwcxTX0bKhCFsR",
+  "name": "Kernel City Detective"
+ },
+ "words": [
+  {
+   "text": "Gabby.",
+   "type": "word",
+   "start": 0,
+   "end": 0.8
+  }
+ ]
+}

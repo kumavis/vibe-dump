@@ -1,0 +1,112 @@
+{
+ "scene": "hangup",
+ "beat": 3,
+ "who": "dee",
+ "generation_id": "qXVlCcnfAVZbc3JpJ8B3",
+ "prompt": "You've been writing into a house with no name, kid. [long pause] It ate the disk.",
+ "duration_secs": 6,
+ "credits": 40.5,
+ "model_id": "eleven_v4",
+ "voice": {
+  "voice_id": "SelSdDWwcxTX0bKhCFsR",
+  "name": "Kernel City Detective"
+ },
+ "words": [
+  {
+   "text": "You've",
+   "type": "word",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "text": "been",
+   "type": "word",
+   "start": 0.32,
+   "end": 0.4
+  },
+  {
+   "text": "writing",
+   "type": "word",
+   "start": 0.48,
+   "end": 0.72
+  },
+  {
+   "text": "into",
+   "type": "word",
+   "start": 0.8,
+   "end": 1.04
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 1.08,
+   "end": 1.12
+  },
+  {
+   "text": "house",
+   "type": "word",
+   "start": 1.2,
+   "end": 1.44
+  },
+  {
+   "text": "with",
+   "type": "word",
+   "start": 1.52,
+   "end": 1.68
+  },
+  {
+   "text": "no",
+   "type": "word",
+   "start": 1.76,
+   "end": 1.92
+  },
+  {
+   "text": "name,",
+   "type": "word",
+   "start": 2.08,
+   "end": 2.48
+  },
+  {
+   "text": "kid.",
+   "type": "word",
+   "start": 2.64,
+   "end": 3.12
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 3.152,
+   "end": 3.216
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 3.248,
+   "end": 4.64
+  },
+  {
+   "text": "It",
+   "type": "word",
+   "start": 4.72,
+   "end": 4.8
+  },
+  {
+   "text": "ate",
+   "type": "word",
+   "start": 4.88,
+   "end": 5.12
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 5.16,
+   "end": 5.2
+  },
+  {
+   "text": "disk.",
+   "type": "word",
+   "start": 5.28,
+   "end": 6.08
+  }
+ ]
+}

@@ -1,0 +1,183 @@
+{
+ "scene": "books",
+ "beat": 4,
+ "who": "dee",
+ "prompt": "Then D U, disk usage, [pause] walks every street [pause] and counts every file it can name. [long pause] Some doors are locked. [pause] Sue-doo has the keys.",
+ "source_text": "Then D U, disk usage, | walks every street | and counts every file it can name. || Some doors are locked. | Sue-doo has the keys.",
+ "generation_id": "U8K1or3zXZZcXPF6Kvt0",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 78.5,
+ "duration_secs": 13.28,
+ "file_duration_secs": 13.28,
+ "words": [
+  {
+   "text": "Then",
+   "type": "word",
+   "start": 0,
+   "end": 0.4
+  },
+  {
+   "text": "D",
+   "type": "word",
+   "start": 0.64,
+   "end": 0.88
+  },
+  {
+   "text": "U,",
+   "type": "word",
+   "start": 1.04,
+   "end": 1.36
+  },
+  {
+   "text": "disk",
+   "type": "word",
+   "start": 1.76,
+   "end": 2
+  },
+  {
+   "text": "usage,",
+   "type": "word",
+   "start": 2.08,
+   "end": 3.04
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 3.52,
+   "end": 3.58
+  },
+  {
+   "text": "walks",
+   "type": "word",
+   "start": 3.6,
+   "end": 4
+  },
+  {
+   "text": "every",
+   "type": "word",
+   "start": 4.08,
+   "end": 4.32
+  },
+  {
+   "text": "street",
+   "type": "word",
+   "start": 4.48,
+   "end": 4.88
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 5.52,
+   "end": 5.58
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 5.6,
+   "end": 5.76
+  },
+  {
+   "text": "counts",
+   "type": "word",
+   "start": 5.96,
+   "end": 6.16
+  },
+  {
+   "text": "every",
+   "type": "word",
+   "start": 6.24,
+   "end": 6.56
+  },
+  {
+   "text": "file",
+   "type": "word",
+   "start": 6.72,
+   "end": 7.04
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.28
+  },
+  {
+   "text": "can",
+   "type": "word",
+   "start": 7.36,
+   "end": 7.44
+  },
+  {
+   "text": "name.",
+   "type": "word",
+   "start": 7.52,
+   "end": 7.947
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 7.973,
+   "end": 8.48
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 8.96,
+   "end": 9.48
+  },
+  {
+   "text": "Some",
+   "type": "word",
+   "start": 9.52,
+   "end": 9.76
+  },
+  {
+   "text": "doors",
+   "type": "word",
+   "start": 9.96,
+   "end": 10.16
+  },
+  {
+   "text": "are",
+   "type": "word",
+   "start": 10.24,
+   "end": 10.32
+  },
+  {
+   "text": "locked.",
+   "type": "word",
+   "start": 10.56,
+   "end": 10.827
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 10.853,
+   "end": 11.68
+  },
+  {
+   "text": "Sue-doo",
+   "type": "word",
+   "start": 11.76,
+   "end": 12.16
+  },
+  {
+   "text": "has",
+   "type": "word",
+   "start": 12.24,
+   "end": 12.4
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 12.48,
+   "end": 12.56
+  },
+  {
+   "text": "keys.",
+   "type": "word",
+   "start": 12.8,
+   "end": 13.36
+  }
+ ]
+}

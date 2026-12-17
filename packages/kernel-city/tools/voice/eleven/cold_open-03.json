@@ -1,0 +1,241 @@
+{
+ "scene": "cold_open",
+ "beat": 3,
+ "who": "dee_vo",
+ "prompt": "[slowly] [low, flat, world-weary] Nobody climbs that cliff. [long pause] A program that needs the kernel [pause] rides a numbered lift: [pause] a system call. [long pause] [flatly] Down with a request. [pause] Up with a ticket.",
+ "source_text": "Nobody climbs that cliff. || A program that needs the kernel | rides a numbered lift: | a system call. || Down with a request. | Up with a ticket.",
+ "generation_id": "iw1q40IK6bI6AxRBpfzs",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "credits": 113.5,
+ "duration_secs": 12.4,
+ "file_duration_secs": 12.4,
+ "words": [
+  {
+   "text": "[slowly]",
+   "type": "word",
+   "start": 0,
+   "end": 0.133
+  },
+  {
+   "text": "[low,",
+   "type": "word",
+   "start": 0.16,
+   "end": 0.22
+  },
+  {
+   "text": "flat,",
+   "type": "word",
+   "start": 0.24,
+   "end": 0.28
+  },
+  {
+   "text": "world-weary]",
+   "type": "word",
+   "start": 0.3,
+   "end": 0.38
+  },
+  {
+   "text": "Nobody",
+   "type": "word",
+   "start": 0.4,
+   "end": 0.88
+  },
+  {
+   "text": "climbs",
+   "type": "word",
+   "start": 0.96,
+   "end": 1.28
+  },
+  {
+   "text": "that",
+   "type": "word",
+   "start": 1.36,
+   "end": 1.6
+  },
+  {
+   "text": "cliff.",
+   "type": "word",
+   "start": 1.68,
+   "end": 2.12
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 2.16,
+   "end": 2.24
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 2.72,
+   "end": 3.253
+  },
+  {
+   "text": "A",
+   "type": "word",
+   "start": 3.307,
+   "end": 3.36
+  },
+  {
+   "text": "program",
+   "type": "word",
+   "start": 3.64,
+   "end": 3.92
+  },
+  {
+   "text": "that",
+   "type": "word",
+   "start": 4,
+   "end": 4.08
+  },
+  {
+   "text": "needs",
+   "type": "word",
+   "start": 4.2,
+   "end": 4.32
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 4.4,
+   "end": 4.48
+  },
+  {
+   "text": "kernel",
+   "type": "word",
+   "start": 4.56,
+   "end": 5.44
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 5.52,
+   "end": 5.58
+  },
+  {
+   "text": "rides",
+   "type": "word",
+   "start": 5.6,
+   "end": 5.84
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 5.92,
+   "end": 6
+  },
+  {
+   "text": "numbered",
+   "type": "word",
+   "start": 6.12,
+   "end": 6.4
+  },
+  {
+   "text": "lift:",
+   "type": "word",
+   "start": 6.6,
+   "end": 7.36
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 7.376,
+   "end": 7.424
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 7.44,
+   "end": 7.52
+  },
+  {
+   "text": "system",
+   "type": "word",
+   "start": 7.6,
+   "end": 7.92
+  },
+  {
+   "text": "call.",
+   "type": "word",
+   "start": 8,
+   "end": 8.36
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 8.4,
+   "end": 8.8
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 9.12,
+   "end": 9.451
+  },
+  {
+   "text": "[flatly]",
+   "type": "word",
+   "start": 9.463,
+   "end": 9.509
+  },
+  {
+   "text": "Down",
+   "type": "word",
+   "start": 9.52,
+   "end": 9.76
+  },
+  {
+   "text": "with",
+   "type": "word",
+   "start": 9.84,
+   "end": 9.92
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 9.96,
+   "end": 10
+  },
+  {
+   "text": "request.",
+   "type": "word",
+   "start": 10.32,
+   "end": 11.12
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 11.2,
+   "end": 11.26
+  },
+  {
+   "text": "Up",
+   "type": "word",
+   "start": 11.28,
+   "end": 11.52
+  },
+  {
+   "text": "with",
+   "type": "word",
+   "start": 11.6,
+   "end": 11.68
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 11.76,
+   "end": 11.84
+  },
+  {
+   "text": "ticket.",
+   "type": "word",
+   "start": 12.04,
+   "end": 12.48
+  }
+ ],
+ "retake_of": {
+  "prompt": "[slowly] Nobody climbs that cliff. [long pause] A program that needs the kernel [pause] rides a numbered lift: [pause] a system call. [long pause] Down with a request. [pause] Up with a ticket.",
+  "reason": "register outlier: median f0 161 Hz vs ~137 Hz Dee VO band (z=+2.9); lifted clauses 180-198 Hz"
+ }
+}

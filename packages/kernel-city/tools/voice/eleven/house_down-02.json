@@ -1,0 +1,166 @@
+{
+ "scene": "house_down",
+ "beat": 2,
+ "who": "dee",
+ "generation_id": "ah8c349wLrvWcGqC75Sw",
+ "prompt": "Next time D F and D U can't agree, [pause] don't hunt for a name. [long pause] Ask slash prock who's still holding the door.",
+ "duration_secs": 9.12,
+ "credits": 62,
+ "model_id": "eleven_v4",
+ "voice": {
+  "voice_id": "SelSdDWwcxTX0bKhCFsR",
+  "name": "Kernel City Detective"
+ },
+ "words": [
+  {
+   "text": "Next",
+   "type": "word",
+   "start": 0,
+   "end": 0.32
+  },
+  {
+   "text": "time",
+   "type": "word",
+   "start": 0.44,
+   "end": 0.56
+  },
+  {
+   "text": "D",
+   "type": "word",
+   "start": 0.72,
+   "end": 0.88
+  },
+  {
+   "text": "F",
+   "type": "word",
+   "start": 0.96,
+   "end": 1.12
+  },
+  {
+   "text": "and",
+   "type": "word",
+   "start": 1.2,
+   "end": 1.28
+  },
+  {
+   "text": "D",
+   "type": "word",
+   "start": 1.36,
+   "end": 1.52
+  },
+  {
+   "text": "U",
+   "type": "word",
+   "start": 1.6,
+   "end": 1.76
+  },
+  {
+   "text": "can't",
+   "type": "word",
+   "start": 1.84,
+   "end": 2.08
+  },
+  {
+   "text": "agree,",
+   "type": "word",
+   "start": 2.32,
+   "end": 2.587
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 2.613,
+   "end": 3.227
+  },
+  {
+   "text": "don't",
+   "type": "word",
+   "start": 3.52,
+   "end": 3.76
+  },
+  {
+   "text": "hunt",
+   "type": "word",
+   "start": 3.84,
+   "end": 4.08
+  },
+  {
+   "text": "for",
+   "type": "word",
+   "start": 4.16,
+   "end": 4.24
+  },
+  {
+   "text": "a",
+   "type": "word",
+   "start": 4.32,
+   "end": 4.4
+  },
+  {
+   "text": "name.",
+   "type": "word",
+   "start": 4.48,
+   "end": 5.68
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 6.48,
+   "end": 6.507
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 6.52,
+   "end": 6.547
+  },
+  {
+   "text": "Ask",
+   "type": "word",
+   "start": 6.56,
+   "end": 6.8
+  },
+  {
+   "text": "slash",
+   "type": "word",
+   "start": 6.88,
+   "end": 7.2
+  },
+  {
+   "text": "prock",
+   "type": "word",
+   "start": 7.28,
+   "end": 7.68
+  },
+  {
+   "text": "who's",
+   "type": "word",
+   "start": 7.72,
+   "end": 7.92
+  },
+  {
+   "text": "still",
+   "type": "word",
+   "start": 8,
+   "end": 8.08
+  },
+  {
+   "text": "holding",
+   "type": "word",
+   "start": 8.16,
+   "end": 8.4
+  },
+  {
+   "text": "the",
+   "type": "word",
+   "start": 8.48,
+   "end": 8.52
+  },
+  {
+   "text": "door.",
+   "type": "word",
+   "start": 8.56,
+   "end": 9.2
+  }
+ ]
+}

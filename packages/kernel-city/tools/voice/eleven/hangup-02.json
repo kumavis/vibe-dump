@@ -1,0 +1,58 @@
+{
+ "scene": "hangup",
+ "beat": 2,
+ "who": "dee",
+ "generation_id": "ftemHBIUObvljx0uPlKV",
+ "prompt": "Error twenty-eight. [pause] Same wall Odette hit.",
+ "duration_secs": 3.92,
+ "credits": 24.5,
+ "model_id": "eleven_v4",
+ "voice": {
+  "voice_id": "SelSdDWwcxTX0bKhCFsR",
+  "name": "Kernel City Detective"
+ },
+ "words": [
+  {
+   "text": "Error",
+   "type": "word",
+   "start": 0,
+   "end": 0.4
+  },
+  {
+   "text": "twenty-eight.",
+   "type": "word",
+   "start": 0.56,
+   "end": 1.28
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 1.32,
+   "end": 2.08
+  },
+  {
+   "text": "Same",
+   "type": "word",
+   "start": 2.32,
+   "end": 2.56
+  },
+  {
+   "text": "wall",
+   "type": "word",
+   "start": 2.64,
+   "end": 2.88
+  },
+  {
+   "text": "Odette",
+   "type": "word",
+   "start": 2.96,
+   "end": 3.36
+  },
+  {
+   "text": "hit.",
+   "type": "word",
+   "start": 3.52,
+   "end": 4
+  }
+ ]
+}

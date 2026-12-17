@@ -1,0 +1,122 @@
+{
+ "scene": "newsstand",
+ "beat": 5,
+ "who": "dee",
+ "text": "Thirty-one gigs. | Zero links. | No name anywhere. || And Gabby's still got it open.",
+ "prompt": "Thirty-one gigs. [pause] Zero links. [pause] No name anywhere. [long pause] [quietly] And Gabby's still got it open.",
+ "model_id": "eleven_v4",
+ "voice_id": "SelSdDWwcxTX0bKhCFsR",
+ "generation_id": "HFTy6VZkVkPyBqX2tEEz",
+ "credits": 58,
+ "duration_secs": 8.88,
+ "words": [
+  {
+   "text": "Thirty-one",
+   "type": "word",
+   "start": 0,
+   "end": 0.56
+  },
+  {
+   "text": "gigs.",
+   "type": "word",
+   "start": 0.72,
+   "end": 1.307
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 1.333,
+   "end": 2
+  },
+  {
+   "text": "Zero",
+   "type": "word",
+   "start": 2.4,
+   "end": 2.72
+  },
+  {
+   "text": "links.",
+   "type": "word",
+   "start": 2.8,
+   "end": 3.387
+  },
+  {
+   "text": "[pause]",
+   "type": "word",
+   "start": 3.413,
+   "end": 4
+  },
+  {
+   "text": "No",
+   "type": "word",
+   "start": 4.08,
+   "end": 4.24
+  },
+  {
+   "text": "name",
+   "type": "word",
+   "start": 4.32,
+   "end": 4.56
+  },
+  {
+   "text": "anywhere.",
+   "type": "word",
+   "start": 4.72,
+   "end": 5.36
+  },
+  {
+   "text": "[long",
+   "type": "word",
+   "start": 5.387,
+   "end": 5.44
+  },
+  {
+   "text": "pause]",
+   "type": "word",
+   "start": 5.893,
+   "end": 6.8
+  },
+  {
+   "text": "[quietly]",
+   "type": "word",
+   "start": 6.813,
+   "end": 6.867
+  },
+  {
+   "text": "And",
+   "type": "word",
+   "start": 6.88,
+   "end": 7.04
+  },
+  {
+   "text": "Gabby's",
+   "type": "word",
+   "start": 7.12,
+   "end": 7.6
+  },
+  {
+   "text": "still",
+   "type": "word",
+   "start": 7.68,
+   "end": 7.84
+  },
+  {
+   "text": "got",
+   "type": "word",
+   "start": 7.92,
+   "end": 8.08
+  },
+  {
+   "text": "it",
+   "type": "word",
+   "start": 8.16,
+   "end": 8.24
+  },
+  {
+   "text": "open.",
+   "type": "word",
+   "start": 8.48,
+   "end": 8.96
+  }
+ ]
+}
