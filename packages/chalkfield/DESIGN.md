@@ -479,3 +479,85 @@ would change a replay. Currently **3** (3: commander-line deployment + guard hp 
   touches the network (asking the network before the relay is attached marks the doc unavailable and
   delays a join by ~30 s); `net.relayStatus` is `null` (no relay attached) |
   `'connecting'` | `'open'` | `'offline'`.
+
+---
+
+# v2: maps, two more decks, combat juice (binding; supersedes conflicts above)
+
+## Maps (`src/engine/maps.js`, pure data + helpers)
+A game is played on a map chosen at creation: `createGame({ decks, seed, map })`,
+stored as `state.map` (id) and in the net doc as `map`. Field size stays
+x[-24,24] z[-16,16] for all maps in v2. `MAPS[id] = { id, name, blurb,
+commanders:[{x,z},{x,z}], wells:[{id,x,z,radius,type}], obstacles:[...] }`.
+`state.wells` / `state.obstacles` are copied from the map at creation (the
+old WELLS/OBSTACLES/COMMANDER_POS constants go away or alias the default map).
+Every map is mirror-symmetric between the two players.
+
+Obstacles come in two shapes; both block movement, placement and line of sight:
+```js
+{ id, shape:'circle', x, z, radius, prop }                       // set dressing, as before
+{ id, shape:'wall', x1, z1, x2, z2, thickness, prop:'rampart'|'palisade'|'ruin' }  // large wall (capsule)
+```
+Walls are first-class in collision, LoS and pathfinding (paths go round wall
+ends / through gaps; a gap narrower than a base is impassable for it).
+`flying` crosses walls. Pathfinding must stay fast enough for AI games.
+
+Maps (at least these four; tune positions by AI-vs-AI play):
+- `crossroads` — the original: open field, three wells on the centre line.
+- `twin_keeps` — each player starts inside a walled keep (large ramparts
+  with one or two gates) holding their commander and a **home mana well**;
+  the archive and one or two contested mana wells sit in the open middle.
+  A secure start you sortie from; ranged fire into the keep is blocked.
+- `long_wall` — a great wall splits the table between the players with two
+  or three gates; wells sit at/near the gates, so fights happen at chokepoints.
+- `four_corners` — wells spread wide toward the corners/flanks, few props:
+  the armies have to split rather than dash to one front line.
+Income rule is unchanged (a home well is just a mana well that is easy to hold).
+
+## Decks: four total
+Add two decks with commanders ("champions"), same card budget and feature
+coverage as the v1 decks (guard, rush, ranged, conduit, flyer where
+thematic, a wall card, two artifacts, 2+ emplacements, circle/cone/line AoE,
+AP trade, apCost heavy spells, casting requirements). Original names only.
+- `thornwild` (Thornwild Pact) — beasts and growth: big bodies, healing
+  groves, roots that drain AP / hold units, pulls, thorn walls that hurt
+  attackers, payoff for holding ground (units that did not move).
+- `stormglass` (Stormglass Conclave) — storm and tide: displacement
+  (push/pull into collisions), teleports, flyers, line bolts and chain
+  lightning, fragile glass constructs, payoff for casting several spells a turn.
+New engine ops/triggers/requirements are allowed where a theme needs them
+(e.g. `notMoved` condition, `thorns` damage-on-attacked, chain selector),
+kept generic and tested.
+Model keys the view provides for them: thornwild: `druid` (commander),
+`wolf`, `stag`, `treant`, `sporeling`, `dryad`, `hawk`, `thorn_wall`,
+`grove_heart`, `briar_trap`, `relic_seedstone`, `relic_moonwell`;
+stormglass: `stormcaller` (commander), `glass_golem`, `tide_adept`,
+`gale_sprite`, `harpooner`, `wave_knight`, `lightning_rod`, `mist_pylon`,
+`glass_wall`, `relic_tideorb`, `relic_stormvane`.
+Any deck may face any deck (mirror matches allowed). The doc's seats carry the decks.
+
+## Combat juice (view only; never affects state or replay)
+- Card defs / abilities / triggers may carry `vfx`, one of: `plague fire
+  shell lightning bone steam thorn water wind arcane heal blade`. The engine
+  passes it through on events: `stackResolved.vfx`, `areaEffect.vfx`,
+  `damageDealt.vfx`, plus `damageDealt.cause` (`'attack'|'strike'|'effect'|
+  'burn'|'collision'|'fatigue'`), `damageDealt.lethal` (bool),
+  `attackDeclared.ranged` (bool) and `attackDeclared.vfx` (from the
+  attacker's def `attackVfx`, default `blade` melee / `shell` ranged).
+- The view owns a small VFX system: pooled particles (sparks, dust, shards,
+  smoke, droplets, leaves, embers), impact flashes, projectile trails and
+  muzzle flashes, per-vfx area effects (expanding shockwave, plague cloud
+  that lingers a beat, lightning bolts/arcs, shell arcs with explosion),
+  melee wind-up -> lunge -> hit-stop -> recoil, target knockback squash,
+  death shatter/crumble/dissolve by unit type, short camera shake/punch
+  scaled to damage (stronger on lethal and commander hits), damage numbers
+  that scale with amount, brief ground decals (scorch, splatter) that fade,
+  spawn flourishes, well/artifact capture bursts, idle bob.
+- Pace stays fast: a basic attack is <= ~450 ms end to end, big spells
+  <= ~900 ms, everything fast-forwardable; simultaneous hits of one AoE
+  play together, not one by one. Must stay smooth with 20+ units.
+- Procedural WebAudio sound effects (no asset files) for hits, shots,
+  spells by vfx, deaths, captures, card play, turn start; started only after
+  a user click; a visible mute toggle, state remembered in localStorage.
+
+SCHEMA_VERSION bumps (maps and decks change replays).
