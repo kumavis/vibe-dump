@@ -97,6 +97,22 @@ export const MAPS = {
       ...mirrored([W('r0', 'ruin', -13, -2.5, -13, 2.5, 0.8)]),
     ],
   },
+  lanes: {
+    id: 'lanes', name: 'Lanes',
+    blurb: 'Two long walls cut the table into three lanes, a mana well in each. Break through one to raid the archive in the enemy end zone.',
+    commanders: CMD,
+    wells: [
+      well('w0', 'mana', 0, 0), well('w1', 'mana', 0, -10.75), well('w2', 'mana', 0, 10.75),
+      well('a0', 'archive', -16, 0, 2.2), well('a1', 'archive', 16, 0, 2.2),
+    ],
+    obstacles: [
+      W('ln', 'rampart', -13, -5.5, 13, -5.5), W('ls', 'rampart', -13, 5.5, 13, 5.5),
+      ...mirrored([
+        C('o0', 'barricade', -7, -11.5, 1.3, 1.2), C('o1', 'crate', -8, 1.5, 1.0, 0),
+        C('o2', 'rocks', -6, 12, 1.2, 0),
+      ]),
+    ],
+  },
 };
 
 export const DEFAULT_MAP = 'crossroads';

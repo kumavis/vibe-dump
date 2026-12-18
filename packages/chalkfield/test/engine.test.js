@@ -5,7 +5,7 @@ import { E, game, put, give, act, fail, cast, cmdOf, near, toCombat } from './en
 // ---- tests ----
 test('createGame: setup, turn 1 in main1 with mana paid, deterministic, schema', () => {
   const s = game(7);
-  assert.equal(s.schema, E.SCHEMA_VERSION); assert.equal(E.SCHEMA_VERSION, 5);
+  assert.equal(s.schema, E.SCHEMA_VERSION); assert.equal(E.SCHEMA_VERSION, 6);
   assert.equal(s.turn, 1); assert.equal(s.active, 0); assert.equal(s.phase, 'main1');
   assert.equal(s.players[0].mana, 3);
   assert.equal(s.players[0].hand.length, 4, 'player 0 skips the turn-1 draw'); assert.equal(s.players[1].hand.length, 4);

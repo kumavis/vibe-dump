@@ -4,7 +4,7 @@
 export const FIELD = { halfX: 24, halfZ: 16 };
 
 // Bump on any change to doc shape, rules or card data that would change a replay.
-export const SCHEMA_VERSION = 5;   // 4: maps + walls (v2); 5: melee/engagement/capture blocked by walls
+export const SCHEMA_VERSION = 6;   // 6: lanes map; 4: maps + walls (v2); 5: melee/engagement/capture blocked by walls
 
 export const RULES = {
   baseIncome: 3,       // base mana on a player's first turn ...

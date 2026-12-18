@@ -28,8 +28,8 @@ const surfaceGap = (a, b) => {   // distance between two obstacles' surfaces
 
 // ---------------------------------------------------------------- map data
 
-test('maps: four maps, listMaps, default crossroads = the v1 layout, unknown map throws', () => {
-  assert.deepEqual(E.listMaps().map((m) => m.id), ['crossroads', 'twin_keeps', 'long_wall', 'four_corners']);
+test('maps: five maps, listMaps, default crossroads = the v1 layout, unknown map throws', () => {
+  assert.deepEqual(E.listMaps().map((m) => m.id), ['crossroads', 'twin_keeps', 'long_wall', 'four_corners', 'lanes']);
   for (const m of E.listMaps()) assert.ok(m.name && m.blurb);
   const s = E.createGame({ decks: ['red', 'blue'], seed: 3, registry: REG });
   assert.equal(s.map, 'crossroads');
