@@ -2,13 +2,16 @@
 // engine events, draws UI highlights on the ground and handles picking + camera.
 import * as THREE from 'three';
 import { createRenderer, buildStage, buildWell, FIELD } from './stage.js';
-import { buildModel, disposeModel, teamColor, TEAM, isWallModel } from './models.js';
-import { buildProp } from './props.js';
+import { buildModel, disposeModel, teamColor, isWallModel, debrisColors } from './models.js';
+import { buildProp, buildWall } from './props.js';
+import { Vfx, VFX, vfxKey } from './vfx.js';
+import * as sfx from './sfx.js';
 
 const ease = {
   out: (t) => 1 - (1 - t) ** 3,
   inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
   lin: (t) => t,
+  in: (t) => t * t,
   back: (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2,
 };
 const MELEE = 1.5;          // RULES.meleeRange (engagement, strike-back)
@@ -19,6 +22,11 @@ const sleep = (bv, ms) => bv._tween(ms, () => {});
 const mobile = (e) => e.kind === 'unit' || e.kind === 'commander';
 // Invalid-target marker colours by error code (targetError / attackError codes).
 const BAD = { range: 0x8a8f99, los: 0xd83030, guard: 0x7b4fd6, engaged: 0xe06a10 };
+const HIT = new Set(['damageDealt', 'healed']), POP = new Set(['statusApplied', 'modApplied', 'apChanged']);
+const QUIET = new Set(['stackResolved', 'stackPushed', 'phaseChanged', 'manaChanged']);   // no animation of their own
+const GID = (e) => e.targetId ?? e.id;
+const PROJ = new Set(['fire', 'plague', 'shell', 'lightning', 'bone', 'thorn', 'water', 'wind', 'arcane', 'steam', 'heal']);
+const SHAKE_CAP = 0.5; // world units of camera shake, whatever the damage
 
 function textSprite(text, color = '#222', size = 64, outline = '#fff') {
   const c = document.createElement('canvas');
@@ -166,6 +174,11 @@ export class BoardView {
     this.root = new THREE.Group(); this.scene.add(this.root);
     this.hl = new THREE.Group(); this.scene.add(this.hl);
     this.fx = new THREE.Group(); this.scene.add(this.fx);
+    this.vfx = new Vfx(this.scene, this.camera);
+    this._shake = { amp: 0, t: 0 }; this._punch = 0;
+    // Camera shake / punch; off by default for prefers-reduced-motion (setShake overrides).
+    this.shakeEnabled = !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    this._focus = new Set(); // entities in the current animation (walls in front of them fade)
     this.ents = new Map();   // id -> record
     this.wells = new Map();  // id -> well api
     this.props = new Map();  // id -> group
@@ -228,6 +241,9 @@ export class BoardView {
     on(window, 'keyup', (e) => this._keys.delete(e.key.toLowerCase()));
     on(window, 'blur', () => this._keys.clear());
   }
+  /** Camera shake and punch on hits (a reduce-motion option turns them off). */
+  setShake(enabled) { this.shakeEnabled = !!enabled; if (!enabled) { this._shake.amp = 0; this._punch = 0; } }
+
   // side: whose seat to look from (0 = -x, 1 = +x). Remembered for later resets.
   resetCamera(side = this.side || 0) {
     this.side = side;
@@ -245,9 +261,19 @@ export class BoardView {
       c.target.x = THREE.MathUtils.clamp(c.target.x + (fx * f - fz * s) * sp, FIELD.minX - 2, FIELD.maxX + 2);
       c.target.z = THREE.MathUtils.clamp(c.target.z + (fz * f + fx * s) * sp, FIELD.minZ - 2, FIELD.maxZ + 2);
     }
-    const cp = Math.cos(c.pitch);
-    this.camera.position.set(c.target.x + Math.cos(c.yaw) * cp * c.dist, c.target.y + Math.sin(c.pitch) * c.dist, c.target.z + Math.sin(c.yaw) * cp * c.dist);
+    const cp = Math.cos(c.pitch), dist = c.dist * (1 - this._punch);
+    this.camera.position.set(c.target.x + Math.cos(c.yaw) * cp * dist, c.target.y + Math.sin(c.pitch) * dist, c.target.z + Math.sin(c.yaw) * cp * dist);
     this.camera.lookAt(c.target);
+    this._punch *= Math.exp(-dt * 11);
+    const sh = this._shake;
+    if (sh.amp > 0.003) { // translational shake: orientation stays, so the board does not swim
+      sh.t += dt;
+      const a = sh.amp, t = sh.t * 60;
+      this.camera.position.x += a * (Math.sin(t * 1.13) + 0.5 * Math.sin(t * 2.71)) / 1.5;
+      this.camera.position.y += a * 0.6 * (Math.sin(t * 1.37 + 1) + 0.5 * Math.sin(t * 2.33)) / 1.5;
+      this.camera.position.z += a * (Math.sin(t * 0.97 + 2) + 0.5 * Math.sin(t * 2.91)) / 1.5;
+      sh.amp *= Math.exp(-dt * 9);
+    } else sh.amp = 0;
   }
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
@@ -255,6 +281,7 @@ export class BoardView {
     const first = !this._size;
     this._size = `${w}x${h}`;
     this.renderer.setSize(w, h, false);
+    this.vfx?.setScale(h * this.renderer.getPixelRatio(), this.camera.fov);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     if (first) this.resetCamera();
@@ -272,6 +299,8 @@ export class BoardView {
     this._ffSeq = this._playSeq;
     const list = this._tweens; this._tweens = [];
     for (const t of list) { t.fn(1); t.res(); }
+    this.vfx.clear();
+    this._shake.amp = 0; this._punch = 0;
   }
   get busy() { return this._curSeq < this._playSeq || this._tweens.length > 0; }
 
@@ -286,11 +315,17 @@ export class BoardView {
         if (k >= 1) t.res(); else this._tweens.push(t);
       }
     }
+    this.vfx.update(dt / Math.max(0.05, this.timeScale));
     for (const r of this.ents.values()) {
       const ud = r.model.userData;
       for (const s of ud.spin) s.obj.rotation.y += s.speed * dt;
       if (ud.bob) ud.bob.position.y = (ud.bob.userData.y0 ??= ud.bob.position.y) + Math.sin(time * 2 + r.phase) * 0.12;
+      else if (ud.fig && mobile(r)) { // idle: a slow breath and sway
+        ud.fig.scale.y = ud.figScale.y * (1 + 0.022 * Math.sin(time * 2.1 + r.phase));
+        ud.fig.rotation.z = 0.018 * Math.sin(time * 1.3 + r.phase * 1.7);
+      }
     }
+    this._fadeWalls(dt);
     for (const w of this.wells.values()) w.update(time);
     for (const o of this.hl.children) if (o.userData.pulse) {
       const p = 1 + Math.sin(time * 5) * 0.06; o.scale.set(p, 1, p);
@@ -360,10 +395,10 @@ export class BoardView {
     this.ents.set(e.id, rec);
     return rec;
   }
-  _removeEntity(id) {
+  _removeEntity(id, keepModel = false) { // keepModel: the model now belongs to a corpse animation
     const r = this.ents.get(id); if (!r) return;
     this.root.remove(r.group);
-    disposeModel(r.model);
+    if (!keepModel) disposeModel(r.model);
     if (r.capRing) disposeTree(r.capRing);
     r.pick.geometry.dispose(); r.tex.dispose(); r.label.material.dispose();
     this.ents.delete(id);
@@ -444,10 +479,6 @@ export class BoardView {
       if (k === 0) { o.material.emissive.copy(o.userData.baseEm); o.material.emissiveIntensity = o.userData.baseEi; }
     });
   }
-  _fade(r, op) {
-    r.model.traverse((o) => { if (o.isMesh) { o.material.transparent = true; o.material.opacity = (o.userData.baseOp ?? 1) * op; } });
-    r.label.material.opacity = op;
-  }
   _face(r, x, z) {
     const dx = x - r.group.position.x, dz = z - r.group.position.z;
     if (dx * dx + dz * dz > 1e-4) r.model.rotation.y = Math.atan2(dx, dz);
@@ -506,18 +537,28 @@ export class BoardView {
     this.links.visible = true;
     for (const r of this.ents.values()) this._drawLabel(r);
 
+    // wells and obstacles are rebuilt when their shape changes (another map reusing the ids)
+    const wellIds = new Set();
     for (const w of state.wells || []) {
+      wellIds.add(w.id);
       let api = this.wells.get(w.id);
-      if (!api) { api = buildWell(w); this.wells.set(w.id, api); this.root.add(api.group); }
+      const sig = `${w.x},${w.z},${w.radius},${w.type}`;
+      if (api && api.sig !== sig) { this.root.remove(api.group); disposeTree(api.group); api = null; }
+      if (!api) { api = buildWell(w); api.sig = sig; this.wells.set(w.id, api); this.root.add(api.group); }
       if (api.owner !== w.owner) api.setOwner(w.owner ?? null);
     }
+    for (const [id, api] of this.wells) if (!wellIds.has(id)) { this.root.remove(api.group); disposeTree(api.group); this.wells.delete(id); }
     const obs = new Set();
     for (const o of state.obstacles || []) {
       obs.add(o.id);
-      if (this.props.has(o.id)) continue;
-      const g = new THREE.Group();
-      g.position.set(o.x, 0, o.z);
-      g.add(buildProp(o.prop, o.radius, typeof o.id === 'number' ? o.id + 1 : String(o.id).length * 13 + Math.round(o.x * 7), o.rot ?? null));
+      const sig = JSON.stringify(o), old = this.props.get(o.id);
+      if (old?.userData.sig === sig) continue;
+      if (old) { this.root.remove(old); disposeTree(old); }
+      const seed = typeof o.id === 'number' ? o.id + 1 : String(o.id).length * 13 + Math.round((o.x ?? o.x1 ?? 0) * 7 + (o.z ?? o.z1 ?? 0) * 3);
+      let g;
+      if (o.shape === 'wall') g = buildWall(o, seed);
+      else { g = new THREE.Group(); g.position.set(o.x, 0, o.z); g.add(buildProp(o.prop, o.radius, seed, o.rot ?? null)); }
+      g.userData.sig = sig;
       this.root.add(g); this.props.set(o.id, g);
     }
     for (const [id, g] of this.props) if (!obs.has(id)) { this.root.remove(g); disposeTree(g); this.props.delete(id); }
@@ -525,209 +566,426 @@ export class BoardView {
   }
 
   // ------------------------------------------------------------ events
-  /** Animate events sequentially; resolves after the final sync(state). */
+  /**
+   * Animate events; resolves after the final sync(state). Events are played in groups (_groups):
+   * an attack with its hits, an area effect with every hit it caused, consecutive hits / deaths /
+   * spawns / pushes play together rather than one by one.
+   */
   play(events, state) {
     const seq = ++this._playSeq;
     this._queue = this._queue.then(async () => {
       this._curSeq = seq;
       this._playState = state || this.state;
       if (events?.length) this.links.visible = false; // stale while things move; rebuilt by sync
-      for (const ev of events || []) {
-        try { await this._playEvent(ev); } catch (err) { console.warn('BoardView event failed', ev, err); }
+      const groups = this._groups(events || []);
+      for (let i = 0; i < groups.length;) {
+        // A run of area effects (e.g. several end-of-turn auras) that touch different units plays
+        // together, slightly staggered, instead of one after another.
+        const batch = [groups[i]], ids = new Set(groups[i].list.map(GID));
+        let j = i + 1;
+        if (groups[i].kind === 'area') {
+          for (let k = j; ; k = j) {
+            while (k < groups.length && groups[k].kind === 'one' && QUIET.has(groups[k].ev.type)) k++;
+            const h = groups[k], hid = h?.list.map(GID);
+            if (h?.kind !== 'area' || hid.some((x) => ids.has(x))) break;
+            hid.forEach((x) => ids.add(x)); batch.push(h); j = k + 1;
+          }
+        }
+        try {
+          await Promise.all(batch.map((g, n) => (n ? sleep(this, n * 110) : Promise.resolve()).then(() => this._playGroup(g))));
+        } catch (err) { console.warn('BoardView event failed', groups[i].ev, err); }
+        i = j;
       }
+      this._focus.clear();
       this._curSeq = seq;
       if (state) this.sync(state);
     });
     return this._queue;
   }
 
-  async _playEvent(ev) {
-    const id = ev.targetId ?? ev.id ?? ev.entityId;
+  _groups(events) {
+    // An effect's events precede its stackResolved, which carries the source's vfx: hint them with it.
+    const hint = new Map();
+    let cur = null;
+    for (let i = events.length - 1; i >= 0; i--) {
+      const e = events[i];
+      if (e.type === 'stackResolved') cur = e.vfx ?? null;
+      else if (e.type === 'stackPushed') cur = null;
+      else if (cur) hint.set(e, cur);
+    }
+    const tid = (e) => e.targetId ?? e.id;
+    const out = [];
+    for (let i = 0; i < events.length;) {
+      const ev = events[i];
+      const take = (kind, pred, from = i + 1) => {
+        const list = from > i + 1 || kind === 'area' || kind === 'attack' ? [] : [ev], ids = new Set(list.map(tid));
+        let j = from;
+        while (j < events.length && pred(events[j], ids)) { ids.add(tid(events[j])); list.push(events[j++]); }
+        out.push({ kind, ev, list, hint }); i = j;
+      };
+      if (ev.type === 'attackDeclared') {
+        let n = 0;
+        take('attack', (e) => n++ < 2 && e.type === 'damageDealt' && (e.cause ?? 'attack') === 'attack'
+          && ((tid(e) === ev.targetId && (e.sourceId ?? ev.attackerId) === ev.attackerId) || (tid(e) === ev.attackerId && e.sourceId === ev.targetId)));
+      } else if (ev.type === 'areaEffect') take('area', (e) => HIT.has(e.type) || POP.has(e.type) || (e.type === 'entityMoved' && e.forced));
+      else if (HIT.has(ev.type)) take('hits', (e, ids) => HIT.has(e.type) && !ids.has(tid(e)) && (e.cause ?? 'effect') === (ev.cause ?? 'effect'));
+      else if (POP.has(ev.type)) take('pops', (e, ids) => POP.has(e.type) && !ids.has(tid(e)));
+      else if (ev.type === 'entityDied') take('deaths', (e) => e.type === 'entityDied');
+      else if (ev.type === 'entitySpawned') take('spawns', (e) => e.type === 'entitySpawned');
+      else if (ev.type === 'entityMoved') take('moves', (e, ids) => e.type === 'entityMoved' && !!e.forced === !!ev.forced && !ids.has(tid(e)));
+      else { out.push({ kind: 'one', ev, list: [ev], hint }); i++; }
+    }
+    return out;
+  }
+
+  _playGroup(g) {
+    switch (g.kind) {
+      case 'attack': return this._attack(g.ev, g.list, g.hint);
+      case 'area': return this._area(g.ev, g.list, g.hint);
+      case 'hits': return this._hits(g.list, g.hint);
+      case 'pops': return this._pops(g.list, g.hint);
+      case 'deaths': return this._deaths(g.list);
+      case 'spawns': return Promise.all(g.list.map((e) => this._spawn(e)));
+      case 'moves': return Promise.all(g.list.map((e) => this._move(e)));
+      default: return this._one(g.ev, g.hint);
+    }
+  }
+
+  _live() { return this._curSeq > this._ffSeq; }
+  _sfx(name, intensity = 1) { if (this._live()) sfx.play(name, { intensity }); }
+  /** Camera shake + punch scaled to damage; hard-capped. */
+  _kick(amount, { lethal = false, commander = false } = {}) {
+    if (!this._live() || !this.shakeEnabled) return;
+    const a = Math.min(SHAKE_CAP, 0.04 + amount * 0.03 + (lethal ? 0.14 : 0) + (commander ? 0.12 : 0));
+    this._shake.amp = Math.max(this._shake.amp, a);
+    if (lethal || commander || amount >= 4) this._punch = Math.max(this._punch, Math.min(0.045, 0.012 + amount * 0.003 + (lethal && commander ? 0.02 : 0)));
+  }
+  _chest(r, f = 0.55) { const p = r.group.position; return new THREE.Vector3(p.x, Math.max(0.5, r.model.userData.height * f), p.z); }
+  _dirTo(a, b) { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d }; }
+
+  /** Hit reaction for one damageDealt / healed event: label, number, flash, squash, knockback, burst. */
+  _react(ev, { key = null, dir = null, k = null } = {}) {
+    const r = this.ents.get(ev.targetId ?? ev.id); if (!r) return Promise.resolve();
+    const heal = ev.type === 'healed', amt = ev.amount ?? 0;
+    r.hp = heal ? Math.min(r.maxHp, r.hp + amt) : r.hp - amt;
+    this._drawLabel(r);
+    const lethal = !heal && (ev.lethal ?? r.hp <= 0), cmd = r.kind === 'commander';
+    const q = k ?? Math.min(1.8, 0.5 + amt * 0.16 + (lethal ? 0.4 : 0));
+    if (dir) r.lastDir = dir;
+    if (this._live()) {
+      const at = this._chest(r);
+      if (heal) { this.vfx.impact('heal', at, 1); this._popText(r, `+${amt}`, '#1f9a45', 1); }
+      else if (amt <= 0) { this._popText(r, ev.absorbed ? 'BLOCKED' : '0', '#5a6270', 0.8); this.vfx.ring(at.x, at.z, 0x6fd8ff, r.radius + 0.2, r.radius + 0.9, 260); }
+      else {
+        this.vfx.impact(key || 'blade', at, q, dir);
+        this._popText(r, `-${amt}`, lethal ? '#9c0f08' : '#d8261a', 0.9 + Math.min(amt, 12) * 0.1 + (lethal ? 0.35 : 0));
+        this._kick(amt, { lethal, commander: cmd });
+        if (lethal && cmd) { this.vfx.burst(at, 0xffd23a, 3, 300); this.vfx.ring(at.x, at.z, 0xd8261a, 0.5, 5, 520, 0.3); }
+      }
+    }
+    if (heal || amt <= 0) {
+      return this._tween(260, (t) => this._flash(r, heal ? 0x40ff80 : 0x6fd8ff, (1 - t) * 0.8), ease.lin).then(() => this._flash(r, 0, 0));
+    }
+    const push = (r.kind === 'emplacement' || r.model.userData.wall ? 0.12 : 0.42) * Math.min(1.4, q), sq = Math.min(1, q) * (r.model.userData.wall ? 0.3 : 1);
+    return this._tween(lethal ? 280 : 210, (t) => {
+      this._flash(r, 0xff3020, (1 - t) * 0.95);
+      const e = Math.exp(-t * 5) * Math.cos(t * 15);
+      r.group.scale.set(1 + 0.14 * e * sq, 1 - 0.2 * e * sq, 1 + 0.14 * e * sq);
+      const kb = t < 0.12 ? t / 0.12 : 1 - ease.inOut((t - 0.12) / 0.88);
+      if (dir) r.model.position.set(dir.x * push * kb, 0, dir.z * push * kb);
+      else r.model.position.x = Math.sin(t * 30) * 0.08 * (1 - t);
+    }, ease.lin).then(() => { this._flash(r, 0, 0); r.model.position.set(0, 0, 0); r.group.scale.setScalar(1); });
+  }
+
+  /** A projectile from `from` to `to` (Vector3) with a per-vfx head and trail. */
+  _projectile(key, from, to, { ms = 220, arc = 0.6 } = {}) {
+    const V = VFX[key] || VFX.shell, long = key === 'bone' || key === 'thorn' || key === 'blade';
+    this._pGeoS ??= new THREE.SphereGeometry(1, 10, 8);
+    this._pGeoC ??= (() => { const g = new THREE.ConeGeometry(0.5, 2.2, 5); g.rotateX(Math.PI / 2); return g; })();
+    const head = new THREE.Mesh(long ? this._pGeoC : this._pGeoS, new THREE.MeshBasicMaterial({ color: key === 'shell' ? 0x2a2826 : key === 'blade' ? 0x5d6b7c : V.c, toneMapped: false }));
+    head.scale.setScalar(key === 'shell' ? 0.2 : long ? 0.2 : key === 'heal' ? 0.18 : 0.28);
+    this.fx.add(head);
+    const p = new THREE.Vector3(), prev = from.clone();
+    return this._tween(ms, (t) => {
+      p.lerpVectors(from, to, t); p.y += Math.sin(t * Math.PI) * arc;
+      if (long) head.lookAt(p.clone().add(p.clone().sub(prev)));
+      head.position.copy(p); prev.copy(p);
+      if (this._live() && t < 1) this.vfx.trail(key, p);
+    }, ease.lin).then(() => { this.fx.remove(head); head.material.dispose(); });
+  }
+
+  async _attack(ev, hits, hint) {
+    const a = this.ents.get(ev.attackerId), d = this.ents.get(ev.targetId);
+    const tid = (e) => e.targetId ?? e.id;
+    const main = hits.find((h) => tid(h) === ev.targetId), back = hits.find((h) => tid(h) === ev.attackerId);
+    if (!a || !d) return this._hits(hits, hint);
+    this._focus.add(a.id); this._focus.add(d.id);
+    const ap = a.group.position.clone(), dp = d.group.position.clone();
+    this._face(a, dp.x, dp.z);
+    if (a.kind !== 'emplacement' && a.kind !== 'commander') this._face(d, ap.x, ap.z);
+    const dist = Math.hypot(dp.x - ap.x, dp.z - ap.z), gap = dist - a.radius - d.radius, u = this._dirTo(ap, dp);
+    const ranged = ev.ranged ?? ((a.range ?? 1) > MELEE || gap > MELEE + 0.2);
+    const key = vfxKey(ev.vfx ?? main?.vfx, null, ranged ? 'shell' : 'blade');
+    const sound = (k, n) => this._sfx(k === 'blade' ? 'blade' : k === 'shell' ? n : VFX[k]?.sound ?? n, 1);
+    const tasks = [];
+    if (!ranged) {
+      const reach = Math.max(0, Math.min(0.9, gap + 0.25)), lean = 0.3;
+      await this._tween(95, (t) => a.model.position.set(-u.x * lean * t, 0.12 * t, -u.z * lean * t), ease.out); // wind-up
+      await this._tween(70, (t) => {
+        a.group.position.set(ap.x + u.x * reach * t, 0, ap.z + u.z * reach * t);
+        a.model.position.set(-u.x * lean * (1 - t), 0.12 * (1 - t), -u.z * lean * (1 - t));
+      }, ease.in);
+      sound(key, 'hit'); this._sfx('hit', 0.8);
+      if (this._live() && key === 'blade') this.vfx.slash(this._chest(d, 0.5), 0x6a7a90, 1.3 + d.radius, 170, Math.atan2(u.z, u.x) + 0.6);
+      if (main) tasks.push(this._react(main, { key, dir: u }));
+      const lethal = main && (main.lethal ?? d.hp <= 0);
+      await sleep(this, lethal ? (d.kind === 'commander' ? 180 : 110) : 55); // hit-stop
+      tasks.push(this._tween(170, (t) => a.group.position.set(ap.x + u.x * reach * (1 - t), 0, ap.z + u.z * reach * (1 - t)), ease.out).then(() => a.model.position.set(0, 0, 0)));
+      if (back) {
+        await sleep(this, 30);
+        const bk = vfxKey(back.vfx, null, 'blade');
+        tasks.push(this._tween(150, (t) => d.model.position.set(-u.x * 0.35 * Math.sin(t * Math.PI), 0, -u.z * 0.35 * Math.sin(t * Math.PI)), ease.out));
+        sound(bk, 'hit');
+        tasks.push(this._react(back, { key: bk, dir: { x: -u.x, z: -u.z } }));
+      }
+    } else {
+      const from = new THREE.Vector3(ap.x + u.x * a.radius * 0.9, Math.max(0.6, a.model.userData.height * 0.62), ap.z + u.z * a.radius * 0.9);
+      const to = this._chest(d, 0.5);
+      if (this._live()) this.vfx.muzzle(key, from, u);
+      sound(key, 'shot');
+      tasks.push(this._tween(170, (t) => { const s = Math.sin(Math.min(1, t * 2.5) * Math.PI) * (1 - t); a.model.position.set(-u.x * 0.22 * s, 0, -u.z * 0.22 * s); }, ease.lin));
+      if (key === 'lightning') { if (this._live()) this.vfx.bolt(from, to, { width: 0.26, forks: 1 }); await sleep(this, 90); }
+      else await this._projectile(key, from, to, { ms: THREE.MathUtils.clamp(100 + dist * 8, 130, 240), arc: key === 'shell' || key === 'plague' ? Math.min(3, dist * 0.14) : Math.min(1, dist * 0.04) });
+      if (key !== 'shell') this._sfx('hit', 0.6);
+      if (main) tasks.push(this._react(main, { key, dir: u }));
+      if (back) tasks.push(this._react(back, { key: vfxKey(back.vfx, null, 'blade'), dir: { x: -u.x, z: -u.z } }));
+    }
+    await Promise.all(tasks);
+    a.model.position.set(0, 0, 0); d.model.position.set(0, 0, 0);
+  }
+
+  async _area(ev, list, hint) {
+    const key = vfxKey(ev.vfx ?? hint.get(ev), ev.tint, 'arcane');
+    const legacy = ev.tint != null && !(typeof ev.tint === 'string' && /^[a-z]+$/.test(ev.tint)); // explicit colour
+    const col = legacy ? colorOf(ev.tint) : new THREE.Color(VFX[key].c);
+    const p = { x: ev.x, z: ev.z, radius: ev.radius ?? 2, angle: coneRad(ev.angle ?? 60), length: ev.length ?? 6, width: ev.width ?? 1.5, dir: dirAngle(ev.dir) };
+    const shape = ev.shape || 'circle';
+    const tid = (e) => e.targetId ?? e.id;
+    const hitEvs = list.filter((e) => HIT.has(e.type)), targets = hitEvs.map((e) => this.ents.get(tid(e))).filter(Boolean);
+    let land = 0;
+    if (this._live()) {
+      // the footprint flashes briefly so the shape of what was hit stays readable
+      const M = (o) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, depthWrite: false, toneMapped: false });
+      const g = new THREE.Group();
+      g.add(shapeMesh(shape, { ...p, angle: ev.angle ?? 60 }, M(0.3)), outlineMesh(shape, { ...p, angle: ev.angle ?? 60 }, M(0.9), 0.16));
+      this.vfx.fill(g, 560, 0.32);
+      land = this.vfx.area(key, { shape, ...p }, targets.map((r) => this._chest(r, 0.6)));
+      this._sfx(VFX[key].sound, 1 + Math.min(0.6, targets.length * 0.12));
+      if (key === 'shell' || key === 'lightning' || key === 'fire') this._kick(2 + targets.length);
+    }
+    await sleep(this, Math.max(land, 140));
+    const origin = shape === 'circle' ? { x: p.x, z: p.z } : null, along = shape === 'circle' ? null : { x: Math.cos(p.dir), z: Math.sin(p.dir) };
+    await Promise.all([this._hits(hitEvs, hint, { area: key, origin, along, quiet: true }), this._pops(list.filter((e) => POP.has(e.type)), hint, true)]);
+    const moves = list.filter((e) => e.type === 'entityMoved');
+    if (moves.length) await Promise.all(moves.map((e) => this._move(e)));
+    else await sleep(this, 60);
+  }
+
+  async _hits(list, hint, o = {}) {
+    const tasks = [];
+    let snd = null, n = 0;
+    for (const ev of list) {
+      const id = ev.targetId ?? ev.id, r = this.ents.get(id); if (!r) continue;
+      const heal = ev.type === 'healed', cause = ev.cause ?? (ev.sourceId == null ? 'effect' : 'effect');
+      const key = heal ? 'heal' : cause === 'collision' ? 'collision'
+        : vfxKey(ev.vfx ?? hint.get(ev) ?? o.area, null, { attack: 'blade', burn: 'fire', fatigue: 'arcane', strike: 'blade' }[cause] ?? 'arcane');
+      const src = ev.sourceId != null && ev.sourceId !== id ? this.ents.get(ev.sourceId) : null;
+      const pos = r.group.position;
+      const dir = o.along || (o.origin ? this._dirTo(o.origin, pos) : src ? this._dirTo(src.group.position, pos) : null);
+      n++; snd ??= key === 'collision' ? 'collision' : heal ? 'heal' : key;
+      if (key === 'collision') {
+        if (this._live()) { this.vfx.emit('dust', 6, this._chest(r, 0.2), { spread: 0.4, out: 3, up: [0.5, 1.5], color: 0xb8ad98, color2: 0xe0dacd }); this.vfx.emit('shard', 5, this._chest(r, 0.4), { out: 4, up: [2, 5], color: [0x8a857a, 0x6b4b30] }); }
+        tasks.push(this._react(ev, { key: 'blade', dir }));
+      } else if (!o.area && src && (cause === 'effect' || heal) && PROJ.has(key)) {
+        const from = this._chest(src, 0.75), to = this._chest(r, 0.5);
+        if (key === 'lightning') tasks.push((async () => { if (this._live()) this.vfx.bolt(from, to, { width: 0.26 }); await sleep(this, 80); return this._react(ev, { key, dir }); })());
+        else tasks.push(this._projectile(key, from, to, { ms: THREE.MathUtils.clamp(120 + from.distanceTo(to) * 9, 160, 300), arc: Math.min(2, from.distanceTo(to) * 0.12) }).then(() => this._react(ev, { key, dir })));
+      } else {
+        if (cause === 'strike' && this._live()) this.vfx.slash(this._chest(r, 0.5), VFX.blade.dark, 1.8, 170, Math.random() * 2);
+        tasks.push(this._react(ev, { key, dir }));
+      }
+    }
+    if (snd && !o.quiet) this._sfx(snd === 'collision' || snd === 'heal' ? snd : VFX[snd]?.sound ?? 'hit', 0.8 + Math.min(0.8, n * 0.15));
+    await Promise.all(tasks);
+  }
+
+  async _pops(list, hint, quiet = false) {
+    let any = false;
+    for (const ev of list) {
+      const r = this.ents.get(ev.targetId ?? ev.id); if (!r) continue;
+      any = true;
+      let text, color = '#3a3f8f';
+      if (ev.type === 'apChanged') {
+        r.ap = ev.ap ?? r.ap; r.labelKey = ''; this._drawLabel(r);
+        const amt = ev.amount ?? 0; text = `${amt >= 0 ? '+' : ''}${amt} AP`; color = '#b07800';
+      } else if (ev.type === 'statusApplied') { const st = String(ev.status ?? ev.statusType ?? ev.kind ?? ev.name ?? 'status'); text = ({ root: 'ROOTED', stun: 'STUNNED', burn: 'BURNING', shield: 'SHIELDED' }[st] ?? st.toUpperCase()); }
+      else {
+        const amt = ev.amount ?? ev.mod?.amount ?? 0;
+        text = `${amt >= 0 ? '+' : ''}${amt} ${String(ev.stat ?? ev.mod?.stat ?? '').toUpperCase()}`;
+        if ((ev.stat ?? ev.mod?.stat) === 'atk') { r.atk += amt; this._drawLabel(r); }
+      }
+      this._popText(r, text, color, 0.75);
+      const v = ev.vfx ?? hint.get(ev);
+      if (v && this._live() && !quiet) this.vfx.impact(vfxKey(v), this._chest(r), 0.5);
+    }
+    if (any) await sleep(this, 160);
+  }
+
+  async _deaths(list) {
+    let big = false;
+    for (const ev of list) {
+      const r = this.ents.get(ev.id); if (!r) continue;
+      const ud = r.model.userData, cmd = r.kind === 'commander';
+      big ||= cmd;
+      if (this._live()) {
+        const m = ud.matter;
+        const variant = m === 'bone' || m === 'glass' ? 'shatter' : m === 'spirit' ? 'dissolve' : m === 'beast' || m === 'flesh' ? 'fall' : 'crumble';
+        const away = r.lastDir || { x: Math.cos(r.phase), z: Math.sin(r.phase) };
+        r.group.updateMatrixWorld(true);
+        this.vfx.corpse(r.model, { variant, away, colors: debrisColors(ud.key), height: ud.height, radius: r.radius, big: cmd });
+        if (cmd) { const at = this._chest(r); this.vfx.glow(at, 0xffd23a, 5, 420, 0.6); this.vfx.ring(at.x, at.z, teamColor(r.owner), 1, 7, 700, 0.3); this.vfx.emit('star', 16, at, { spread: 0.5, out: 7, up: [2, 6], color: [0xffd23a, teamColor(r.owner)] }); this._kick(10, { lethal: true, commander: true }); }
+        this._removeEntity(ev.id, true);
+      } else this._removeEntity(ev.id);
+    }
+    if (list.length) this._sfx('death', big ? 2 : 0.9 + Math.min(0.6, list.length * 0.2));
+    await sleep(this, big ? 420 : 170);
+  }
+
+  async _spawn(ev) {
+    const e = this._entityFromEvent(ev);
+    if (!e || e.x == null) return;
+    const r = this.ents.get(e.id) || this._createEntity(e);
+    this._orientWall(r, this._playState);
+    this._drawLabel(r);
+    const wall = r.model.userData.wall, h = r.model.userData.height, col = teamColor(e.owner);
+    this._sfx('spawn', wall ? 0.8 : 0.6);
+    if (wall) {
+      if (this._live()) this.vfx.emit('dust', 5, { x: e.x, y: 0.2, z: e.z }, { spread: r.radius, out: 2, up: [0.3, 1], color: 0xb8ad98, color2: 0xe0dacd });
+      await this._tween(300, (t) => { r.model.position.y = -h * (1 - t); }, ease.back);
+      return;
+    }
+    await this._tween(260, (t) => { r.model.position.y = 3 * (1 - t); r.group.scale.setScalar(0.6 + 0.4 * t); }, ease.back);
+    if (this._live()) {
+      this.vfx.ring(e.x, e.z, col, r.radius * 0.8, r.radius * 2.6, 420, 0.2, 0.05, 0.7);
+      this.vfx.emit('dust', 6, { x: e.x, y: 0.15, z: e.z }, { spread: r.radius * 0.8, out: 2.5, up: [0.2, 0.8], color: 0xcfc6b4, color2: 0xece8e0 });
+      this.vfx.emit('mote', 8, { x: e.x, y: 0.3, z: e.z }, { spread: r.radius, up: [1.5, 3.5], color: col });
+    }
+  }
+
+  async _move(ev) {
+    const r = this.ents.get(ev.id); if (!r || !ev.to) return;
+    const from = ev.from || { x: r.group.position.x, z: r.group.position.z };
+    if (ev.teleport) {
+      const tc = this._chest(r, 0.5);
+      if (this._live()) { this.vfx.impact('arcane', tc, 0.8); this.vfx.ring(from.x, from.z, VFX.water.c, r.radius * 2, 0.2, 200); }
+      this._sfx('wind', 0.6);
+      await this._tween(110, (t) => { r.group.scale.set(1 - 0.7 * t, 1 + 0.6 * t, 1 - 0.7 * t); }, ease.in);
+      r.group.position.set(ev.to.x, 0, ev.to.z);
+      if (this._live()) { this.vfx.impact('arcane', { x: ev.to.x, y: tc.y, z: ev.to.z }, 0.8); this.vfx.ring(ev.to.x, ev.to.z, VFX.water.c, 0.2, r.radius * 2.4, 260); }
+      await this._tween(150, (t) => r.group.scale.set(0.3 + 0.7 * t, 1.6 - 0.6 * t, 0.3 + 0.7 * t), ease.back);
+      r.group.scale.setScalar(1);
+      return;
+    }
+    const pts = ev.path?.length >= 2 ? ev.path : [from, ev.to];
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+    const L = cum[cum.length - 1] || 1e-6;
+    const walker = !r.model.userData.bob;
+    let seg = -1, step = 0;
+    await this._tween(THREE.MathUtils.clamp(120 + L * 45, 200, 560), (t) => {
+      const d = t * L;
+      let i = 1;
+      while (i < pts.length - 1 && cum[i] < d) i++;
+      const a = pts[i - 1], b = pts[i], f = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
+      if (i !== seg && !ev.forced) { seg = i; this._face(r, b.x, b.z); }
+      const y = ev.forced ? 0 : walker ? Math.abs(Math.sin(d * Math.PI / 0.9)) * 0.12 : Math.sin(t * Math.PI) * 0.3;
+      r.group.position.set(a.x + (b.x - a.x) * f, y, a.z + (b.z - a.z) * f);
+      if (this._live() && (ev.forced || walker) && Math.floor(d / (ev.forced ? 0.35 : 0.9)) > step) {
+        step = Math.floor(d / (ev.forced ? 0.35 : 0.9));
+        this.vfx.emit('dust', ev.forced ? 2 : 1, { x: r.group.position.x, y: 0.1, z: r.group.position.z }, { spread: r.radius * 0.5, up: [0.2, 0.8], color: 0xd6cfc0, color2: 0xefebe4, scale: ev.forced ? 0.9 : 0.6, alpha: 0.4 });
+      }
+    }, ev.forced ? ease.out : ease.inOut);
+    r.group.position.set(ev.to.x, 0, ev.to.z);
+  }
+
+  async _one(ev) {
     switch (ev.type) {
-      case 'entitySpawned': {
-        const e = this._entityFromEvent(ev);
-        if (!e || e.x == null) return;
-        const r = this.ents.get(e.id) || this._createEntity(e);
-        this._orientWall(r, this._playState);
-        this._drawLabel(r);
-        this._dust(e.x, e.z, r.radius, teamColor(e.owner));
-        await this._tween(260, (t) => { r.model.position.y = 3 * (1 - t); r.group.scale.setScalar(0.6 + 0.4 * t); }, ease.back);
-        return;
-      }
-      case 'entityMoved': {
-        const r = this.ents.get(ev.id); if (!r || !ev.to) return;
-        const from = ev.from || { x: r.group.position.x, z: r.group.position.z };
-        const pts = ev.path?.length >= 2 ? ev.path : [from, ev.to];
-        const cum = [0];
-        for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
-        const L = cum[cum.length - 1] || 1e-6;
-        const walker = !r.model.userData.bob && !ev.teleport;
-        let seg = -1;
-        await this._tween(THREE.MathUtils.clamp(160 + L * 55, 260, 720), (t) => {
-          const d = t * L;
-          let i = 1;
-          while (i < pts.length - 1 && cum[i] < d) i++;
-          const a = pts[i - 1], b = pts[i], f = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
-          if (i !== seg) { seg = i; this._face(r, b.x, b.z); }
-          const y = ev.forced ? 0 : walker ? Math.abs(Math.sin(d * Math.PI / 0.9)) * 0.12 : Math.sin(t * Math.PI) * 0.3;
-          r.group.position.set(a.x + (b.x - a.x) * f, y, a.z + (b.z - a.z) * f);
-        }, ev.forced ? ease.out : ease.inOut);
-        r.group.position.set(ev.to.x, 0, ev.to.z);
-        return;
-      }
+      case 'cardPlayed': this._sfx('card'); return;
+      case 'turnStarted': this._sfx('turn', 0.8); return;
       case 'artifactCaptured': {
         let r = this.ents.get(ev.id);
         const e = this._playState?.entities?.[ev.id];
         if (r && e) { this._removeEntity(ev.id); r = this._createEntity({ ...e, owner: ev.owner }); }
         if (!r) return;
-        this._dust(r.group.position.x, r.group.position.z, r.capR ?? CAPTURE_R, teamColor(ev.owner));
-        this._popText(r, 'CAPTURED', '#' + new THREE.Color(teamColor(ev.owner)).getHexString(), 0.8);
+        const p = r.group.position, col = teamColor(ev.owner);
+        this._capture(p.x, p.z, r.capR ?? CAPTURE_R, col);
+        this._popText(r, 'CAPTURED', '#' + new THREE.Color(col).getHexString(), 0.8);
         await this._tween(520, (t) => {
           const k = Math.sin(t * Math.PI);
           r.capRing?.scale.setScalar(1 + 0.12 * k);
           if (r.capMat) r.capMat.opacity = 0.75 + 0.25 * k;
           if (r.capFill) r.capFill.opacity = 0.07 + 0.25 * k;
-          this._flash(r, teamColor(ev.owner), k * 0.7);
+          this._flash(r, col, k * 0.7);
         }, ease.lin);
         this._flash(r, 0xffffff, 0);
-        return;
-      }
-      case 'apChanged': {
-        const r = this.ents.get(id); if (!r) return;
-        r.ap = ev.ap ?? r.ap; r.labelKey = ''; this._drawLabel(r);
-        const amt = ev.amount ?? 0;
-        this._popText(r, `${amt >= 0 ? '+' : ''}${amt} AP`, '#b07800', 0.8);
-        await sleep(this, 160);
         return;
       }
       case 'fatigue': {
         const cid = this._playState?.players?.[ev.player]?.commanderId;
         const r = cid && this.ents.get(cid); if (!r) return;
         this._popText(r, 'FATIGUE', '#6a4c9c', 0.8);
+        if (this._live()) this.vfx.impact('arcane', this._chest(r), 0.8);
         await sleep(this, 220);
-        return;
-      }
-      case 'attackDeclared': {
-        const a = this.ents.get(ev.attackerId), d = this.ents.get(ev.targetId);
-        if (!a || !d) return;
-        const ap = a.group.position, dp = d.group.position;
-        this._face(a, dp.x, dp.z);
-        if (a.kind !== 'emplacement' && a.kind !== 'commander') this._face(d, ap.x, ap.z);
-        const gap = Math.hypot(dp.x - ap.x, dp.z - ap.z) - a.radius - d.radius;
-        const ranged = (a.range ?? 1) > MELEE || gap > MELEE + 0.2;
-        if (!ranged) {
-          const ox = ap.x, oz = ap.z, len = Math.max(0.01, Math.hypot(dp.x - ox, dp.z - oz)), k = Math.min(0.9, Math.max(0, gap) + 0.3) / len;
-          await this._tween(130, (t) => a.group.position.set(ox + (dp.x - ox) * k * t, 0, oz + (dp.z - oz) * k * t), ease.inOut);
-          this._tween(170, (t) => a.group.position.set(ox + (dp.x - ox) * k * (1 - t), 0, oz + (dp.z - oz) * k * (1 - t)));
-        } else {
-          const col = colorOf(TEAM[a.owner] ?? 0x888888);
-          const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), 0.3), toneMapped: false }));
-          const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.16, 1.4, 6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, toneMapped: false }));
-          trail.rotation.x = Math.PI / 2; bolt.add(trail); trail.position.z = -0.7;
-          this.fx.add(bolt);
-          const h0 = a.model.userData.height * 0.7, h1 = d.model.userData.height * 0.5, arc = Math.min(4, Math.hypot(dp.x - ap.x, dp.z - ap.z) * 0.15);
-          const S = ap.clone(), E = dp.clone();
-          await this._tween(240, (t) => {
-            const p = new THREE.Vector3().lerpVectors(S, E, t);
-            p.y = h0 + (h1 - h0) * t + Math.sin(t * Math.PI) * arc;
-            bolt.lookAt(p); bolt.position.copy(p);
-          }, ease.lin);
-          this.fx.remove(bolt); disposeTree(bolt);
-        }
-        return;
-      }
-      case 'damageDealt': case 'healed': {
-        const r = this.ents.get(id); if (!r) return;
-        const heal = ev.type === 'healed', amt = ev.amount ?? 0;
-        r.hp = heal ? Math.min(r.maxHp, r.hp + amt) : r.hp - amt;
-        this._drawLabel(r);
-        this._popText(r, `${heal ? '+' : '-'}${amt}`, heal ? '#1f9a45' : '#d8261a', 1);
-        const col = heal ? 0x40ff80 : 0xff3020;
-        await this._tween(220, (t) => {
-          this._flash(r, col, (1 - t) * 0.9);
-          if (!heal) r.model.position.x = Math.sin(t * 30) * 0.08 * (1 - t);
-        }, ease.lin);
-        this._flash(r, col, 0); r.model.position.x = 0;
-        return;
-      }
-      case 'statusApplied': case 'modApplied': {
-        const r = this.ents.get(id); if (!r) return;
-        let text;
-        if (ev.type === 'statusApplied') text = String(ev.status ?? ev.statusType ?? ev.kind ?? ev.name ?? 'status').toUpperCase();
-        else {
-          const amt = ev.amount ?? ev.mod?.amount ?? 0;
-          text = `${amt >= 0 ? '+' : ''}${amt} ${String(ev.stat ?? ev.mod?.stat ?? '').toUpperCase()}`;
-          if ((ev.stat ?? ev.mod?.stat) === 'atk') { r.atk += amt; this._drawLabel(r); }
-        }
-        this._popText(r, text, '#3a3f8f', 0.75);
-        await sleep(this, 160);
-        return;
-      }
-      case 'areaEffect': {
-        const col = colorOf(ev.tint, ev.owner != null ? TEAM[ev.owner] : 0xff7a30);
-        const p = { x: ev.x, z: ev.z, radius: ev.radius ?? 2, angle: ev.angle ?? 60, length: ev.length ?? 6, width: ev.width ?? 1.5, dir: dirAngle(ev.dir) };
-        const shape = ev.shape || 'circle';
-        const fill = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });
-        const edge = new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.75), transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
-        const g = new THREE.Group();
-        g.add(shapeMesh(shape, p, fill), outlineMesh(shape, p, edge, 0.18));
-        this.fx.add(g);
-        const grow = (t) => {
-          const s = 0.25 + 0.75 * Math.min(1, t * 1.6);
-          for (const c of g.children) {
-            if (shape === 'circle') c.scale.set(s, 1, s);
-            else c.scale.setScalar(s);
-            c.position.y = 0.04;
-          }
-          fill.opacity = 0.5 * (t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4);
-          edge.opacity = 0.9 * (t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4);
-        };
-        const done = this._tween(520, grow, ease.lin).then(() => { this.fx.remove(g); disposeTree(g); });
-        await sleep(this, 300);
-        void done;
-        return;
-      }
-      case 'entityDied': {
-        const r = this.ents.get(ev.id); if (!r) return;
-        await this._tween(300, (t) => {
-          r.group.scale.setScalar(1 - 0.75 * t);
-          r.model.rotation.z = t * 0.6;
-          r.group.position.y = -0.2 * t;
-          this._fade(r, 1 - t);
-        }, ease.inOut);
-        this._removeEntity(ev.id);
         return;
       }
       case 'wellCaptured': {
         const w = this.wells.get(ev.wellId); if (!w) return;
         w.setOwner(ev.owner ?? null);
-        await this._tween(320, (t) => w.pulse(t), ease.out);
+        if (ev.owner != null) this._capture(w.group.position.x, w.group.position.z, w.radius ?? 2.5, teamColor(ev.owner));
+        await this._tween(200, (t) => w.pulse(t), ease.out);
         return;
       }
-      default: return; // turnStarted, phaseChanged, manaChanged, card*, stack*, gameOver: HUD's job
+      default: return; // phaseChanged, manaChanged, stack*, gameOver: HUD's job
     }
+  }
+  _capture(x, z, R, col) {
+    this._sfx('capture');
+    if (!this._live()) return;
+    this.vfx.ring(x, z, col, 0.4, R * 1.3, 520, 0.3, 0.06, 0.9);
+    this.vfx.column(x, z, col, Math.min(1.4, R * 0.5), 5, 620, 0.3);
+    this.vfx.emit('mote', 18, { x, y: 0.3, z }, { spread: R * 0.6, up: [2, 5], color: [col, 0xffffff] });
+    this.vfx.emit('star', 8, { x, y: 1, z }, { spread: 0.6, out: 4, up: [1, 3], color: col });
   }
 
   _popText(r, text, color, size) {
+    if (!this._live()) return;
     const sp = textSprite(text, color, 72);
-    const h = r.model.userData.height + (r.label.visible ? r.label.scale.y + 0.3 : 0.9);
     sp.scale.multiplyScalar(size * 0.9);
-    const base = sp.scale.clone();
+    const base = sp.scale.clone(), drift = (Math.random() - 0.5) * 0.6;
+    // Anchored where the hp label is, shifted up in screen space by the label's height so it never covers it
+    // (a world-space offset would be foreshortened by the camera pitch).
+    const h = r.model.userData.height + (r.label.visible ? 0.2 : 0.9);
+    const now = performance.now(), n = (r.popN = now - (r.popT ?? -1e9) < 400 ? (r.popN ?? 0) + 1 : 0);   // simultaneous pops stack up
+    r.popT = now;
+    sp.center.set(0.5, -((r.label.visible ? r.label.scale.y + 0.08 : 0) + n * 0.8) / base.y);
     sp.position.set(r.group.position.x, h, r.group.position.z);
-    this.fx.add(sp);
-    this._tween(750, (t) => {
-      sp.position.y = h + t * 1.4;
-      const pop = t < 0.15 ? 0.6 + (t / 0.15) * 0.6 : 1.2 - Math.min(0.2, (t - 0.15));
+    this.vfx.add(sp, 780, (t) => {
+      sp.position.y = h + (1 - (1 - t) ** 2) * 1.3;
+      sp.position.x = r.group.position.x + drift * t;
+      const pop = t < 0.1 ? 0.5 + (t / 0.1) * 0.9 : t < 0.22 ? 1.4 - ((t - 0.1) / 0.12) * 0.4 : 1;
       sp.scale.set(base.x * pop, base.y * pop, 1);
-      sp.material.opacity = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
-    }, ease.lin).then(() => { this.fx.remove(sp); disposeTree(sp); });
-  }
-  _dust(x, z, radius, color) {
-    const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), m);
-    ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.04, z);
-    this.fx.add(ring);
-    this._tween(420, (t) => { ring.scale.setScalar(radius * (1 + t * 1.5)); m.opacity = 0.6 * (1 - t); }).then(() => { this.fx.remove(ring); disposeTree(ring); });
+      sp.material.opacity = t < 0.65 ? 1 : 1 - (t - 0.65) / 0.35;
+    }, { done: () => sp.material.map.dispose() });
   }
 
   // ------------------------------------------------------------ picking
@@ -762,6 +1020,7 @@ export class BoardView {
    *                 path:{points:[{x,z}], ok, label?},     // movement polyline with a cost label at its end
    *                 sight:{from:{x,z}, to:{x,z}, cut:{x,z}|null},   // line of sight; red and cut when blocked
    *                 deployZone:{owner, x},  // legal deploy half: tint from x to the owner's back edge
+   *                 hoverId,                // hovered entity (large walls in front of it fade, like selectedId/targets)
    *                 passive:[{x, z, radius, side:'ally'|'enemy'|'any'|'capture', label?, labelOnly?}] })
    *                   // passive areas (auras, trigger `within`, self-centred turn areas, artifact capture)
    *                   // of a placement ghost or a hovered/selected entity: thin dashed tinted rings at
@@ -949,11 +1208,32 @@ export class BoardView {
         f.rotation.x = -Math.PI / 2; f.position.set(x, 0.032, z); this.hl.add(f);
       });
     }
-    // Side of the rings for the legend: right of the outermost ring, else left, else above it,
-    // whichever keeps the whole column inside the middle of the screen (the HUD panels hug the
-    // left and right edges).
+    // Legend placement: right of the outermost ring, else left (slid toward / away from the camera
+    // if that clears things), else above its far side. A spot must keep the column inside the
+    // middle of the screen (the HUD panels hug the edges) and off the minis' hp / stat labels;
+    // if none is clear, the one overlapping them least wins.
     const fx = -Math.cos(this.cam.yaw), fz = -Math.sin(this.cam.yaw);
-    const sx = (x, z) => (new THREE.Vector3(x, 0.1, z).project(this.camera).x + 1) / 2; // 0..1 across
+    const cam = this.camera; cam.updateMatrixWorld();
+    const camR = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), camU = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+    const v3 = new THREE.Vector3(), W = this.canvas.clientWidth || 1, H = this.canvas.clientHeight || 1;
+    const scr = (p) => { v3.copy(p).project(cam); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H }; };
+    const sx = (x, z) => scr(new THREE.Vector3(x, 0.1, z)).x / W; // 0..1 across
+    // screen rect of a camera-facing sprite: world anchor `pos`, sprite.center (cx, cy), world size
+    const rectOf = (pos, cx, cy, sw, sh) => {
+      const a = scr(pos), r = scr(pos.clone().addScaledVector(camR, sw)), u = scr(pos.clone().addScaledVector(camU, sh));
+      const w = Math.hypot(r.x - a.x, r.y - a.y), h = Math.hypot(u.x - a.x, u.y - a.y);
+      return { x0: a.x - cx * w, x1: a.x + (1 - cx) * w, y0: a.y - (1 - cy) * h, y1: a.y + cy * h };
+    };
+    const unitLabels = [];
+    for (const r of this.ents.values()) {
+      const L = r.label;
+      if (!L?.visible || !r.group.visible) continue;
+      const pos = r.group.position.clone(); pos.y += L.position.y;
+      const q = rectOf(pos, L.center.x, L.center.y, L.scale.x, L.scale.y);
+      q.y0 += (q.y1 - q.y0) * 0.1; // the canvas has a little empty margin
+      unitLabels.push(q);
+    }
+    const overlap = (q) => unitLabels.reduce((t, u) => t + Math.max(0, Math.min(q.x1, u.x1) - Math.max(q.x0, u.x0)) * Math.max(0, Math.min(q.y1, u.y1) - Math.max(q.y0, u.y0)), 0);
     for (const ps of centres.values()) {
       const items = ps.filter((p) => p.label).sort((a, b) => b.radius - a.radius);
       if (!items.length) continue;
@@ -961,20 +1241,65 @@ export class BoardView {
       const sprites = items.map((p) => lbl(p.label, (PASSIVE[p.side] || PASSIVE.any).text));
       const w = Math.max(...sprites.map((sp) => sp.scale.x));
       const fits = (ax, az, dx, dz) => { const a = sx(ax, az), b = sx(ax + dx * w, az + dz * w); return Math.min(a, b) > 0.21 && Math.max(a, b) < 0.79; };
-      let side = 'top';
-      if (fits(x + rx * R, z + rz * R, rx, rz)) side = 'right';
-      else if (fits(x - rx * R, z - rz * R, -rx, -rz)) side = 'left';
+      // candidate layouts: [{ at(j) -> [centerX, centerY, worldPos] }]
+      const layouts = [];
+      for (const slide of [0, -1.2, 1.2, -2.4, 2.4]) for (const sgn of [1, -1]) {
+        const ax = x + rx * R * sgn + fx * slide, az = z + rz * R * sgn + fz * slide;
+        if (!fits(ax, az, rx * sgn, rz * sgn)) continue;
+        layouts.push((j) => [sgn > 0 ? 0 : 1, 0.5 - ((nl - 1) / 2 - j), new THREE.Vector3(ax, 0.1, az)]);
+      }
+      for (const lift of [0, 1, 2]) layouts.push((j) => [0.5, -0.05 - lift - (nl - 1 - j), new THREE.Vector3(x + fx * (R - 0.3), 0.1, z + fz * (R - 0.3))]);
+      let best = null, bestCost = Infinity;
+      for (const at of layouts) {
+        const cost = sprites.reduce((t, sp, j) => { const [cx, cy, pos] = at(j); return t + overlap(rectOf(pos, cx, cy, sp.scale.x, sp.scale.y)); }, 0);
+        if (cost < bestCost - 1e-6) { best = at; bestCost = cost; }
+        if (cost === 0) break;
+      }
       sprites.forEach((sp, j) => {
-        if (side === 'top') {
-          sp.center.set(0.5, -0.05 - (nl - 1 - j)); // stacked upward above the ring's far side
-          sp.position.set(x + fx * (R - 0.3), 0.1, z + fz * (R - 0.3));
-        } else {
-          sp.center.set(side === 'right' ? 0 : 1, 0.5 - ((nl - 1) / 2 - j)); // column beside the ring
-          const k = side === 'right' ? R : -R;
-          sp.position.set(x + rx * k, 0.1, z + rz * k);
-        }
+        const [cx, cy, pos] = best(j);
+        sp.center.set(cx, cy); sp.position.copy(pos);
         this.hl.add(sp);
       });
+    }
+  }
+
+  // Large walls fade while they stand between the camera and a unit that matters right now
+  // (selected, hovered, targeted, being placed, or in the current animation).
+  _fadeWalls(dt) {
+    const pts = [];
+    const h = this.highlights || {};
+    for (const id of [h.selectedId, h.hoverId, ...(h.targets || []), ...this._focus]) {
+      const r = id != null && this.ents.get(id);
+      if (r) pts.push({ x: r.group.position.x, z: r.group.position.z, y: Math.min(1.2, r.model.userData.height * 0.5) });
+    }
+    for (const g of h.ghosts || (h.ghost ? [h.ghost] : [])) if (g?.x != null) pts.push({ x: g.x, z: g.z, y: 0.8 });
+    const C = this.camera.position;
+    for (const g of this.props.values()) {
+      const w = g.userData.wall; if (!w) continue;
+      let hide = false;
+      for (const p of pts) {
+        // where does the camera->point sight line cross the wall's centre line (in plan)?
+        const ex = w.x2 - w.x1, ez = w.z2 - w.z1, dx = p.x - C.x, dz = p.z - C.z;
+        const den = dx * ez - dz * ex; if (Math.abs(den) < 1e-6) continue;
+        const s = ((w.x1 - C.x) * ez - (w.z1 - C.z) * ex) / den;          // along the sight line
+        const u = ((w.x1 - C.x) * dz - (w.z1 - C.z) * dx) / den;          // along the wall
+        const L = Math.hypot(ex, ez), pad = (w.th * 0.5 + 0.6) / (L || 1);
+        if (s <= 0 || s >= 1 || u < -pad || u > 1 + pad) continue;
+        const D = Math.hypot(dx, dz), behind = (1 - s) * D;               // point's distance past the wall
+        if (behind < w.th * 0.5 + 0.2) continue;                         // standing on/at the wall
+        const sf = Math.min(1, s + (w.th * 0.5) / D);                      // sight line at the wall's far face
+        if (C.y + (0.1 - C.y) * sf < w.h + 0.6) { hide = true; break; }  // ... passes below its top: base hidden
+      }
+      const target = hide ? 0.28 : 1, ud = g.userData;
+      ud.op = ud.op ?? 1;
+      if (Math.abs(ud.op - target) < 1e-3) continue;
+      ud.op += (target - ud.op) * Math.min(1, dt * 10);
+      if (Math.abs(ud.op - target) < 0.01) ud.op = target;
+      for (const m of ud.mats) {
+        // toggling transparent changes the shader's OPAQUE define: it needs a recompile to take effect
+        if (m.transparent !== ud.op < 1) { m.transparent = ud.op < 1; m.needsUpdate = true; }
+        m.opacity = ud.op;
+      }
     }
   }
 

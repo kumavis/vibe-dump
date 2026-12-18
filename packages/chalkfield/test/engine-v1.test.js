@@ -78,7 +78,7 @@ test('economy: base income ramps 3,3,4,4,5,5,6,6 and caps', () => {
   const s = game();
   const seen = [];
   for (let i = 0; i < 8; i++) { seen.push(s.players[s.active].mana); act(s, { type: 'endTurn' }); }
-  assert.deepEqual(seen, [3, 3, 3, 3, 4, 4, 4, 4]);
+  assert.deepEqual(seen, [3, 3 + E.RULES.openingMana[1], 3, 3, 4, 4, 4, 4], 'seat 1 gets RULES.openingMana[1] on its first turn');
 });
 
 test('economy: archive well draws its holder an extra card instead of mana', () => {

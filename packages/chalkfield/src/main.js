@@ -8,10 +8,12 @@ import * as data from './data/index.js';
 import { chooseAction } from './ai/ai.js';
 import { BoardView } from './view/BoardView.js';
 import { createGameUI } from './ui/index.js';
+import { deckButtons, chips, mapButtons, mapBlock, miniMap, deckInfo } from './ui/start.js';
+import * as sfx from './view/sfx.js';
 
 engine.setRegistry(data);
 
-const AI_THINK_MS = 220;          // pause before each AI action (after animations settle)
+const AI_THINK_MS = 160;          // min. pause between AI actions (runs alongside the previous animation)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const $ = (id) => document.getElementById(id);
@@ -19,6 +21,9 @@ const canvas = $('board'), hudRoot = $('hud'), startEl = $('start'), menuBox = $
 const view = new BoardView(canvas, { getDef: engine.getDef, getStats: engine.getStats });
 const deckName = (id) => data.DECKS[id]?.name || id;
 const otherDeck = (id) => Object.keys(data.DECKS).find((d) => d !== id) || id;
+const deckList = () => Object.values(data.DECKS);
+const mapList = () => engine.listMaps().map((m) => engine.getMap(m.id));
+const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
 const store = {
   get: (k, d = null) => { try { return localStorage.getItem('chalkfield.' + k) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('chalkfield.' + k, v); } catch { /* private mode */ } },
@@ -50,17 +55,49 @@ async function pickClientId() {
   return identity.pick();
 }
 
+// ---------------------------------------------------------------- camera framing
+// The view's default camera, then fitted to this screen: the enemy commander's hp label (top ~8.8 up) just below
+// the top HUD and the own back edge (keeps start there) just above the bottom, at any aspect.
+const FRAME = { top: 92, bottom: 44 };   // px: below the turn label and placement prompt; above the hand
+function frameCamera(seat) {
+  view.resetCamera(seat);
+  const c = view.cam, cam = view.camera, H = canvas.clientHeight || innerHeight, back = seat ? 1 : -1;
+  if (!c || !cam || !H) return;
+  const v = cam.position.clone();
+  const sy = (x, y, z) => ((1 - v.set(x, y, z).project(cam).y) / 2) * H;
+  const place = () => {
+    const cp = Math.cos(c.pitch);
+    cam.position.set(c.target.x + Math.cos(c.yaw) * cp * c.dist, c.target.y + Math.sin(c.pitch) * c.dist, c.target.z + Math.sin(c.yaw) * cp * c.dist);
+    cam.lookAt(c.target); cam.updateMatrixWorld();
+  };
+  const want = H - FRAME.top - FRAME.bottom;
+  for (let i = 0; i < 16; i++) {
+    place();
+    const top = sy(-back * 20, 8.8, 0), bottom = Math.max(sy(back * 24, 0, -16), sy(back * 24, 0, 16));
+    if (!(bottom > top)) break;
+    c.dist = Math.min(90, Math.max(20, c.dist * (0.35 + 0.65 * (bottom - top) / want)));
+    const err = (top - FRAME.top) - (H - FRAME.bottom - bottom);   // > 0: too low on screen
+    c.target.x += back * (err / (bottom - top)) * 48 * 0.5;
+  }
+  place();
+}
+
 // ---------------------------------------------------------------- backdrop
 // Before any input the field shows a quiet opening position (and serves as the gallery thumbnail).
-function backdrop() {
-  const s = engine.createGame({ decks: ['ashen', 'brass'], seed: 7, controllers: ['ai', 'ai'] });
-  for (let i = 0; i < 200 && s.turn <= 4 && s.winner === null; i++) {
-    const a = chooseAction(s);
-    if (!a || !engine.applyAction(s, a).ok) break;
-  }
+let backdropMap = null;
+function backdrop(map = engine.DEFAULT_MAP) {
+  if (!engine.getMap(map)) map = engine.DEFAULT_MAP;
+  backdropMap = map;
+  const s = engine.createGame({ decks: ['ashen', 'brass'], seed: 7, controllers: ['ai', 'ai'], map });
+  try {
+    for (let i = 0; i < 200 && s.turn <= 4 && s.winner === null; i++) {
+      const a = chooseAction(s);
+      if (!a || !engine.applyAction(s, a).ok) break;
+    }
+  } catch (e) { console.warn('chalkfield: backdrop AI stopped early', e); }   // the empty map still shows
   view.fastForward();
   view.setHighlights({});
-  view.resetCamera(0);
+  frameCamera(0);
   view.sync(s);
 }
 
@@ -161,7 +198,7 @@ function startGameUI() {
   ui = createGameUI({ root: hudRoot, view, engine, getCard: engine.getDef, dispatch, isHumanTurn, onRematch: rematch });
   view.fastForward();
   view.setHighlights({});
-  view.resetCamera(cameraSeat(st));
+  frameCamera(cameraSeat(st));
   view.sync(st);
   shownActive = st.active;
   lastMode = '';
@@ -180,7 +217,7 @@ function refreshHud() {
 function afterPlay() {
   const st = cur?.session.state;
   if (!st || !ui) return;
-  if (cur.session.doc.mode === 'hotseat' && st.active !== shownActive && st.winner == null) view.resetCamera(st.active);
+  if (cur.session.doc.mode === 'hotseat' && st.active !== shownActive && st.winner == null) frameCamera(st.active);
   shownActive = st.active;
   refreshHud();
 }
@@ -194,13 +231,19 @@ async function dispatch(action) {
 }
 
 // ---------------------------------------------------------------- lifecycle
-async function startGame({ deck = 'ashen', opp = 'ai', seed, name } = {}) {
+async function startGame({ deck = 'ashen', opp = 'ai', oppDeck = 'random', map = 'random', seed, name } = {}) {
+  if (!data.DECKS[deck]) deck = deckList()[0].id;
+  if (map === 'random' || !engine.getMap(map)) map = pickRandom(mapList()).id;
+  if (oppDeck === 'random' || !data.DECKS[oppDeck]) {
+    const others = deckList().filter((d) => d.id !== deck);
+    oppDeck = pickRandom(others.length ? others : deckList()).id;
+  }
   let n;
   try { n = net || (showPanel('<p class="cf-sub">Loading\u2026</p>'), await netReady); } catch (e) {
     showPanel(`<h2>Can\u2019t start</h2><p>The game engine failed to load: ${esc(e.message)}</p>`, [['Back', showMenu]]);
     return null;
   }
-  return enter(n.createGame({ mode: opp, deck, name: name || 'Player 1', seed }));
+  return enter(n.createGame({ mode: opp, deck, opponentDeck: opp === 'online' ? undefined : oppDeck, map, name: name || 'Player 1', seed }));
 }
 
 async function openLink(input) {
@@ -238,7 +281,7 @@ function rematch() {
   if (!s || !s.mySeats.length) return toMenu();
   const d = s.doc;
   if (d.next) { cur.followed = null; return follow(d.next); }
-  const ns = net.createGame({ mode: d.mode, seats: d.seats, deck: d.seats[s.mySeats[0]].deck });
+  const ns = net.createGame({ mode: d.mode, seats: d.seats, deck: d.seats[s.mySeats[0]].deck, map: d.map });
   cur.followed = ns.url;   // our own change event must not "follow" it a second time
   s.setNext(ns.url);
   enter(ns, s);
@@ -249,7 +292,7 @@ function rematch() {
 function toMenu() {
   leave();
   setHash(null);
-  backdrop();
+  backdrop(choice.map !== 'random' ? choice.map : backdropMap ?? engine.DEFAULT_MAP);
   showMenu();
 }
 
@@ -274,6 +317,8 @@ const join = { deck: null, name: store.get('name', '') };
 function renderLobby() {
   const s = cur.session, d = s.doc, mine = s.mySeats;
   const free = [0, 1].find((i) => !d.seats[i]);
+  const mapId = engine.getMap(d.map) ? d.map : engine.DEFAULT_MAP, mapHtml = mapBlock(engine.getMap(mapId));
+  if (backdropMap !== mapId) backdrop(mapId);   // the lobby's map behind the panel
   const seats = [0, 1].map((i) => {
     const x = d.seats[i];
     return `<div class="cf-seat"><i class="cf-dot cf-bg${i}"></i><b>Seat ${i + 1}</b>${x
@@ -286,7 +331,7 @@ function renderLobby() {
     if (s.isCreator) {
       showPanel(`<h2>Online game</h2><p>Send this link to your opponent:</p>
         <div class="cf-linkrow"><input id="cf-link" readonly value="${esc(link)}"><button id="cf-copy">Copy</button></div>
-        <div class="cf-seats">${seats}</div>
+        <div class="cf-seats">${seats}</div>${mapHtml}
         <p class="cf-sub">${full ? 'Both seats are filled.' : 'Start unlocks once someone joins.'}</p>`,
       [['Start', () => s.start(), !full], ['Leave', toMenu]]);
       const inp = $('cf-link');
@@ -296,7 +341,7 @@ function renderLobby() {
         $('cf-copy').textContent = 'Copied';
       };
     } else {
-      showPanel(`<h2>Online game</h2><div class="cf-seats">${seats}</div><p class="cf-sub">You\u2019re in. Waiting for the host to start.</p>`, [['Leave', toMenu]]);
+      showPanel(`<h2>Online game</h2><div class="cf-seats">${seats}</div>${mapHtml}<p class="cf-sub">You\u2019re in. Waiting for the host to start.</p>`, [['Leave', toMenu]]);
     }
   } else if (free != null && !cur.watching) {
     const taken = d.seats[1 - free]?.deck;
@@ -304,8 +349,9 @@ function renderLobby() {
     const host = d.seats[1 - free];
     showPanel(`<h2>Join game</h2>
       <p>${host ? `${esc(host.name || 'Someone')} (${esc(deckName(host.deck))}) is waiting for an opponent.` : 'This game has a free seat.'}</p>
+      ${mapHtml}
       <div class="cf-plabel">Your deck</div>
-      <div class="cf-opts" id="cf-jdeck">${Object.values(data.DECKS).map((k) => `<button data-v="${k.id}" class="${k.id === join.deck ? 'cf-on' : ''}"><b>${esc(k.name)}</b></button>`).join('')}</div>
+      <div class="cf-opts cf-decks" id="cf-jdeck">${deckButtons(deckList(), join.deck, engine.getDef)}</div>
       <div class="cf-namerow"><label class="cf-plabel" for="cf-jname">Name (optional)</label><input id="cf-jname" maxlength="24" placeholder="Player ${free + 1}" value="${esc(join.name)}"></div>`,
     [['Join', () => {
       store.set('name', join.name);
@@ -316,11 +362,11 @@ function renderLobby() {
     }
     $('cf-jname').oninput = (e) => { join.name = e.target.value; };
   } else {
-    showPanel(`<h2>Spectating</h2><div class="cf-seats">${seats}</div><p class="cf-sub">Waiting for the players to start.</p>`, [['Leave', toMenu]]);
+    showPanel(`<h2>Spectating</h2><div class="cf-seats">${seats}</div>${mapHtml}<p class="cf-sub">Waiting for the players to start.</p>`, [['Leave', toMenu]]);
   }
 }
 
-// ---------------------------------------------------------------- connection indicator
+// ---------------------------------------------------------------- connection / map / toggles chip
 function updateNet() {
   const s = cur?.session;
   netEl.classList.toggle('cf-hidden', !s);
@@ -330,41 +376,86 @@ function updateNet() {
   const kind = !online ? 'local' : st === 'open' ? 'synced' : 'offline';
   netEl.dataset.k = kind;
   netEl.querySelector('.cf-netlabel').textContent = kind;
-  netEl.title = kind === 'local' ? 'Local game: saved in this browser, no network used.'
+  netEl.querySelector('.cf-netlabel').title = kind === 'local' ? 'Local game: saved in this browser, no network used.'
     : kind === 'synced' ? 'Connected to the sync relay.'
       : 'Relay not reachable: play continues here (and in other tabs) and syncs when it reconnects.';
+  const m = engine.getMap(s.doc?.map ?? engine.DEFAULT_MAP), mn = $('mapname');
+  if (m && mn.dataset.id !== m.id) { mn.dataset.id = m.id; mn.textContent = m.name; mn.title = `Map: ${m.name}. ${m.blurb}`; }
 }
 setInterval(updateNet, 1000);
 $('menu').onclick = toMenu;
 
-// ---------------------------------------------------------------- start overlay
-const choice = { deck: store.get('deck', 'ashen'), opp: store.get('opp', 'ai') };
-for (const group of startEl.querySelectorAll('#menu-box .cf-opts')) {
-  for (const b of group.querySelectorAll('button')) {
-    b.classList.toggle('cf-on', b.dataset.v === choice[group.dataset.key]);
-    b.onclick = () => {
-      choice[group.dataset.key] = b.dataset.v;
-      store.set(group.dataset.key, b.dataset.v);
-      group.querySelectorAll('button').forEach((x) => x.classList.toggle('cf-on', x === b));
-    };
-  }
+// Sound (sfx.js keeps chalkfield.muted) and screen shake (chalkfield.shake), both remembered.
+const sndBtn = $('snd'), shkBtn = $('shk');
+const storedShake = store.get('shake');
+if (storedShake != null) view.setShake(storedShake === '1');
+function renderToggles() {
+  sndBtn.classList.toggle('cf-off', sfx.isMuted());
+  sndBtn.setAttribute('aria-pressed', String(!sfx.isMuted()));
+  shkBtn.classList.toggle('cf-off', !view.shakeEnabled);
+  shkBtn.setAttribute('aria-pressed', String(!!view.shakeEnabled));
 }
+sndBtn.onclick = () => { sfx.unlock(); sfx.setMuted(!sfx.isMuted()); renderToggles(); };
+shkBtn.onclick = () => { view.setShake(!view.shakeEnabled); store.set('shake', view.shakeEnabled ? '1' : '0'); renderToggles(); };
+renderToggles();
+window.addEventListener('pointerdown', () => sfx.unlock(), { once: true, capture: true });
+
+// ---------------------------------------------------------------- start overlay
+// Untouched (and as the gallery thumbnail) the menu is a small summary card over the battlefield;
+// "Change" opens the pickers. Every list comes from the registries (data DECKS, engine MAPS).
+const valid = { deck: (v) => !!data.DECKS[v], oppDeck: (v) => v === 'random' || !!data.DECKS[v],
+  map: (v) => v === 'random' || !!engine.getMap(v), opp: (v) => ['ai', 'hotseat', 'online'].includes(v) };
+const dflt = { deck: deckList()[0].id, oppDeck: 'random', map: 'random', opp: 'ai' };
+const choice = {};
+for (const k of Object.keys(dflt)) { const v = store.get(k); choice[k] = v != null && valid[k](v) ? v : dflt[k]; }
+const MODE_LABEL = { ai: 'vs AI', hotseat: 'Hotseat', online: 'Online' };
+const pickEl = (key) => menuBox.querySelector(`[data-key="${key}"]`);
+
+function renderPickers() {
+  pickEl('deck').innerHTML = deckButtons(deckList(), choice.deck, engine.getDef);
+  pickEl('oppDeck').innerHTML = chips([{ id: 'random', name: 'Random' }, ...deckList().map((d) => ({ id: d.id, name: d.name }))], choice.oppDeck);
+  pickEl('map').innerHTML = mapButtons(mapList(), choice.map);
+  for (const b of pickEl('opp').querySelectorAll('button')) b.classList.toggle('cf-on', b.dataset.v === choice.opp);
+  const online = choice.opp === 'online';
+  pickEl('oppDeck').classList.toggle('cf-hidden', online);
+  pickEl('oppDeck').previousElementSibling.textContent = choice.opp === 'hotseat' ? 'Player 2 deck' : 'Opponent deck';
+  $('opp-note').classList.toggle('cf-hidden', !online);
+  const m = engine.getMap(choice.map);
+  $('map-blurb').textContent = m ? m.blurb : 'A random map, picked when the game starts.';
+  // compact summary
+  const me = deckInfo(data.DECKS[choice.deck], engine.getDef);
+  const opp = choice.oppDeck === 'random' ? 'random deck' : deckName(choice.oppDeck);
+  const vs = online ? 'Online \u00b7 opponent picks their deck' : `${MODE_LABEL[choice.opp]} \u00b7 ${opp}`;
+  $('summary').innerHTML = `${miniMap(m, { w: 66 })}<div class="cf-sumtext"><b>${esc(me.name)}</b><br><span class="cf-dim">${esc(vs)}</span><br>
+    <span class="cf-dim">Map:</span> ${esc(m ? m.name : 'random')}</div><button class="cf-sec cf-change" type="button">Change</button>`;
+}
+menuBox.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-key] button');
+  if (!b) return;
+  const key = b.closest('[data-key]').dataset.key, v = b.dataset.v;
+  if (!valid[key](v)) return;
+  choice[key] = v;
+  store.set(key, v);
+  renderPickers();
+  // preview the picked map on the battlefield behind the menu
+  if (key === 'map' && v !== 'random' && v !== backdropMap && !cur) setTimeout(() => { if (!cur && choice.map === v) backdrop(v); }, 30);
+});
+renderPickers();
 const nameEl = $('name');
 nameEl.value = store.get('name', '');
 nameEl.oninput = () => store.set('name', nameEl.value);
 const go = () => startGame({ ...choice, name: nameEl.value.trim() });
 $('go').onclick = go;
+// Expands on an explicit click (Change / the summary) or a key, never on hover: headless browsers
+// report a pointer at (0,0), and the gallery thumbnail must show the small card.
 const expand = () => startEl.classList.remove('cf-compact');
-menuBox.addEventListener('pointerenter', expand, { once: true });   // the box, not the full-screen overlay:
-// headless browsers report a pointer at (0,0), which would expand it before the gallery thumbnail is shot
-startEl.addEventListener('pointerdown', expand, { once: true });
+$('summary').addEventListener('click', expand);
 window.addEventListener('keydown', (e) => {
   if (startEl.classList.contains('cf-hidden') || menuBox.classList.contains('cf-hidden') || e.target === nameEl) {
     if (e.key === 'Enter' && e.target === nameEl) go();
     return;
   }
-  expand();
-  if (e.key === 'Enter') go();
+  if (e.key === 'Enter') go(); else expand();
 });
 window.addEventListener('hashchange', async () => {
   await netReady.catch(() => null);
@@ -373,7 +464,7 @@ window.addEventListener('hashchange', async () => {
   if (!id || id !== cur?.session.docId) openLink(location.hash);   // a bad link gets a plain error
 });
 
-backdrop();
+backdrop(choice.map !== 'random' ? choice.map : engine.DEFAULT_MAP);
 if (/[#&]g=/.test(location.hash)) openLink(location.hash);
 
 // Hooks for automated tests.

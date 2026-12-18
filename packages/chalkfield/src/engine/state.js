@@ -12,8 +12,9 @@
 //     fatigue,          // last fatigue damage dealt (next empty-library draw deals fatigue+1)
 //     lostThisTurn }],  // own entities that died during the current turn (allyDiedThisTurn)
 //   entities: { [id]: Entity }, dead: { [id]: Entity }   // dead keeps snapshots for died triggers / UI
+//   map,                // map id (see maps.js); wells/obstacles/commander spots are copied from it
 //   wells: [{ id, type:'mana'|'archive', x, z, radius, owner: null|0|1 }],
-//   obstacles: [{ id, prop, x, z, radius, rot }],
+//   obstacles: [{ id, shape:'circle', prop, x, z, radius, rot } | { id, shape:'wall', prop, x1, z1, x2, z2, thickness }],
 // }
 // Entity = { id:'e<n>', owner, defId, kind:'commander'|'unit'|'emplacement'|'artifact', x, z, radius,
 //   hp,                  // current hp (null for artifacts: they cannot be damaged, only destroyed)
@@ -27,7 +28,8 @@
 //   cardUid, cardOwner,  // card the entity came from (goes to cardOwner's discard on death), null for tokens
 //   lastHitBy }          // entity id of last damage source (eventSource of 'died')
 // Stack item = { sid, kind:'cast'|'ability'|'trigger', controller, sourceId, originId?, defId, index?, cardUid?, targets, event? }
-import { RULES, COMMANDER_POS, WELLS, OBSTACLES, SCHEMA_VERSION } from './config.js';
+import { RULES, SCHEMA_VERSION } from './config.js';
+import { getMap, DEFAULT_MAP } from './maps.js';
 import { seedFrom, shuffle } from './rng.js';
 import { getRegistry, setRegistry } from './registry.js';
 import { newCtx, spawnEntity, drawCards } from './core.js';
@@ -37,14 +39,17 @@ export function createGame(opts = {}) {
   if (opts.registry) setRegistry(opts.registry);
   const reg = getRegistry();
   const decks = opts.decks || ['ashen', 'brass'];
+  const map = getMap(opts.map ?? DEFAULT_MAP);
+  if (!map) throw new Error('chalkfield: unknown map ' + opts.map);
   const state = {
     schema: SCHEMA_VERSION, seed: opts.seed ?? 1,
     turn: 0, active: 0, phase: 'setup', winner: null,
     rngState: seedFrom(opts.seed ?? 1), nextId: 1,
     controllers: opts.controllers || ['human', 'ai'],
     log: [], stack: [], players: [], entities: {}, dead: {},
-    wells: WELLS.map((w) => ({ ...w, owner: null })),
-    obstacles: OBSTACLES.map((o) => ({ ...o })),
+    map: map.id,
+    wells: map.wells.map((w) => ({ ...w, owner: null })),
+    obstacles: map.obstacles.map((o) => ({ ...o })),
   };
   const ctx = newCtx();
   decks.forEach((deckId) => {
@@ -54,7 +59,7 @@ export function createGame(opts = {}) {
     state.players.push({ deckId, mana: 0, income: 0, hand: [], library, discard: [], commanderId: null, turnsTaken: 0, fatigue: 0, lostThisTurn: 0 });
   });
   decks.forEach((deckId, p) => {
-    const e = spawnEntity(state, ctx, reg.DECKS[deckId].commander, p, COMMANDER_POS[p], { kind: 'commander' });
+    const e = spawnEntity(state, ctx, reg.DECKS[deckId].commander, p, map.commanders[p], { kind: 'commander' });
     state.players[p].commanderId = e.id;
   });
   ctx.pending.length = 0; // commanders entering do not fire 'summoned'

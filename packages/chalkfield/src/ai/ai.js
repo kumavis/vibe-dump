@@ -1,19 +1,27 @@
-// Greedy AI for the v1 rules. chooseAction(state) -> one legal action for state.active
-// (or null once the game is over).
-// - Casts, abilities and attacks are scored by simulating them on a clone and diffing a
-//   board evaluation, plus small heuristics the evaluation cannot see: AP granted to units
-//   that can use it, walls that cut enemy shooters' line of sight to the commander,
-//   artifact placement, and one step of lookahead for plays that unlock others (Reap).
-// - Moves use a positional score: attack chances (range, LoS, engagement, guard), wells
-//   and the archive, artifacts to capture or defend, threat next turn, and for the
-//   commander how many spells in hand come into range.
+// Greedy AI for the v2 rules, any deck on any map. chooseAction(state) -> one legal action for
+// state.active (or null once the game is over). Nothing is deck-specific: cards are judged by what
+// their effects do to the board.
+// - Casts, abilities and attacks are scored by simulating them on a clone and diffing a board
+//   evaluation, plus what the evaluation cannot see: the change in strike options for the coming
+//   combat (AP grants, pulls/pushes that bring enemies into reach, teleports next to targets, roots
+//   that pin enemies), walls that cut enemy shooters' line of sight to the commander, artifact
+//   placement, and one step of lookahead for plays that unlock others (mana gains, Reap).
+//   Multi-target plays (a unit + where to send it) try a few of each.
+// - Moves use a positional score: attack chances (range, LoS, engagement, guard), wells and the
+//   archive, artifacts to capture or defend, threat next turn (rooted foes cannot walk), walking
+//   distance to the goal round walls and through gates (static distance fields, field.js), and for
+//   the commander how many spells in hand come into range. Units staying put for end-of-turn
+//   payoffs (notMoved heals) need a better reason to move. Units spread to wells no ally is
+//   already closer to (four corners). On a keep map the commander stays inside while hurt or
+//   outnumbered and waits at the gate until it has an army.
 // Every non-nextPhase action spends something (card, mana, AP, a once-per-turn use), so
 // repeated calls always reach the end of the turn; every action is validated before return.
 import {
   applyAction, getStats, canCast, canUseAbility, getTargetSpec, isValidTarget, getMoveInfo,
-  clampMove, getAttackTargets, validateAction, getDef, hasLoS, isEngaged, RULES, dist, edgeDist,
-  deployLine, deployMode,
+  clampMove, getAttackTargets, validateAction, getDef, hasLoS, isEngaged, wallBetween, RULES, dist, edgeDist,
+  deployLine, deployMode, getMap, isWall as isWallObstacle, segHitsObstacle,
 } from '../engine/index.js';
+import { fieldDist } from './field.js';
 
 const MANA_WEIGHT = 0.5;   // score cost per mana spent (prefers efficient plays)
 const CMD_AP = 0.4;        // score cost per commander AP spent before/in combat (it could move)
@@ -66,6 +74,7 @@ export function evaluate(s, me) {
       if (st.type === 'burn') w -= 0.4 * st.amount * st.turns;
       else if (st.type === 'shield') w += 0.4 * st.amount;
       else if (st.type === 'stun') w -= 0.25 * base;
+      else if (st.type === 'root') w -= 0.1 * base;
     }
     w += 0.02 * (side(e.owner) * e.x + 24); // forward placement is mildly better
     v += sign > 0 ? w : -AGGRO * w;
@@ -95,27 +104,32 @@ function attackValue(u, us, t, ts) {
   return v;
 }
 
-// What one more AP is worth to unit u (in state s): the best hit it could make with a move.
-function apWorth(s, u) {
-  const us = getStats(s, u.id);
-  if (us.atk <= 0) return 0.1;
-  let best = 0.2;
-  for (const t of Object.values(s.entities)) {
-    if (t.owner === u.owner || t.kind === 'artifact') continue;
-    if (edgeDist(u, t) > us.range + us.move) continue;
-    best = Math.max(best, 0.7 * attackValue(u, us, t, getStats(s, t.id)));
-  }
-  return best;
-}
+const rooted = (e) => e.statuses.some((st) => st.type === 'root');
+const stunned = (e) => e.statuses.some((st) => st.type === 'stun');
 
-// AP granted to my units by an action (state -> s), valued by what they can do with it.
-function apGain(state, s, me) {
-  if (s.active !== me || state.phase === 'main2') return 0; // AP is spent in combat
+// Strike options before combat: for each of my units with AP, the best hit it could make this
+// combat (walking first if it has the AP and is not rooted). The change across an action values
+// AP grants, pulls/pushes that bring enemies into reach, teleports next to targets and roots.
+function strikeValue(s, me) {
+  const foes = Object.values(s.entities).filter((t) => t.owner !== me && t.kind !== 'artifact');
+  const fstats = new Map();
+  const fs = (t) => { if (!fstats.has(t.id)) fstats.set(t.id, getStats(s, t.id)); return fstats.get(t.id); };
+  const hits = (n) => [0, 1, 2, 2.9, 3.7][Math.max(0, Math.min(4, n))]; // repeated attacks, slightly diminishing
   let v = 0;
-  for (const e of Object.values(s.entities)) {
-    const was = state.entities[e.id];
-    if (e.owner !== me || !mobile(e) || !was || e.ap <= was.ap) continue;
-    v += Math.min(e.ap - was.ap, 2) * apWorth(s, e);
+  for (const u of Object.values(s.entities)) {
+    if (u.owner !== me || !mobile(u) || u.ap < 1 || stunned(u)) continue;
+    const us = getStats(s, u.id);
+    if (us.atk <= 0) continue;
+    const range = Math.max(us.range, RULES.meleeRange);
+    const walk = !rooted(u) && u.ap >= 2 ? us.move : 0;
+    let now = 0, later = 0;
+    for (const t of foes) {
+      const d = edgeDist(u, t);
+      if (d > range + walk) continue;
+      const a = attackValue(u, us, t, fs(t));
+      if (d <= range) now = Math.max(now, a); else later = Math.max(later, a);
+    }
+    v += (u.kind === 'commander' ? 0.4 : 0.85) * Math.max(now * hits(u.ap), later * hits(u.ap - 1));
   }
   return v;
 }
@@ -138,7 +152,7 @@ function dedupe(pts) {
   });
 }
 
-function pointCandidates(state, me, origin, spec, def) {
+function pointCandidates(state, me, origin, spec, def, relocate = false) {
   const enemyCmd = state.entities[state.players[1 - me].commanderId];
   const foes = ents(state).filter((e) => e.owner !== me && e.kind !== 'artifact');
   const reach = (spec.range ?? 40) + (origin.radius || 0) - 0.05;
@@ -155,6 +169,12 @@ function pointCandidates(state, me, origin, spec, def) {
     }
   }
   if (spec.deploy === 'line') return dedupe(lineCandidates(state, me, spec, def));
+  if (relocate) {
+    // where a unit could be sent (teleports): onto wells, beside enemies, in front of the commander
+    for (const w of state.wells) if (w.owner !== me) pts.unshift({ x: w.x, z: w.z });
+    for (const e of foes) for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) pts.push({ x: e.x + Math.cos(a) * (e.radius + 1.2), z: e.z + Math.sin(a) * (e.radius + 1.2) });
+    return dedupe(pts);
+  }
   if (!spec.area) {
     // summons / placements: forward toward wells and the enemy commander, and beside our own units
     const r = spec.radius || 0.6;
@@ -261,13 +281,21 @@ function waitingDeploy(state, me) {
 function targetOptions(state, me, src, origin, def = null) {
   const specs = getTargetSpec(state, src);
   if (!specs.length) return [[]];
-  if (specs.length > 1) return [];
-  const spec = specs[0];
-  const want = (e) => (spec.filter === 'enemy' ? e.owner !== me : spec.filter === 'ally' ? e.owner === me : true);
-  const cands = spec.type === 'unit'
-    ? ents(state).filter(want).sort((a, b) => dist(a, origin) - dist(b, origin)).map((e) => ({ id: e.id }))
-    : pointCandidates(state, me, origin, spec, def);
-  return cands.filter((t) => isValidTarget(state, src, 0, t)).slice(0, 16).map((t) => [t]);
+  const cands = (i, n) => {
+    const spec = specs[i];
+    const want = (e) => (spec.filter === 'enemy' ? e.owner !== me : spec.filter === 'ally' ? e.owner === me : true);
+    const list = spec.type === 'unit'
+      ? ents(state).filter(want).sort((a, b) => dist(a, origin) - dist(b, origin)).map((e) => ({ id: e.id }))
+      : pointCandidates(state, me, origin, spec, def, i > 0);
+    return list.filter((t) => isValidTarget(state, src, i, t)).slice(0, n);
+  };
+  if (specs.length === 1) return cands(0, 16).map((t) => [t]);
+  // two targets (e.g. a unit and where it goes): a few of each; facing points are handled by walls
+  if (specs.length > 2 || specs[1].facing) return [];
+  const out = [];
+  const firsts = cands(0, 6), seconds = cands(1, 10);
+  for (const a of firsts) for (const b of seconds) out.push([a, b]);
+  return out.slice(0, 40);
 }
 
 // Enemy shooters that could hit my commander next turn and currently see it.
@@ -348,6 +376,7 @@ function plannedSpell(state, me) {
 
 function bestPlay(state, me, main, depth = 0) {
   const base = evaluate(state, me);
+  const strikeNow = state.phase === 'main2' ? 0 : strikeValue(state, me);
   const pl = state.players[me];
   const cmd = state.entities[pl.commanderId];
   const apCost = state.phase === 'main2' ? 0.1 : CMD_AP;
@@ -356,7 +385,8 @@ function bestPlay(state, me, main, depth = 0) {
   const consider = (action, cost, extra = () => 0, enabler = false) => {
     const s = simulate(state, action);
     if (!s) return;
-    const score = evaluate(s, me) - base - cost + apGain(state, s, me) + extra(s);
+    const strike = action.type === 'attack' || state.phase === 'main2' || s.active !== me ? 0 : strikeValue(s, me) - strikeNow;
+    const score = evaluate(s, me) - base - cost + strike + extra(s);
     if (enabler && depth === 0) enablers.push({ score, action, s });
     else if (score > MIN_GAIN && (!best || score > best.score)) best = { score, action };
   };
@@ -411,6 +441,68 @@ function bestPlay(state, me, main, depth = 0) {
 
 // ---------------------------------------------------------------- movement
 
+// Does the map wall in this player's start (a keep)? Cast rays from the commander's start spot
+// over the forward half: if most hit a wall within 12 spans, the start is a keep, and `front` is the
+// nearest forward wall hit (in this player's frame, forward = +x). Cached per map and seat.
+const keepCache = new Map();
+export function keepOf(state, me) {
+  const key = `${state.map}:${me}`;
+  if (keepCache.has(key)) return keepCache.get(key);
+  const map = getMap(state.map);
+  const start = map?.commanders?.[me];
+  let res = null;
+  if (start) {
+    const walls = (state.obstacles || []).filter(isWallObstacle);
+    const s = side(me);
+    let hits = 0, n = 0, front = Infinity;
+    for (let k = -6; k <= 6; k++) {
+      const a = (k / 6) * (Math.PI / 2) * 0.95;
+      const end = { x: start.x + s * Math.cos(a) * 12, z: start.z + Math.sin(a) * 12 };
+      n++;
+      if (!walls.some((o) => segHitsObstacle(start, end, o))) continue;
+      hits++;
+      if (Math.abs(a) > Math.PI / 5) continue;
+      let lo = 0, hi = 12; // nearest hit along this ray
+      for (let i = 0; i < 14; i++) {
+        const m = (lo + hi) / 2;
+        const p = { x: start.x + s * Math.cos(a) * m, z: start.z + Math.sin(a) * m };
+        if (walls.some((o) => segHitsObstacle(start, p, o))) hi = m; else lo = m;
+      }
+      front = Math.min(front, s * (start.x + s * Math.cos(a) * hi));
+    }
+    if (hits / n >= 0.5 && Number.isFinite(front)) res = { front, z: start.z };
+  }
+  keepCache.set(key, res);
+  return res;
+}
+
+// Value of staying put this turn: own end-of-turn payoffs for units that did not move
+// (a trigger that needs its own source unmoved, or an area that only covers unmoved allies).
+function stayValue(state, me, u) {
+  let v = 0;
+  const missing = (e) => Math.max(0, (e.maxHp ?? 0) - e.hp);
+  for (const T of ents(state)) {
+    if (T.owner !== me) continue;
+    for (const t of getDef(T.defId).triggers || []) {
+      if (t.on !== 'turnEnd') continue;
+      const selfCond = [].concat(t.cond ?? []).includes('notMoved');
+      if (selfCond && T.id !== u.id) continue;
+      for (const fx of fxOf(t.effects)) {
+        const sel = fx.to;
+        const area = sel?.area;
+        const covers = (e) => area && dist(e, T) <= area.radius + e.radius;
+        if (selfCond && fx.op === 'heal' && area) {
+          for (const e of ents(state)) if (e.owner === me && mobile(e) && covers(e)) v += 0.35 * Math.min(fx.amount, missing(e));
+          v += 0.2;
+        } else if (!selfCond && [].concat(sel?.cond ?? []).includes('notMoved') && covers(u)) {
+          v += fx.op === 'heal' ? 0.15 + 0.4 * Math.min(fx.amount, missing(u)) : 0.3;
+        }
+      }
+    }
+  }
+  return v;
+}
+
 function goalFor(state, me, u) {
   const s = side(me);
   const all = ents(state);
@@ -420,16 +512,27 @@ function goalFor(state, me, u) {
     const army = all.filter((e) => e.owner === me && e.kind === 'unit');
     // hunt when ahead: the enemy has no cover while we do, it is nearly dead, or the game drags on
     if (foeCmd && u.hp >= foeCmd.hp && u.hp >= 6 && ((foeArmy <= 1 && army.length >= 3) || foeCmd.hp <= 8 || state.turn > 16)) return foeCmd;
-    // casting post: within spell reach of the enemy commander, short of the centre line
+    // casting post: within spell reach of the enemy commander, short of the centre line; on a
+    // keep map, just inside our own front wall (units sortie through the gates)
     const f = foeCmd || { x: s * 20, z: 0 };
+    // on a keep map: back inside while hurt or outnumbered, at the gate until an army has
+    // gathered, then out to the casting post like anywhere else
+    const keep = keepOf(state, me);
+    if (keep) {
+      if (u.hp < 8 || army.length + 2 < foeArmy) return { x: s * (keep.front - 2.2), z: keep.z };
+      if (army.length < 2) return { x: s * (keep.front + 1), z: keep.z };
+    }
     return { x: s * Math.max(-16, Math.min(-4, s * f.x - 12)), z: f.z * 0.5 };
   }
   const mine = all.filter((e) => e.owner === me && e.kind === 'unit').length;
   const theirs = all.filter((e) => e.owner !== me && e.kind === 'unit').length;
   const throat = state.turn > 8 || mine >= theirs + 2 || (foeCmd && foeCmd.hp <= 6); // go for the commander, grabbing what is on the way
   const presence = (p, r) => all.some((e) => e.id !== u.id && e.owner === me && mobile(e) && dist(e, p) <= r + e.radius);
+  // a well another of my units is already closer to (and near) is claimed: spread out to others
+  const claimed = (w) => all.some((e) => e.id !== u.id && e.owner === me && e.kind === 'unit' &&
+    dist(e, w) < dist(u, w) && dist(e, w) <= w.radius + 6);
   const goals = [];
-  for (const w of state.wells) if (w.owner !== me && !presence(w, w.radius)) goals.push({ p: w, d: dist(u, w) + (throat ? 6 : 0) });
+  for (const w of state.wells) if (w.owner !== me && !presence(w, w.radius) && !claimed(w)) goals.push({ p: w, d: dist(u, w) + (throat ? 6 : 0) });
   for (const a of all.filter((e) => e.kind === 'artifact')) {
     const R = RULES.captureRadius;
     const foesNear = all.some((e) => e.owner !== me && mobile(e) && dist(e, a) <= R + 5);
@@ -462,13 +565,15 @@ function spellReach(state, me, p, apLeft) {
 }
 
 function spotScore(state, me, u, us, p, goal, foes, apAfter) {
-  let v = -(u.kind === 'commander' ? 0.25 : goal.kind === 'commander' ? 0.5 : 0.3) * dist(p, goal);
+  // walking distance to the goal (round walls and through gates), straight line + a penalty if cut off
+  const gd = fieldDist(state, goal, p, u.radius, us.keywords.includes('flying'));
+  let v = -(u.kind === 'commander' ? 0.25 : goal.kind === 'commander' ? 0.5 : 0.3) * (Number.isFinite(gd) ? gd : dist(p, goal) + 30);
   const here = { x: p.x, z: p.z, radius: u.radius };
   // attack chance from here (engagement, LoS, guards in reach protect their neighbours)
   if (apAfter >= RULES.attackAp && us.atk > 0) {
-    const engaged = foes.filter((f) => mobile(f.e) && f.stats.atk > 0 && edgeDist(here, f.e) <= RULES.meleeRange);
+    const engaged = foes.filter((f) => mobile(f.e) && f.stats.atk > 0 && edgeDist(here, f.e) <= RULES.meleeRange && !wallBetween(state, here, f.e));
     const isGuard = (f) => f.stats.keywords.includes('guard');
-    const reach = (f) => edgeDist(here, f.e) <= us.range && (edgeDist(here, f.e) <= RULES.meleeRange || hasLoS(state, here, f.e));
+    const reach = (f) => edgeDist(here, f.e) <= us.range && (edgeDist(here, f.e) <= RULES.meleeRange ? !wallBetween(state, here, f.e) : hasLoS(state, here, f.e));
     const guarded = (f) => !isGuard(f) && foes.some((g) => g !== f && isGuard(g) &&
       edgeDist(g.e, f.e) <= RULES.guardRadius && reach(g));
     let best = 0;
@@ -506,7 +611,7 @@ function spotScore(state, me, u, us, p, goal, foes, apAfter) {
   let risk = 0;
   for (const f of foes) {
     if (!mobile(f.e)) continue;
-    const reach = f.stats.move + f.stats.range;
+    const reach = (rooted(f.e) ? 0 : f.stats.move) + f.stats.range;
     if (f.stats.atk > 0 && edgeDist(here, f.e) <= reach) risk += Math.max(1, f.stats.atk - us.armor);
     if (u.kind === 'commander' && u.hp < 6) {
       // nearly dead: also keep out of reach of enemy spells and abilities
@@ -531,38 +636,62 @@ function spotScore(state, me, u, us, p, goal, foes, apAfter) {
   return v;
 }
 
+// Units are screened with straight-line projections (cheap, ignores pathing), then only the most
+// promising ones get exact paths (clampMove builds a path tree per unit, which dominates AI time).
 function bestMove(state, me) {
   const foes = ents(state).filter((e) => e.owner !== me).map((e) => ({ e, stats: getStats(state, e.id) }));
   const cmd = state.entities[state.players[me].commanderId];
-  let best = null;
+  const arts = ents(state).filter((e) => e.kind === 'artifact');
+  const plans = [];
   for (const u of ents(state)) {
+    if (u.owner !== me) continue;
     const mi = getMoveInfo(state, u.id);
-    if (u.owner !== me || !mi.canMove) continue;
+    if (!mi.canMove) continue;
     const us = getStats(state, u.id);
     const goal = goalFor(state, me, u);
     const cur = spotScore(state, me, u, us, u, goal, foes, u.ap);
     const apAfter = u.ap - mi.apCost;
-    const aims = [...state.wells, goal];
-    for (const a of ents(state).filter((e) => e.kind === 'artifact')) aims.push(a);
+    const aims = [...state.wells, goal, ...arts];
     for (const f of foes) {
       const d = dist(u, f.e);
       if (d > us.move + us.range + u.radius + f.e.radius + 1) continue;
       const stand = f.e.radius + u.radius + Math.max(0, us.range - 0.15);
       aims.push({ x: f.e.x + ((u.x - f.e.x) / d) * stand, z: f.e.z + ((u.z - f.e.z) / d) * stand });
     }
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2;
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
       aims.push({ x: u.x + Math.cos(a) * us.move, z: u.z + Math.sin(a) * us.move });
       if (u.kind === 'commander') aims.push({ x: u.x + Math.cos(a) * us.move * 0.5, z: u.z + Math.sin(a) * us.move * 0.5 });
     }
     // engaged units pay extra to walk away: only worth it for a clearly better spot
-    const threshold = 0.25 + (isEngaged(state, u) ? 1.5 : 0) + (u === cmd ? 0.4 : 0);
+    const threshold = 0.25 + (isEngaged(state, u) ? 1.5 : 0) + (u === cmd ? 0.4 : 0) + stayValue(state, me, u);
+    let est = -Infinity;
     for (const aim of aims) {
+      const d = dist(u, aim);
+      if (d < 0.05) continue;
+      const k = Math.min(1, us.move / d);
+      const p = { x: u.x + (aim.x - u.x) * k, z: u.z + (aim.z - u.z) * k };
+      est = Math.max(est, spotScore(state, me, u, us, p, goal, foes, apAfter) - cur - threshold);
+    }
+    plans.push({ u, us, goal, cur, apAfter, aims, threshold, est });
+  }
+  plans.sort((a, b) => b.est - a.est);
+  let best = null, exact = 0;
+  for (const pl of plans) {
+    if (best && (exact >= 3 || pl.est < best.gain - pl.threshold - 1)) break;
+    exact++;
+    const { u, us, goal, cur, apAfter, threshold } = pl;
+    const seen = new Set();
+    for (const aim of pl.aims) {
       const to = clampMove(state, u.id, { x: aim.x, z: aim.z });
       if (!to) continue;
+      const key = `${to.x.toFixed(2)},${to.z.toFixed(2)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       const gain = spotScore(state, me, u, us, to, goal, foes, apAfter) - cur;
       if (gain > threshold && (!best || gain > best.gain)) best = { gain, action: { type: 'move', unitId: u.id, to } };
     }
+    if (exact >= 6 && !best) break; // nobody near the top wants to move: done
   }
   return best?.action ?? null;
 }

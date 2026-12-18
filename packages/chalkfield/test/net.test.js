@@ -249,3 +249,43 @@ test('net: reassigning net.clientId applies to games opened afterwards', async (
     assert.equal(A.createGame({ mode: 'hotseat', deck: 'red' }).doc.createdBy, 'Y');
   } finally { await A.close(); }
 });
+
+test('replica: doc.map goes to createGame; a different map is a different game', () => {
+  const seen = [];
+  const spy = { ...fakeEngine, createGame: (o) => { seen.push(o.map); return fakeEngine.createGame(o); } };
+  const r = createReplica({ engine: spy });
+  r.sync(doc([E(0, { type: 'inc', by: 1 })], { map: 'long_wall' }));
+  assert.deepEqual(seen, ['long_wall']);
+  r.sync(doc([E(0, { type: 'inc', by: 1 })], { map: 'long_wall' }));
+  assert.equal(seen.length, 1, 'same game: no rebuild');
+  const out = r.sync(doc([E(0, { type: 'inc', by: 1 })], { map: 'twin_keeps' }));
+  assert.equal(out.rebuilt, true);
+  assert.deepEqual(seen, ['long_wall', 'twin_keeps']);
+  createReplica({ engine: spy }).sync(doc([]));
+  assert.equal(seen[2], undefined, 'no map field: engine default');
+  // the real engine builds the map; an unknown map leaves nothing to replay
+  const real = createReplica({ engine, registry: data.registry });
+  const d = (map) => ({ schema: SCHEMA_VERSION, seed: 9, map, status: 'playing', createdBy: 'A', seats: [{ deck: 'ashen', ai: true }, { deck: 'brass', ai: true }], actions: [] });
+  real.sync(d('twin_keeps'));
+  assert.equal(real.state.map, 'twin_keeps');
+  assert.ok(real.state.obstacles.some((o) => o.shape === 'wall'));
+  const warn = console.warn; console.warn = () => {};
+  try { real.sync(d('atlantis')); } finally { console.warn = warn; }
+  assert.equal(real.state, null);
+});
+
+test('net: createGame stores the map (default crossroads); a rematch with the same map keeps it', async () => {
+  const A = await createNet({ clientId: 'A', network: [], storage: false, engine, registry: data.registry });
+  try {
+    const plain = A.createGame({ mode: 'ai', deck: 'ashen', seed: 2 });
+    assert.equal(plain.doc.map, 'crossroads');
+    assert.equal(plain.state.map, 'crossroads');
+    const g = A.createGame({ mode: 'hotseat', deck: 'ashen', seed: 3, map: 'four_corners' });
+    assert.deepEqual([g.doc.map, g.state.map, g.state.wells.length], ['four_corners', 'four_corners', 5]);
+    assert.equal(g.submit({ type: 'endTurn' }).ok, true);
+    const d = g.doc;
+    const re = A.createGame({ mode: d.mode, seats: d.seats, deck: d.seats[0].deck, map: d.map });   // as main.js rematch()
+    assert.deepEqual([re.doc.map, re.state.map, re.doc.status], ['four_corners', 'four_corners', 'playing']);
+    assert.throws(() => A.createGame({ mode: 'ai', deck: 'ashen', map: 'atlantis' }), /Unknown map/);
+  } finally { await A.close(); }
+});

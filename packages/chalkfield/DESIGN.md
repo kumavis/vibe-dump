@@ -501,6 +501,9 @@ Obstacles come in two shapes; both block movement, placement and line of sight:
 Walls are first-class in collision, LoS and pathfinding (paths go round wall
 ends / through gaps; a gap narrower than a base is impassable for it).
 `flying` crosses walls. Pathfinding must stay fast enough for AI games.
+Nothing reaches through a map wall, even inside melee range: two bases on opposite
+sides are not engaged (`engagers` skips them), cannot attack each other (`'los'`
+error) and do not capture artifacts across it (`wallBetween(state, a, b)` in stats.js).
 
 Maps (at least these four; tune positions by AI-vs-AI play):
 - `crossroads` — the original: open field, three wells on the centre line.
@@ -513,6 +516,21 @@ Maps (at least these four; tune positions by AI-vs-AI play):
 - `four_corners` — wells spread wide toward the corners/flanks, few props:
   the armies have to split rather than dash to one front line.
 Income rule is unchanged (a home well is just a mana well that is easy to hold).
+
+**Engine/net as implemented (schema 4):** `src/engine/maps.js` exports `MAPS`, `listMaps() ->
+[{id,name,blurb}]`, `getMap(id)`, `DEFAULT_MAP` ('crossroads'), `MAX_BASE` (1.5: the largest walking
+base radius every gate fits) and `GATE_MIN` (3.4 clear spans); all re-exported from the engine index,
+with `WELLS/OBSTACLES/COMMANDER_POS` kept as aliases of crossroads. Mirror = (x,z) -> (-x,z).
+`createGame` throws on an unknown map. Circle obstacles now carry `shape:'circle'`. Geometry helpers
+for the view/UI: `isWall(o)`, `obstacleR(o)` (radius or thickness/2), `coreDist(o,p)` (to centre or
+spine), `overlapsObstacle(p,r,o)`, `segHitsObstacle(a,b,o)` (LoS test; use these instead of
+`o.radius`). Walls block placement, summons, teleports and pushes (`isFree`), LoS (`hasLoS`, cones and
+lines) and walking paths (exact geodesics round wall ends and through gates; a wall is its two end caps
+plus the capsule body in the tangent graph). New query `walkDist(state, unitId, a, b)` = walking
+length for that unit's footprint (points nudged out of obstacles first; Infinity if cut off), cached
+per root - the AI scores move goals with it. Net: the doc carries `map` (set by
+`net.createGame({..., map})`, default crossroads, unknown map throws); replicas pass it to
+`createGame` (it is part of the game identity); `main.js` rematch passes `map: d.map`.
 
 ## Decks: four total
 Add two decks with commanders ("champions"), same card budget and feature
@@ -536,6 +554,59 @@ stormglass: `stormcaller` (commander), `glass_golem`, `tide_adept`,
 `glass_wall`, `relic_tideorb`, `relic_stormvane`.
 Any deck may face any deck (mirror matches allowed). The doc's seats carry the decks.
 
+**Decks as implemented (`src/data/cards-thornwild.js`, `cards-stormglass.js`):** 14 distinct cards,
+24 per deck, every v1 coverage item (data tests enforce it for all four decks). `DECKS[id]` also has
+`blurb` and `color` (picker hint); `listDecks() -> [{id,name,blurb,color,commanderName}]`.
+Every def carries `vfx`, every ability a `vfx`, every def with atk an `attackVfx` (Ashen and Brass too).
+- Thornwild Pact - Wenna Deeproot (17 hp): Bloodsap (0 mana, 1 AP, once/turn: 2 damage to an own unit
+  -> 2 mana), Entangle (1 mana, 1 AP: root an enemy for 1 turn). Sporeling (1, guard, heals 2 around on
+  death), Grey Wolf (2, rush), Briar Dryad (2, range 4, conduit), Ridge Hawk (2, flying), Elder Stag (4,
+  roots what it attacks), Old Treant (5, 13 hp guard, heals 2 around at end of turn if it did not move),
+  Grove Heart (3, end of turn: heal 3 to unmoved allies within 4), Briar Trap (2, end of turn: 1 damage +
+  root within 3), Thornhedge (wall of thorn segments that hurt attackers), Seedstone (+1 max hp/turn to
+  units within 3), Moonwell (heal 3 a damaged ally), Grasping Roots (conduit circle: 2 damage + root),
+  Call of the Wild (cone: 1 damage, pull 2 toward the commander, allies +1 AP), Wrath of Thorns (5 mana,
+  2 AP, 2 wells: line 3 damage + root).
+- Stormglass Conclave - Saelis, Storm-Reader (16 hp): Channel (0 mana, 1 AP, once/turn: +1 mana), Squall
+  (2 mana, 1 AP, once/turn: line, 1 damage + push 2). Glass Golem (1, guard, 1 damage around on death),
+  Gale Sprite (2, flying, range 3), Tide Adept (2, conduit, +1 AP whenever you cast a spell), Harpooner
+  (3, range 5, Harpoon: pull 3), Wave Knight (4, rush, armor 1, pushes what it attacks 2), Lightning Rod
+  (2, whenever you cast a spell: 1 damage to the nearest enemy within 5), Mist Pylon (3, +1 armor aura),
+  Glass Wall (panes shatter for 1 damage around), Tide Orb (Undertow: pull 3), Storm Vane (turn start:
+  push enemies within 3 away 2), Chain Lightning (2 mana, conduit: 2 damage, chains to 2 more within 3),
+  Gust (1 mana, cone: 1 damage + push 3), Mistwalk (1 mana: teleport an unmoved unit of yours to a point
+  within 10 of the commander, +1 AP), Maelstrom (5 mana, 2 AP, 2 wells: circle 3 damage, pull 2 inward).
+- v1 decks retuned for four decks: Raise Thrall is once per turn; Wither hits enemy units only (not the
+  commander).
+
+**Engine additions for the new decks (generic, tested in `test/data-v2.test.js`):**
+- Status `root` (`{op:'status', type:'root', turns}`): the unit cannot make voluntary moves
+  (`movePreError` code `rooted`, "Rooted: cannot move this turn"); it can still attack and be pushed.
+- Entity flag `moved` (bool): set by a voluntary move action, cleared for every entity at every turn
+  start (teleports/pushes do not set it). Shared entity conditions `entityCond(state, e, c)` /
+  `condsOk` (stats.js): `'damaged' | 'engaged' | 'notMoved' | 'rooted'`. Used by TargetSpec `cond`
+  (new values `notMoved`, `rooted`), by selector `cond` on `area`/`all`/`chain` selectors (filters the
+  hits) and by trigger `cond` (checked on the trigger's own source when it fires, e.g. a `turnEnd`
+  trigger with `cond:'notMoved'`).
+- `cast` trigger events carry `cardKind`; a trigger may filter with `cardKind:'spell'`.
+- Selector `{ chain: n, from: Selector, range, filter?, kind?, cond? }`: start at `from` (an entity that
+  passes the filter is the first hit), then jump to the nearest unhit entity passing the filter within
+  `range` (edge to edge) of the last hit, n hits at most, no LoS. Each jump emits a view-only
+  `areaEffect{shape:'line', width:0.4, chain:true}` from the last hit to the next.
+- `heal` no longer emits a `healed` event for 0 (units at full hp inside healing areas).
+- Seat compensation: `RULES.openingMana = [0, 1]`: player 1 gets +1 mana on its first turn (seat 0
+  won ~57% of AI games without it, on every map; ~52-54% with it).
+
+**AI and balance as implemented (`src/ai/ai.js`, `src/ai/field.js`):** no deck-specific code; see the
+header of ai.js. Static walking-distance fields (grid Dijkstra over map obstacles per radius class,
+cached per goal cell) replace per-action `walkDist` in move scoring; moves screen units with
+straight projections and path only the most promising few (AI games ~2x faster). Keep maps are
+detected from wall rays around the start spot (`keepOf`). Balance table (AI vs AI, 24 seeds x 12
+ordered matchups x 4 maps = 1152 games, plus mirrors): decks 47-52% overall, every matchup 43-57%,
+seat 0 52-56% per map, average 15-16 player-turns on the open maps and 18 on twin_keeps (medians
+13-16, p90 26-28; no game without a winner).
+`test/ai.test.js` keeps a 48-game slice (each ordered matchup once per map).
+
 ## Combat juice (view only; never affects state or replay)
 - Card defs / abilities / triggers may carry `vfx`, one of: `plague fire
   shell lightning bone steam thorn water wind arcane heal blade`. The engine
@@ -544,6 +615,10 @@ Any deck may face any deck (mirror matches allowed). The doc's seats carry the d
   'burn'|'collision'|'fatigue'`), `damageDealt.lethal` (bool),
   `attackDeclared.ranged` (bool) and `attackDeclared.vfx` (from the
   attacker's def `attackVfx`, default `blade` melee / `shell` ranged).
+  As implemented: an item's vfx is the ability's / trigger's own `vfx`, else its def's (null if
+  none); an area selector may override with `area.vfx`, a damage effect with `fx.vfx`. Burn damage
+  has vfx `fire`. `ranged` = attacker range > meleeRange (same test as strike-back); strike-back
+  uses the defender's `attackVfx ?? 'blade'`. `lethal` = target hp <= 0 after the hit.
 - The view owns a small VFX system: pooled particles (sparks, dust, shards,
   smoke, droplets, leaves, embers), impact flashes, projectile trails and
   muzzle flashes, per-vfx area effects (expanding shockwave, plague cloud
@@ -559,5 +634,53 @@ Any deck may face any deck (mirror matches allowed). The doc's seats carry the d
 - Procedural WebAudio sound effects (no asset files) for hits, shots,
   spells by vfx, deaths, captures, card play, turn start; started only after
   a user click; a visible mute toggle, state remembered in localStorage.
+- View as implemented: `src/view/vfx.js` (one pooled `THREE.Points` particle system + short-lived
+  meshes on its own clock; `fastForward()` clears it and the shake), `src/view/sfx.js`:
+  `unlock()` (also self-installed on the first pointerdown/keydown), `play(name, {intensity})`,
+  `isMuted()`, `setMuted(bool)` (localStorage `chalkfield.muted`); names `hit shot death capture
+  card turn error spawn collision` + the twelve vfx keys. The view plays card/turn/combat sounds
+  itself; the HUD only needs the mute toggle and `play('error')`. `view.setShake(bool)` (default off
+  under prefers-reduced-motion). `setHighlights({ hoverId })` is optional: large walls fade while
+  they hide the base of the selected / hovered / targeted unit or a placement ghost. Missing vfx
+  fields fall back: stackResolved.vfx hints the item's events, else tint name, else by cause /
+  melee-vs-ranged. Death style comes from the model (`userData.matter`).
+
+## UI as implemented (v2)
+- Start screen (`src/ui/start.js` + main.js): decks from data `DECKS` (name, `blurb`, `color` accent,
+  commander name), modes, opponent deck (or Random; vs AI / hotseat) and map (or Random) with SVG
+  mini-maps drawn from `MAPS` (walls, circle props, mana wells as circles, archive as a diamond,
+  commanders in seat colours). Untouched it is a small summary card with a Change button (the gallery
+  thumbnail); choices persist in localStorage. Picking a map previews it on the backdrop. Random is
+  resolved at Start. Lobbies (host, joiner, spectator) show the map; the joiner picks from all decks.
+- HUD chip under the left player panel: relay status, map name, Sound (sfx mute) and Shake
+  (`view.setShake`, localStorage `chalkfield.shake`) toggles, Menu. `Hud.flash` plays `error`.
+- Sides are told apart by seat colour only; in a mirror match the feed/labels add who it is
+  ("Ashen Covenant (You)"). Well names come from position (north/south/east/west, home).
+- main.js `frameCamera(seat)` fits the view's default camera to the screen (enemy commander's label
+  below the top HUD, own back edge above the hand) for every map and aspect.
+
+## Playtest polish (v2, as implemented)
+- **Pace.** Voluntary moves animate along their path again (the v2 view rewrite had dropped them,
+  so units snapped); move tween `clamp(120 + 45·len, 200, 560)` ms, well capture 200 ms, a normal
+  death beat 170 ms (commander 420). A run of area effects separated only by
+  stackResolved/stackPushed/phase/mana events that hit disjoint units (e.g. several end-of-turn
+  auras) plays together, 110 ms apart. `AI_THINK_MS` = 160 (runs alongside the previous animation).
+  Measured on a virtual 60 fps clock (Playwright fake timers, so headless frame rate does not
+  count): an AI turn with 8-16 units and 4-10 actions takes 3.5-9.8 s from pressing End turn to
+  your next turn (twin_keeps <= 8.2 s). A click during an animation skips it.
+- **Rule: a wall needs room.** A cast/ability whose summon has a line formation is illegal if no
+  segment fits (`targetsError` code `blocked`, "No room there: every segment is blocked"); the UI
+  shows it while aiming the facing point; `listLegalActions` drops such combos. (Before, the card
+  resolved and summoned nothing.)
+- **Plain reasons.** Attack LoS errors name the blocker: "No line of sight: a wall is in the way" /
+  "an obstacle is" / "<blocker unit name> is" (`losBlocker(state, a, b)` in nav.js; `hasLoS` uses
+  it). Artifact placement out of range reads "Too far: must be within 8 spans of your commander";
+  a placement prompt with an error shows only "Place X · <reason>".
+- **View fixes.** Faded walls, corpse fades and debris set `material.needsUpdate` when they flip
+  `transparent` (three's OPAQUE define): wall fading never showed before. Damage/status pop text
+  is anchored at the hp label and shifted up in screen space by the label's height (no longer
+  covers it), and simultaneous pops on one unit stack. Status words: "ROOTED", "is rooted".
+- **HUD.** Seat 1's first income line includes "+ 1 going second" (`RULES.openingMana`). Game
+  over reads "<winner> destroyed <loser>'s commander on turn N".
 
 SCHEMA_VERSION bumps (maps and decks change replays).

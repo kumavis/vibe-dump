@@ -65,3 +65,30 @@ export function pathClear(from, to, r, circles) {
   }
   return true;
 }
+
+// Distance between segments ab and cd (0 if they cross).
+const orient = (a, b, c) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+export function segSegDist(a, b, c, d) {
+  if (orient(a, b, c) * orient(a, b, d) < 0 && orient(c, d, a) * orient(c, d, b) < 0) return 0;
+  return Math.min(segPointDist(a, b, c), segPointDist(a, b, d), segPointDist(c, d, a), segPointDist(c, d, b));
+}
+
+// ---- obstacles: { shape:'circle', x, z, radius } | { shape:'wall', x1, z1, x2, z2, thickness } ----
+export const isWall = (o) => o.shape === 'wall';
+// Half-width of the obstacle around its core (centre point or wall spine).
+export const obstacleR = (o) => (isWall(o) ? o.thickness / 2 : o.radius);
+export const wallEnds = (o) => [{ x: o.x1, z: o.z1 }, { x: o.x2, z: o.z2 }];
+// Distance from p to the obstacle's core (centre / spine).
+export function coreDist(o, p) {
+  if (!isWall(o)) return dist(o, p);
+  const [a, b] = wallEnds(o);
+  return segPointDist(a, b, p);
+}
+// Does a circle (p, r) overlap the obstacle?
+export const overlapsObstacle = (p, r, o) => coreDist(o, p) < r + obstacleR(o) - EPS;
+// Does the segment ab pass through the obstacle (grazing allowed)?
+export function segHitsObstacle(a, b, o) {
+  if (!isWall(o)) return segPointDist(a, b, o) < o.radius - EPS;
+  const [c, d] = wallEnds(o);
+  return segSegDist(a, b, c, d) < o.thickness / 2 - EPS;
+}

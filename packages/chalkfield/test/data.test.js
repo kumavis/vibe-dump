@@ -12,7 +12,10 @@ const OPS = ['damage', 'heal', 'summon', 'buff', 'status', 'push', 'pull', 'tele
 const ON = ['turnStart', 'turnEnd', 'summoned', 'died', 'damaged', 'attacks', 'attacked', 'cast', 'moved'];
 const FILTERS = ['ally', 'enemy', 'all', 'any'];
 const SHAPES = ['circle', 'cone', 'line'];
-const STATUSES = ['stun', 'burn', 'shield'];
+const STATUSES = ['stun', 'burn', 'shield', 'root'];
+const VFX = ['plague', 'fire', 'shell', 'lightning', 'bone', 'steam', 'thorn', 'water', 'wind', 'arcane', 'heal', 'blade'];
+const CONDS = ['damaged', 'engaged', 'notMoved', 'rooted'];
+const THEMES = Object.keys(DECKS);
 const REQS = ['commanderNotEngaged', 'allyDiedThisTurn', 'controls', 'wellsHeld', 'phase'];
 
 function checkArea(a, where) {
@@ -26,9 +29,15 @@ function checkSelector(sel, where) {
   if (typeof sel === 'string') return assert.ok(['self', 'source', 'eventTarget', 'eventSource'].includes(sel), `${where}: selector ${sel}`);
   assert.ok(sel && typeof sel === 'object', `${where}: selector object`);
   if ('chosen' in sel) return assert.ok(Number.isInteger(sel.chosen), `${where}: chosen`);
+  for (const c of sel.cond == null ? [] : [].concat(sel.cond)) assert.ok(CONDS.includes(c), `${where}: selector cond ${c}`);
   if (sel.all) return assert.ok(FILTERS.includes(sel.all), `${where}: all`);
+  if (sel.chain) {
+    assert.ok(Number.isInteger(sel.chain) && sel.chain >= 1 && sel.range > 0, `${where}: chain`);
+    return checkSelector(sel.from ?? 'self', where);
+  }
   assert.ok(sel.area, `${where}: unknown selector`);
   checkArea(sel.area, where);
+  if (sel.area.vfx != null) assert.ok(VFX.includes(sel.area.vfx), `${where}: area vfx`);
   if (sel.at) checkSelector(sel.at, where);
   if (sel.filter) assert.ok(FILTERS.includes(sel.filter), `${where}: filter`);
 }
@@ -54,7 +63,7 @@ function checkTargets(targets, where, { spell = false } = {}) {
     if (t.los != null) assert.equal(typeof t.los, 'boolean', `${where}: los`);
     if (t.origin != null) assert.ok(['commander', 'conduit'].includes(t.origin), `${where}: origin`);
     for (const c of t.cond == null ? [] : [].concat(t.cond)) {
-      assert.ok(c === 'damaged' || c === 'engaged' || (c && c.nearAllyKind && c.within > 0), `${where}: cond ${JSON.stringify(c)}`);
+      assert.ok(CONDS.includes(c) || (c && c.nearAllyKind && c.within > 0), `${where}: cond ${JSON.stringify(c)}`);
     }
     // v1: spells reach 8-12 spans so the commander has to advance (walls place within deploy range)
     if (spell && !t.facing) assert.ok(t.range >= 8 && t.range <= 12, `${where}: spell range ${t.range} outside 8-12`);
@@ -109,7 +118,12 @@ test('every card def is well-formed', () => {
     assert.ok(typeof def.text === 'string' && def.text.length > 2, `${w}: text`);
     assert.ok(KINDS.includes(def.kind), `${w}: kind`);
     assert.ok(Number.isInteger(def.cost) && def.cost >= 0 && def.cost <= 7, `${w}: cost`);
-    assert.ok(['ashen', 'brass'].includes(def.theme), `${w}: theme`);
+    assert.ok(THEMES.includes(def.theme), `${w}: theme`);
+    // view-only effect keys from the fixed vocabulary: every card/ability/trigger, every attacker
+    assert.ok(VFX.includes(def.vfx), `${w}: vfx ${def.vfx}`);
+    if (def.stats?.atk > 0) assert.ok(VFX.includes(def.attackVfx), `${w}: attackVfx ${def.attackVfx}`);
+    for (const x of [...(def.abilities || []), ...(def.triggers || [])]) assert.ok(x.vfx == null || VFX.includes(x.vfx), `${w}: part vfx`);
+    for (const ab of def.abilities || []) assert.ok(VFX.includes(ab.vfx), `${w}: ability ${ab.name} vfx`);
     checkRequires(def.requires, w);
     if (def.apCost != null) {
       assert.equal(def.kind, 'spell', `${w}: apCost only on spells`);
@@ -138,6 +152,8 @@ test('every card def is well-formed', () => {
       }
       for (const t of def.triggers || []) {
         assert.ok(ON.includes(t.on), `${w}: trigger on ${t.on}`);
+        for (const c of t.cond == null ? [] : [].concat(t.cond)) assert.ok(CONDS.includes(c), `${w}: trigger cond ${c}`);
+        if (t.cardKind) assert.ok(t.on === 'cast' && KINDS.includes(t.cardKind), `${w}: trigger cardKind`);
         checkEffects(t.effects, `${w} trigger`);
       }
       for (const a of def.auras || []) assert.ok(a.radius > 0 && a.mods.length, `${w}: aura`);
@@ -218,7 +234,8 @@ function rig(deckId, other) {
   const cmd = s.entities[s.players[0].commanderId];
   const firstOf = (d, kind) => DECKS[d].cards.find((c) => getCard(c).kind === kind);
   // a friendly unit (ally targets, Reap) engaged with a damaged enemy in front of the commander
-  spawnEntity(s, ctx, firstOf(deckId, 'unit'), 0, { x: cmd.x + 3, z: 2 });
+  const ally = spawnEntity(s, ctx, firstOf(deckId, 'unit'), 0, { x: cmd.x + 3, z: 2 });
+  ally.hp -= 1;
   const foe = spawnEntity(s, ctx, firstOf(other, 'unit'), 1, { x: cmd.x + 4, z: 0.8 });
   foe.hp -= 1;
   spawnEntity(s, ctx, firstOf(deckId, 'emplacement'), 0, { x: cmd.x - 2, z: -4 });
@@ -247,6 +264,7 @@ test('every card and ability can actually be cast/used in a real game', () => {
       assert.equal(cmd.ap, apBefore - (getCard(id).apCost ?? 0), `${id}: commander paid its AP cost`);
       // abilities on whatever the card put on the board
       for (const e of Object.values(s.entities).filter((x) => x.owner === 0 && !before.has(x.id) && getCard(x.defId).abilities)) {
+        e.ap = Math.max(e.ap, 2); // units arrive with 0 AP; the ability itself is what is tested
         getCard(e.defId).abilities.forEach((_, index) => {
           const a = E.listLegalActions(s).find((x) => x.type === 'ability' && x.unitId === e.id && x.index === index);
           assert.ok(a, `${e.defId} ability ${index}: no legal use`);

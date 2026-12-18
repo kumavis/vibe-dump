@@ -1,10 +1,10 @@
-// All rules tunables and the fixed board layout. Pure data.
+// All rules tunables. Pure data.
 
 // Field spans x in [-halfX, halfX], z in [-halfZ, halfZ]. Player 0 deploys at -x.
 export const FIELD = { halfX: 24, halfZ: 16 };
 
 // Bump on any change to doc shape, rules or card data that would change a replay.
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 5;   // 4: maps + walls (v2); 5: melee/engagement/capture blocked by walls
 
 export const RULES = {
   baseIncome: 3,       // base mana on a player's first turn ...
@@ -15,6 +15,7 @@ export const RULES = {
   handMax: 7,          // extra draws are burned to discard
   openingHand: 4,
   drawPerTurn: 1,      // player 0 skips it on turn 1
+  openingMana: [0, 1], // extra mana on each seat's first turn: going second gets +1 (seat 0 won ~57% without it)
   ap: 2,               // default action points (stats.ap overrides)
   commanderAp: 3,
   apOverflow: 2,       // AP may exceed max by this much within a turn (ap grants)
@@ -36,23 +37,4 @@ export const RULES = {
   eps: 1e-6,
 };
 
-export const COMMANDER_POS = [{ x: -20, z: 0 }, { x: 20, z: 0 }];
-
-// Three wells on the centre line (mirror-symmetric between the players).
-// `mana` wells add income; the centre `archive` well draws its holder a card.
-export const WELLS = [
-  { id: 'w0', type: 'archive', x: 0, z: 0, radius: 2.5 },
-  { id: 'w1', type: 'mana', x: 0, z: -11, radius: 2.5 },
-  { id: 'w2', type: 'mana', x: 0, z: 11, radius: 2.5 },
-];
-
-// Set-dressing props (static circles). Mirror-symmetric across x = 0, all at
-// |x| <= 10.5 so they stay clear of both commanders' start and of the wells.
-// `prop` keys for the view: 'siegeTower' | 'barricade' | 'ballista'.
-export const OBSTACLES = [
-  { id: 'o0', prop: 'siegeTower', x: 0, z: -5.5, radius: 2.0, rot: 0 },
-  { id: 'o1', prop: 'barricade', x: -9, z: -4, radius: 1.5, rot: 0.4 },
-  { id: 'o2', prop: 'barricade', x: 9, z: -4, radius: 1.5, rot: -0.4 },
-  { id: 'o3', prop: 'ballista', x: -7, z: 8, radius: 1.3, rot: 0 },
-  { id: 'o4', prop: 'ballista', x: 7, z: 8, radius: 1.3, rot: Math.PI },
-];
+// Board layouts (commanders, wells, obstacles) live in maps.js.

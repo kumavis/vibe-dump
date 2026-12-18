@@ -4,7 +4,7 @@
 import { RULES } from './config.js';
 import { dist } from './geometry.js';
 import { getDef } from './registry.js';
-import { getEnt, getStats, byBorn } from './stats.js';
+import { getEnt, getStats, byBorn, condsOk } from './stats.js';
 import { emit, queueEvent, updateWells, findFreeSpot, isFree, spawnEntity } from './core.js';
 import { runEffects } from './effects.js';
 
@@ -22,6 +22,7 @@ function triggerMatches(T, t, ev) {
     if (who === 'any') return true;
     return T.owner === ev.player;
   }
+  if (t.cardKind && ev.cardKind !== t.cardKind) return false;
   const who = t.who || 'self';
   if (who === 'self' && ev.subjectId !== T.id) return false;
   if (who === 'ally' && (ev.owner !== T.owner || ev.subjectId === T.id)) return false;
@@ -40,7 +41,7 @@ export function collectTriggers(state, ctx) {
     if (ev.on === 'died') for (const id of ev.batch ?? [ev.subjectId]) if (state.dead[id]) cands.push(state.dead[id]);
     for (const T of cands) {
       (getDef(T.defId).triggers || []).forEach((t, i) => {
-        if (t.on === ev.on && triggerMatches(T, t, ev)) fired.push({ T, i, ev });
+        if (t.on === ev.on && triggerMatches(T, t, ev) && condsOk(state, T, t.cond)) fired.push({ T, i, ev });
       });
     }
   }
@@ -95,9 +96,16 @@ export function checkState(state, ctx) {
   }
 }
 
+// View-only vfx key of a stack item: the ability's / trigger's own, else its def's.
+export function itemVfx(item) {
+  const def = getDef(item.defId);
+  const part = item.kind === 'ability' ? def.abilities?.[item.index] : item.kind === 'trigger' ? def.triggers?.[item.index] : null;
+  return part?.vfx ?? def.vfx ?? null;
+}
+
 function resolveItem(state, ctx, item) {
   const ec = { controller: item.controller, selfId: item.sourceId, originId: item.originId ?? item.sourceId,
-    targets: item.targets || [], event: item.event || null, areaKeys: new Set() };
+    targets: item.targets || [], event: item.event || null, areaKeys: new Set(), vfx: itemVfx(item) };
   if (item.kind === 'cast') {
     const def = getDef(item.defId);
     if (def.kind !== 'spell') {
@@ -113,6 +121,7 @@ function resolveItem(state, ctx, item) {
   } else if (item.kind === 'trigger') {
     runEffects(state, ctx, getDef(item.defId).triggers[item.index].effects, ec);
   }
+  return ec;
 }
 
 // Run state checks, collect triggers, then resolve until empty / game over / cap.
@@ -128,8 +137,8 @@ export function runStack(state, ctx) {
     }
     const item = state.stack.pop();
     ctx.resolutions++;
-    resolveItem(state, ctx, item);
-    emit(state, ctx, { type: 'stackResolved', sid: item.sid, kind: item.kind, sourceId: item.sourceId, defId: item.defId, index: item.index ?? null });
+    const ec = resolveItem(state, ctx, item);
+    emit(state, ctx, { type: 'stackResolved', sid: item.sid, kind: item.kind, sourceId: item.sourceId, defId: item.defId, index: item.index ?? null, vfx: ec.vfx });
     checkState(state, ctx);
     if (state.winner === null) collectTriggers(state, ctx);
   }

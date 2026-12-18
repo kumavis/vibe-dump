@@ -16,7 +16,8 @@ function baseOf(doc) {
   const decks = [s[0].deck, s[1].deck];
   const controllers = [s[0].ai ? 'ai' : 'human', s[1].ai ? 'ai' : 'human'];
   const holders = [0, 1].map((i) => (s[i].ai ? doc.createdBy : s[i].clientId) ?? null);
-  return { key: JSON.stringify([doc.schema, doc.seed, decks, controllers, holders]), decks, controllers, holders, seed: doc.seed };
+  const map = doc.map ?? undefined;   // engine default when absent
+  return { key: JSON.stringify([doc.schema, doc.seed, map ?? null, decks, controllers, holders]), decks, controllers, holders, seed: doc.seed, map };
 }
 
 export function createReplica({ engine, registry } = {}) {
@@ -45,8 +46,9 @@ export function createReplica({ engine, registry } = {}) {
       out.rebuilt = true;
       key = base.key; prints = []; oks = [];
       try {
-        state = engine.createGame({ decks: base.decks, seed: base.seed, controllers: base.controllers, ...(registry && { registry }) });
-      } catch (err) {   // e.g. a seat claimed with an unknown deck: nothing to replay
+        state = engine.createGame({ decks: base.decks, seed: base.seed, controllers: base.controllers,
+          ...(base.map != null && { map: base.map }), ...(registry && { registry }) });
+      } catch (err) {   // e.g. a seat claimed with an unknown deck or an unknown map: nothing to replay
         console.warn('chalkfield: cannot set up game', err);
         state = null; key = null;
         return out;

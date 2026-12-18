@@ -2,6 +2,7 @@
 // Each prop is designed inside a unit circle and scaled by the obstacle radius,
 // so it always sits within its blocking footprint.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const WOOD = [0x8b6a47, 0x7d5d3c, 0x957552, 0x6e5236];
 const IRON = 0x4c4c50, RUST = 0x7a4a30, STONE = 0xb8b2a6, STONE2 = 0xa49e92;
@@ -199,4 +200,143 @@ export function buildProp(prop, radius = 1.5, seed = 1, rot = null) {
   b.g.rotation.y = rot ?? (seed * 2.399) % (Math.PI * 2);
   b.g.userData.prop = key;
   return b.g;
+}
+
+// ------------------------------------------------------------------ large walls
+// Obstacles with shape:'wall' are capsules from (x1,z1) to (x2,z2) of `thickness`. Built in local
+// space (x along the wall, centred), then merged per material so a 20-span wall is a few draw calls.
+// Kept fairly low (body ~1.6, crenels ~2.1, end towers ~2.7) so minis behind them stay visible.
+const WALL_BUILDERS = {
+  rampart(b, L, th) {
+    const st = b.m(0xb3ac9f), st2 = b.m(0x9d968a), dk = b.m(0x857e72), wd = b.m(0x7d5d3c), wd2 = b.m(0x5c4330), moss = b.m(0x8a9a6a);
+    const H = 1.55, T2 = th * 0.88;
+    b.add(new THREE.BoxGeometry(L, 0.3, th * 1.05), dk, [0, 0.15, 0]);
+    b.add(new THREE.BoxGeometry(L, H - 0.3, T2), st, [0, 0.15 + (H - 0.3) / 2, 0]);
+    // stone courses and odd blocks on both faces
+    for (const y of [0.62, 1.05]) for (const s of [1, -1]) b.add(new THREE.BoxGeometry(L, 0.06, 0.06), dk, [0, y, s * T2 / 2]);
+    const nb = Math.round(L * 1.4);
+    for (let i = 0; i < nb; i++) {
+      const s = b.r() < 0.5 ? 1 : -1, w = 0.35 + b.r() * 0.4, y = 0.35 + b.r() * (H - 0.6);
+      b.add(new THREE.BoxGeometry(w, 0.3, 0.08), b.r() < 0.5 ? st2 : (b.r() < 0.3 ? moss : st), [-L / 2 + 0.3 + b.r() * (L - 0.6), y, s * (T2 / 2 + 0.02)]);
+    }
+    // wall walk + crenellations on both faces
+    b.add(new THREE.BoxGeometry(L, 0.1, th * 0.98), st2, [0, H + 0.05, 0]);
+    const nm = Math.max(1, Math.floor((L - 1.2) / 0.75));
+    for (let i = 0; i <= nm; i++) {
+      const x = -L / 2 + 0.6 + (i * (L - 1.2)) / Math.max(1, nm);
+      for (const s of [1, -1]) b.add(new THREE.BoxGeometry(0.42, 0.42, 0.2), i % 3 ? st : st2, [x, H + 0.31, s * (th * 0.49 - 0.1)]);
+    }
+    // timber hoarding: posts, braces and a plank lip on the inner (-z) face
+    const np = Math.max(1, Math.floor(L / 2.6));
+    for (let i = 0; i < np; i++) {
+      const x = -L / 2 + (L * (i + 0.5)) / np;
+      b.beam([x, 0.2, -T2 / 2 - 0.28], [x, H + 0.15, -T2 / 2 - 0.28], 0.14, 0.14, wd2);
+      b.beam([x, 0.55, -T2 / 2 - 0.28], [x + 0.55, H - 0.1, -T2 / 2 - 0.05], 0.1, 0.1, wd);
+    }
+    b.add(new THREE.BoxGeometry(L - 0.4, 0.1, 0.4), wd, [0, H - 0.05, -T2 / 2 - 0.2]);
+    // end towers (fill the capsule's round caps)
+    const R = Math.max(0.75, th * 0.62);
+    for (const s of [1, -1]) {
+      const x = s * L / 2;
+      b.add(new THREE.CylinderGeometry(R * 0.92, R, 2.35, 8), st2, [x, 1.17, 0]);
+      b.add(new THREE.CylinderGeometry(R * 1.04, R * 1.04, 0.14, 8), dk, [x, 2.4, 0]);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        if (i % 2) b.add(new THREE.BoxGeometry(0.34, 0.38, 0.26), st, [x + Math.cos(a) * R * 0.9, 2.65, Math.sin(a) * R * 0.9], [0, -a, 0]);
+      }
+      b.add(new THREE.CylinderGeometry(R * 0.97, R * 0.97, 0.1, 8), wd2, [x, 0.95, 0]);
+      b.add(new THREE.BoxGeometry(0.1, 0.4, 0.06), dk, [x + s * R * 0.92, 1.6, 0], [0, 0, 0]);
+    }
+  },
+  palisade(b, L, th) {
+    const dk = b.m(0x5c4330), ir = b.m(IRON, { m: 0.4 }), earth = b.m(0x8f7a5c);
+    b.add(new THREE.BoxGeometry(L + th * 0.6, 0.22, th * 1.1), earth, [0, 0.11, 0]);
+    const n = Math.max(3, Math.round(L / 0.3));
+    const rows = th > 0.75 ? [-th * 0.16, th * 0.16] : [0];
+    rows.forEach((z, ri) => {
+      for (let i = 0; i <= n; i++) {
+        const x = -L / 2 + (i * L) / n + (ri ? 0.15 : 0), h = 1.45 + b.r() * 0.45, lean = (b.r() - 0.5) * 0.12, r = 0.13 + b.r() * 0.04;
+        if (Math.abs(x) > L / 2 + 0.05) continue;
+        b.add(new THREE.CylinderGeometry(r * 0.9, r, h, 6), b.wood(), [x, h / 2 + 0.1, z], [lean, 0, lean * 0.6]);
+        b.add(new THREE.ConeGeometry(r * 0.9, 0.32, 6), b.wood(), [x + lean * 0.6 * h * -0.5, h + 0.26, z + lean * h * 0.5], [lean, 0, lean * 0.6]);
+      }
+    });
+    for (const s of [1, -1]) {
+      b.beam([-L / 2, 0.55, s * (th * 0.32)], [L / 2, 0.58, s * (th * 0.32)], 0.1, 0.12, dk);
+      b.beam([-L / 2, 1.15, s * (th * 0.32)], [L / 2, 1.12, s * (th * 0.32)], 0.1, 0.12, dk);
+    }
+    b.beam([-L / 2, 0.85, -th * 0.36], [L / 2, 0.85, -th * 0.36], 0.03, 0.03, ir);
+    const nbr = Math.max(1, Math.floor(L / 3));
+    for (let i = 0; i < nbr; i++) { const x = -L / 2 + (L * (i + 0.5)) / nbr; b.beam([x, 0.15, -th * 0.5 - 0.5], [x, 1.25, -th * 0.3], 0.12, 0.12, dk); }
+    for (const s of [1, -1]) {
+      b.add(new THREE.CylinderGeometry(0.26, 0.3, 2.1, 7), dk, [s * L / 2, 1.05, 0]);
+      b.add(new THREE.ConeGeometry(0.28, 0.4, 7), dk, [s * L / 2, 2.3, 0]);
+    }
+  },
+  ruin(b, L, th) {
+    const st = b.m(0xb8b1a4), st2 = b.m(0x9f988c), dk = b.m(0x7f796d), moss = b.m(0x7f8f5c);
+    b.add(new THREE.BoxGeometry(L, 0.3, th * 1.0), dk, [0, 0.15, 0]);
+    // chunks of broken curtain wall of varying height with stepped, jagged tops
+    let x = -L / 2;
+    while (x < L / 2 - 0.05) {
+      const w = Math.min(L / 2 - x, 0.9 + b.r() * 1.2), h = 0.65 + b.r() * 1.2, cx = x + w / 2;
+      b.add(new THREE.BoxGeometry(w + 0.02, h, th * 0.82), b.r() < 0.5 ? st : st2, [cx, 0.3 + h / 2, 0], [0, 0, (b.r() - 0.5) * 0.04]);
+      for (let k = 0; k < 3; k++) {
+        const bw = 0.3 + b.r() * 0.35, bh = 0.18 + b.r() * 0.25;
+        b.add(new THREE.BoxGeometry(bw, bh, th * (0.5 + b.r() * 0.3)), b.r() < 0.25 ? moss : st, [cx + (b.r() - 0.5) * (w - bw), 0.3 + h + bh / 2 - 0.05, (b.r() - 0.5) * 0.2], [0, b.r() * 0.3, (b.r() - 0.5) * 0.3]);
+      }
+      x += w;
+    }
+    // a broken arch / column stub every few spans, and rubble on both sides
+    for (let i = 0; i < Math.max(1, Math.floor(L / 5)); i++) {
+      const cx = -L / 2 + (L * (i + 0.5)) / Math.max(1, Math.floor(L / 5));
+      b.add(new THREE.CylinderGeometry(0.3, 0.34, 2.2, 8), st2, [cx, 1.1, 0]);
+      b.add(new THREE.BoxGeometry(0.8, 0.22, 0.8), dk, [cx, 2.2, 0], [0.1, 0.4, -0.08]);
+    }
+    const nr = Math.round(L * 1.2);
+    for (let i = 0; i < nr; i++) {
+      const s = b.r() < 0.5 ? 1 : -1;
+      b.rock(0.12 + b.r() * 0.22, [-L / 2 + b.r() * L, 0.08, s * (th * 0.45 + b.r() * 0.3)]);
+    }
+    for (const s of [1, -1]) b.add(new THREE.BoxGeometry(th * 0.9, 1.5 + b.r() * 0.4, th * 0.9), st2, [s * (L / 2 - th * 0.1), 0.85, 0], [0, 0.3, 0]);
+  },
+};
+
+function mergeByMaterial(g) {
+  g.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), buckets = new Map();
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    let q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k);
+    q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    if (!buckets.has(o.material)) buckets.set(o.material, []);
+    buckets.get(o.material).push(q);
+    o.geometry.dispose();
+  });
+  const out = new THREE.Group();
+  for (const [mat, geos] of buckets) {
+    const m = new THREE.Mesh(mergeGeometries(geos), mat);
+    m.castShadow = m.receiveShadow = true;
+    out.add(m);
+    for (const q of geos) q.dispose();
+  }
+  return out;
+}
+
+export const WALL_PROPS = Object.keys(WALL_BUILDERS);
+/**
+ * buildWall({x1,z1,x2,z2,thickness,prop}, seed) -> THREE.Group placed in world space.
+ * userData.wall = {x1,z1,x2,z2,th,h} (for occlusion fading), userData.mats = its own materials.
+ */
+export function buildWall(o, seed = 1) {
+  const key = WALL_BUILDERS[o.prop] ? o.prop : 'rampart';
+  const dx = o.x2 - o.x1, dz = o.z2 - o.z1, L = Math.max(0.5, Math.hypot(dx, dz)), th = Math.max(0.4, o.thickness ?? 1);
+  const b = new PB(seed * 7919 + key.length);
+  WALL_BUILDERS[key](b, L, th);
+  const g = mergeByMaterial(b.g);
+  g.position.set((o.x1 + o.x2) / 2, 0, (o.z1 + o.z2) / 2);
+  g.rotation.y = -Math.atan2(dz, dx);
+  g.userData = { prop: key, wall: { x1: o.x1, z1: o.z1, x2: o.x2, z2: o.z2, th, h: key === 'palisade' ? 1.9 : 2.0 }, mats: [...b.cache.values()] };
+  return g;
 }

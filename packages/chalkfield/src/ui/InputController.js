@@ -103,24 +103,26 @@ export class InputController {
     if (!t.cardUid || spec.origin !== 'conduit') return [o];
     return [o, ...Object.values(s.entities).filter((e) => e.owner === s.active && e.id !== o.id && this.E.getStats(s, e.id).keywords.includes('conduit'))];
   }
-  // First point where the segment a->b enters a sight blocker (obstacles, `blocker` entities).
+  // First point where the segment a->b enters a sight blocker (obstacles incl. walls, `blocker`
+  // entities): the first hit blocker, then bisection along the segment for its entry point.
   sightCut(a, b) {
-    const s = this.state;
-    const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
-    if (L2 < 1e-9) return null;
+    const s = this.state, E = this.E;
+    const dx = b.x - a.x, dz = b.z - a.z;
+    if (dx * dx + dz * dz < 1e-9) return null;
     const blockers = this.memo('blockers', () => [...s.obstacles,
-      ...Object.values(s.entities).filter((e) => this.E.getStats(s, e.id).keywords.includes('blocker'))]);
+      ...Object.values(s.entities).filter((e) => E.getStats(s, e.id).keywords.includes('blocker'))]);
+    const at = (t) => ({ x: a.x + dx * t, z: a.z + dz * t });
+    const inside = (c, p) => (E.coreDist ? E.coreDist(c, p) <= E.obstacleR(c) : Math.hypot(p.x - c.x, p.z - c.z) <= c.radius);
+    const hits = (c, t) => (E.segHitsObstacle ? E.segHitsObstacle(a, at(t), c) : inside(c, at(t)));
     let best = Infinity;
     for (const c of blockers) {
-      if ((a.id && c.id === a.id) || (b.id && c.id === b.id)) continue;
-      const fx = a.x - c.x, fz = a.z - c.z;
-      const B = 2 * (fx * dx + fz * dz), C = fx * fx + fz * fz - c.radius * c.radius, D = B * B - 4 * L2 * C;
-      if (D <= 0) continue;
-      const t1 = (-B - Math.sqrt(D)) / (2 * L2), t2 = (-B + Math.sqrt(D)) / (2 * L2);
-      if (t2 < 0 || t1 > 1) continue;
-      best = Math.min(best, Math.max(0, t1));
+      if ((a.id && c.id === a.id) || (b.id && c.id === b.id) || !hits(c, 1)) continue;
+      let lo = 0, hi = 1;   // hits(lo) false, hits(hi) true
+      if (hits(c, 0)) hi = 0;
+      for (let k = 0; k < 18 && hi > 0; k++) { const m = (lo + hi) / 2; if (hits(c, m)) hi = m; else lo = m; }
+      best = Math.min(best, hi);
     }
-    return best === Infinity ? null : { x: a.x + dx * best, z: a.z + dz * best };
+    return best === Infinity ? null : at(best);
   }
   sight(a, b) {
     if (!a || !b) return null;
@@ -316,14 +318,14 @@ export class InputController {
     // tuck the hand away while aiming at the board (the own deploy zone sits behind it)
     this.hud.setTuck(!locked && (this.tgt || (this.selId && this.own(this.selId) && s.phase === 'combat')));
     if (this.pending) return;
-    const h = { selectedId: this.selId };
+    const h = { selectedId: this.selId, hoverId: this.hover.entityId ?? null };
     let prompt = '';
     if (this.tgt && !locked) prompt = this.targetingHighlights(h);
     else if (this.selId && !locked && this.own(this.selId)) prompt = this.unitHighlights(h);
     if (!prompt && !locked && !this.selId && this.onlyNextLeft()) prompt = 'Nothing useful left \u2014 press <b>Next</b> (Space)';
     if (!prompt && !locked && !this.selId && s.phase === 'combat') prompt = 'Combat: select a unit to move and attack';
     const passive = this.passiveHighlights(h);
-    this.view.setHighlights(locked && !this.selId ? { passive } : { ...h, passive });
+    this.view.setHighlights(locked && !this.selId ? { passive, hoverId: h.hoverId } : { ...h, passive });
     this.hud.setPrompt(prompt);
   }
 
@@ -365,7 +367,7 @@ export class InputController {
       if (hp) {
         const err = this.targetErr(hp);
         h.ghost = { defId: T.defId, x: hp.x, z: hp.z, valid: !err };
-        if (err) why = err.text;
+        if (err) { why = err.text; if (err.code === 'line' || err.code === 'range') prompt = `Place <b>${T.name}</b>`; }   // the reason says where
       }
     } else if (spec.type === 'unit') {
       prompt = `<b>${T.name}</b>: choose ${specText(spec)}`;
@@ -408,8 +410,9 @@ export class InputController {
       let rot;
       if (segs.length > 1) { const a = segs[0], b = segs[segs.length - 1]; rot = Math.atan2(-(b.z - a.z), b.x - a.x); }
       h.ghosts = segs.map((g) => ({ defId: T.summon.unit, x: g.x, z: g.z, valid: g.valid && !firstErr, rot }));
+      if (segs.length > 1 && !segs.some((g) => g.valid) && !why) why = 'No room there: every segment is blocked';
     }
-    return `${prompt}${step}${why ? ` <span class="cf-why">${why}</span>` : ''} <span class="cf-dim">\u00b7 right-click / Esc cancels</span>`;
+    return `${prompt}${step}${why ? ` \u00b7 <span class="cf-why">${why}</span>` : ''} <span class="cf-dim">\u00b7 right-click / Esc cancels</span>`;
   }
 
   unitHighlights(h) {

@@ -196,6 +196,7 @@ export function buildWell(well) {
   let owner = undefined;
   const api = {
     group,
+    radius: well.radius,
     get owner() { return owner; },
     setOwner(o) {
       owner = o;

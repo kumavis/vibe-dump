@@ -33,7 +33,7 @@ export function applyAction(state, action) {
       if (def.kind === 'spell') pl.discard.push(card);
       pushItem(state, ctx, { kind: 'cast', controller: p, sourceId: pl.commanderId, originId, defId: card.defId, cardUid: card.uid, targets });
       const cmd = state.entities[pl.commanderId];
-      queueEvent(ctx, 'cast', cmd, { defId: card.defId });
+      queueEvent(ctx, 'cast', cmd, { defId: card.defId, cardKind: def.kind });
       runStack(state, ctx);
       break;
     }
@@ -54,6 +54,7 @@ export function applyAction(state, action) {
       const { path } = pathTo(state, e.id, action.to);
       e.ap -= moveApCost(state, e);
       e.x = action.to.x; e.z = action.to.z;
+      e.moved = true;
       emit(state, ctx, { type: 'entityMoved', id: e.id, from, to: { x: e.x, z: e.z }, path });
       queueEvent(ctx, 'moved', e);
       runStack(state, ctx);
@@ -62,15 +63,18 @@ export function applyAction(state, action) {
     case 'attack': {
       const a = state.entities[action.unitId], t = state.entities[action.targetId];
       a.ap -= RULES.attackAp;
-      emit(state, ctx, { type: 'attackDeclared', attackerId: a.id, targetId: t.id });
+      const sa = getStats(state, a.id), st = getStats(state, t.id);
+      // view-only: ranged = no strike-back; vfx = the def's attackVfx (default blade / shell)
+      const ranged = sa.range > RULES.meleeRange;
+      const vfx = getDef(a.defId).attackVfx ?? (ranged ? 'shell' : 'blade');
+      emit(state, ctx, { type: 'attackDeclared', attackerId: a.id, targetId: t.id, ranged, vfx });
       queueEvent(ctx, 'attacks', a, { targetId: t.id, sourceId: a.id });
       queueEvent(ctx, 'attacked', t, { targetId: t.id, sourceId: a.id });
-      const sa = getStats(state, a.id), st = getStats(state, t.id);
       const dmg = Math.max(1, sa.atk - st.armor);
-      const back = sa.range <= RULES.meleeRange && st.atk > 0 && (t.kind === 'unit' || t.kind === 'commander')
+      const back = !ranged && st.atk > 0 && (t.kind === 'unit' || t.kind === 'commander')
         ? Math.max(1, st.atk - sa.armor) : 0;
-      dealDamage(state, ctx, t.id, dmg, a.id);
-      if (back) dealDamage(state, ctx, a.id, back, t.id);
+      dealDamage(state, ctx, t.id, dmg, a.id, { cause: 'attack', vfx });
+      if (back) dealDamage(state, ctx, a.id, back, t.id, { cause: 'strike', vfx: getDef(t.defId).attackVfx ?? 'blade' });
       runStack(state, ctx);
       break;
     }

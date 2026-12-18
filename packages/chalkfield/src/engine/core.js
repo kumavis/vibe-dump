@@ -1,9 +1,9 @@
 // Low-level state mutations shared by effects, the stack and actions.
 // `ctx` is the per-applyAction scratch: { events, pending, seq, resolutions }.
 import { RULES } from './config.js';
-import { dist, inField, overlaps } from './geometry.js';
+import { dist, inField, overlaps, overlapsObstacle } from './geometry.js';
 import { getDef } from './registry.js';
-import { getStats } from './stats.js';
+import { getStats, wallBetween } from './stats.js';
 
 export function newCtx() {
   return { events: [], pending: [], seq: 0, resolutions: 0 };
@@ -27,11 +27,11 @@ export function queueEvent(ctx, on, subject, data = {}) {
   });
 }
 
-// Free ground for a circle: inside the field, off obstacles and other bases.
+// Free ground for a circle: inside the field, off obstacles (circles and walls) and other bases.
 export function isFree(state, x, z, r, ignoreId = null) {
   if (!inField(x, z, r)) return false;
   const p = { x, z };
-  for (const o of state.obstacles) if (overlaps(p, r, o, o.radius)) return false;
+  for (const o of state.obstacles) if (overlapsObstacle(p, r, o)) return false;
   for (const e of Object.values(state.entities)) {
     if (e.id !== ignoreId && overlaps(p, r, e, e.radius)) return false;
   }
@@ -60,7 +60,7 @@ export function spawnEntity(state, ctx, defId, owner, pos, opts = {}) {
   const e = {
     id: 'e' + n, owner, defId, kind, x: pos.x, z: pos.z,
     radius: def.stats?.radius ?? RULES.defaultRadius,
-    hp: 0, maxHp: 0, born: n, ap: 0, usedAbilities: [],
+    hp: 0, maxHp: 0, born: n, ap: 0, usedAbilities: [], moved: false,
     statuses: [], mods: [], cardUid: opts.cardUid ?? null, cardOwner: owner, lastHitBy: null,
   };
   state.entities[e.id] = e;
@@ -74,7 +74,9 @@ export function spawnEntity(state, ctx, defId, owner, pos, opts = {}) {
   return e;
 }
 
-export function dealDamage(state, ctx, targetId, amount, sourceId) {
+// `how` = { cause:'attack'|'strike'|'effect'|'burn'|'collision'|'fatigue', vfx } is passed
+// through on the event for the view only (never affects state).
+export function dealDamage(state, ctx, targetId, amount, sourceId, how = {}) {
   const e = state.entities[targetId];
   if (!e || e.kind === 'artifact' || !(amount > 0)) return 0;
   let absorbed = 0;
@@ -87,7 +89,8 @@ export function dealDamage(state, ctx, targetId, amount, sourceId) {
   }
   e.hp -= amount;
   if (amount > 0) e.lastHitBy = sourceId ?? null;
-  emit(state, ctx, { type: 'damageDealt', targetId, amount, absorbed, sourceId: sourceId ?? null });
+  emit(state, ctx, { type: 'damageDealt', targetId, amount, absorbed, sourceId: sourceId ?? null,
+    cause: how.cause ?? 'effect', vfx: how.vfx ?? null, lethal: e.hp <= 0 });
   if (amount > 0) queueEvent(ctx, 'damaged', e, { sourceId: sourceId ?? null });
   return amount;
 }
@@ -99,7 +102,7 @@ export function drawCards(state, ctx, player, n) {
     if (!pl.library.length) {
       pl.fatigue++;
       emit(state, ctx, { type: 'fatigue', player, amount: pl.fatigue });
-      dealDamage(state, ctx, pl.commanderId, pl.fatigue, null);
+      dealDamage(state, ctx, pl.commanderId, pl.fatigue, null, { cause: 'fatigue' });
       continue;
     }
     const card = pl.library.shift();
@@ -134,12 +137,12 @@ export function updateWells(state, ctx) {
 }
 
 // Start of `player`'s turn: an artifact flips to them if they have a unit within
-// its capture radius (base overlaps) and its owner has none. Sticky otherwise.
+// its capture radius (base overlaps, not across a map wall) and its owner has none. Sticky otherwise.
 export function captureArtifacts(state, ctx, player) {
   const ents = Object.values(state.entities);
   for (const a of ents.filter((x) => x.kind === 'artifact' && x.owner !== player).sort((x, y) => x.born - y.born)) {
     const R = getDef(a.defId).captureRadius ?? RULES.captureRadius;
-    const near = (p) => ents.some((e) => e.owner === p && holdsGround(e) && dist(e, a) <= R + e.radius + RULES.eps);
+    const near = (p) => ents.some((e) => e.owner === p && holdsGround(e) && dist(e, a) <= R + e.radius + RULES.eps && !wallBetween(state, e, a));
     if (near(player) && !near(a.owner)) {
       a.owner = player;
       emit(state, ctx, { type: 'artifactCaptured', id: a.id, owner: player });

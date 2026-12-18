@@ -10,23 +10,27 @@
 <body>
   <canvas id="board"></canvas>
   <div id="hud"></div>
-  <div id="net" class="cf-net cf-hidden"><i></i><span class="cf-netlabel">local</span><button id="menu" title="Leave this game (it stays in the link)">Menu</button></div>
+  <div id="net" class="cf-net cf-hidden"><i></i><span class="cf-netlabel">local</span><span id="mapname" class="cf-mapname"></span><button id="snd" class="cf-tog" title="Sound effects on / off">Sound</button><button id="shk" class="cf-tog" title="Screen shake on hits on / off (reduce motion)">Shake</button><button id="menu" title="Leave this game (it stays in the link)">Menu</button></div>
   <div id="start" class="cf-start cf-compact">
     <div id="menu-box" class="cf-startbox">
       <h1>Chalkfield</h1>
       <p class="cf-sub">A skirmish on the table, a duel in the hand. Hold the wells, break the enemy commander.</p>
+      <div id="summary" class="cf-summary" title="Change deck, mode and map"></div>
       <div class="cf-pick">
         <div class="cf-plabel">Your deck</div>
-        <div class="cf-opts" data-key="deck">
-          <button data-v="ashen" class="cf-on"><b>Ashen Covenant</b><span>Necromancer swarm, death triggers, plague circles</span></button>
-          <button data-v="brass"><b>Brass Foundry</b><span>Clockwork gun line, emplacements, cone and line blasts</span></button>
-        </div>
+        <div class="cf-opts cf-decks" data-key="deck"></div>
         <div class="cf-plabel">Mode</div>
         <div class="cf-opts cf-opts3" data-key="opp">
-          <button data-v="ai" class="cf-on"><b>vs AI</b><span>Play against the computer</span></button>
+          <button data-v="ai"><b>vs AI</b><span>Play against the computer</span></button>
           <button data-v="hotseat"><b>Hotseat</b><span>Two players, one screen</span></button>
           <button data-v="online"><b>Online</b><span>Create a game, share the link</span></button>
         </div>
+        <div class="cf-plabel">Opponent deck</div>
+        <div class="cf-chips" data-key="oppDeck"></div>
+        <div class="cf-note cf-dim cf-hidden" id="opp-note">Your opponent picks their own deck when they join.</div>
+        <div class="cf-plabel">Map</div>
+        <div class="cf-maps" data-key="map"></div>
+        <div class="cf-mapblurb cf-dim" id="map-blurb"></div>
         <div class="cf-namerow"><label class="cf-plabel" for="name">Name (optional)</label><input id="name" maxlength="24" placeholder="Player" autocomplete="off" /></div>
       </div>
       <button id="go" class="cf-go">Start</button>

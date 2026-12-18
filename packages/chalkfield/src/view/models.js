@@ -20,6 +20,7 @@ const cyl = (rt, rb, h, s = 8, open = false) => G(`c${rt},${rb},${h},${s},${open
 const sph = (r, ws = 8, hs = 6) => G(`s${r},${ws},${hs}`, () => new THREE.SphereGeometry(r, ws, hs));
 const cone = (r, h, s = 8) => G(`k${r},${h},${s}`, () => new THREE.ConeGeometry(r, h, s));
 const tor = (R, t, rs = 6, ts = 16) => G(`t${R},${t},${rs},${ts}`, () => new THREE.TorusGeometry(R, t, rs, ts));
+const arc = (R, t, a) => G(`a${R},${t},${a}`, () => new THREE.TorusGeometry(R, t, 4, 16, a));
 const hemi = (r) => G(`h${r}`, () => new THREE.SphereGeometry(r, 10, 5, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2));
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -483,6 +484,327 @@ const builders = {
     b.add(box(0.3, 0.08, 0.05), b.m(P.amber, { e: P.amber, ei: 1.4 }), [0.35, 1.9, 0.26]);
   },
 
+  // ------------------------------------------------------------ Thornwild Pact
+  druid(b) {
+    const moss = 0x5d7a3a, bark = 0x6e4f33, leaf = b.m(0x6fa83a, { r: 0.9 });
+    b.add(cyl(0.28, 0.66, 1.5, 8), moss, [0, Y + 0.75, 0]);
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * T * 2; b.add(cone(0.16, 0.42, 4), leaf, [Math.cos(a) * 0.38, Y + 1.5, Math.sin(a) * 0.38], [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9]); }
+    b.add(tor(0.27, 0.07, 6, 12), b.team, [0, Y + 1.2, 0], [-T / 2, 0, 0]);
+    b.add(cone(0.34, 0.7, 8), 0x4a6430, [0, Y + 2.0, -0.04], [-0.15, 0, 0]);
+    b.add(sph(0.18, 8, 6), 0x2a2a22, [0, Y + 1.84, 0.12]);
+    b.eyes(Y + 1.87, 0.27, 0.07, P.green, 0.04);
+    for (const s of [1, -1]) { // antlers
+      b.limb([s * 0.15, Y + 2.1, 0], [s * 0.45, Y + 2.65, -0.05], 0.035, bark);
+      b.limb([s * 0.33, Y + 2.42, -0.03], [s * 0.62, Y + 2.5, 0.1], 0.025, bark);
+      b.limb([s * 0.4, Y + 2.55, -0.04], [s * 0.42, Y + 2.9, -0.15], 0.025, bark);
+    }
+    b.joint([0.32, Y + 1.45, 0], [0.5, Y + 1.15, 0.22], [0.52, Y + 1.32, 0.45], 0.07, moss);
+    b.joint([-0.32, Y + 1.45, 0], [-0.45, Y + 1.1, 0.12], [-0.32, Y + 1.0, 0.32], 0.07, moss);
+    b.limb([0.52, Y, 0.47], [0.56, Y + 2.6, 0.45], 0.05, bark);
+    b.limb([0.56, Y + 2.4, 0.45], [0.75, Y + 2.85, 0.4], 0.03, bark);
+    b.limb([0.56, Y + 2.45, 0.45], [0.38, Y + 2.85, 0.5], 0.03, bark);
+    b.add(sph(0.14, 8, 6), b.m(0xd4ff9a, { e: P.green, ei: 1.4 }), [0.56, Y + 2.78, 0.45]);
+    for (let i = 0; i < 4; i++) b.add(cone(0.08, 0.2, 4), leaf, [0.56 + Math.cos(i * 1.6) * 0.18, Y + 2.62, 0.45 + Math.sin(i * 1.6) * 0.18], [Math.sin(i * 1.6) * 1.2, 0, -Math.cos(i * 1.6) * 1.2]);
+  },
+  wolf(b) {
+    const fur = 0x7c7d80, dk = 0x55565a;
+    for (const s of [1, -1]) {
+      b.joint([s * 0.2, Y + 0.72, 0.42], [s * 0.22, Y + 0.38, 0.5], [s * 0.2, Y + 0.03, 0.45], 0.07, fur);
+      b.joint([s * 0.2, Y + 0.72, -0.4], [s * 0.24, Y + 0.4, -0.62], [s * 0.2, Y + 0.03, -0.45], 0.075, dk);
+    }
+    b.add(sph(0.4, 9, 7), fur, [0, Y + 0.85, 0], null, [0.78, 0.72, 1.45]);
+    b.add(sph(0.3, 8, 6), dk, [0, Y + 1.0, 0.38], null, [1, 1, 1]); // ruff
+    b.add(box(0.32, 0.3, 0.38), fur, [0, Y + 1.12, 0.72], [0.15, 0, 0]);
+    b.add(box(0.18, 0.15, 0.32), dk, [0, Y + 1.03, 0.98], [0.2, 0, 0]);
+    b.add(box(0.14, 0.05, 0.22), 0xeae4d6, [0, Y + 0.94, 0.98], [0.3, 0, 0]);
+    for (const s of [1, -1]) b.add(cone(0.07, 0.22, 4), dk, [s * 0.11, Y + 1.36, 0.66], [-0.3, 0, s * 0.2]);
+    b.eyes(Y + 1.18, 0.9, 0.08, 0xffd23a, 0.035);
+    b.limb([0, Y + 0.95, -0.55], [0, Y + 1.25, -1.0], 0.08, fur, b.g, 0.03);
+    b.add(tor(0.2, 0.05, 5, 10), b.team, [0, Y + 1.0, 0.55], [0.5, 0, 0]);
+  },
+  stag(b) {
+    const hide = 0x9a6a40, dk = 0x6a4428, ant = 0xe2d2b0;
+    for (const s of [1, -1]) {
+      b.limb([s * 0.18, Y + 1.0, 0.45], [s * 0.2, Y + 0.02, 0.5], 0.055, hide);
+      b.limb([s * 0.18, Y + 1.0, -0.45], [s * 0.2, Y + 0.02, -0.5], 0.06, hide);
+    }
+    b.add(sph(0.46, 10, 8), hide, [0, Y + 1.12, 0], null, [0.78, 0.8, 1.5]);
+    b.add(sph(0.36, 8, 6), 0xd8c4a0, [0, Y + 1.0, -0.42], null, [0.8, 0.75, 0.7]); // pale rump
+    b.add(box(0.8, 0.16, 0.56), b.m(b.team, { e: b.team, ei: 0.2 }), [0, Y + 1.42, 0.02]); // draped cloth
+    b.add(box(0.76, 0.06, 0.52), b.m(P.brass, { m: 0.5 }), [0, Y + 1.17, 0.02]);
+    b.limb([0, Y + 1.3, 0.5], [0, Y + 1.95, 0.75], 0.17, hide, b.g, 0.13);
+    b.add(box(0.26, 0.26, 0.48), hide, [0, Y + 2.0, 0.9], [0.35, 0, 0]);
+    b.add(box(0.16, 0.14, 0.14), dk, [0, Y + 1.9, 1.12]);
+    b.eyes(Y + 2.05, 1.02, 0.12, 0x1a1a1a, 0.035);
+    b.add(cone(0.05, 0.12, 4), 0xf4efe4, [0, Y + 0.6, -0.68], [-T / 2, 0, 0]);
+    for (const s of [1, -1]) {
+      b.add(cone(0.06, 0.2, 4), hide, [s * 0.15, Y + 2.15, 0.78], [0, 0, -s * 1.1]);
+      b.limb([s * 0.08, Y + 2.15, 0.85], [s * 0.35, Y + 2.75, 0.7], 0.035, ant);
+      b.limb([s * 0.35, Y + 2.75, 0.7], [s * 0.55, Y + 3.2, 0.5], 0.028, ant);
+      b.limb([s * 0.26, Y + 2.55, 0.75], [s * 0.42, Y + 2.7, 1.0], 0.022, ant);
+      b.limb([s * 0.4, Y + 2.88, 0.65], [s * 0.7, Y + 3.0, 0.75], 0.022, ant);
+      b.limb([s * 0.48, Y + 3.05, 0.55], [s * 0.4, Y + 3.4, 0.4], 0.02, ant);
+    }
+  },
+  treant(b) {
+    const bark = 0x6b4b30, bark2 = 0x584027, leaf = b.m(0x5c9a34, { r: 0.9 }), leaf2 = b.m(0x7cb848, { r: 0.9 });
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * T * 2 + 0.3; b.limb([Math.cos(a) * 0.2, Y + 0.5, Math.sin(a) * 0.2], [Math.cos(a) * 0.75, Y + 0.02, Math.sin(a) * 0.75], 0.09, bark2, b.g, 0.04); }
+    b.add(cyl(0.38, 0.55, 1.9, 7), bark, [0, Y + 1.0, 0], [0, 0, 0.04]);
+    b.add(box(0.5, 0.06, 0.3), b.m(b.team, { e: b.team, ei: 0.2 }), [0, Y + 1.0, 0.36], [0.1, 0, 0.3]);
+    b.eyes(Y + 1.65, 0.38, 0.13, 0xd8ff6a, 0.06);
+    b.add(box(0.36, 0.06, 0.06), 0x2a1a10, [0, Y + 1.38, 0.4]);
+    for (const s of [1, -1]) {
+      b.joint([s * 0.3, Y + 1.75, 0], [s * 0.85, Y + 1.5, 0.25], [s * 0.85, Y + 0.85, 0.5], 0.12, bark);
+      for (const k of [-1, 0, 1]) b.limb([s * 0.85, Y + 0.85, 0.5], [s * (0.85 + k * 0.1), Y + 0.55, 0.62], 0.04, bark2);
+      b.add(G('ico1', () => new THREE.IcosahedronGeometry(0.32, 0)), leaf2, [s * 0.75, Y + 1.7, 0.1]);
+    }
+    const canopy = [[0, 2.45, 0, 0.75], [0.5, 2.2, -0.1, 0.5], [-0.5, 2.25, 0.05, 0.52], [0.1, 2.75, -0.2, 0.5], [-0.1, 2.15, 0.4, 0.4]];
+    canopy.forEach(([x, y, z, r], i) => b.add(G('ico' + r, () => new THREE.IcosahedronGeometry(r, 0)), i % 2 ? leaf2 : leaf, [x, Y + y, z], [i, i * 2, 0]));
+  },
+  sporeling(b) {
+    const stalk = 0xe8dcc0, cap = 0x9c5a7a;
+    for (const s of [1, -1]) b.limb([s * 0.2, Y + 0.45, 0], [s * 0.3, Y + 0.02, 0.1], 0.09, stalk);
+    b.add(cyl(0.3, 0.42, 0.85, 9), stalk, [0, Y + 0.65, 0]);
+    b.eyes(Y + 0.9, 0.35, 0.11, 0x2a1a20, 0.05);
+    b.add(hemi(0.78), b.m(cap, { r: 0.7 }), [0, Y + 1.02, 0], null, [1, 0.75, 1]);
+    b.add(cyl(0.74, 0.74, 0.05, 14), 0xd8c8b0, [0, Y + 1.03, 0]);
+    for (let i = 0; i < 7; i++) { const a = i * 2.3; b.add(sph(0.09 + (i % 2) * 0.04, 6, 4), b.m(b.team, { e: b.team, ei: 0.25 }), [Math.cos(a) * 0.45, Y + 1.38 - (i % 3) * 0.05, Math.sin(a) * 0.45], null, [1, 0.5, 1]); }
+    for (const s of [1, -1]) b.joint([s * 0.3, Y + 0.8, 0], [s * 0.5, Y + 0.6, 0.15], [s * 0.48, Y + 0.45, 0.3], 0.06, stalk);
+    const spores = b.group([0, Y + 1.5, 0]);
+    for (let i = 0; i < 5; i++) b.add(sph(0.06, 5, 4), b.m(0xd8f0a0, { e: 0x9fcf4a, ei: 0.8 }), [Math.cos(i * 1.25) * 0.5, 0.25 + (i % 2) * 0.2, Math.sin(i * 1.25) * 0.5], null, null, spores);
+    b.spin.push({ obj: spores, speed: 1.2 });
+  },
+  dryad(b) {
+    const bark = 0xb08a5a, leaf = b.m(0x6fae3a, { r: 0.85 }), vine = 0x4f7a2a;
+    b.add(cyl(0.16, 0.5, 1.1, 8), 0x8a6a3e, [0, Y + 0.55, 0]);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * T * 2; b.add(cone(0.15, 0.5, 4), leaf, [Math.cos(a) * 0.4, Y + 0.5, Math.sin(a) * 0.4], [T + Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3]); }
+    b.add(cyl(0.2, 0.16, 0.65, 8), bark, [0, Y + 1.35, 0]);
+    b.add(tor(0.18, 0.05, 6, 12), b.team, [0, Y + 1.25, 0], [-T / 2, 0, 0]);
+    b.add(sph(0.17, 8, 6), bark, [0, Y + 1.85, 0.03]);
+    b.eyes(Y + 1.87, 0.17, 0.06, P.green, 0.03);
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * T * 2; b.add(cone(0.07, 0.4, 4), leaf, [Math.cos(a) * 0.15, Y + 2.05, Math.sin(a) * 0.15 - 0.05], [Math.sin(a) * 0.7 - 0.3, 0, -Math.cos(a) * 0.7]); }
+    // vine bow drawn
+    b.joint([-0.22, Y + 1.6, 0], [-0.4, Y + 1.5, 0.3], [-0.35, Y + 1.55, 0.6], 0.05, bark);
+    b.joint([0.22, Y + 1.6, 0], [0.25, Y + 1.5, 0.2], [0.05, Y + 1.55, 0.25], 0.05, bark);
+    b.add(arc(0.55, 0.035, T), vine, [-0.35, Y + 1.55, 0.6], [0, T / 2, T / 2]);
+    b.limb([-0.35, Y + 2.1, 0.6], [-0.35, Y + 1.0, 0.6], 0.008, 0xe8e0c8);
+    for (let i = 0; i < 3; i++) b.add(cone(0.06, 0.15, 4), leaf, [-0.35, Y + 1.25 + i * 0.3, 0.68], [T / 2, 0, 0]);
+  },
+  hawk(b) {
+    b.stand(1.1);
+    const g = b.group([0, 1.15, 0]);
+    const fe = 0x7a5534, lt = 0xe8dcc4, wing = b.m(0x6a4a2e, { r: 0.85 });
+    b.add(sph(0.3, 9, 7), fe, [0, Y + 0.4, 0], null, [0.85, 0.8, 1.6], g);
+    b.add(sph(0.22, 8, 6), lt, [0, Y + 0.32, 0.25], null, [1, 0.9, 1.2], g);
+    b.add(sph(0.2, 8, 6), lt, [0, Y + 0.62, 0.48], null, null, g);
+    b.add(cone(0.07, 0.2, 4), 0xe0a020, [0, Y + 0.58, 0.72], [T / 2 + 0.4, 0, 0], null, g);
+    b.eyes(Y + 0.68, 0.62, 0.1, 0x1a1a1a, 0.035, g);
+    for (const s of [1, -1]) {
+      const w = b.group([s * 0.18, Y + 0.48, 0.05], g);
+      w.rotation.z = s * -0.35;
+      b.add(box(1.0, 0.05, 0.5), wing, [s * 0.5, 0, 0], [0, s * 0.15, 0], null, w);
+      b.add(box(0.6, 0.04, 0.38), fe, [s * 1.15, 0.02, -0.08], [0, s * 0.35, s * 0.1], null, w);
+      b.add(box(0.5, 0.06, 0.12), b.team, [s * 0.45, 0.03, 0.2], null, null, w);
+    }
+    b.add(box(0.45, 0.04, 0.5), wing, [0, Y + 0.42, -0.55], [0.15, 0, 0], null, g);
+    b.g.userData.bob = g;
+  },
+  grove_heart(b) {
+    const bark = 0x6b4b30, leaf = b.m(0x5c9a34, { r: 0.9 }), leaf2 = b.m(0x8cc850, { r: 0.9 });
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * T * 2; b.add(G('dod0.17', () => new THREE.DodecahedronGeometry(0.17, 0)), 0xa49e92, [Math.cos(a) * 0.78, Y + 0.08, Math.sin(a) * 0.78], [i, i, 0]); }
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * T * 2 + 0.4; b.limb([0, Y + 0.6, 0], [Math.cos(a) * 0.55, Y + 0.02, Math.sin(a) * 0.55], 0.08, bark, b.g, 0.04); }
+    b.limb([0, Y + 0.3, 0], [0.08, Y + 1.9, -0.05], 0.12, bark, b.g, 0.2);
+    b.limb([0.05, Y + 1.4, 0], [0.5, Y + 2.1, 0.1], 0.06, bark);
+    b.limb([0.05, Y + 1.6, 0], [-0.45, Y + 2.25, -0.1], 0.06, bark);
+    [[0, 2.3, 0, 0.5], [0.45, 2.15, 0.1, 0.36], [-0.42, 2.3, -0.1, 0.36]].forEach(([x, y, z, r], i) => b.add(G('ico' + r, () => new THREE.IcosahedronGeometry(r, 0)), i ? leaf2 : leaf, [x, Y + y, z]));
+    b.add(G('oct', () => new THREE.OctahedronGeometry(0.32)), b.m(0xb8ff5a, { e: 0x5fdc10, ei: 1.5 }), [0, Y + 0.95, 0.16], null, [1.15, 1.6, 1.15]);
+    b.add(tor(0.42, 0.05, 5, 14), b.team, [0, Y + 0.95, 0.12], [0, 0, 0]);
+    const motes = b.group([0, Y + 1.2, 0]);
+    for (let i = 0; i < 4; i++) b.add(cone(0.08, 0.2, 4), leaf2, [Math.cos(i * 1.57) * 0.75, (i % 2) * 0.4, Math.sin(i * 1.57) * 0.75], [1, i, 0], null, motes);
+    b.spin.push({ obj: motes, speed: 0.9 });
+  },
+  briar_trap(b) {
+    const vine = 0x5a4a28, thorn = 0x8a7a50;
+    for (let i = 0; i < 3; i++) b.add(tor(0.55 + i * 0.12, 0.07, 5, 16), i % 2 ? vine : 0x4a5a22, [0, Y + 0.12 + i * 0.05, 0], [-T / 2 + (i - 1) * 0.15, 0, i * 0.7]);
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * T * 2; b.add(cone(0.05, 0.32, 4), thorn, [Math.cos(a) * 0.68, Y + 0.3, Math.sin(a) * 0.68], [Math.sin(a) * -0.6, 0, Math.cos(a) * 0.6]); }
+    for (const s of [1, -1]) { // jaws of curved thorns
+      for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.25; b.add(cone(0.07, 0.75, 4), vine, [x, Y + 0.35, s * 0.25], [-s * 0.75, 0, 0]); }
+    }
+    b.add(G('oct', () => new THREE.OctahedronGeometry(0.32)), b.m(b.team, { e: b.team, ei: 0.4 }), [0, Y + 0.12, 0], null, [0.6, 0.35, 0.6]);
+    for (let i = 0; i < 3; i++) b.add(cone(0.12, 0.25, 4), b.m(0x6fae3a), [Math.cos(i * 2.1) * 0.85, Y + 0.12, Math.sin(i * 2.1) * 0.85], [T / 2, i, 0]);
+  },
+  // ------------------------------------------------------------ Stormglass Conclave
+  stormcaller(b) {
+    const robe = 0x34465e, trim = 0xc9d6e2, glass = b.m(0xbfeeff, { t: 0.8, e: 0x3ab8ff, ei: 0.9, r: 0.15 });
+    b.add(cyl(0.26, 0.64, 1.55, 8), robe, [0, Y + 0.78, 0]);
+    b.add(cyl(0.6, 0.66, 0.08, 8), trim, [0, Y + 0.05, 0]);
+    b.add(tor(0.27, 0.06, 6, 12), b.team, [0, Y + 1.25, 0], [-T / 2, 0, 0]);
+    b.add(cyl(0.42, 0.3, 0.45, 8, true), b.m(robe, { r: 0.7 }), [0, Y + 1.72, -0.05]); // high collar
+    b.add(sph(0.19, 8, 6), P.skin, [0, Y + 1.8, 0.05]);
+    b.add(cyl(0.2, 0.18, 0.1, 8), trim, [0, Y + 1.98, 0.02]);
+    for (let i = 0; i < 5; i++) b.add(cone(0.05, 0.28, 4), glass, [Math.cos(i * 0.6 + 1.3) * 0.2, Y + 2.1, Math.sin(i * 0.6 + 1.3) * 0.2 - 0.1], [-0.2, 0, (i - 2) * 0.3]);
+    const cloud = b.group([0, Y + 2.75, 0]);
+    for (let i = 0; i < 5; i++) b.add(sph(0.2 + (i % 2) * 0.06, 7, 5), b.m(0x6a7484, { r: 1 }), [Math.cos(i * 1.26) * 0.28, (i % 2) * 0.06, Math.sin(i * 1.26) * 0.2], null, [1, 0.7, 1], cloud);
+    b.add(cone(0.04, 0.35, 3), b.m(0xfff2a0, { e: 0xffd23a, ei: 1.5 }), [0.12, -0.3, 0.05], [0, 0, 0.4], null, cloud);
+    b.spin.push({ obj: cloud, speed: 0.8 });
+    b.joint([0.32, Y + 1.45, 0], [0.5, Y + 1.2, 0.2], [0.52, Y + 1.4, 0.45], 0.07, robe);
+    b.joint([-0.32, Y + 1.45, 0], [-0.55, Y + 1.5, 0.2], [-0.6, Y + 1.85, 0.3], 0.07, robe);
+    b.limb([0.52, Y, 0.47], [0.52, Y + 2.4, 0.47], 0.04, P.steel);
+    const orb = b.group([0.52, Y + 2.6, 0.47]);
+    b.add(G('oct', () => new THREE.OctahedronGeometry(0.32)), glass, [0, 0, 0], null, [0.6, 1, 0.6], orb);
+    b.add(tor(0.28, 0.02, 4, 18), b.m(P.cyan, { e: P.cyan, ei: 1.4 }), [0, 0, 0], [-T / 2 + 0.5, 0, 0], null, orb);
+    b.spin.push({ obj: orb, speed: 2.5 });
+  },
+  glass_golem(b) {
+    const glass = b.m(0x3a94cc, { t: 0.9, e: 0x10507a, ei: 0.5, r: 0.12 }), glass2 = b.m(0x78c4ea, { t: 0.9, e: 0x1f6a9a, ei: 0.4, r: 0.1 });
+    const stone = 0x55606c, core = b.m(0xeaffff, { e: P.cyan, ei: 2 });
+    const oct = G('oct', () => new THREE.OctahedronGeometry(0.32)), ico = G('icoG', () => new THREE.IcosahedronGeometry(0.4, 0));
+    for (const s of [1, -1]) {
+      b.add(box(0.3, 0.7, 0.32), stone, [s * 0.28, Y + 0.38, 0]);
+      b.add(oct, glass2, [s * 0.28, Y + 0.85, 0], null, [0.7, 0.9, 0.7]);
+    }
+    b.add(ico, glass, [0, Y + 1.55, 0], null, [1.45, 1.35, 1.05]);
+    b.add(sph(0.18, 8, 6), core, [0, Y + 1.55, 0.15]);
+    b.add(oct, glass2, [0, Y + 2.25, 0.1], null, [0.75, 0.85, 0.7]);
+    b.eyes(Y + 2.28, 0.32, 0.1, P.cyan, 0.04);
+    for (const s of [1, -1]) {
+      b.add(oct, glass2, [s * 0.72, Y + 2.05, 0], [0, 0, s * 0.4], [0.9, 1.3, 0.9]);
+      b.add(box(0.32, 0.75, 0.32), glass, [s * 0.82, Y + 1.4, 0.1], [0.15, 0, s * 0.1]);
+      b.add(box(0.42, 0.4, 0.42), stone, [s * 0.85, Y + 0.85, 0.2]);
+    }
+    b.add(box(0.5, 0.12, 0.05), b.team, [0, Y + 1.1, 0.42]);
+    b.add(tor(0.32, 0.06, 5, 12), b.team, [0, Y + 0.9, 0], [-T / 2, 0, 0]);
+  },
+  tide_adept(b) {
+    const robe = 0x2f7f86, robe2 = 0x226066, water = b.m(0x7fd8ff, { t: 0.75, e: 0x1f86e0, ei: 0.5, r: 0.1 });
+    b.add(cyl(0.24, 0.56, 1.45, 8), robe, [0, Y + 0.73, 0]);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * T * 2; b.add(cone(0.14, 0.3, 4), robe2, [Math.cos(a) * 0.48, Y + 0.12, Math.sin(a) * 0.48], [T, a, 0]); }
+    b.add(tor(0.24, 0.06, 6, 12), b.team, [0, Y + 1.2, 0], [-T / 2, 0, 0]);
+    b.add(sph(0.17, 8, 6), P.skin, [0, Y + 1.66, 0.05]);
+    // wave-crest hood
+    b.add(cone(0.3, 0.55, 8), robe2, [0, Y + 1.85, -0.08], [-0.6, 0, 0]);
+    b.add(tor(0.22, 0.06, 5, 10, ), robe, [0, Y + 2.0, -0.2], [0.3, 0, 0]);
+    b.joint([0.28, Y + 1.38, 0], [0.45, Y + 1.25, 0.25], [0.3, Y + 1.35, 0.5], 0.06, robe);
+    b.joint([-0.28, Y + 1.38, 0], [-0.45, Y + 1.25, 0.25], [-0.3, Y + 1.35, 0.5], 0.06, robe);
+    b.add(sph(0.2, 10, 8), water, [0, Y + 1.38, 0.6]);
+    const ring = b.group([0, Y + 1.38, 0.6]);
+    for (let i = 0; i < 4; i++) b.add(sph(0.07, 6, 4), water, [Math.cos(i * 1.57) * 0.36, Math.sin(i * 2) * 0.06, Math.sin(i * 1.57) * 0.36], null, null, ring);
+    b.add(tor(0.36, 0.015, 4, 20), water, [0, 0, 0], [-T / 2, 0, 0], null, ring);
+    b.spin.push({ obj: ring, speed: 2 });
+  },
+  gale_sprite(b) {
+    b.stand(0.8);
+    const g = b.group([0, 0.85, 0]);
+    const air = b.m(0x5cbcb2, { t: 0.9, e: 0x1a6a62, ei: 0.4, r: 0.3 }), air2 = b.m(0x2f9a90, { t: 0.9, e: 0x1a6a62, ei: 0.5 });
+    b.add(cone(0.3, 1.0, 8), air, [0, Y + 0.55, 0], [T, 0, 0], null, g);
+    b.add(sph(0.26, 9, 7), air, [0, Y + 1.15, 0.03], null, null, g);
+    b.eyes(Y + 1.18, 0.25, 0.09, 0x1d5a66, 0.045, g);
+    const swirl = b.group([0, Y + 0.7, 0], g);
+    for (let i = 0; i < 3; i++) b.add(arc(0.42 + i * 0.12, 0.035, T * 1.3), air2, [0, i * 0.22 - 0.2, 0], [-T / 2 + (i - 1) * 0.3, 0, i * 2], null, swirl);
+    b.spin.push({ obj: swirl, speed: 4 });
+    for (const s of [1, -1]) b.add(cone(0.08, 0.45, 4), air, [s * 0.32, Y + 1.0, 0], [0, 0, -s * 1.1], null, g);
+    b.add(tor(0.16, 0.04, 5, 10), b.team, [0, Y + 0.85, 0], [-T / 2, 0, 0], null, g);
+    b.g.userData.bob = g;
+  },
+  harpooner(b) {
+    const coat = 0x3c5a6e, oil = 0xd8b440;
+    for (const s of [1, -1]) { b.limb([s * 0.15, Y + 0.85, 0], [s * 0.2, Y + 0.05, s * 0.06], 0.08, 0x3a3a40); b.add(box(0.2, 0.18, 0.32), P.leather, [s * 0.2, Y + 0.09, 0.05]); }
+    b.add(cyl(0.3, 0.38, 0.9, 8), b.m(oil, { r: 0.5 }), [0, Y + 1.2, 0]);
+    b.add(box(0.5, 0.25, 0.08), b.team, [0, Y + 1.25, 0.32]);
+    b.add(tor(0.28, 0.09, 6, 12), 0xb8a070, [0, Y + 1.05, -0.32], [0, 0, 0]); // rope coil
+    b.add(sph(0.18, 8, 6), P.skin, [0, Y + 1.8, 0.03]);
+    b.add(cyl(0.48, 0.48, 0.04, 10), oil, [0, Y + 1.95, -0.05], [-0.15, 0, 0]);
+    b.add(cyl(0.18, 0.21, 0.22, 8), oil, [0, Y + 2.06, -0.04]);
+    b.joint([0.3, Y + 1.55, 0], [0.38, Y + 1.3, 0.25], [0.18, Y + 1.5, 0.4], 0.07, coat);
+    b.joint([-0.3, Y + 1.55, 0], [-0.3, Y + 1.5, 0.35], [-0.1, Y + 1.65, 0.55], 0.07, coat);
+    const h = b.group([0.05, Y + 1.58, 0.3]);
+    h.rotation.x = -0.25;
+    b.limb([0, 0, -0.9], [0, 0, 1.3], 0.04, P.wood, h);
+    b.add(cone(0.1, 0.4, 4), b.m(P.steel, { m: 0.6, r: 0.35 }), [0, 0, 1.5], [T / 2, 0, 0], null, h);
+    for (const s of [1, -1]) b.add(cone(0.035, 0.2, 4), P.steel, [s * 0.08, 0, 1.33], [-T / 2, 0, s * 0.6], null, h);
+    b.limb([0, 0, -0.9], [0.2, -0.5, -0.4], 0.012, 0xb8a070, h);
+  },
+  wave_knight(b) {
+    const st = b.m(0x5f8f9a, { m: 0.5, r: 0.4 }), shell = b.m(0xe8d8c4, { r: 0.6 }), dk = 0x2f4f5a;
+    for (const s of [1, -1]) { b.joint([s * 0.22, Y + 0.95, 0], [s * 0.28, Y + 0.5, 0.1], [s * 0.26, Y + 0.08, 0], 0.11, st); b.add(box(0.26, 0.16, 0.4), dk, [s * 0.26, Y + 0.08, 0.06]); }
+    b.add(cyl(0.36, 0.3, 0.9, 8), st, [0, Y + 1.4, 0]);
+    b.add(box(0.36, 0.3, 0.06), b.team, [0, Y + 1.45, 0.33]);
+    for (const s of [1, -1]) { // scallop-shell pauldrons
+      const pd = b.add(hemi(0.3), shell, [s * 0.45, Y + 1.78, 0], [T, 0, s * 0.3], [1, 0.6, 1]);
+      for (let i = -1; i <= 1; i++) b.add(box(0.03, 0.05, 0.32), 0xb8a890, [s * 0.45 + i * 0.12, Y + 1.88, 0], [0, 0, i * 0.4], null);
+      void pd;
+    }
+    b.add(sph(0.22, 8, 6), st, [0, Y + 2.05, 0.02]);
+    b.add(box(0.28, 0.05, 0.05), 0x1a2a30, [0, Y + 2.05, 0.2]);
+    b.add(cone(0.06, 0.35, 4), shell, [0, Y + 2.35, -0.05], [-0.3, 0, 0]);
+    for (const s of [1, -1]) b.add(cone(0.05, 0.25, 4), shell, [s * 0.15, Y + 2.25, -0.08], [-0.3, 0, -s * 0.5]);
+    b.joint([0.45, Y + 1.65, 0], [0.62, Y + 1.3, 0.15], [0.58, Y + 1.35, 0.42], 0.09, st);
+    b.limb([0.58, Y + 0.3, 0.45], [0.58, Y + 2.6, 0.45], 0.035, P.steel);
+    for (const x of [-0.13, 0, 0.13]) b.add(cone(0.035, 0.3, 4), b.m(P.steel, { m: 0.6 }), [0.58 + x, Y + 2.72 - Math.abs(x) * 0.6, 0.45]);
+    b.add(box(0.3, 0.05, 0.05), P.steel, [0.58, Y + 2.55, 0.45]);
+    b.joint([-0.45, Y + 1.65, 0], [-0.6, Y + 1.3, 0.15], [-0.5, Y + 1.2, 0.35], 0.09, st);
+    b.add(cyl(0.42, 0.42, 0.07, 12), st, [-0.55, Y + 1.25, 0.45], [T / 2, 0, 0]);
+    b.add(tor(0.25, 0.05, 5, 12, ), b.team, [-0.55, Y + 1.25, 0.49], [0, 0, 0]);
+  },
+  lightning_rod(b) {
+    const ir = b.m(P.iron, { m: 0.5, r: 0.5 }), cu = b.m(P.copper, { m: 0.6, r: 0.35 });
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * T * 2 + 0.5; b.limb([Math.cos(a) * 0.75, Y, Math.sin(a) * 0.75], [0, Y + 1.4, 0], 0.06, ir); }
+    b.add(cyl(0.35, 0.45, 0.25, 8), ir, [0, Y + 0.12, 0]);
+    b.limb([0, Y + 0.2, 0], [0, Y + 3.2, 0], 0.07, P.steel);
+    for (let i = 0; i < 8; i++) b.add(tor(0.16, 0.04, 5, 12), cu, [0, Y + 1.5 + i * 0.13, 0], [-T / 2, 0, 0]);
+    b.add(sph(0.22, 10, 8), b.m(0xd6f6ff, { t: 0.8, e: 0x3ab8ff, ei: 1.4, r: 0.1 }), [0, Y + 3.25, 0]);
+    b.add(cone(0.04, 0.5, 4), P.steel, [0, Y + 3.6, 0]);
+    const arc = b.group([0, Y + 3.25, 0]);
+    for (let i = 0; i < 3; i++) b.add(box(0.03, 0.03, 0.45), b.m(0xfff6a0, { e: 0xffe04a, ei: 1.6 }), [Math.cos(i * 2.1) * 0.25, (i - 1) * 0.08, Math.sin(i * 2.1) * 0.25], [0.4, i * 2.1, 0.6], null, arc);
+    b.spin.push({ obj: arc, speed: 9 });
+    b.add(box(0.5, 0.2, 0.05), b.team, [0, Y + 0.3, 0.42]);
+  },
+  mist_pylon(b) {
+    const stone = b.m(0x8a9aa4, { r: 0.9 }), glass = b.m(0xd6f2ff, { t: 0.7, e: 0x5ab8e0, ei: 0.5, r: 0.1 });
+    b.add(cyl(0.65, 0.8, 0.3, 6), 0x6a7882, [0, Y + 0.15, 0]);
+    b.add(cyl(0.22, 0.38, 2.2, 6), stone, [0, Y + 1.4, 0]);
+    b.add(tor(0.32, 0.05, 4, 6), b.team, [0, Y + 0.7, 0], [-T / 2, 0, 0]);
+    const ring = b.group([0, Y + 2.2, 0]);
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * T * 2; b.add(box(0.12, 0.42, 0.28), glass, [Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55], [0, -a, 0], null, ring); }
+    b.spin.push({ obj: ring, speed: 0.7 });
+    b.add(G('oct', () => new THREE.OctahedronGeometry(0.32)), glass, [0, Y + 2.75, 0], null, [0.8, 1.3, 0.8]);
+    const mist = b.m(0xeef6fa, { t: 0.45, r: 1 });
+    for (let i = 0; i < 6; i++) { const a = i * 1.05; b.add(sph(0.22 + (i % 3) * 0.06, 7, 5), mist, [Math.cos(a) * 0.65, Y + 0.35 + (i % 2) * 0.2, Math.sin(a) * 0.65], null, [1, 0.6, 1]).castShadow = false; }
+  },
+
+  thorn_wall(b) {
+    const vine = b.m(0x4a3a22, { r: 0.9 }), vine2 = b.m(0x3f5a20, { r: 0.9 }), thorn = b.m(0xd8c89a), leaf = b.m(0x5f9e30, { r: 0.9 }), leaf2 = b.m(0x82bf44, { r: 0.9 });
+    b.add(box(2.12, 0.24, 0.95), 0x5a4a32, [0, 0.12, 0]);
+    // braided brambles: arching vines crossing in X's, running into the neighbouring segments
+    const arcs = [[-1.06, 0.2, 1.06, 1.7, 0.18], [-1.06, 1.7, 1.06, 0.25, -0.15], [-1.06, 0.9, 1.06, 2.1, -0.05], [-1.06, 2.05, 1.06, 0.95, 0.1], [-1.06, 0.55, 1.06, 0.5, 0.25], [-1.06, 1.35, 1.06, 1.3, -0.25]];
+    arcs.forEach(([x0, y0, x1, y1, z], i) => {
+      const m = [(x0 + x1) / 2, (y0 + y1) / 2 + 0.25, z * -0.6];
+      b.limb([x0, y0, z], m, i < 4 ? 0.13 : 0.09, i % 2 ? vine : vine2, b.g, 0.11);
+      b.limb(m, [x1, y1, -z], i < 4 ? 0.11 : 0.08, i % 2 ? vine : vine2, b.g, 0.13);
+    });
+    for (let i = 0; i < 22; i++) { // hooked thorns bristling out of both faces
+      const x = -0.98 + ((i * 0.53) % 1.96), y = 0.35 + ((i * 0.37) % 1.75), s = i % 2 ? 1 : -1;
+      b.add(cone(0.055, 0.34, 4), thorn, [x, y, s * 0.2], [s * (T / 2 - 0.3), 0, ((i % 3) - 1) * 0.6]);
+    }
+    for (const x of [-0.7, 0.05, 0.72]) b.add(cone(0.07, 0.5, 4), thorn, [x, 2.3, 0], [0, 0, x * 0.4]);
+    for (let i = 0; i < 7; i++) b.add(G('ico0.22', () => new THREE.IcosahedronGeometry(0.22, 0)), i % 2 ? leaf : leaf2, [-0.9 + i * 0.3, 0.5 + ((i * 0.61) % 1.5), (i % 2 ? 0.25 : -0.25)], [i, i * 2, 0], [1, 0.7, 1]);
+    for (const s of [1, -1]) b.add(box(2.12, 0.1, 0.16), b.m(b.team, { e: b.team, ei: 0.35 }), [0, 0.22, s * 0.47]);
+  },
+  glass_wall(b) {
+    const fr = b.m(P.steel, { m: 0.55, r: 0.4 }), glass = b.m(0x7fcff0, { t: 0.72, e: 0x2a8fd0, ei: 0.35, r: 0.08 });
+    b.add(box(2.12, 0.2, 0.85), 0x5a6670, [0, 0.1, 0]);
+    b.add(box(2.12, 0.1, 0.16), b.m(b.team, { e: b.team, ei: 0.35 }), [0, 0.2, 0.42]);
+    b.add(box(2.12, 0.1, 0.16), b.m(b.team, { e: b.team, ei: 0.35 }), [0, 0.2, -0.42]);
+    b.add(box(2.12, 1.75, 0.18), glass, [0, 1.07, 0]);
+    for (const x of [-1.0, 0, 1.0]) b.add(box(0.1, 1.95, 0.26), fr, [x, 1.15, 0]);
+    b.add(box(2.12, 0.08, 0.26), fr, [0, 0.25, 0]);
+    b.add(box(2.12, 0.06, 0.24), fr, [0, 1.05, 0]);
+    const crys = b.m(0x9fdcf6, { t: 0.88, e: 0x3aa8e0, ei: 0.6, r: 0.1 });
+    const hs = [0.45, 0.7, 0.35, 0.6, 0.5];
+    hs.forEach((h, i) => b.add(cone(0.12, h, 4), crys, [-0.8 + i * 0.4, 1.95 + h / 2, 0], [0, 0.4 * i, (i - 2) * 0.12]));
+    b.add(box(0.3, 0.3, 0.05), b.m(b.team, { e: b.team, ei: 0.3 }), [-0.5, 0.6, 0.12]);
+  },
+
   // ------------------------------------------------------------------- relics
   // Small monuments on a hexagonal plinth (drawn by relicBase).
   relic_obelisk(b) {
@@ -520,6 +842,51 @@ const builders = {
     b.add(cyl(0.46, 0.46, 0.14, 10), b.team, [0, Y + 1.5, 0]);
     b.add(sph(0.12, 8, 6), b.m(P.amber, { e: P.amber, ei: 1.6 }), [0, Y + 2.65, 0]);
   },
+  relic_seedstone(b) {
+    const stone = b.m(0x8c8a7a, { r: 0.95 }), glow = b.m(0xd8ff9a, { e: 0x7cff2a, ei: 1.4 }), leaf = b.m(0x6fae3a);
+    b.add(sph(0.55, 8, 6), stone, [0, Y + 1.15, 0], [0.2, 0.5, 0], [0.85, 1.25, 0.85]);
+    for (let i = 0; i < 4; i++) b.add(box(0.05, 0.5, 0.04), glow, [Math.cos(i * 1.6) * 0.45, Y + 1.1 + (i % 2) * 0.2, Math.sin(i * 1.6) * 0.45], [0.3 * i, -i * 1.6, 0.4]);
+    b.limb([0, Y + 1.8, 0], [0.12, Y + 2.4, 0.05], 0.05, 0x4f7a2a);
+    for (const s of [1, -1]) b.add(cone(0.14, 0.45, 4), leaf, [0.12 + s * 0.2, Y + 2.35, 0.05], [0, 0, -s * 1.1]);
+    b.add(tor(0.6, 0.05, 5, 16), b.team, [0, Y + 0.75, 0], [-T / 2, 0, 0]);
+  },
+  relic_moonwell(b) {
+    const stone = b.m(0xb4b8c0, { r: 0.9 }), silver = b.m(0xe6eef6, { m: 0.6, r: 0.3 });
+    b.add(cyl(0.7, 0.6, 0.45, 10, true), stone, [0, Y + 0.72, 0]);
+    b.add(tor(0.7, 0.08, 5, 18), stone, [0, Y + 0.95, 0], [-T / 2, 0, 0]);
+    b.add(cyl(0.64, 0.64, 0.04, 18), b.m(0xbfe0ff, { e: 0x6fa8ff, ei: 0.8, t: 0.85 }), [0, Y + 0.9, 0]);
+    const moon = b.group([0, Y + 2.0, -0.1]);
+    b.add(arc(0.55, 0.11, T * 1.25), silver, [0, 0, 0], [0, 0, -T * 0.12], null, moon);
+    b.limb([0, Y + 0.95, -0.55], [0, Y + 1.5, -0.3], 0.05, stone);
+    b.add(sph(0.08, 6, 4), b.m(0xffffff, { e: 0xbfd8ff, ei: 1.5 }), [0, 0.15, 0], null, null, moon);
+    b.add(tor(0.75, 0.04, 5, 18), b.team, [0, Y + 0.55, 0], [-T / 2, 0, 0]);
+  },
+  relic_tideorb(b) {
+    const br = b.m(P.brass, { m: 0.6, r: 0.35 }), water = b.m(0x7fd0ff, { t: 0.72, e: 0x1f86e0, ei: 0.6, r: 0.08 });
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * T * 2; b.limb([Math.cos(a) * 0.5, Y + 0.5, Math.sin(a) * 0.5], [Math.cos(a) * 0.35, Y + 1.7, Math.sin(a) * 0.35], 0.045, br); }
+    b.add(tor(0.42, 0.05, 5, 16), br, [0, Y + 1.5, 0], [-T / 2, 0, 0]);
+    b.add(sph(0.5, 12, 10), water, [0, Y + 2.05, 0]);
+    b.add(sph(0.2, 8, 6), b.m(0xeaffff, { e: P.cyan, ei: 1.2 }), [0, Y + 2.05, 0]);
+    const drops = b.group([0, Y + 2.05, 0]);
+    for (let i = 0; i < 5; i++) b.add(sph(0.07, 6, 4), water, [Math.cos(i * 1.26) * 0.75, Math.sin(i * 2.5) * 0.15, Math.sin(i * 1.26) * 0.75], null, null, drops);
+    b.spin.push({ obj: drops, speed: 1.6 });
+    b.add(tor(0.52, 0.04, 5, 16), b.team, [0, Y + 0.6, 0], [-T / 2, 0, 0]);
+  },
+  relic_stormvane(b) {
+    const ir = b.m(P.iron, { m: 0.5, r: 0.5 }), cu = b.m(P.copper, { m: 0.6, r: 0.35 });
+    b.limb([0, Y + 0.4, 0], [0, Y + 2.7, 0], 0.06, ir);
+    b.add(box(0.5, 0.08, 0.08), ir, [0, Y + 1.6, 0]);
+    b.add(box(0.08, 0.08, 0.5), ir, [0, Y + 1.6, 0]);
+    const vane = b.group([0, Y + 2.2, 0]);
+    b.add(box(0.05, 0.05, 1.2), cu, [0, 0, 0], null, null, vane);
+    b.add(cone(0.12, 0.3, 4), cu, [0, 0, 0.7], [T / 2, 0, 0], null, vane);
+    b.add(box(0.03, 0.35, 0.3), b.team, [0, 0, -0.55], null, null, vane);
+    b.spin.push({ obj: vane, speed: 0.5 });
+    const cups = b.group([0, Y + 2.75, 0]);
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * T * 2; b.limb([0, 0, 0], [Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45], 0.02, ir, cups); b.add(hemi(0.12), cu, [Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45], [0, -a, T / 2], null, cups); }
+    b.spin.push({ obj: cups, speed: 5 });
+    b.add(cone(0.05, 0.4, 3), b.m(0xfff2a0, { e: 0xffd23a, ei: 1.5 }), [0, Y + 3.0, 0], [0, 0, 0.5]);
+  },
   relic_lens(b) {
     const br = b.m(P.brass, { m: 0.6, r: 0.35 });
     b.limb([0, Y + 0.4, 0], [0, Y + 1.5, 0], 0.08, P.iron);
@@ -533,8 +900,25 @@ const builders = {
 };
 
 // Builders drawn without the round base (wall segments, relics on a plinth).
-const BASELESS = new Set(['bone_wall', 'brass_barricade']);
-const RELIC = new Set(['relic_obelisk', 'relic_censer', 'relic_dynamo', 'relic_lens']);
+const BASELESS = new Set(['bone_wall', 'brass_barricade', 'thorn_wall', 'glass_wall']);
+const RELIC = new Set(['relic_obelisk', 'relic_censer', 'relic_dynamo', 'relic_lens', 'relic_seedstone', 'relic_moonwell', 'relic_tideorb', 'relic_stormvane']);
+// What a model is made of: picks its death (shatter: bone/glass, crumble: construct/wall/wood/stone,
+// dissolve: spirit, fall: beast/flesh) and the colour of the debris.
+const MATTER = {
+  skeleton: 'bone', bonehound: 'bone', bone_colossus: 'bone', bone_wall: 'wall', wraith: 'spirit', grave_totem: 'stone',
+  plague_cauldron: 'construct', automaton: 'construct', mortar: 'construct', steam_knight: 'construct', gyrocopter: 'construct',
+  tesla_coil: 'construct', turret: 'construct', shield_pylon: 'construct', drone: 'construct', signal_drone: 'construct',
+  brass_barricade: 'wall', wolf: 'beast', stag: 'beast', hawk: 'beast', treant: 'wood', grove_heart: 'wood', briar_trap: 'wood',
+  thorn_wall: 'wall', sporeling: 'spirit', dryad: 'spirit', gale_sprite: 'spirit', glass_golem: 'glass', glass_wall: 'glass',
+  lightning_rod: 'construct', mist_pylon: 'stone',
+};
+const DEBRIS = {
+  bone: [0xeadfc4, 0xc8b991], glass: [0xbfeeff, 0x7fd0f0, 0xffffff], construct: [0x8a939b, 0xc99a3e, 0x4a4b50], wall: [0x9d978c, 0x7d6a50],
+  wood: [0x6b4b30, 0x5c9a34], stone: [0xa49e92, 0x8a857a], beast: [0xb8ad98], flesh: [0xb8ad98],
+};
+const SPIRIT = { wraith: 0x8fd8e0, sporeling: 0xa8d860, dryad: 0x8fcf6a, gale_sprite: 0x9fe0d8 };
+export const matterOf = (key) => MATTER[key] || (RELIC.has(key) ? 'stone' : 'flesh');
+export const debrisColors = (key) => (matterOf(key) === 'spirit' ? [SPIRIT[key] ?? 0xcfe8ee] : DEBRIS[matterOf(key)] ?? DEBRIS.flesh);
 export const isWallModel = (key) => BASELESS.has(key);
 
 function relicBase(b) {
@@ -557,7 +941,8 @@ function banner(b) {
  * buildModel(key, owner, radius, {commander, figure}) -> THREE.Group
  * `figure` scales the figure's height (width grows half as much) above an unchanged base,
  * so miniatures read at table distance without crowding each other's bases.
- * userData: { key, spin:[{obj,speed}], bob:Object3D|undefined, height, wall:boolean }
+ * userData: { key, spin:[{obj,speed}], bob:Object3D|undefined, height, wall:boolean, fig (the figure group above
+ *   the base), figScale, matter: 'bone'|'glass'|'construct'|'wall'|'wood'|'stone'|'spirit'|'beast'|'flesh' }
  */
 export function buildModel(key, owner, radius = 0.6, opts = {}) {
   const k = builders[key] ? key : 'pawn';
@@ -575,7 +960,7 @@ export function buildModel(key, owner, radius = 0.6, opts = {}) {
   root.scale.setScalar(radius);
   root.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(root);
-  root.userData = { key: k, spin: b.spin, bob: fig.userData.bob, height: bb.max.y, wall: BASELESS.has(k) };
+  root.userData = { key: k, spin: b.spin, bob: fig.userData.bob, height: bb.max.y, wall: BASELESS.has(k), fig, figScale: fig.scale.clone(), matter: matterOf(k) };
   return root;
 }
 

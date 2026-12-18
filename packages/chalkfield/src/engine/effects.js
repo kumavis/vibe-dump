@@ -1,13 +1,14 @@
 // Effect DSL interpreter: selectors + ops. `ec` (effect context) is
-// { controller, selfId, originId, targets, event:{on,targetId,sourceId}|null, areaKeys:Set }.
+// { controller, selfId, originId, targets, event:{on,targetId,sourceId}|null, areaKeys:Set, vfx }.
+// `vfx` (view-only key from the card/ability/trigger) rides along on areaEffect/damageDealt events.
 // For spells selfId is the caster's commander and originId the commander or
 // conduit the spell was cast through (cone/line apex). Each effect resolves its
 // selector once and applies to all targets as a batch in age order; targets
 // that died earlier in the same stack item (hp <= 0) or vanished are skipped.
 import { RULES } from './config.js';
-import { aimAngle, dist, inArea, inField } from './geometry.js';
+import { aimAngle, dist, edgeDist, inArea, inField } from './geometry.js';
 import { getDef } from './registry.js';
-import { getEnt, getStats, passFilter, byBorn, isMobileKind } from './stats.js';
+import { getEnt, getStats, passFilter, byBorn, isMobileKind, condsOk } from './stats.js';
 import { emit, dealDamage, drawCards, findFreeSpot, isFree, spawnEntity, setMana } from './core.js';
 import { hasLoS } from './nav.js';
 
@@ -30,10 +31,11 @@ function resolve(state, ctx, sel, ec) {
   }
   if (sel.all) {
     return Object.values(state.entities)
-      .filter((e) => passFilter(e, sel.all, ec.controller) && kindOk(e, sel.kind))
+      .filter((e) => passFilter(e, sel.all, ec.controller) && kindOk(e, sel.kind) && condsOk(state, e, sel.cond))
       .filter((e) => !(sel.excludeSelf && e.id === ec.selfId))
       .sort(byBorn);
   }
+  if (sel.chain) return chainHits(state, ctx, sel, ec);
   if (sel.area) {
     const area = sel.area;
     const at = resolve(state, ctx, sel.at ?? 'self', ec)[0];
@@ -41,16 +43,46 @@ function resolve(state, ctx, sel, ec) {
     const src = getEnt(state, ec.originId ?? ec.selfId) || at;
     const origin = area.shape === 'circle' ? at : src;
     const dir = area.shape === 'circle' ? 0 : aimAngle(origin, at);
-    const ev = { type: 'areaEffect', shape: area.shape, x: origin.x, z: origin.z, dir, tint: area.tint ?? null, owner: ec.controller };
+    const ev = { type: 'areaEffect', shape: area.shape, x: origin.x, z: origin.z, dir, tint: area.tint ?? null, owner: ec.controller, vfx: area.vfx ?? ec.vfx ?? null };
     if (area.shape === 'circle') ev.radius = area.radius;
     else if (area.shape === 'cone') Object.assign(ev, { angle: area.angle, length: area.length });
     else Object.assign(ev, { length: area.length, width: area.width });
     const key = JSON.stringify(ev);
     if (!ec.areaKeys.has(key)) { ec.areaKeys.add(key); emit(state, ctx, ev); }
     return areaHits(state, area, origin, at, { filter: sel.filter || 'all', controller: ec.controller,
-      exclude: sel.excludeSelf || area.shape !== 'circle' ? [ec.selfId, src.id] : [], kind: sel.kind });
+      exclude: sel.excludeSelf || area.shape !== 'circle' ? [ec.selfId, src.id] : [], kind: sel.kind })
+      .filter((e) => condsOk(state, e, sel.cond));
   }
   throw new Error('bad selector ' + JSON.stringify(sel));
+}
+
+// Chain selector `{ chain: n, from: Selector, range, filter?, kind? }`: starts at `from` (an entity
+// or point; an entity that passes the filter is the first hit), then repeatedly jumps to the nearest
+// entity not hit yet that passes the filter and is within `range` spans (edge to edge) of the last
+// one hit (of the start for the first jump) until n are hit. No LoS needed. Ties: oldest first.
+// Each jump emits a thin 'line' areaEffect (view only) from the last point to the new hit.
+function chainHits(state, ctx, sel, ec) {
+  const start = resolve(state, ctx, sel.from ?? 'self', ec)[0];
+  if (!start) return [];
+  const filter = sel.filter || 'enemy';
+  const ok = (e) => alive(state, e) && kindOk(e, sel.kind) && passFilter(e, filter, ec.controller) && condsOk(state, e, sel.cond);
+  const hits = [];
+  let at = { id: start.id, x: start.x, z: start.z, radius: start.radius || 0 };
+  if (start.id && ok(start)) hits.push(start);
+  while (hits.length < sel.chain) {
+    const next = Object.values(state.entities).filter((e) => ok(e) && !hits.includes(e) && e.id !== at.id)
+      .filter((e) => edgeDist(at, e) <= (sel.range ?? 3) + RULES.eps)
+      .sort((a, b) => edgeDist(at, a) - edgeDist(at, b) || a.born - b.born)[0];
+    if (!next) break;
+    const L = dist(at, next);
+    if (L > RULES.eps) {
+      emit(state, ctx, { type: 'areaEffect', shape: 'line', x: at.x, z: at.z, dir: aimAngle(at, next), length: L, width: 0.4,
+        tint: null, owner: ec.controller, vfx: sel.vfx ?? ec.vfx ?? null, chain: true });
+    }
+    hits.push(next);
+    at = next;
+  }
+  return hits;
 }
 
 // Entities an area covers: base overlaps the area; cone/line need LoS from the origin.
@@ -93,7 +125,7 @@ function moveForced(state, ctx, e, from, distance, toward, stopR, srcId) {
     emit(state, ctx, { type: 'entityMoved', id: e.id, from: start, to: { ...to }, path: [start, { ...to }], forced: true });
   }
   const dmg = Math.floor(distance - ok + 1e-3);
-  if (dmg >= 1) dealDamage(state, ctx, e.id, dmg, srcId ?? null);
+  if (dmg >= 1) dealDamage(state, ctx, e.id, dmg, srcId ?? null, { cause: 'collision' });
 }
 
 // Spots a formation summon would use: [{x,z,radius,valid}]. `line`: segments
@@ -126,13 +158,14 @@ function applyStatus(state, ctx, e, fx) {
 
 const OPS = {
   damage(state, ctx, fx, ec) {
-    for (const e of selectEntities(state, ctx, fx.to, ec)) if (alive(state, e)) dealDamage(state, ctx, e.id, fx.amount, ec.selfId);
+    for (const e of selectEntities(state, ctx, fx.to, ec)) if (alive(state, e)) dealDamage(state, ctx, e.id, fx.amount, ec.selfId, { cause: 'effect', vfx: fx.vfx ?? ec.vfx });
   },
   heal(state, ctx, fx, ec) {
     for (const e of selectEntities(state, ctx, fx.to, ec)) {
       if (e.kind === 'artifact') continue;
       const max = getStats(state, e.id).maxHp;
       const amount = Math.max(0, Math.min(fx.amount, max - e.hp));
+      if (!amount) continue; // full hp: nothing to show (area heals touch many healthy units)
       e.hp += amount;
       emit(state, ctx, { type: 'healed', id: e.id, amount });
     }

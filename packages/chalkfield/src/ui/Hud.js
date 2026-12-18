@@ -3,11 +3,18 @@
 // clicks through callbacks (onCard, onNext, onEndTurn, onAbility, onRematch).
 // Perspective comes from setMode({ canAct, viewSeat, spectator, names? }) when the
 // integrator sets one, else from isHumanTurn (local AI / hotseat games).
+import { play as playSound } from '../view/sfx.js';
+
 const PHASES = [['main1', 'Main'], ['combat', 'Combat'], ['main2', 'Main'], ['end', 'End']];
 const DECK_NAMES = { ashen: 'Ashen Covenant', brass: 'Brass Foundry' };
-const WELL_NAMES = { w0: 'centre', w1: 'north', w2: 'south' };
+// A well's name from where it sits (any map): north = -z, west = -x (player 0's side).
+export function wellName(w) {
+  const ns = w.z < -3 ? 'north' : w.z > 3 ? 'south' : '', ew = w.x < -3 ? 'west' : w.x > 3 ? 'east' : '';
+  const where = ns && ew ? `${ns}-${ew}` : ns || ew || 'centre';
+  return /^h\d/.test(w.id) ? `${ew || where} home` : where;
+}
 const KIND_LABEL = { unit: 'Unit', spell: 'Spell', emplacement: 'Emplacement', commander: 'Commander', artifact: 'Artifact' };
-const STATUS_WORD = { stun: 'stunned', burn: 'burning', shield: 'shielded' };
+const STATUS_WORD = { stun: 'stunned', burn: 'burning', shield: 'shielded', root: 'rooted' };
 const PHASE_WORD = { main1: 'first main phase', combat: 'combat', main2: 'second main phase' };
 export const KEYWORD_HELP = {
   rush: 'Arrives with full AP: can move and attack the turn it lands.',
@@ -245,7 +252,10 @@ export class Hud {
   }
   tag(p, text) { return `<b class="cf-o${p}">${esc(text)}</b>`; }
   etag(id) { const e = this.ent(id); return e ? this.tag(e.owner, this.entName(id)) : 'something'; }
-  ptag(p) { return this.tag(p, this.deckName(p)); }
+  // Same deck on both sides: add who it is, so the feed never reads "Ashen Covenant hits Ashen Covenant".
+  sideName(p) { return this.mirror() ? `${this.deckName(p)} (${this.who(p)})` : this.deckName(p); }
+  mirror() { const pl = this.state?.players; return !!pl && pl[0].deckId === pl[1].deckId; }
+  ptag(p) { return this.tag(p, this.sideName(p)); }
 
   // ---------------------------------------------------------------- update
   update(state) {
@@ -334,6 +344,7 @@ export class Hud {
     this.elPrompt.classList.toggle('cf-hidden', !text);
   }
   flash(text) {
+    playSound('error');
     this.elToast.textContent = text;
     this.elToast.classList.remove('cf-hidden', 'cf-toast-in');
     void this.elToast.offsetWidth;
@@ -360,7 +371,7 @@ export class Hud {
       else if (!m.canAct) badge = `<span class="cf-badge">${m.viewSeat != null && p !== m.viewSeat ? 'Their turn' : 'Waiting'}</span>`;
     }
     this.elTurn.innerHTML = s.winner != null ? 'Game over'
-      : `Turn ${s.turn} \u00b7 ${this.ptag(p)} <span class="cf-dim">(${esc(this.who(p))})</span>${badge}`;
+      : `Turn ${s.turn} \u00b7 ${this.tag(p, this.deckName(p))} <span class="cf-dim">(${esc(this.who(p))})</span>${badge}`;
   }
 
   renderPlayers() {
@@ -394,14 +405,15 @@ export class Hud {
     const mine = s.active === p;
     const manaWells = s.wells.filter((w) => (w.type ?? 'mana') === 'mana');
     const held = manaWells.filter((w) => w.owner === p).length;
-    const curBase = base((pl.turnsTaken ?? 1) - 1), paid = Math.max(0, pl.income - curBase);
+    const opening = pl.turnsTaken === 1 ? (R.openingMana?.[p] ?? 0) : 0;   // going-second bonus, first turn only
+    const curBase = base((pl.turnsTaken ?? 1) - 1), paid = Math.max(0, pl.income - curBase - opening);
     const nextBase = base(pl.turnsTaken ?? 0), nextIncome = nextBase + R.perWell * held;
     const total = Math.max(pl.income, pl.mana);
     let pips = '';
     for (let i = 0; i < total; i++) pips += `<i class="${i < pl.mana ? 'cf-on' : ''}"></i>`;
     const wellList = s.wells.map((w) => {
       const arch = w.type === 'archive';
-      const ttl = `${arch ? 'Archive' : 'Mana'} well (${WELL_NAMES[w.id] || w.id}): ${w.owner == null ? 'neutral' : 'held by ' + this.deckName(w.owner)}. ${arch ? 'Its holder draws 1 extra card at turn start.' : `+${R.perWell} mana at its holder's turn start.`}`;
+      const ttl = `${arch ? 'Archive' : 'Mana'} well (${wellName(w)}): ${w.owner == null ? 'neutral' : 'held by ' + this.sideName(w.owner)}. ${arch ? 'Its holder draws 1 extra card at turn start.' : `+${R.perWell} mana at its holder's turn start.`}`;
       return `<i class="cf-well ${arch ? 'cf-archive' : ''} ${w.owner == null ? '' : 'cf-bg' + w.owner}" title="${esc(ttl)}"></i>`;
     }).join('');
     const arch = s.wells.find((w) => w.type === 'archive');
@@ -411,8 +423,8 @@ export class Hud {
     const fatigue = lib ? (lib <= 3 ? `<div class="cf-income cf-warn">Library: ${plural(lib, 'card')} left</div>` : '')
       : `<div class="cf-income cf-fatigue">Library empty: each draw deals fatigue to your commander (next: <b>${(pl.fatigue ?? 0) + 1}</b>)</div>`;
     this.elMana.innerHTML = `
-      <div class="cf-manarow"><span class="cf-big">${mine ? pl.mana : 0}</span><span class="cf-dim">/ ${pl.income} mana${p !== this.mode?.viewSeat && this.mode ? ' \u00b7 ' + esc(this.deckName(p)) : ''}</span><span class="cf-pips">${mine ? pips : ''}</span></div>
-      <div class="cf-income" title="Base income grows by 1 every ${R.incomeEvery ?? 2} of your turns, up to ${R.incomeCap ?? 6}. Mana wells add ${R.perWell} each.">${pl.turnsTaken ? `Income ${pl.income} = ${curBase} base + ${plural(paid, 'well')}` : 'No income yet: paid at the start of your turn'}</div>
+      <div class="cf-manarow"><span class="cf-big">${mine ? pl.mana : 0}</span><span class="cf-dim">/ ${pl.income} mana${p !== this.mode?.viewSeat && this.mode ? ' \u00b7 ' + esc(this.sideName(p)) : ''}</span><span class="cf-pips">${mine ? pips : ''}</span></div>
+      <div class="cf-income" title="Base income grows by 1 every ${R.incomeEvery ?? 2} of your turns, up to ${R.incomeCap ?? 6}. Mana wells add ${R.perWell} each.">${pl.turnsTaken ? `Income ${pl.income} = ${curBase} base + ${plural(paid, 'well')}${opening ? ` + ${opening} going second` : ''}` : 'No income yet: paid at the start of your turn'}</div>
       <div class="cf-income">${wellList} next turn: ${nextBase} base + ${plural(held, 'well')} = <b>${nextIncome}</b> if held</div>
       ${archTxt ? `<div class="cf-income">${archTxt}</div>` : ''}${fatigue}`;
   }
@@ -542,7 +554,7 @@ export class Hud {
     }).join('');
     this.elInspect.innerHTML = `
       <div class="cf-iname"><i class="cf-dot cf-bg${e.owner}"></i>${esc(def.name || e.defId)}</div>
-      <div class="cf-dim">${KIND_LABEL[e.kind] || e.kind} \u00b7 ${esc(this.deckName(e.owner))}</div>
+      <div class="cf-dim">${KIND_LABEL[e.kind] || e.kind} \u00b7 ${esc(this.sideName(e.owner))}</div>
       ${stats.length ? `<div class="cf-istats">${stats.join('')}</div>` : ''}
       ${lines.join('')}
       ${kws ? `<div class="cf-kws">${kws}</div>` : ''}
@@ -557,10 +569,10 @@ export class Hud {
     this.elOver.classList.toggle('cf-hidden', !over);
     if (!over) return;
     const w = s.winner, m = this.mode;
-    const title = m ? (m.viewSeat == null || m.spectator ? `${this.deckName(w)} wins` : w === m.viewSeat ? 'Victory' : 'Defeat')
+    const title = m ? (m.viewSeat == null || m.spectator ? `${this.sideName(w)} wins` : w === m.viewSeat ? 'Victory' : 'Defeat')
       : this.hotseat() ? `${this.who(w)} wins` : this.ctrl(w) === 'human' ? 'Victory' : 'Defeat';
     this.elOver.innerHTML = `<div class="cf-overbox"><div class="cf-overtitle cf-o${w}">${esc(title)}</div>
-      <div>${esc(this.deckName(w))} destroyed the enemy commander on turn ${s.turn}.</div>
+      <div>${esc(this.sideName(w))} destroyed ${esc(this.sideName(1 - w))}\u2019s commander on turn ${s.turn}.</div>
       <button class="cf-rematch">${m?.spectator ? 'Back' : 'Rematch'}</button></div>`;
     this.elOver.querySelector('.cf-rematch').onclick = () => this.cb.onRematch?.();
   }
@@ -588,8 +600,8 @@ export class Hud {
     this.elFeedList.scrollTop = this.elFeedList.scrollHeight;
     if (banner != null && this.state.winner == null) {
       const m = this.mode;
-      const text = m ? (m.viewSeat === banner && !m.spectator ? 'Your turn' : `${this.deckName(banner)} turn`)
-        : this.hotseat() ? `${this.who(banner)} \u2014 ${this.deckName(banner)}` : this.ctrl(banner) === 'ai' ? `${this.deckName(banner)} turn` : 'Your turn';
+      const text = m ? (m.viewSeat === banner && !m.spectator ? 'Your turn' : `${this.sideName(banner)} turn`)
+        : this.hotseat() ? `${this.who(banner)} \u2014 ${this.deckName(banner)}` : this.ctrl(banner) === 'ai' ? `${this.sideName(banner)} turn` : 'Your turn';
       this.banner(text, banner);
     }
   }
@@ -610,9 +622,10 @@ export class Hud {
           this._income = null;
           const pl = s.players[ev.player];
           const b = this.E.baseIncome ? this.E.baseIncome(Math.max(0, (pl.turnsTaken ?? 1) - 1)) : R.baseIncome;
-          const n = Math.max(0, ev.income - b);
+          const o = pl.turnsTaken === 1 ? (R.openingMana?.[ev.player] ?? 0) : 0;   // going-second bonus
+          const n = Math.max(0, ev.income - b - o);
           // replayed history may predate the current turnsTaken: fall back to the plain total
-          this.line(n <= s.wells.length ? `+${ev.income} mana (${b} base + ${plural(n, 'well')})` : `+${ev.income} mana`, 'cf-minor');
+          this.line(n <= s.wells.length ? `+${ev.income} mana (${b} base + ${plural(n, 'well')}${o ? ` + ${o} going second` : ''})` : `+${ev.income} mana`, 'cf-minor');
         }
         break;
       case 'cardDrawn':
@@ -648,7 +661,7 @@ export class Hud {
       case 'artifactCaptured': this.line(`${this.ptag(ev.owner)} captures ${this.etag(ev.id)}`); break;
       case 'entityDied': this.line(`${this.etag(ev.id)} ${ev.kind === 'artifact' ? 'is destroyed' : 'dies'}`, 'cf-death'); break;
       case 'wellCaptured': {
-        const w = s.wells.find((x) => x.id === ev.wellId), nm = `${WELL_NAMES[ev.wellId] || ev.wellId} ${w?.type === 'archive' ? 'archive' : 'well'}`;
+        const w = s.wells.find((x) => x.id === ev.wellId), nm = `${w ? wellName(w) : ev.wellId} ${w?.type === 'archive' ? 'archive' : 'well'}`;
         this.line(ev.owner == null ? `The ${nm} goes neutral` : `${this.ptag(ev.owner)} holds the ${nm}`, 'cf-minor');
         break;
       }

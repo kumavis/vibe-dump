@@ -6,7 +6,9 @@
 //                    a new id applies to games created/opened afterwards (main.js adopts the
 //                    stored id that holds a seat in the game being opened, see identity.js).
 //     net.repo       the automerge-repo Repo
-//     net.createGame({ mode:'ai'|'hotseat'|'online', deck, name, seed?, opponentDeck?, seats? }) -> session
+//     net.createGame({ mode:'ai'|'hotseat'|'online', deck, name, seed?, opponentDeck?, seats?, map? }) -> session
+//         map: engine map id (default engine.DEFAULT_MAP / 'crossroads'), stored as doc.map and passed
+//         to engine.createGame by every replica. Rematch: pass the old doc's map (main.js does).
 //         seats (rematch): both seats copied as given, status 'playing'. Otherwise creator takes seat 0. ai: seat 1 = {ai:true, other deck}, status 'playing'.
 //         hotseat: creator holds both seats, 'playing'. online: seat 1 null, status 'lobby'.
 //     net.openGame(urlOrDocId, { timeout = 10000 }?) -> Promise<session>
@@ -41,7 +43,7 @@
 //   gameIdFromLocation(loc = location) -> documentId | null      (#g=<documentId>)
 //   linkFor(sessionOrDocId, loc = location) -> 'https://.../chalkfield/#g=<documentId>'
 //
-// Doc: { schema, seed, mode, status:'lobby'|'playing'|'over', createdBy, createdAt,
+// Doc: { schema, seed, map, mode, status:'lobby'|'playing'|'over', createdBy, createdAt,
 //        seats:[{clientId,name,deck,ai?}|null, x2], actions:[{seat, clientId, action}], next?: url }
 // An entry counts only if its clientId holds that seat in the merged doc (AI seat: createdBy).
 // Schema mismatch: the session is read-only (schemaOk false, state stays null, every write refuses).
@@ -147,13 +149,15 @@ export async function createNet(opts = {}) {
       const deckIds = Object.keys(registry?.DECKS || engine.getRegistry?.()?.DECKS || {});
       const other = o.opponentDeck || deckIds.find((d) => d !== deck) || deck;
       const seed = o.seed ?? ((Math.random() * 2 ** 31) >>> 0) + 1;
+      const map = o.map ?? engine.DEFAULT_MAP ?? 'crossroads';
+      if (engine.getMap && !engine.getMap(map)) throw new Error('Unknown map: ' + map);
       const me = { clientId, name, deck };
       const seat1 = mode === 'ai' ? { clientId, name: 'AI', deck: other, ai: true }
         : mode === 'hotseat' ? { clientId, name: o.name2 || 'Player 2', deck: other } : null;
       // o.seats (rematch): copy both seats as they were, so players keep theirs; starts playing.
       const seats = o.seats ? JSON.parse(JSON.stringify(o.seats)) : [me, seat1];
       const handle = repo.create({
-        schema: SCHEMA_VERSION, seed, mode, status: mode === 'online' && !(seats[0] && seats[1]) ? 'lobby' : 'playing',
+        schema: SCHEMA_VERSION, seed, map, mode, status: mode === 'online' && !(seats[0] && seats[1]) ? 'lobby' : 'playing',
         createdBy: clientId, createdAt: Date.now(), seats, actions: [],
       });
       if (mode === 'online') ensureRelay();

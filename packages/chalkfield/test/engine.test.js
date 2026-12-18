@@ -5,7 +5,7 @@ import { E, game, put, give, act, fail, cast, cmdOf, near, toCombat } from './en
 // ---- tests ----
 test('createGame: setup, turn 1 in main1 with mana paid, deterministic, schema', () => {
   const s = game(7);
-  assert.equal(s.schema, E.SCHEMA_VERSION); assert.equal(E.SCHEMA_VERSION, 3);
+  assert.equal(s.schema, E.SCHEMA_VERSION); assert.equal(E.SCHEMA_VERSION, 5);
   assert.equal(s.turn, 1); assert.equal(s.active, 0); assert.equal(s.phase, 'main1');
   assert.equal(s.players[0].mana, 3);
   assert.equal(s.players[0].hand.length, 4, 'player 0 skips the turn-1 draw'); assert.equal(s.players[1].hand.length, 4);
@@ -282,7 +282,7 @@ test('wells: control is live, payout only at turn start after holding through en
   act(s, { type: 'nextPhase' });
   assert.equal(s.players[0].mana, 3, 'no mid-turn top-up');
   act(s, { type: 'endTurn' });
-  assert.equal(s.players[1].mana, 3);
+  assert.equal(s.players[1].mana, 3 + E.RULES.openingMana[1], 'seat 1 opening bonus');
   act(s, { type: 'endTurn' });
   assert.equal(s.players[0].income, 4, 'base 3 + 1 mana well'); assert.equal(s.players[0].mana, 4);
   act(s, { type: 'endTurn' }); // p1 contests

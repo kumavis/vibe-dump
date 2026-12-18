@@ -1,11 +1,11 @@
 // Read-only queries for UI, AI and action validation. Never mutate state.
 // Errors are { code, text } (plain words for the UI); validateAction returns the text.
 import { RULES } from './config.js';
-import { dist, edgeDist, inField } from './geometry.js';
+import { dist, edgeDist, inField, isWall as isWallObs, segHitsObstacle } from './geometry.js';
 import { getDef } from './registry.js';
-import { getStats, passFilter, isStunned, byBorn, engagers, isEngaged, isMobileKind } from './stats.js';
+import { getStats, passFilter, isStunned, byBorn, engagers, isEngaged, isMobileKind, hasStatus, entityCond } from './stats.js';
 import { isFree, findFreeSpot } from './core.js';
-import { hasLoS, pathTo, alongPath, reachableGoal } from './nav.js';
+import { hasLoS, losBlocker, pathTo, alongPath, reachableGoal } from './nav.js';
 import { areaHits, formationSpots } from './effects.js';
 
 const MAIN = ['main1', 'main2'];
@@ -81,6 +81,10 @@ function condError(state, info, spec, t, e) {
       if (!e || e.kind === 'artifact' || e.hp >= getStats(state, e.id).maxHp) return err('cond', 'Pick a damaged unit');
     } else if (c === 'engaged') {
       if (!e || !isEngaged(state, e)) return err('cond', 'Pick an engaged unit');
+    } else if (c === 'notMoved') {
+      if (!e || !entityCond(state, e, c)) return err('cond', 'Pick a unit that has not moved this turn');
+    } else if (c === 'rooted') {
+      if (!e || !entityCond(state, e, c)) return err('cond', 'Pick a rooted unit');
     } else if (c && c.nearAllyKind) {
       const p = e || { x: t.x, z: t.z, radius: 0 };
       const ok = Object.values(state.entities).some((a) => a.owner === info.controller && a.kind === c.nearAllyKind &&
@@ -132,7 +136,7 @@ export function targetError(state, src, i, target) {
     const c = condError(state, info, spec, target, null);
     if (c) return c;
     const r = reachingOrigins(state, info, spec, target, null);
-    if (!r.inRange) return err('range', spec.placement ? `Must be within ${spec.range} spans of your commander` : 'Out of range');
+    if (!r.inRange) return err('range', spec.placement ? `Too far: must be within ${spec.range} spans of your commander` : 'Out of range');
     if (!r.ok.length) return err('los', 'No line of sight');
     if (spec.deploy === 'line' && !behindLine(deployLine(state, info.controller), target)) return err('line', LINE_TEXT);
     if (spec.placement && !isFree(state, target.x, target.z, spec.radius)) return err('blocked', 'That spot is occupied');
@@ -150,8 +154,12 @@ function targetsError(state, src, targets) {
     const e = targetError(state, src, i, targets[i]);
     if (e) return e;
   }
+  // a wall (line formation) needs room for at least one segment
+  const segs = previewSummon(state, src, targets);
+  if (segs.length > 1 && !segs.some((g) => g.valid)) return err('blocked', NO_ROOM);
   return null;
 }
+const NO_ROOM = 'No room there: every segment is blocked';
 
 // The commander or conduit a cast goes through: nearest origin that reaches the first target.
 export function getCastOrigin(state, src, targets = []) {
@@ -236,6 +244,7 @@ function movePreError(state, unitId) {
   if (!e || e.owner !== state.active) return err('owner', 'Not your unit');
   if (!isMobileKind(e)) return err('immobile', 'This cannot move');
   if (getStats(state, unitId).move <= 0) return err('immobile', 'This cannot move');
+  if (hasStatus(e, 'root')) return err('rooted', 'Rooted: cannot move this turn');
   const cost = moveApCost(state, e);
   if (e.ap < cost) return err('ap', isStunned(e) ? 'Stunned' : cost > RULES.moveAp ? `Engaged: moving needs ${cost} AP` : 'No AP left');
   return null;
@@ -305,7 +314,9 @@ function reachError(state, a, t) {
   const d = edgeDist(a, t);
   // Anything in melee reach (= engagement distance) can be hit, so two engaged fighters can always trade blows.
   if (!within(d, Math.max(getStats(state, a.id).range, RULES.meleeRange))) return err('range', 'Out of range \u2014 move closer');
-  if (d > RULES.meleeRange + RULES.eps && !hasLoS(state, a, t)) return err('los', 'No line of sight');
+  // Melee needs no LoS past props and blockers, but never reaches through a map wall.
+  const blk = d > RULES.meleeRange + RULES.eps ? losBlocker(state, a, t) : state.obstacles.find((o) => isWallObs(o) && segHitsObstacle(a, t, o));
+  if (blk) return err('los', `No line of sight: ${blk.defId ? `${getDef(blk.defId)?.name || 'a blocker'} is` : isWallObs(blk) ? 'a wall is' : 'an obstacle is'} in the way`);
   const eng = engagers(state, a);
   if (eng.length && !eng.includes(t)) return err('engaged', 'Engaged: can only attack adjacent fighters');
   return null;
@@ -447,7 +458,9 @@ function targetCombos(state, src) {
   let combos = [[]];
   for (let i = 0; i < n; i++) {
     const cands = candidateTargets(state, src, i);
-    combos = combos.flatMap((c) => cands.map((t) => [...c, t])).slice(0, 24);
+    combos = combos.flatMap((c) => cands.map((t) => [...c, t]));
+    if (i === n - 1 && n > 1) combos = combos.filter((t) => !targetsError(state, src, t));   // e.g. a wall with no room
+    combos = combos.slice(0, 24);
   }
   return combos;
 }

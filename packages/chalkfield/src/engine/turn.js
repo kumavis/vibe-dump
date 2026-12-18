@@ -19,20 +19,21 @@ export function startTurn(state, ctx, player) {
   emit(state, ctx, { type: 'turnStarted', turn: state.turn, player });
   setPhase(state, ctx, 'draw');
   for (const pl of state.players) pl.lostThisTurn = 0;
-  for (const e of Object.values(state.entities)) e.usedAbilities = [];
+  for (const e of Object.values(state.entities)) { e.usedAbilities = []; e.moved = false; }
   captureArtifacts(state, ctx, player);
   updateWells(state, ctx);
   const pl = state.players[player];
   const held = (type) => state.wells.filter((w) => w.owner === player && (w.type ?? 'mana') === type).length;
   // Both well types pay out on who held them here, before burn and turnStart triggers run.
   const archives = held('archive');
-  pl.income = baseIncome(pl.turnsTaken++) + RULES.perWell * held('mana');
+  const opening = pl.turnsTaken === 0 ? (RULES.openingMana?.[player] ?? 0) : 0; // seat compensation
+  pl.income = baseIncome(pl.turnsTaken++) + RULES.perWell * held('mana') + opening;
   setMana(state, ctx, player, pl.income);
   const own = Object.values(state.entities).filter((e) => e.owner === player).sort(byBorn);
   for (const e of own) e.ap = isStunned(e) ? 0 : getStats(state, e.id).ap;
   for (const e of own) {
     const burn = e.statuses.find((s) => s.type === 'burn');
-    if (burn && state.entities[e.id]) dealDamage(state, ctx, e.id, burn.amount, null);
+    if (burn && state.entities[e.id]) dealDamage(state, ctx, e.id, burn.amount, null, { cause: 'burn', vfx: 'fire' });
   }
   queueEvent(ctx, 'turnStart', null, { player });
   runStack(state, ctx);

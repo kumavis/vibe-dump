@@ -26,7 +26,7 @@ kbd { font: 600 10px var(--font); border: 1px solid currentColor; border-radius:
 .cf-title { font: 700 10px var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink2); padding: 7px 10px 4px; }
 
 /* ---- top: turn label + players ---- */
-.cf-turn { top: 12px; left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 5px 16px; white-space: nowrap; }
+.cf-turn { top: 12px; left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 5px 16px; white-space: nowrap; max-width: calc(100vw - 560px); overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 .cf-player { top: 12px; width: 236px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; box-shadow: 0 2px 10px rgba(20, 22, 28, 0.07); }
 .cf-p0 { left: 12px; } .cf-p1 { right: 12px; }
 .cf-player.cf-active { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink), 0 2px 10px rgba(20, 22, 28, 0.1); }
@@ -39,7 +39,7 @@ kbd { font: 600 10px var(--font); border: 1px solid currentColor; border-radius:
 .cf-counts b { color: var(--ink); }
 
 /* ---- inspect (left) ---- */
-.cf-inspect { left: 12px; top: 106px; width: 236px; padding: 9px 10px; max-height: calc(100vh - 360px); overflow: auto; }
+.cf-inspect { left: 12px; top: 136px; width: 236px; padding: 9px 10px; max-height: calc(100vh - 390px); overflow: auto; }
 .cf-iname { font-weight: 800; font-size: 15px; }
 .cf-istats { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 7px 0 4px; font: 700 15px var(--font); }
 .cf-istats small, .cf-cstats small { font: 600 9px var(--font); color: var(--ink2); margin-right: 2px; letter-spacing: 0.04em; }
@@ -176,12 +176,12 @@ kbd { font: 600 10px var(--font); border: 1px solid currentColor; border-radius:
 .cf-handnote { left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 6px 14px; font-size: 12px; white-space: nowrap; }
 
 /* ---- prompt / toast / banner / game over ---- */
-.cf-prompt { left: 50%; top: 52px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 6px 14px; border-radius: 16px; font-size: 13px; white-space: nowrap; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2); }
+.cf-prompt { left: 50%; top: 52px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 6px 14px; border-radius: 16px; font-size: 13px; width: max-content; max-width: calc(100vw - 540px); box-sizing: border-box; text-align: center; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2); }
 .cf-prompt .cf-dim { color: #b8bcc6; }
 .cf-prompt .cf-why { color: #ffb4a8; font-weight: 700; }
 .cf-prompt .cf-ok { color: #9fe8a8; font-weight: 700; }
 .cf-badge { margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; vertical-align: 1px; }
-.cf-toast { left: 50%; top: 90px; transform: translateX(-50%); background: #fff; color: #b0301f; border: 1.5px solid #b0301f; padding: 5px 14px; border-radius: 14px; font-weight: 700; font-size: 13px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12); }
+.cf-toast { left: 50%; top: 104px; transform: translateX(-50%); background: #fff; color: #b0301f; border: 1.5px solid #b0301f; padding: 5px 14px; border-radius: 14px; font-weight: 700; font-size: 13px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12); }
 .cf-toast.cf-toast-in { animation: cf-toast 0.25s ease-out; }
 @keyframes cf-toast { 0% { transform: translate(-50%, -6px); opacity: 0; } 100% { transform: translate(-50%, 0); opacity: 1; } }
 .cf-banner { left: 0; right: 0; top: 34%; text-align: center; font: 900 46px var(--font); letter-spacing: -0.01em; }
@@ -196,12 +196,14 @@ kbd { font: 600 10px var(--font); border: 1px solid currentColor; border-radius:
 @media (max-width: 1100px) {
   .cf-player, .cf-inspect, .cf-mana { width: 200px; }
   .cf-feed, .cf-turnctl { width: 214px; }
+  .cf-prompt { max-width: calc(100vw - 464px); }
+  .cf-turn { max-width: calc(100vw - 488px); }
 }
 
 /* ---- start overlay (integration) ---- */
 .cf-start { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(250, 249, 246, 0.55); transition: background 0.25s; }
 .cf-start.cf-hidden { display: none; }
-.cf-startbox { width: 460px; max-width: calc(100vw - 32px); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 40px rgba(20, 22, 28, 0.12); padding: 22px 24px 18px; }
+.cf-startbox { width: 640px; max-width: calc(100vw - 32px); max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 40px rgba(20, 22, 28, 0.12); padding: 22px 24px 18px; }
 .cf-startbox h1 { margin: 0; font: 800 34px/1.1 var(--font); letter-spacing: -0.01em; }
 .cf-sub { margin: 6px 0 14px; color: var(--ink2); }
 .cf-plabel { font: 700 10px var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink2); margin: 10px 0 5px; }
@@ -216,7 +218,9 @@ kbd { font: 600 10px var(--font); border: 1px solid currentColor; border-radius:
 .cf-keys { margin-top: 10px; font-size: 11px; color: var(--ink2); text-align: center; }
 /* Untouched first load (gallery thumbnail): a small translucent card so the field shows behind. */
 .cf-start.cf-compact { background: transparent; place-items: end center; padding-bottom: 28px; box-sizing: border-box; }
-.cf-start.cf-compact .cf-startbox { width: 380px; padding: 14px 18px 12px; background: rgba(255, 255, 255, 0.82); }
+.cf-start.cf-compact .cf-startbox { width: 400px; padding: 14px 18px 12px; background: rgba(255, 255, 255, 0.82); }
+.cf-start.cf-compact .cf-pick { display: none; }
+.cf-start:not(.cf-compact) .cf-summary { display: none; }
 .cf-start.cf-compact h1 { font-size: 26px; }
 .cf-start.cf-compact .cf-sub { margin: 4px 0 8px; font-size: 12px; }
 .cf-start.cf-compact .cf-opts span, .cf-start.cf-compact .cf-keys { display: none; }
@@ -229,7 +233,35 @@ kbd { font: 600 10px var(--font); border: 1px solid currentColor; border-radius:
 .cf-namerow { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .cf-namerow .cf-plabel { margin: 0; white-space: nowrap; }
 .cf-namerow input, .cf-linkrow input { flex: 1; min-width: 0; font: inherit; color: inherit; border: 1.5px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fff; }
-.cf-start.cf-compact .cf-namerow { display: none; }
+
+/* start screen pickers (built from the registries in src/ui/start.js) */
+.cf-summary { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--line); border-radius: 8px; background: #fff; padding: 6px 8px; cursor: pointer; }
+.cf-summary:hover { border-color: var(--ink); }
+.cf-sumtext { flex: 1; min-width: 0; font-size: 12px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-sumtext b { font-size: 13px; }
+.cf-change { padding: 5px 10px; font-size: 12px; }
+.cf-mini { display: block; flex: none; }
+.cf-opts.cf-decks { grid-template-columns: 1fr 1fr; }
+.cf-opts .cf-deck { border-left: 5px solid var(--acc, var(--line)); padding-left: 9px; }
+.cf-opts .cf-deck.cf-on { border-left-color: var(--acc, var(--ink)); }
+.cf-opts .cf-deck .cf-cmd { color: var(--ink); font-weight: 600; margin-top: 3px; }
+.cf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-chips button { font: 600 12px var(--font); color: var(--ink); cursor: pointer; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 4px 11px; }
+.cf-chips button:hover { border-color: var(--ink); }
+.cf-chips button.cf-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.cf-note { font-size: 12px; margin-top: -1px; }
+.cf-maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px; }
+.cf-map { font: inherit; color: inherit; cursor: pointer; background: #fff; border: 1.5px solid var(--line); border-radius: 8px; padding: 4px 4px 3px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cf-map b { font-size: 12px; }
+.cf-map:hover { border-color: var(--ink); }
+.cf-map.cf-on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.cf-map .cf-mini { width: 100%; height: auto; }
+.cf-mapblurb { font-size: 12px; margin-top: 4px; min-height: 16px; }
+.cf-mapblock { display: flex; gap: 10px; align-items: center; margin: 8px 0; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fff; }
+.cf-mapblock .cf-plabel { margin: 0 0 2px; }
+.cf-mapblock .cf-dim { font-size: 12px; }
+#panel .cf-opts.cf-decks button span { display: block; font-size: 11px; color: var(--ink2); margin-top: 2px; }
+#panel .cf-opts.cf-decks button .cf-cmd { color: var(--ink); }
 #panel h2 { margin: 0 0 8px; font: 800 22px/1.15 var(--font); }
 #panel p { margin: 6px 0; }
 .cf-btns { display: flex; gap: 8px; margin-top: 14px; }
@@ -243,10 +275,18 @@ kbd { font: 600 10px var(--font); border: 1px solid currentColor; border-radius:
 .cf-seats { display: grid; gap: 5px; margin: 8px 0; }
 .cf-seat { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: #fff; }
 .cf-seat b { margin-right: 4px; }
-.cf-net { position: fixed; z-index: 6; top: 16px; left: 262px; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink2); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 2px 4px 2px 9px; }
-.cf-net i { width: 7px; height: 7px; border-radius: 50%; background: #9a9790; }
+.cf-net { position: fixed; z-index: 6; top: 106px; left: 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink2); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 2px 4px 2px 9px; }
+.cf-net i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #9a9790; }
 .cf-net[data-k='synced'] i { background: #2e9d57; }
 .cf-net[data-k='offline'] i { background: #e0a020; }
 .cf-net button { font: 600 11px var(--font); color: var(--ink2); cursor: pointer; background: none; border: 0; border-left: 1px solid var(--line); padding: 1px 6px; }
 .cf-net button:hover { color: var(--ink); }
-@media (max-width: 1100px) { .cf-net { left: 224px; } }
+.cf-mapname { font-weight: 600; color: var(--ink); padding-left: 6px; border-left: 1px solid var(--line); }
+.cf-net .cf-tog.cf-off { text-decoration: line-through; opacity: 0.6; }
+
+/* expanded menu: room for four decks and the map row inside 800px of height */
+.cf-start:not(.cf-compact) #menu-box { padding: 18px 22px 14px; }
+.cf-start:not(.cf-compact) #menu-box h1 { font-size: 28px; }
+.cf-start:not(.cf-compact) #menu-box .cf-sub { margin: 3px 0 6px; }
+#menu-box .cf-opts button { padding: 6px 10px; }
+@media (max-height: 860px) { .cf-start:not(.cf-compact) .cf-keys { display: none; } }
