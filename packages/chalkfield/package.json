@@ -1,0 +1,22 @@
+{
+  "name": "@vibe-dump/chalkfield",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "three": "^0.160.0"
+  },
+  "gallery": {
+    "title": "Chalkfield",
+    "description": "A tabletop skirmish crossed with a card duel: cast from a themed deck to summon miniatures and drop area spells on a clean white battlefield, hold mana wells, kill the enemy commander. Three.js.",
+    "tags": ["game"],
+    "status": "wip",
+    "models": ["Fable 5.2", "Opus 5.5"],
+    "thinking": "unknown"
+  }
+}

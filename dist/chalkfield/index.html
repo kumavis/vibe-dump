@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chalkfield</title>
+  <link rel="icon" href="data:," />
+  <script type="module" crossorigin src="./assets/index-B0iI74Cu.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CuZQplb0.css">
+</head>
+<body>
+  <canvas id="board"></canvas>
+  <div id="hud"></div>
+  <div id="start" class="cf-start cf-compact">
+    <div class="cf-startbox">
+      <h1>Chalkfield</h1>
+      <p class="cf-sub">A skirmish on the table, a duel in the hand. Hold the wells, break the enemy commander.</p>
+      <div class="cf-pick">
+        <div class="cf-plabel">Your deck</div>
+        <div class="cf-opts" data-key="deck">
+          <button data-v="ashen" class="cf-on"><b>Ashen Covenant</b><span>Necromancer swarm, death triggers, plague circles</span></button>
+          <button data-v="brass"><b>Brass Foundry</b><span>Clockwork gun line, emplacements, cone and line blasts</span></button>
+        </div>
+        <div class="cf-plabel">Opponent</div>
+        <div class="cf-opts" data-key="opp">
+          <button data-v="ai" class="cf-on"><b>AI</b><span>Play against the computer</span></button>
+          <button data-v="hotseat"><b>Hotseat</b><span>Two players, one screen</span></button>
+        </div>
+      </div>
+      <button id="go" class="cf-go">Start</button>
+      <div class="cf-keys">Space next phase · E end turn · 1-7 cards · right-drag orbit · wheel zoom · WASD pan</div>
+    </div>
+  </div>
+</body>
+</html>
