@@ -259,11 +259,15 @@ if (!isMainThread) {
     for (const z of [-4, 0, 4, 8]) spawnEntity(s, ctx, 'brass_steam_knight', 1, { x: -4, z });
     for (let i = 0; i < 80 && s.active === 0; i++) assert.ok(E.applyAction(s, chooseAction(s)).ok);
     assert.ok(cmd.x < -12.5, `commander at x=${cmd.x.toFixed(1)}, outside the rampart`);
-    // with an army of its own it walks out to the gate and beyond
+    // over a few turns its army goes out through the gates (the commander may stay on the keep's wells)
     const t = onMap('twin_keeps', ['ashen', 'brass']);
     for (const z of [-6, -3, 3]) spawnEntity(t.s, t.ctx, 'ash_bonewarden', 0, { x: -16, z });
-    for (let i = 0; i < 80 && t.s.active === 0; i++) assert.ok(E.applyAction(t.s, chooseAction(t.s)).ok);
-    assert.ok(t.cmd.x > -12, 'sorties with an army');
+    let out = false;
+    for (let i = 0; i < 1500 && t.s.winner == null && t.s.turn <= 8 && !out; i++) {
+      assert.ok(E.applyAction(t.s, chooseAction(t.s)).ok);
+      out = Object.values(t.s.entities).some((e) => e.owner === 0 && e.kind === 'unit' && e.x > -11);
+    }
+    assert.ok(out, 'the army sorties through the gates');
   });
 
   test('four_corners: units spread to different wells instead of piling on one', () => {

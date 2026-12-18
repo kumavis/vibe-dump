@@ -21,6 +21,13 @@ const mirrored = (list) => list.flatMap((o) => [o, o.shape === 'wall'
   ? { ...o, id: o.id + 'b', x1: -o.x1, x2: -o.x2 }
   : { ...o, id: o.id + 'b', x: -o.x, rot: o.rot ? Math.PI - o.rot : Math.PI }]);
 
+// Order a wall's endpoints so its inner face (the view's timber hoarding, on the right of
+// (x1,z1)->(x2,z2)) looks toward `p`.
+const facing = (w, p) => {
+  const dx = w.x2 - w.x1, dz = w.z2 - w.z1, mx = (w.x1 + w.x2) / 2, mz = (w.z1 + w.z2) / 2;
+  return dz * (p.x - mx) - dx * (p.z - mz) >= 0 ? w : { ...w, x1: w.x2, z1: w.z2, x2: w.x1, z2: w.z1 };
+};
+
 // A straight wall from a to b (along z at constant x) cut by gates [{at, width}] (clear width).
 function gatedWallZ(id, prop, x, z0, z1, gates, thickness) {
   const h = thickness / 2, out = [];
@@ -57,14 +64,14 @@ export const MAPS = {
   },
   twin_keeps: {
     id: 'twin_keeps', name: 'Twin Keeps',
-    blurb: 'Each side starts in a walled keep with a home well. Sortie through the gates for the middle.',
+    blurb: 'Each keep holds two mana wells behind its gates and an archive at the front. Build up, then sortie across the open middle to raid theirs.',
     commanders: CMD,
     wells: [
-      well('w0', 'archive', 0, 0), well('w1', 'mana', 0, -11), well('w2', 'mana', 0, 11),
-      well('h0', 'mana', -17, -5, 2.2), well('h1', 'mana', 17, -5, 2.2),
+      well('m0', 'mana', -15, -4.5, 2), well('m1', 'mana', -15, 4.5, 2), well('a0', 'archive', -15, 0, 2),
+      well('m2', 'mana', 15, -4.5, 2), well('m3', 'mana', 15, 4.5, 2), well('a1', 'archive', 15, 0, 2),
     ],
     obstacles: [
-      ...mirrored(keep0),
+      ...mirrored(keep0).map((w) => facing(w, w.x1 + w.x2 < 0 ? CMD[0] : CMD[1])),
       C('o0', 'siegeTower', 0, -5.5, 1.6, 0),
       C('o1', 'pillar', 0, 5.5, 1.2, 0),
       ...mirrored([C('o2', 'barricade', -6, -11, 1.4, 1.2), C('o3', 'rocks', -6.5, 7, 1.4, 0)]),
