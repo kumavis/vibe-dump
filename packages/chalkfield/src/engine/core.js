@@ -56,26 +56,27 @@ export function findFreeSpot(state, p, r, spread, ignoreId = null, rings = 8) {
 export function spawnEntity(state, ctx, defId, owner, pos, opts = {}) {
   const def = getDef(defId);
   const n = state.nextId++;
-  const kind = opts.kind || (def.kind === 'emplacement' ? 'emplacement' : def.kind === 'commander' ? 'commander' : 'unit');
+  const kind = opts.kind || (['emplacement', 'commander', 'artifact'].includes(def.kind) ? def.kind : 'unit');
   const e = {
     id: 'e' + n, owner, defId, kind, x: pos.x, z: pos.z,
     radius: def.stats?.radius ?? RULES.defaultRadius,
-    hp: 0, maxHp: 0, born: n,
-    moved: false, attacked: false, abilityUsed: [], summoningSick: false,
-    statuses: [], mods: [], cardUid: opts.cardUid ?? null, lastHitBy: null,
+    hp: 0, maxHp: 0, born: n, ap: 0, usedAbilities: [],
+    statuses: [], mods: [], cardUid: opts.cardUid ?? null, cardOwner: owner, lastHitBy: null,
   };
   state.entities[e.id] = e;
   const s = getStats(state, e.id);
-  e.hp = e.maxHp = s.maxHp;
-  e.summoningSick = kind !== 'commander' && !s.keywords.includes('rush');
-  emit(state, ctx, { type: 'entitySpawned', id: e.id, owner, defId, kind, x: e.x, z: e.z });
+  if (kind === 'artifact') e.hp = e.maxHp = null;
+  else e.hp = e.maxHp = s.maxHp;
+  // Units arrive with 0 AP (rush: full); commanders and emplacements arrive ready.
+  e.ap = kind === 'unit' && !s.keywords.includes('rush') ? 0 : s.ap;
+  emit(state, ctx, { type: 'entitySpawned', id: e.id, owner, defId, kind, x: e.x, z: e.z, entity: JSON.parse(JSON.stringify(e)) });
   queueEvent(ctx, 'summoned', e);
   return e;
 }
 
 export function dealDamage(state, ctx, targetId, amount, sourceId) {
   const e = state.entities[targetId];
-  if (!e || !(amount > 0)) return 0;
+  if (!e || e.kind === 'artifact' || !(amount > 0)) return 0;
   let absorbed = 0;
   const sh = e.statuses.find((s) => s.type === 'shield');
   if (sh) {
@@ -91,9 +92,16 @@ export function dealDamage(state, ctx, targetId, amount, sourceId) {
   return amount;
 }
 
+// Draw n; each draw from an empty library deals fatigue (1, 2, 3...) to the commander.
 export function drawCards(state, ctx, player, n) {
   const pl = state.players[player];
-  for (let i = 0; i < n && pl.library.length; i++) {
+  for (let i = 0; i < n; i++) {
+    if (!pl.library.length) {
+      pl.fatigue++;
+      emit(state, ctx, { type: 'fatigue', player, amount: pl.fatigue });
+      dealDamage(state, ctx, pl.commanderId, pl.fatigue, null);
+      continue;
+    }
     const card = pl.library.shift();
     const burned = pl.hand.length >= RULES.handMax;
     (burned ? pl.discard : pl.hand).push(card);
@@ -107,17 +115,34 @@ export function setMana(state, ctx, player, mana) {
   emit(state, ctx, { type: 'manaChanged', player, mana, income: pl.income });
 }
 
+// Units and commanders hold wells and capture artifacts; emplacements/artifacts do not.
+export const holdsGround = (e) => e.kind === 'unit' || e.kind === 'commander';
+
 // Live, presence-based well control. Emits wellCaptured on change.
 export function updateWells(state, ctx) {
   for (const w of state.wells) {
     const holders = new Set();
     for (const e of Object.values(state.entities)) {
-      if (e.kind !== 'emplacement' && dist(e, w) <= w.radius + RULES.eps) holders.add(e.owner);
+      if (holdsGround(e) && dist(e, w) <= w.radius + RULES.eps) holders.add(e.owner);
     }
     const owner = holders.size === 1 ? [...holders][0] : null;
     if (owner !== w.owner) {
       w.owner = owner;
       emit(state, ctx, { type: 'wellCaptured', wellId: w.id, owner });
+    }
+  }
+}
+
+// Start of `player`'s turn: an artifact flips to them if they have a unit within
+// its capture radius (base overlaps) and its owner has none. Sticky otherwise.
+export function captureArtifacts(state, ctx, player) {
+  const ents = Object.values(state.entities);
+  for (const a of ents.filter((x) => x.kind === 'artifact' && x.owner !== player).sort((x, y) => x.born - y.born)) {
+    const R = getDef(a.defId).captureRadius ?? RULES.captureRadius;
+    const near = (p) => ents.some((e) => e.owner === p && holdsGround(e) && dist(e, a) <= R + e.radius + RULES.eps);
+    if (near(player) && !near(a.owner)) {
+      a.owner = player;
+      emit(state, ctx, { type: 'artifactCaptured', id: a.id, owner: player });
     }
   }
 }

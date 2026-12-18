@@ -1,10 +1,14 @@
-// Selection state machine (DESIGN.md "Controls"):
+// Selection state machine (DESIGN.md "Controls", v1 AP rules):
 //   idle -> card/ability targeting (one step per TargetSpec) -> dispatch
-//   idle -> entity selected (inspect; own unit in combat: move ring + attackable enemies)
-// Everything goes through one injected async dispatch(action). Input is locked
-// while a dispatch is in flight, while the view animates, or on a non-human turn;
-// a click during animation fast-forwards it.
-import { specText } from './Hud.js';
+//   idle -> entity selected (inspect; own unit in combat: move path + attackable enemies)
+// A selected unit stays selected while it has AP and something to do; it drops at 0 AP.
+// Everything goes through one injected async dispatch(action). Input is locked while a
+// dispatch is in flight, while the view animates, or when this client may not act
+// (mode.canAct false / not a human turn); a click during animation fast-forwards it.
+import { specText, spans } from './Hud.js';
+
+const fmt = (n) => (Number.isInteger(n) ? String(n) : (+n).toFixed(1));
+const REACH_STEP = 0.5;
 
 export class InputController {
   constructor({ canvas, view, engine, hud, dispatch, isHumanTurn }) {
@@ -14,9 +18,12 @@ export class InputController {
     this.hud = hud;
     this.dispatch = dispatch;
     this.isHumanTurn = isHumanTurn || ((s) => s.controllers?.[s.active] !== 'ai');
+    this.mode = null;
     this.state = null;
+    this.ver = 0;           // bumps on every setState: keys the per-position caches below
+    this.cache = new Map();
     this.pending = false;
-    this.tgt = null;        // { src, specs, chosen:[], defId, name, cardUid?, unitId? }
+    this.tgt = null;        // { src, specs, chosen:[], defId, name, cardUid?, unitId?, summon? }
     this.selId = null;      // selected entity (any owner, for inspect; own unit -> actions)
     this.hover = { point: null, entityId: null };
     this._listen();
@@ -29,27 +36,38 @@ export class InputController {
   }
 
   // ------------------------------------------------------------ state
+  canActNow(s = this.state) { return this.mode ? this.mode.canAct && !this.mode.spectator : this.isHumanTurn(s); }
   get locked() {
     const s = this.state;
-    return !s || this.pending || this.view.busy || s.winner != null || !this.isHumanTurn(s);
+    return !s || this.pending || this.view.busy || s.winner != null || !this.canActNow(s);
+  }
+  setMode(mode) {
+    this.mode = mode ? { canAct: !!mode.canAct && !mode.spectator, viewSeat: mode.viewSeat ?? null, spectator: !!mode.spectator } : null;
+    if (this.state) this.setState(this.state);
   }
 
   setState(state) {
     this.state = state;
+    this.ver++;
+    this.cache.clear();
     const s = state;
     if (this.selId && !s.entities[this.selId]) this.selId = null;
     if (this.tgt) {
       const gone = this.tgt.cardUid ? !s.players[s.active].hand.some((c) => c.uid === this.tgt.cardUid)
         : !s.entities[this.tgt.unitId];
-      if (gone || !this.isHumanTurn(s) || s.winner != null) this.tgt = null;
+      if (gone || !this.canActNow(s) || s.winner != null) this.tgt = null;
     }
     this.refresh();
+  }
+  memo(key, fn) {
+    if (!this.cache.has(key)) this.cache.set(key, fn());
+    return this.cache.get(key);
   }
 
   // ------------------------------------------------------------ helpers
   own(id) {
     const e = this.state?.entities[id];
-    return !!e && e.owner === this.state.active && this.isHumanTurn(this.state);
+    return !!e && e.owner === this.state.active && this.canActNow(this.state);
   }
   abilitiesUsable(id) {
     const e = this.state.entities[id];
@@ -67,14 +85,91 @@ export class InputController {
   // True when nothing but nextPhase/endTurn is left (cheap; ignores target availability).
   onlyNextLeft() {
     const s = this.state;
-    if (!s || s.winner != null || !this.isHumanTurn(s)) return false;
-    if ((s.phase === 'main1' || s.phase === 'main2') && s.players[s.active].hand.some((c) => this.E.canCast(s, c.uid))) return false;
-    for (const e of Object.values(s.entities)) if (e.owner === s.active && this.hasWork(e.id)) return false;
-    return true;
+    if (!s || s.winner != null || !this.canActNow(s)) return false;
+    return this.memo('onlyNext', () => {
+      if ((s.phase === 'main1' || s.phase === 'main2') && s.players[s.active].hand.some((c) => this.E.canCast(s, c.uid))) return false;
+      for (const e of Object.values(s.entities)) if (e.owner === s.active && this.hasWork(e.id)) return false;
+      return true;
+    });
   }
   originOf(t = this.tgt) {
     const s = this.state;
     return t.cardUid ? s.entities[s.players[s.active].commanderId] : s.entities[t.unitId];
+  }
+  // Every entity a spell spec measures from (commander, plus conduits for origin:'conduit').
+  originsOf(spec, t = this.tgt) {
+    const s = this.state, o = this.originOf(t);
+    if (!o) return [];
+    if (!t.cardUid || spec.origin !== 'conduit') return [o];
+    return [o, ...Object.values(s.entities).filter((e) => e.owner === s.active && e.id !== o.id && this.E.getStats(s, e.id).keywords.includes('conduit'))];
+  }
+  // First point where the segment a->b enters a sight blocker (obstacles, `blocker` entities).
+  sightCut(a, b) {
+    const s = this.state;
+    const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
+    if (L2 < 1e-9) return null;
+    const blockers = this.memo('blockers', () => [...s.obstacles,
+      ...Object.values(s.entities).filter((e) => this.E.getStats(s, e.id).keywords.includes('blocker'))]);
+    let best = Infinity;
+    for (const c of blockers) {
+      if ((a.id && c.id === a.id) || (b.id && c.id === b.id)) continue;
+      const fx = a.x - c.x, fz = a.z - c.z;
+      const B = 2 * (fx * dx + fz * dz), C = fx * fx + fz * fz - c.radius * c.radius, D = B * B - 4 * L2 * C;
+      if (D <= 0) continue;
+      const t1 = (-B - Math.sqrt(D)) / (2 * L2), t2 = (-B + Math.sqrt(D)) / (2 * L2);
+      if (t2 < 0 || t1 > 1) continue;
+      best = Math.min(best, Math.max(0, t1));
+    }
+    return best === Infinity ? null : { x: a.x + dx * best, z: a.z + dz * best };
+  }
+  sight(a, b) {
+    if (!a || !b) return null;
+    const blocked = !this.E.hasLoS(this.state, a, b);
+    return { from: { x: a.x, z: a.z }, to: { x: b.x, z: b.z }, cut: blocked ? this.sightCut(a, b) || { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 } : null };
+  }
+  // Ground the selected unit can reach this move (grid cells), cached per state version.
+  reachCells(e) {
+    return this.memo(`reach|${e.id}`, () => {
+      const s = this.state, move = this.E.getStats(s, e.id).move, cells = [];
+      const n = Math.ceil(move / REACH_STEP);
+      for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+        const gx = i * REACH_STEP, gz = j * REACH_STEP;
+        if (gx * gx + gz * gz > move * move) continue;
+        const p = { x: e.x + gx, z: e.z + gz };
+        if ((i || j) && this.E.isValidMove(s, e.id, p)) cells.push(p);
+      }
+      return cells;
+    });
+  }
+  // Selected own unit in combat: move info, attack targets and failed targets with reasons.
+  unitInfo(e) {
+    return this.memo(`unit|${e.id}`, () => {
+      const s = this.state, E = this.E;
+      const mi = E.getMoveInfo(s, e.id), st = E.getStats(s, e.id);
+      const targets = E.getAttackTargets(s, e.id);
+      const invalid = [];
+      if (e.ap >= (E.RULES.attackAp ?? 1) && st.atk > 0) {
+        for (const t of Object.values(s.entities)) {
+          if (t.owner === e.owner || t.kind === 'artifact' || targets.includes(t.id)) continue;
+          const err = E.attackError(s, e.id, t.id);
+          if (err && ['range', 'los', 'guard', 'engaged'].includes(err.code)) invalid.push({ id: t.id, code: err.code, text: err.text });
+        }
+      }
+      return { mi, st, targets, invalid };
+    });
+  }
+  // Card/ability targeting, current spec: valid ids and failed ones (range / LoS) with reasons.
+  specInfo() {
+    const T = this.tgt, i = T.chosen.length;
+    return this.memo(`spec|${JSON.stringify(T.src)}|${i}`, () => {
+      const s = this.state, valid = [], invalid = [];
+      for (const id of Object.keys(s.entities)) {
+        const err = this.E.targetError(s, T.src, i, { id });
+        if (!err) valid.push(id);
+        else if (err.code === 'range' || err.code === 'los') invalid.push({ id, code: err.code, text: err.text });
+      }
+      return { valid, invalid };
+    });
   }
 
   // ------------------------------------------------------------ actions
@@ -94,17 +189,16 @@ export class InputController {
     }
     if (res && res.ok === false && res.error) this.hud.flash(res.error);
     this.tgt = null;
-    // auto-deselect own units with nothing left to do; drop selection when the turn passes
+    // keep an own unit selected while it has AP and something to do; drop it otherwise
     const sel = this.selId && this.state.entities[this.selId];
-    if (sel && (action.type === 'endTurn' || !this.isHumanTurn(this.state) || (this.own(sel.id) && !this.hasWork(sel.id)))) this.selId = null;
+    if (sel && (action.type === 'endTurn' || !this.canActNow(this.state) || (this.own(sel.id) && !this.hasWork(sel.id)))) this.selId = null;
     this.refresh();
     return res;
   }
 
   cancel() {
-    if (this.tgt) {
-      this.tgt = null;
-    } else this.selId = null;
+    if (this.tgt) this.tgt = null;
+    else this.selId = null;
     this.refresh();
   }
 
@@ -115,29 +209,28 @@ export class InputController {
     const card = s.players[s.active].hand.find((c) => c.uid === uid);
     if (!card) return;
     const def = this.E.getDef(card.defId);
-    if (!this.E.canCast(s, uid)) {
-      const why = (s.phase !== 'main1' && s.phase !== 'main2') ? 'Cards are cast in main phases'
-        : def.cost > s.players[s.active].mana ? `Not enough mana (${def.cost} needed)` : 'Cannot cast that now';
-      this.hud.flash(why);
-      return;
-    }
+    const err = this.E.castError(s, uid);
+    if (err) { this.hud.flash(err.text); return; }
     const specs = this.E.getTargetSpec(s, uid);
     if (!specs.length) { this.act({ type: 'cast', cardUid: uid, targets: [] }); return; }
-    this.tgt = { src: uid, cardUid: uid, specs, chosen: [], defId: card.defId, name: def.name || card.defId, kind: def.kind };
+    const summon = (def.effects || []).find((fx) => (fx.op ?? fx.type) === 'summon' && fx.at?.chosen != null);
+    this.tgt = { src: uid, cardUid: uid, specs, chosen: [], defId: card.defId, name: def.name || card.defId, kind: def.kind, summon };
     this.refresh();
   }
 
   pickAbility(unitId, index) {
     if (this.locked) { if (this.view.busy) this.view.fastForward(); return; }
     const s = this.state;
-    if (!this.E.canUseAbility(s, unitId, index)) { this.hud.flash('Ability not available'); return; }
+    const err = this.E.abilityError(s, unitId, index);
+    if (err) { this.hud.flash(err.text); return; }
     const e = s.entities[unitId];
     const ab = this.E.getDef(e.defId).abilities[index];
     const src = { unitId, index };
     const specs = this.E.getTargetSpec(s, src);
     this.selId = unitId;
     if (!specs.length) { this.act({ type: 'ability', unitId, index, targets: [] }); return; }
-    this.tgt = { src, unitId, index, specs, chosen: [], defId: e.defId, name: ab.name || 'Ability' };
+    const summon = (ab.effects || []).find((fx) => (fx.op ?? fx.type) === 'summon' && fx.at?.chosen != null);
+    this.tgt = { src, unitId, index, specs, chosen: [], defId: e.defId, name: ab.name || 'Ability', summon };
     this.refresh();
   }
 
@@ -147,25 +240,15 @@ export class InputController {
     if (spec.type === 'unit') return p.entityId ? { id: p.entityId } : null;
     return p.point ? { x: p.point.x, z: p.point.z } : null;
   }
-  valid(t) {
-    return !!t && this.E.isValidTarget(this.state, this.tgt.src, this.tgt.chosen.length, t);
+  targetErr(t) {
+    if (!t) return { code: 'target', text: this.tgt.specs[this.tgt.chosen.length].type === 'unit' ? 'Pick a unit' : 'Pick a point on the field' };
+    return this.E.targetError(this.state, this.tgt.src, this.tgt.chosen.length, t);
   }
 
   clickTarget(p) {
     const t = this.targetFromPick(p);
-    if (!this.valid(t)) {
-      const spec = this.tgt.specs[this.tgt.chosen.length];
-      const o = this.originOf();
-      let why = spec.type === 'unit' ? `Pick ${specText(spec)}` : 'Invalid spot';
-      if (t && o && spec.range != null) {
-        const pos = t.id ? this.state.entities[t.id] : t;
-        const d = t.id ? this.E.edgeDist(o, pos) : this.E.dist(o, pos) - o.radius;
-        if (pos && d > spec.range + 1e-6) why = 'Out of range';
-        else if (spec.placement) why = 'Blocked \u2014 needs free ground';
-      }
-      this.hud.flash(why);
-      return;
-    }
+    const err = this.targetErr(t);
+    if (err) { this.hud.flash(err.text); return; }
     this.tgt.chosen.push(t);
     if (this.tgt.chosen.length < this.tgt.specs.length) { this.refresh(); return; }
     const T = this.tgt;
@@ -174,26 +257,40 @@ export class InputController {
   }
 
   click(ev) {
-    if (this.view.busy) { this.view.fastForward(); return; }
+    if (this.view.busy) {
+      // Skip the animation. A click on a piece (select / attack) is then replayed once the board
+      // has settled, so a quick click right after "Next" is not swallowed; ground clicks are not.
+      this.view.fastForward();
+      if (!this.pending && this.view.pick(ev).entityId) {
+        let n = 0;
+        const retry = () => { if (this.view.busy && n++ < 20) requestAnimationFrame(retry); else if (!this.view.busy) this.click(ev); };
+        requestAnimationFrame(retry);
+      }
+      return;
+    }
     if (!this.state || this.pending) return;
     const p = this.view.pick(ev);
-    const s = this.state;
+    const s = this.state, E = this.E;
     if (this.locked) { this.selId = p.entityId || null; this.refresh(); return; } // read-only inspect
     if (this.tgt) { this.clickTarget(p); return; }
     const sel = this.selId && s.entities[this.selId];
     const acting = sel && this.own(sel.id) && s.phase === 'combat';
     if (p.entityId) {
       const e = s.entities[p.entityId];
-      if (acting && e && e.owner !== sel.owner) {
-        if (this.E.getAttackTargets(s, sel.id).includes(e.id)) { this.act({ type: 'attack', unitId: sel.id, targetId: e.id }); return; }
-        if (!sel.attacked) this.hud.flash(this.attackWhy(sel, e));
+      if (acting && e && e.owner !== sel.owner && e.kind !== 'artifact') {
+        const err = E.attackError(s, sel.id, e.id);
+        if (!err) { this.act({ type: 'attack', unitId: sel.id, targetId: e.id }); return; }
+        this.hud.flash(err.text); // keep the attacker selected
+        return;
       }
       this.selId = p.entityId === this.selId ? null : p.entityId;
       this.refresh();
       return;
     }
-    if (acting && p.point && this.E.getMoveInfo(s, sel.id).canMove) {
-      const to = this.E.clampMove(s, sel.id, p.point);
+    if (acting && p.point && sel.kind !== 'emplacement' && sel.kind !== 'artifact') {
+      const err = E.getMoveInfo(s, sel.id).canMove ? null : E.actionError(s, { type: 'move', unitId: sel.id, to: p.point });
+      if (err) { this.hud.flash(err.text); return; }
+      const to = E.clampMove(s, sel.id, p.point);
       if (to) { this.act({ type: 'move', unitId: sel.id, to }); return; }
       this.hud.flash('No clear path that way');
       return;
@@ -202,20 +299,16 @@ export class InputController {
     this.refresh();
   }
 
-  attackWhy(a, t) {
-    const s = this.state, st = this.E.getStats(s, a.id);
-    if (a.summoningSick && !st.keywords.includes('rush')) return 'Summoning sick';
-    if (this.E.isStunned(a)) return 'Stunned';
-    if (st.atk <= 0) return 'This unit cannot attack';
-    if (this.E.edgeDist(a, t) > st.range + 1e-6) return 'Out of range \u2014 move closer';
-    return 'A guard must be attacked first';
-  }
-
   // ------------------------------------------------------------ highlights / prompt
   refresh() {
     const s = this.state;
     if (!s) return;
     const locked = this.locked;
+    if (this.view.busy && !this._idleWait) { // pop-up text etc. still animating: refresh once it settles
+      this._idleWait = true;
+      const tick = () => { if (this.view.busy) requestAnimationFrame(tick); else { this._idleWait = false; this.refresh(); } };
+      requestAnimationFrame(tick);
+    }
     this.hud.setInteractive(!locked);
     this.hud.setSelection({ cardUid: this.tgt?.cardUid ?? null, entityId: this.selId });
     this.hud.setInspect(this.hover.entityId && s.entities[this.hover.entityId] ? this.hover.entityId : this.selId);
@@ -225,52 +318,118 @@ export class InputController {
     if (this.pending) return;
     const h = { selectedId: this.selId };
     let prompt = '';
-    if (this.tgt && !locked) {
-      const T = this.tgt, i = T.chosen.length, spec = T.specs[i], o = this.originOf();
-      const step = T.specs.length > 1 ? ` (${i + 1}/${T.specs.length})` : '';
-      if (o && spec.range != null) h.rangeRing = { x: o.x, z: o.z, radius: spec.range + o.radius };
-      if (T.unitId) h.selectedId = T.unitId;
-      const hp = this.hover.point, he = this.hover.entityId;
-      if (spec.placement) {
-        prompt = `Place <b>${T.name}</b> within ${spec.range} of your commander`;
-        if (hp) h.ghost = { defId: T.defId, x: hp.x, z: hp.z, valid: this.valid({ x: hp.x, z: hp.z }) };
-      } else if (spec.type === 'unit') {
-        prompt = `<b>${T.name}</b>: choose ${specText(spec)}`;
-        h.targets = Object.keys(s.entities).filter((id) => this.valid({ id }));
-        if (spec.area && he && h.targets.includes(he)) h.area = { spec: spec.area, origin: o, point: s.entities[he] };
-      } else {
-        prompt = `<b>${T.name}</b>: choose a point${spec.range != null ? ` within ${spec.range}` : ''}${spec.area ? ' \u00b7 ' + specText(spec).split(' \u00b7 ')[1] : ''}`;
-        if (spec.area && hp) {
-          h.area = { spec: spec.area, origin: o, point: hp };
-          h.targets = this.E.previewArea(s, spec.area, o, hp, T.src).filter((id) => id !== o?.id || spec.area.shape === 'circle');
-        }
-      }
-      prompt += `${step} <span class="cf-dim">\u00b7 right-click / Esc cancels</span>`;
-    } else if (this.selId && !locked && this.own(this.selId)) {
-      const e = s.entities[this.selId];
-      if (s.phase === 'combat') {
-        const mi = this.E.getMoveInfo(s, e.id);
-        const targets = this.E.getAttackTargets(s, e.id);
-        const st = this.E.getStats(s, e.id);
-        if (mi.canMove) h.moveRing = { x: e.x, z: e.z, radius: mi.maxDist };
-        if (!e.attacked && st.atk > 0 && e.kind !== 'emplacement') h.rangeRing = { x: e.x, z: e.z, radius: st.range + e.radius };
-        h.targets = targets;
-        if (mi.canMove && this.hover.point && !this.hover.entityId) {
-          const to = this.E.clampMove(s, e.id, this.hover.point);
-          if (to) h.ghost = { defId: e.defId, x: to.x, z: to.z, valid: true };
-        }
-        const bits = [];
-        if (mi.canMove) bits.push('click ground to move');
-        if (targets.length) bits.push('click a marked enemy to attack');
-        prompt = bits.length ? bits.join(', ') : 'Nothing left to do with this unit';
-        prompt = prompt[0].toUpperCase() + prompt.slice(1);
-      }
-    }
-    if (!prompt && !locked && !this.selId) {
-      if (s.phase === 'combat') prompt = 'Combat: select a unit to move and attack';
-    }
+    if (this.tgt && !locked) prompt = this.targetingHighlights(h);
+    else if (this.selId && !locked && this.own(this.selId)) prompt = this.unitHighlights(h);
+    if (!prompt && !locked && !this.selId && this.onlyNextLeft()) prompt = 'Nothing useful left \u2014 press <b>Next</b> (Space)';
+    if (!prompt && !locked && !this.selId && s.phase === 'combat') prompt = 'Combat: select a unit to move and attack';
     this.view.setHighlights(locked && !this.selId ? {} : h);
     this.hud.setPrompt(prompt);
+  }
+
+  targetingHighlights(h) {
+    const s = this.state, E = this.E, T = this.tgt, i = T.chosen.length, spec = T.specs[i];
+    const step = T.specs.length > 1 ? ` (${i + 1}/${T.specs.length})` : '';
+    const origins = this.originsOf(spec);
+    if (spec.range != null && !spec.facing) h.rangeRings = origins.map((o) => ({ x: o.x, z: o.z, radius: spec.range + o.radius }));
+    if (T.unitId) h.selectedId = T.unitId;
+    const hp = this.hover.point, he = this.hover.entityId;
+    let prompt, why = '';
+    if (spec.placement) {
+      prompt = `Place <b>${T.name}</b> within ${spans(spec.range)} of your commander`;
+      if (hp) {
+        const err = this.targetErr(hp);
+        h.ghost = { defId: T.defId, x: hp.x, z: hp.z, valid: !err };
+        if (err) why = err.text;
+      }
+    } else if (spec.type === 'unit') {
+      prompt = `<b>${T.name}</b>: choose ${specText(spec)}`;
+      const info = this.specInfo();
+      h.targets = info.valid;
+      h.invalid = info.invalid.filter((x) => x.code === 'los' || x.id === he);
+      if (he && s.entities[he]) {
+        const t = s.entities[he], err = this.targetErr({ id: he });
+        if (err) why = err.text;
+        if (spec.area && !err) h.area = { spec: spec.area, origin: origins[0], point: t };
+        if (spec.los ?? true) {
+          const oid = i === 0 ? E.getCastOrigin(s, T.src, [{ id: he }]) : null;
+          const o = (oid && s.entities[oid]) || origins[0];
+          if (o && o.id !== he && (!err || err.code === 'los')) h.sight = this.sight(o, t);
+        }
+      }
+    } else if (spec.facing) {
+      const at = T.chosen[0];
+      prompt = `<b>${T.name}</b>: point where it should face`;
+      if (at && hp) h.path = { points: [at, hp], ok: true };
+    } else {
+      prompt = `<b>${T.name}</b>: choose a point${spec.range != null ? ` within ${spans(spec.range)}` : ''}${spec.area ? ' \u00b7 ' + specText(spec).split(' \u00b7 ')[1] : ''}`;
+      if (hp) {
+        const err = this.targetErr(hp);
+        if (err) why = err.text;
+        if (spec.area) {
+          const oid = E.getCastOrigin(s, T.src, [...T.chosen, hp]);
+          const o = (oid && s.entities[oid]) || origins[0];
+          h.area = { spec: spec.area, origin: o, point: hp };
+          h.targets = E.previewArea(s, spec.area, o, hp, T.src).filter((id) => id !== o?.id || spec.area.shape === 'circle');
+        }
+        if (spec.los && origins[0]) h.sight = this.sight(origins[0], hp);
+      }
+    }
+    // summons placed by a spell/ability (walls: every segment, turning with the cursor)
+    if (T.summon && hp && !spec.placement) {
+      const pts = [...T.chosen, hp];
+      const segs = E.previewSummon(s, T.src, pts);
+      const firstErr = i === 0 ? this.targetErr(hp) : null;
+      let rot;
+      if (segs.length > 1) { const a = segs[0], b = segs[segs.length - 1]; rot = Math.atan2(-(b.z - a.z), b.x - a.x); }
+      h.ghosts = segs.map((g) => ({ defId: T.summon.unit, x: g.x, z: g.z, valid: g.valid && !firstErr, rot }));
+    }
+    return `${prompt}${step}${why ? ` <span class="cf-why">${why}</span>` : ''} <span class="cf-dim">\u00b7 right-click / Esc cancels</span>`;
+  }
+
+  unitHighlights(h) {
+    const s = this.state, E = this.E, e = s.entities[this.selId];
+    const name = `<b>${E.getDef(e.defId).name || e.defId}</b>`;
+    if (s.phase !== 'combat') {
+      if (e.kind === 'unit' || e.kind === 'commander') return `${name}: ${e.ap} AP \u00b7 moves and attacks happen in combat`;
+      return '';
+    }
+    const { mi, st, targets, invalid } = this.unitInfo(e);
+    if (mi.canMove) {
+      h.moveRing = { x: e.x, z: e.z, radius: mi.maxDist };
+      h.reach = { cells: this.reachCells(e), step: REACH_STEP };
+    }
+    if (e.ap > 0 && st.atk > 0 && (e.kind === 'unit' || e.kind === 'commander')) h.rangeRing = { x: e.x, z: e.z, radius: st.range + e.radius };
+    h.targets = targets;
+    const he = this.hover.entityId, hp = this.hover.point;
+    h.invalid = invalid.filter((x) => x.code !== 'range' || x.id === he);
+    let why = '';
+    if (he && s.entities[he] && s.entities[he].owner !== e.owner) {
+      const t = s.entities[he];
+      if (targets.includes(he)) {
+        why = `<span class="cf-ok">Attack ${E.getDef(t.defId).name}: 1 AP</span>`;
+        if (E.edgeDist(e, t) > E.RULES.meleeRange) h.sight = this.sight(e, t);
+      } else {
+        const bad = invalid.find((x) => x.id === he);
+        const err = bad || (t.kind === 'artifact' ? { text: 'Artifacts cannot be attacked' } : E.attackError(s, e.id, he));
+        if (err) why = `<span class="cf-why">${err.text}</span>`;
+        if (bad?.code === 'los') h.sight = this.sight(e, t);
+      }
+    } else if (mi.canMove && hp && !he) {
+      const to = E.clampMove(s, e.id, hp);
+      const P = to && E.pathTo(s, e.id, to);
+      if (P) {
+        const extra = mi.apCost > (E.RULES.moveAp ?? 1);
+        h.path = { points: P.path, ok: true, label: `${fmt(Math.round(P.length * 10) / 10)} spans \u00b7 ${mi.apCost} AP` };
+        h.ghost = { defId: e.defId, x: to.x, z: to.z, valid: true };
+        why = `Move ${spans(Math.round(P.length * 10) / 10)}: ${mi.apCost} AP${extra ? ' <span class="cf-why">(+1 to leave engagement)</span>' : ''}`;
+      } else why = '<span class="cf-why">No clear path that way</span>';
+    }
+    const bits = [];
+    if (mi.canMove) bits.push(`click ground to move (${mi.apCost} AP${mi.apCost > 1 ? ', disengaging' : ''})`);
+    if (targets.length) bits.push('click a marked enemy to attack (1 AP)');
+    if (!bits.length && this.abilitiesUsable(e.id)) bits.push('use an ability from the panel');
+    const head = `${name}: ${e.ap} AP left`;
+    return why ? `${head} \u00b7 ${why}` : `${head} \u00b7 ${bits.length ? bits.join(', ') : 'nothing left to do'}`;
   }
 
   // ------------------------------------------------------------ DOM wiring
@@ -294,7 +453,8 @@ export class InputController {
     };
     const onLeave = (ev) => {
       if (ev.relatedTarget?.closest?.('.cf-inspect')) return; // keep the panel while reaching for its buttons
-      this.hover = { point: null, entityId: null }; this.refresh(); };
+      this.hover = { point: null, entityId: null }; this.refresh();
+    };
     const onClick = (ev) => { if (ev.button === 0) this.click(ev); };
     let rdown = false;
     const onDown = (ev) => { if (ev.button === 2) rdown = true; };

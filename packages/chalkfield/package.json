@@ -9,14 +9,24 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
+    "@automerge/automerge": "^3.5.0",
+    "@automerge/automerge-repo": "^2.5.6",
+    "@automerge/automerge-repo-network-broadcastchannel": "^2.5.6",
+    "@automerge/automerge-repo-network-websocket": "^2.5.6",
+    "@automerge/automerge-repo-storage-indexeddb": "^2.5.6",
     "three": "^0.160.0"
   },
   "gallery": {
     "title": "Chalkfield",
     "description": "A tabletop skirmish crossed with a card duel: cast from a themed deck to summon miniatures and drop area spells on a clean white battlefield, hold mana wells, kill the enemy commander. Three.js.",
-    "tags": ["game"],
+    "tags": [
+      "game"
+    ],
     "status": "wip",
-    "models": ["Fable 5.2", "Opus 5.5"],
+    "models": [
+      "Fable 5.2",
+      "Opus 5.5"
+    ],
     "thinking": "unknown"
   }
 }

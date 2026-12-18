@@ -1,77 +1,82 @@
-// Brass Foundry: clockwork gun line. Emplacements, cone and line blasts.
+// Brass Foundry: clockwork gun line. Emplacements, artifacts, AP engines, cone and line blasts.
 // Every `text` describes its data exactly; keep them in step when tuning.
 
 const T = 'brass';
-const st = (hp, atk, armor, move, range, radius) => ({ hp, atk, armor, move, range, radius });
-const enemiesIn = (area, at) => ({ area, at, filter: 'enemy' });
+const st = (hp, atk, armor, move, range, radius, ap = 2) => ({ hp, atk, armor, move, range, radius, ap });
+const inArea = (area, at, filter = 'enemy') => ({ area, at, filter });
 
-const VOLLEY_AREA = { shape: 'line', length: 12, width: 1.2, tint: 'brass' };
-const SPLASH_AREA = { shape: 'circle', radius: 1.8, tint: 'fire' };
+const VOLLEY_AREA = { shape: 'line', length: 10, width: 1.2, tint: 'brass' };
 const SWEEP_AREA = { shape: 'cone', angle: 60, length: 7, tint: 'brass' };
-const GRAPE_AREA = { shape: 'cone', angle: 70, length: 8, tint: 'fire' };
-const RAIL_AREA = { shape: 'line', length: 16, width: 1.2, tint: 'frost' };
+const GRAPE_AREA = { shape: 'cone', angle: 70, length: 7, tint: 'fire' };
 const SHELL_AREA = { shape: 'circle', radius: 2.5, tint: 'fire' };
+const DYNAMO_AREA = { shape: 'circle', radius: 3, tint: 'frost' };
+const RAIL_AREA = { shape: 'line', length: 12, width: 1.2, tint: 'frost' };
 
 export const BRASS_COMMANDER = {
   id: 'brass_odessa', name: 'Forgewright Odessa', kind: 'commander', cost: 0, theme: T,
-  model: 'artificer', stats: st(20, 2, 1, 5, 1, 1),
-  text: 'Commander. Rivet Volley (2): deal 1 damage to enemies in a line 12 long.',
-  abilities: [{
-    name: 'Rivet Volley', cost: 2, text: 'Deal 1 damage to enemies in a line 12 long.',
-    targets: [{ type: 'point', range: 12, area: VOLLEY_AREA }],
-    effects: [{ op: 'damage', amount: 1, to: enemiesIn(VOLLEY_AREA, { chosen: 0 }) }],
-  }],
+  model: 'artificer', stats: st(16, 2, 1, 5, 1, 1, 3),
+  text: 'Commander, 3 AP. Rivet Volley (2 mana, 1 AP): deal 1 damage to enemies in a line 10 spans long, once per turn. '
+    + 'Wind-Up (1 mana, 1 AP): give one of your units within 6 spans +1 AP. '
+    + 'Requisition (2 mana, 1 AP): draw a card, once per turn.',
+  abilities: [
+    {
+      name: 'Rivet Volley', cost: 2, ap: 1, oncePerTurn: true, text: 'Deal 1 damage to enemies in a line 10 spans long. Once per turn.',
+      targets: [{ type: 'point', range: 10, area: VOLLEY_AREA }],
+      effects: [{ op: 'damage', amount: 1, to: inArea(VOLLEY_AREA, { chosen: 0 }) }],
+    },
+    {
+      name: 'Wind-Up', cost: 1, ap: 1, text: 'Give one of your units within 6 spans +1 AP.',
+      targets: [{ type: 'unit', range: 6, filter: 'ally', kind: 'unit', los: false }],
+      effects: [{ op: 'ap', amount: 1, to: { chosen: 0 } }],
+    },
+    {
+      name: 'Requisition', cost: 2, ap: 1, oncePerTurn: true, text: 'Draw a card. Once per turn.',
+      targets: [],
+      effects: [{ op: 'draw', n: 1 }],
+    },
+  ],
 };
 
 export const BRASS_CARDS = [
+  // ---- tokens
   {
-    id: 'brass_drone_token', name: 'Cog Drone', kind: 'unit', cost: 0, theme: T, token: true,
-    model: 'drone', stats: st(1, 1, 0, 6, 1, 0.45), keywords: ['flying'],
-    text: 'Token. Flying.',
+    id: 'brass_barricade_token', name: 'Riveted Plate', kind: 'emplacement', cost: 0, theme: T, token: true,
+    model: 'brass_barricade', stats: st(6, 0, 1, 0, 0, 0.8), keywords: ['blocker'],
+    text: 'Token. Armor 1. Blocker: blocks movement and line of sight.',
   },
-  {
-    id: 'brass_bulwark_token', name: 'Bulwark', kind: 'emplacement', cost: 0, theme: T, token: true,
-    model: 'shield_pylon', stats: st(6, 0, 1, 0, 0, 1),
-    text: 'Token. Armor 1. A wall.',
-  },
+  // ---- units
   {
     id: 'brass_automaton', name: 'Line Automaton', kind: 'unit', cost: 1, theme: T,
-    model: 'automaton', stats: st(3, 1, 1, 5, 1, 0.65),
-    text: 'Armor 1.',
-  },
-  {
-    id: 'brass_drone_swarm', name: 'Drone Swarm', kind: 'spell', cost: 2, theme: T,
-    text: 'Summon two 1/1 flying Cog Drones at a point within 10.',
-    targets: [{ type: 'point', range: 10 }],
-    effects: [{ op: 'summon', unit: 'brass_drone_token', at: { chosen: 0 }, count: 2 }],
-  },
-  {
-    id: 'brass_rifleman', name: 'Brass Rifleman', kind: 'unit', cost: 2, theme: T,
-    model: 'rifleman', stats: st(2, 2, 0, 5, 6, 0.55),
-    text: 'Range 6.',
-  },
-  {
-    id: 'brass_gyrocopter', name: 'Gyrocopter', kind: 'unit', cost: 3, theme: T,
-    model: 'gyrocopter', stats: st(3, 2, 0, 8, 3, 0.7), keywords: ['rush', 'flying'],
-    text: 'Rush. Flying. Range 3.',
-  },
-  {
-    id: 'brass_steam_knight', name: 'Steam Knight', kind: 'unit', cost: 3, theme: T,
-    model: 'steam_knight', stats: st(7, 3, 1, 5, 1, 1), keywords: ['guard'],
+    model: 'automaton', stats: st(4, 1, 1, 4, 1, 0.65), keywords: ['guard'],
     text: 'Guard. Armor 1.',
   },
   {
-    id: 'brass_mortar', name: 'Mortar Crew', kind: 'unit', cost: 3, theme: T,
-    model: 'mortar', stats: st(3, 2, 0, 4, 9, 0.8),
-    text: 'Range 9. Whenever this attacks, deal 1 damage to enemies within 1.8 of the target.',
-    triggers: [{ on: 'attacks', who: 'self', effects: [{ op: 'damage', amount: 1, to: enemiesIn(SPLASH_AREA, 'eventTarget') }] }],
+    id: 'brass_rifleman', name: 'Brass Rifleman', kind: 'unit', cost: 2, theme: T,
+    model: 'rifleman', stats: st(3, 2, 0, 5, 6, 0.55),
+    text: 'Range 6.',
   },
+  {
+    id: 'brass_signal_drone', name: 'Signal Drone', kind: 'unit', cost: 2, theme: T,
+    model: 'signal_drone', stats: st(3, 1, 0, 7, 1, 0.5), keywords: ['flying', 'conduit'],
+    text: 'Flying. Conduit: spells that say "from a conduit" can be cast from this.',
+  },
+  {
+    id: 'brass_gyrocopter', name: 'Gyrocopter', kind: 'unit', cost: 3, theme: T,
+    model: 'gyrocopter', stats: st(4, 2, 0, 7, 3, 0.7), keywords: ['rush', 'flying'],
+    text: 'Rush. Flying. Range 3.',
+  },
+  {
+    id: 'brass_steam_knight', name: 'Steam Knight', kind: 'unit', cost: 4, theme: T,
+    model: 'steam_knight', stats: st(8, 3, 1, 4, 1, 1), keywords: ['guard'],
+    text: 'Guard. Armor 1.',
+  },
+  // ---- emplacements
   {
     id: 'brass_tesla_coil', name: 'Tesla Coil', kind: 'emplacement', cost: 3, theme: T,
     model: 'tesla_coil', stats: st(5, 0, 0, 0, 0, 0.7),
-    text: 'Arc (0): deal 2 damage to an enemy within 5.',
+    text: 'Arc (1 mana, 1 AP): deal 2 damage to an enemy within 5 spans that this can see, once per turn.',
     abilities: [{
-      name: 'Arc', cost: 0, text: 'Deal 2 damage to an enemy within 5.',
+      name: 'Arc', cost: 1, ap: 1, oncePerTurn: true, text: 'Deal 2 damage to an enemy within 5 spans that this can see. Once per turn.',
       targets: [{ type: 'unit', range: 5, filter: 'enemy' }],
       effects: [{ op: 'damage', amount: 2, to: { chosen: 0 } }],
     }],
@@ -79,45 +84,71 @@ export const BRASS_CARDS = [
   {
     id: 'brass_turret', name: 'Gun Turret', kind: 'emplacement', cost: 3, theme: T,
     model: 'turret', stats: st(6, 0, 1, 0, 0, 0.8),
-    text: 'Armor 1. Sweep (0): deal 1 damage to enemies in a 60° cone, 7 long.',
+    text: 'Armor 1. Sweep (0 mana, 1 AP): deal 1 damage to enemies in a 60° cone 7 spans long, once per turn.',
     abilities: [{
-      name: 'Sweep', cost: 0, text: 'Deal 1 damage to enemies in a 60° cone, 7 long.',
+      name: 'Sweep', cost: 0, ap: 1, oncePerTurn: true, text: 'Deal 1 damage to enemies in a 60° cone 7 spans long. Once per turn.',
       targets: [{ type: 'point', range: 7, area: SWEEP_AREA }],
-      effects: [{ op: 'damage', amount: 1, to: enemiesIn(SWEEP_AREA, { chosen: 0 }) }],
+      effects: [{ op: 'damage', amount: 1, to: inArea(SWEEP_AREA, { chosen: 0 }) }],
     }],
   },
+  // ---- wall
   {
-    id: 'brass_shield_pylon', name: 'Shield Pylon', kind: 'emplacement', cost: 2, theme: T,
-    model: 'shield_pylon', stats: st(5, 0, 0, 0, 0, 0.7),
-    text: 'Allies within 4 get +1 armor.',
-    auras: [{ radius: 4, filter: 'ally', mods: [{ stat: 'armor', amount: 1 }] }],
+    id: 'brass_riveted_barricade', name: 'Riveted Barricade', kind: 'spell', cost: 2, theme: T,
+    text: 'Raise a wall of 3 six-hp Riveted Plates (armor 1, blockers) at a point within 8 spans, facing a second point.',
+    targets: [{ type: 'point', range: 8 }, { type: 'point', facing: true }],
+    effects: [{ op: 'summon', unit: 'brass_barricade_token', at: { chosen: 0 }, count: 3, formation: 'line', toward: { chosen: 1 } }],
+  },
+  // ---- artifacts
+  {
+    id: 'brass_spark_dynamo', name: 'Spark Dynamo', kind: 'artifact', cost: 2, theme: T,
+    model: 'relic_dynamo', stats: { radius: 0.6 },
+    text: 'Artifact. At the start of your turn, your units within 3 spans of this gain +1 AP. '
+      + 'Changes hands at the start of a turn if only that side has a unit within 2.5 spans of it.',
+    triggers: [{ on: 'turnStart', who: 'self', effects: [{ op: 'ap', amount: 1, to: inArea(DYNAMO_AREA, 'self', 'ally') }] }],
   },
   {
+    id: 'brass_range_lens', name: 'Range Lens', kind: 'artifact', cost: 2, theme: T,
+    model: 'relic_lens', stats: { radius: 0.6 },
+    text: 'Artifact. Sight (1 mana): deal 2 damage to an engaged enemy within 8 spans that this can see, once per turn. '
+      + 'Changes hands at the start of a turn if only that side has a unit within 2.5 spans of it.',
+    abilities: [{
+      name: 'Sight', cost: 1, oncePerTurn: true, text: 'Deal 2 damage to an engaged enemy within 8 spans that this can see. Once per turn.',
+      targets: [{ type: 'unit', range: 8, filter: 'enemy', cond: 'engaged' }],
+      effects: [{ op: 'damage', amount: 2, to: { chosen: 0 } }],
+    }],
+  },
+  // ---- spells
+  {
     id: 'brass_grapeshot', name: 'Grapeshot', kind: 'spell', cost: 2, theme: T,
-    text: 'Deal 2 damage to enemies in a 70° cone, 8 long, from your commander, and push them 2.',
-    targets: [{ type: 'point', range: 8, area: GRAPE_AREA }],
+    text: 'From your commander or a conduit, a 70° cone 7 spans long: deal 2 damage to enemies in it and push them 2 spans away from your commander.',
+    targets: [{ type: 'point', range: 8, origin: 'conduit', area: GRAPE_AREA }],
     effects: [
-      { op: 'damage', amount: 2, to: enemiesIn(GRAPE_AREA, { chosen: 0 }) },
-      { op: 'push', distance: 2, from: 'source', to: enemiesIn(GRAPE_AREA, { chosen: 0 }) },
+      { op: 'damage', amount: 2, to: inArea(GRAPE_AREA, { chosen: 0 }) },
+      { op: 'push', distance: 2, from: 'source', to: inArea(GRAPE_AREA, { chosen: 0 }) },
     ],
   },
   {
-    id: 'brass_rail_lance', name: 'Rail Lance', kind: 'spell', cost: 3, theme: T,
-    text: 'Deal 3 damage to enemies in a line 16 long from your commander.',
-    targets: [{ type: 'point', range: 16, area: RAIL_AREA }],
-    effects: [{ op: 'damage', amount: 3, to: enemiesIn(RAIL_AREA, { chosen: 0 }) }],
+    id: 'brass_shell_barrage', name: 'Shell Barrage', kind: 'spell', cost: 4, apCost: 1, theme: T,
+    text: 'Costs your commander 1 AP. Indirect fire, no line of sight needed: deal 3 damage to enemies within 2.5 spans of a point within 12 spans.',
+    targets: [{ type: 'point', range: 12, area: SHELL_AREA }],
+    effects: [{ op: 'damage', amount: 3, to: inArea(SHELL_AREA, { chosen: 0 }) }],
   },
   {
-    id: 'brass_shell_barrage', name: 'Shell Barrage', kind: 'spell', cost: 4, theme: T,
-    text: 'Deal 3 damage to enemies within 2.5 of a point within 14.',
-    targets: [{ type: 'point', range: 14, area: SHELL_AREA }],
-    effects: [{ op: 'damage', amount: 3, to: enemiesIn(SHELL_AREA, { chosen: 0 }) }],
+    id: 'brass_overclock', name: 'Overclock', kind: 'spell', cost: 1, theme: T,
+    requires: [{ type: 'controls', kind: 'emplacement', min: 1 }],
+    text: 'Needs an emplacement of yours on the field. Give one of your units within 10 spans +2 AP.',
+    targets: [{ type: 'unit', range: 10, filter: 'ally', kind: 'unit', los: false }],
+    effects: [{ op: 'ap', amount: 2, to: { chosen: 0 } }],
   },
   {
-    id: 'brass_iron_bulwark', name: 'Iron Bulwark', kind: 'spell', cost: 2, theme: T,
-    text: 'Summon two 6-hp Bulwark walls (armor 1) at a point within 12.',
-    targets: [{ type: 'point', range: 12 }],
-    effects: [{ op: 'summon', unit: 'brass_bulwark_token', at: { chosen: 0 }, count: 2, spread: 2.05 }],
+    id: 'brass_rail_lance', name: 'Rail Lance', kind: 'spell', cost: 5, apCost: 2, theme: T,
+    requires: [{ type: 'wellsHeld', min: 2 }],
+    text: 'Needs 2 wells held. Costs your commander 2 AP. Deal 3 damage to enemies in a line 12 spans long from your commander and stun them for 1 turn.',
+    targets: [{ type: 'point', range: 12, area: RAIL_AREA }],
+    effects: [
+      { op: 'damage', amount: 3, to: inArea(RAIL_AREA, { chosen: 0 }) },
+      { op: 'status', type: 'stun', turns: 1, to: inArea(RAIL_AREA, { chosen: 0 }) },
+    ],
   },
 ];
 
@@ -125,10 +156,10 @@ const n = (id, k) => Array(k).fill(id);
 export const BRASS_DECK = {
   id: 'brass', name: 'Brass Foundry', theme: T, commander: BRASS_COMMANDER.id,
   cards: [
-    ...n('brass_automaton', 2), ...n('brass_drone_swarm', 2), ...n('brass_rifleman', 3),
-    ...n('brass_gyrocopter', 2), ...n('brass_steam_knight', 2), ...n('brass_mortar', 2),
-    ...n('brass_tesla_coil', 2), ...n('brass_turret', 2), ...n('brass_shield_pylon', 1),
-    ...n('brass_grapeshot', 2), ...n('brass_rail_lance', 2), ...n('brass_shell_barrage', 1),
-    ...n('brass_iron_bulwark', 1),
+    ...n('brass_automaton', 3), ...n('brass_rifleman', 3), ...n('brass_signal_drone', 2),
+    ...n('brass_gyrocopter', 2), ...n('brass_steam_knight', 2), ...n('brass_tesla_coil', 2),
+    ...n('brass_turret', 1), ...n('brass_riveted_barricade', 1), ...n('brass_spark_dynamo', 1),
+    ...n('brass_range_lens', 1), ...n('brass_grapeshot', 2), ...n('brass_shell_barrage', 2),
+    ...n('brass_overclock', 1), ...n('brass_rail_lance', 1),
   ],
 };

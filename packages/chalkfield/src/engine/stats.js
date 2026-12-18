@@ -1,7 +1,8 @@
-// Effective stats: base stats from the def, then every modifier (own mods +
-// auras from nearby entities) applied in source-entity age order, oldest first.
+// Effective stats: base stats from the def, then every modifier applied in
+// timestamp order: own mods carry the stamp of when they were applied, aura
+// mods the age of their source (both on the state.nextId clock).
 import { RULES } from './config.js';
-import { dist } from './geometry.js';
+import { dist, edgeDist } from './geometry.js';
 import { getDef } from './registry.js';
 
 export const getEnt = (state, id) => (id == null ? null : state.entities[id] || state.dead[id] || null);
@@ -25,6 +26,7 @@ export function getStats(state, id) {
     move: st.move ?? 0,
     range: st.range ?? RULES.defaultRange,
     maxHp: st.hp ?? 1,
+    ap: st.ap ?? (e.kind === 'commander' ? RULES.commanderAp : RULES.ap),
     radius: e.radius,
     keywords: [...(def.keywords || [])],
   };
@@ -36,7 +38,7 @@ export function getStats(state, id) {
       for (const aura of auras) {
         if (a.id === e.id && !aura.self) continue;
         if (!passFilter(e, aura.filter || 'ally', a.owner)) continue;
-        if (dist(a, e) > aura.radius + e.radius + RULES.eps) continue;
+        if (aura.radius != null && dist(a, e) > aura.radius + e.radius + RULES.eps) continue; // null = global
         for (const m of aura.mods || []) mods.push({ ...m, stamp: a.born });
       }
     }
@@ -50,11 +52,22 @@ export function getStats(state, id) {
     } else if (m.set != null) s[stat] = m.set;
     else s[stat] = (s[stat] ?? 0) + (m.amount ?? 0);
   }
-  for (const k of ['atk', 'armor', 'move', 'range', 'maxHp']) s[k] = Math.max(0, s[k]);
-  if (e.kind === 'emplacement') s.move = 0;
+  for (const k of ['atk', 'armor', 'move', 'range', 'maxHp', 'ap']) s[k] = Math.max(0, s[k]);
+  if (e.kind === 'emplacement' || e.kind === 'artifact') s.move = 0;
+  if (e.kind === 'artifact') { s.atk = 0; s.ap = 0; s.maxHp = null; }
   return s;
 }
 
 export const hasKeyword = (state, id, kw) => !!getStats(state, id)?.keywords.includes(kw);
 export const hasStatus = (e, type) => !!e?.statuses.some((s) => s.type === type);
 export const isStunned = (e) => hasStatus(e, 'stun');
+export const isMobileKind = (e) => e.kind === 'unit' || e.kind === 'commander';
+
+// Enemies `e` is engaged with: non-emplacement, non-artifact enemies with atk > 0
+// within melee range (edge to edge).
+export function engagers(state, e) {
+  if (!isMobileKind(e)) return [];
+  return Object.values(state.entities).filter((o) => o.owner !== e.owner && isMobileKind(o) &&
+    edgeDist(e, o) <= RULES.meleeRange + RULES.eps && getStats(state, o.id).atk > 0).sort(byBorn);
+}
+export const isEngaged = (state, e) => engagers(state, e).length > 0;

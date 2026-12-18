@@ -1,27 +1,39 @@
-// Greedy AI. chooseAction(state) -> one legal action for state.active (or null if the game is over).
-// Casts, abilities and attacks are scored by simulating them on a clone and diffing a board
-// evaluation; moves use a cheap positional heuristic (wells, attack chances, threat, goal).
-// Every non-nextPhase action spends something (card, mana, ability use, moved/attacked flag),
-// so repeated calls always reach the end of the turn.
+// Greedy AI for the v1 rules. chooseAction(state) -> one legal action for state.active
+// (or null once the game is over).
+// - Casts, abilities and attacks are scored by simulating them on a clone and diffing a
+//   board evaluation, plus small heuristics the evaluation cannot see: AP granted to units
+//   that can use it, walls that cut enemy shooters' line of sight to the commander,
+//   artifact placement, and one step of lookahead for plays that unlock others (Reap).
+// - Moves use a positional score: attack chances (range, LoS, engagement, guard), wells
+//   and the archive, artifacts to capture or defend, threat next turn, and for the
+//   commander how many spells in hand come into range.
+// Every non-nextPhase action spends something (card, mana, AP, a once-per-turn use), so
+// repeated calls always reach the end of the turn; every action is validated before return.
 import {
   applyAction, getStats, canCast, canUseAbility, getTargetSpec, isValidTarget, getMoveInfo,
-  clampMove, getAttackTargets, validateAction, getDef, RULES, dist, edgeDist,
+  clampMove, getAttackTargets, validateAction, getDef, hasLoS, isEngaged, RULES, dist, edgeDist,
 } from '../engine/index.js';
 
 const MANA_WEIGHT = 0.5;   // score cost per mana spent (prefers efficient plays)
+const CMD_AP = 0.4;        // score cost per commander AP spent before/in combat (it could move)
 const MIN_GAIN = 0.15;     // ignore plays worth less than this
 const HAND_CARD = 1.4;     // value of a card in hand
 const AGGRO = 1.25;        // enemy material counts this much more than ours (favours trading)
 
 const ents = (s) => Object.values(s.entities).sort((a, b) => a.born - b.born);
 const side = (p) => (p === 0 ? 1 : -1);  // +x is "forward" for player 0
+const mobile = (e) => e.kind === 'unit' || e.kind === 'commander';
+const fxOf = (list) => (list || []).map((fx) => ({ ...fx, op: fx.op ?? fx.type }));
+const isWall = (def) => fxOf(def.effects).some((fx) => fx.op === 'summon' && fx.formation === 'line');
+const gainsMana = (effects) => fxOf(effects).some((fx) => fx.op === 'mana');
+const kws = (def) => def.keywords || [];
 
 export function chooseAction(state) {
   if (state.winner !== null || state.phase === 'over') return null;
   const me = state.active;
   let a = null;
-  if (state.phase === 'main1' || state.phase === 'main2') a = bestPlay(state, me, true);
-  else if (state.phase === 'combat') a = bestPlay(state, me, false) || bestMove(state, me);
+  if (state.phase === 'main1' || state.phase === 'main2') a = bestPlay(state, me, true)?.action;
+  else if (state.phase === 'combat') a = bestPlay(state, me, false)?.action || bestMove(state, me);
   if (a && !validateAction(state, a)) return a;
   return { type: 'nextPhase' };
 }
@@ -31,6 +43,7 @@ export function chooseAction(state) {
 function worth(e) {
   if (e.kind === 'commander') return 30;
   const def = getDef(e.defId);
+  if (kws(def).includes('blocker')) return 0.4; // wall segments: valued by what they block
   return def.token ? 1.6 : 1 + 1.8 * def.cost;
 }
 
@@ -42,7 +55,7 @@ export function evaluate(s, me) {
     const sign = e.owner === me ? 1 : -1;
     if (e.kind === 'commander') { v += sign * (e.owner === me ? 2.5 : 3) * e.hp; continue; }
     const base = worth(e);
-    const frac = e.maxHp > 0 ? Math.max(0, e.hp) / e.maxHp : 0;
+    const frac = e.kind === 'artifact' ? 1 : e.maxHp > 0 ? Math.max(0, e.hp) / e.maxHp : 0;
     let w = base * (0.45 + 0.55 * frac);
     for (const st of e.statuses) {
       if (st.type === 'burn') w -= 0.4 * st.amount * st.turns;
@@ -58,11 +71,51 @@ export function evaluate(s, me) {
 }
 
 function simulate(state, action) {
-  const s = structuredClone({ ...state, log: [] });
+  // log and old corpses never matter to a one-action lookahead; skipping them keeps clones cheap
+  const s = structuredClone({ ...state, log: [], dead: {} });
   return applyAction(s, action).ok ? s : null;
 }
 
-// ---------------------------------------------------------------- casts, abilities, attacks
+// ---------------------------------------------------------------- attack values
+
+function attackValue(u, us, t, ts) {
+  const dmg = Math.max(1, us.atk - ts.armor);
+  const kill = dmg >= t.hp;
+  if (kill && t.kind === 'commander') return 1000;
+  let v = t.kind === 'commander' ? 3 * dmg : kill ? worth(t) + 1 : (0.6 * worth(t) * dmg) / Math.max(1, t.maxHp);
+  if (us.range <= RULES.meleeRange && mobile(t) && ts.atk > 0) {
+    const back = Math.max(1, ts.atk - us.armor);
+    v -= u.kind === 'commander' ? 2.5 * back : back >= u.hp ? worth(u) : (0.6 * worth(u) * back) / Math.max(1, u.maxHp);
+  }
+  return v;
+}
+
+// What one more AP is worth to unit u (in state s): the best hit it could make with a move.
+function apWorth(s, u) {
+  const us = getStats(s, u.id);
+  if (us.atk <= 0) return 0.1;
+  let best = 0.2;
+  for (const t of Object.values(s.entities)) {
+    if (t.owner === u.owner || t.kind === 'artifact') continue;
+    if (edgeDist(u, t) > us.range + us.move) continue;
+    best = Math.max(best, 0.7 * attackValue(u, us, t, getStats(s, t.id)));
+  }
+  return best;
+}
+
+// AP granted to my units by an action (state -> s), valued by what they can do with it.
+function apGain(state, s, me) {
+  if (s.active !== me || state.phase === 'main2') return 0; // AP is spent in combat
+  let v = 0;
+  for (const e of Object.values(s.entities)) {
+    const was = state.entities[e.id];
+    if (e.owner !== me || !mobile(e) || !was || e.ap <= was.ap) continue;
+    v += Math.min(e.ap - was.ap, 2) * apWorth(s, e);
+  }
+  return v;
+}
+
+// ---------------------------------------------------------------- target candidates
 
 function project(origin, to, maxD) {
   const d = dist(origin, to);
@@ -70,28 +123,7 @@ function project(origin, to, maxD) {
   return { x: origin.x + ((to.x - origin.x) / d) * maxD, z: origin.z + ((to.z - origin.z) / d) * maxD };
 }
 
-function pointCandidates(state, me, origin, spec) {
-  const enemyCmd = state.entities[state.players[1 - me].commanderId];
-  const foes = ents(state).filter((e) => e.owner !== me);
-  const reach = (spec.range ?? 40) + (origin.radius || 0) - 0.05;
-  const pts = [];
-  const aimed = spec.area && spec.area.shape !== 'circle';
-  for (const e of foes) pts.push(aimed ? project(origin, e, reach) : { x: e.x, z: e.z });
-  if (!aimed && spec.area) {
-    // midpoints of nearby enemy pairs catch more of a cluster
-    for (let i = 0; i < foes.length; i++) for (let j = i + 1; j < foes.length; j++) {
-      if (dist(foes[i], foes[j]) < spec.area.radius * 2) pts.push({ x: (foes[i].x + foes[j].x) / 2, z: (foes[i].z + foes[j].z) / 2 });
-    }
-  }
-  if (!spec.area) {
-    // summons / placements: push forward toward wells and the enemy commander
-    for (const g of [...state.wells, enemyCmd].filter(Boolean)) {
-      for (const f of [1, 0.75, 0.45]) {
-        const p = project(origin, g, (reach - (spec.radius || 0)) * f);
-        pts.push(p, { x: p.x, z: p.z + 1.6 }, { x: p.x, z: p.z - 1.6 });
-      }
-    }
-  }
+function dedupe(pts) {
   const seen = new Set();
   return pts.filter((p) => {
     const k = `${p.x.toFixed(1)},${p.z.toFixed(1)}`;
@@ -101,138 +133,322 @@ function pointCandidates(state, me, origin, spec) {
   });
 }
 
-function targetOptions(state, me, src, origin) {
-  const specs = getTargetSpec(state, src);
-  if (specs.length > 1) return []; // no shipped card needs more than one target
-  if (!specs.length) return [[]];
-  const spec = specs[0];
-  const cands = spec.type === 'unit'
-    ? ents(state).map((e) => ({ id: e.id }))
-    : pointCandidates(state, me, origin, spec);
-  return cands.filter((t) => isValidTarget(state, src, 0, t)).slice(0, 28).map((t) => [t]);
+function pointCandidates(state, me, origin, spec, def) {
+  const enemyCmd = state.entities[state.players[1 - me].commanderId];
+  const foes = ents(state).filter((e) => e.owner !== me && e.kind !== 'artifact');
+  const reach = (spec.range ?? 40) + (origin.radius || 0) - 0.05;
+  const pts = [];
+  const aimed = spec.area && spec.area.shape !== 'circle';
+  for (const e of foes) {
+    pts.push({ x: e.x, z: e.z });
+    if (aimed) pts.push(project(origin, e, reach));
+  }
+  if (spec.area?.shape === 'circle') {
+    // midpoints of nearby enemy pairs catch more of a cluster
+    for (let i = 0; i < foes.length; i++) for (let j = i + 1; j < foes.length; j++) {
+      if (dist(foes[i], foes[j]) < spec.area.radius * 2) pts.push({ x: (foes[i].x + foes[j].x) / 2, z: (foes[i].z + foes[j].z) / 2 });
+    }
+  }
+  if (!spec.area) {
+    // summons / placements: forward toward wells and the enemy commander, and beside our own units
+    const r = spec.radius || 0.6;
+    for (const g of [...state.wells, enemyCmd].filter(Boolean)) {
+      for (const f of [1, 0.75, 0.45]) {
+        const p = project(origin, g, (reach - r) * f);
+        pts.push(p, { x: p.x, z: p.z + 1.6 }, { x: p.x, z: p.z - 1.6 });
+      }
+    }
+    if (def?.kind === 'artifact' || def?.kind === 'emplacement') {
+      for (const u of ents(state).filter((e) => e.owner === me && e.kind === 'unit')) {
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2;
+          pts.push({ x: u.x + Math.cos(a) * (u.radius + r + 0.3), z: u.z + Math.sin(a) * (u.radius + r + 0.3) });
+        }
+      }
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        pts.push({ x: origin.x + Math.cos(a) * (origin.radius + r + 1), z: origin.z + Math.sin(a) * (origin.radius + r + 1) });
+      }
+    }
+  }
+  return dedupe(pts);
 }
 
-function bestPlay(state, me, main) {
+function targetOptions(state, me, src, origin, def = null) {
+  const specs = getTargetSpec(state, src);
+  if (!specs.length) return [[]];
+  if (specs.length > 1) return [];
+  const spec = specs[0];
+  const want = (e) => (spec.filter === 'enemy' ? e.owner !== me : spec.filter === 'ally' ? e.owner === me : true);
+  const cands = spec.type === 'unit'
+    ? ents(state).filter(want).sort((a, b) => dist(a, origin) - dist(b, origin)).map((e) => ({ id: e.id }))
+    : pointCandidates(state, me, origin, spec, def);
+  return cands.filter((t) => isValidTarget(state, src, 0, t)).slice(0, 16).map((t) => [t]);
+}
+
+// Enemy shooters that could hit my commander next turn and currently see it.
+function shooterThreats(state, me) {
+  const cmd = state.entities[state.players[me].commanderId];
+  if (!cmd) return [];
+  return ents(state).filter((f) => {
+    if (f.owner === me || !mobile(f) || f.kind === 'commander') return false;
+    const fs = getStats(state, f.id);
+    return fs.atk > 0 && fs.range > RULES.meleeRange && edgeDist(f, cmd) <= fs.move + fs.range + 1.5 && hasLoS(state, f, cmd);
+  });
+}
+
+// Wall options: centred between the commander and the shooters, facing them.
+function wallOptions(state, me, uid) {
+  const cmd = state.entities[state.players[me].commanderId];
+  const threats = shooterThreats(state, me);
+  if (!cmd || !threats.length) return [];
+  const c = { x: threats.reduce((a, f) => a + f.x, 0) / threats.length, z: threats.reduce((a, f) => a + f.z, 0) / threats.length };
+  const d = dist(cmd, c) || 1;
+  const ux = (c.x - cmd.x) / d, uz = (c.z - cmd.z) / d;
+  const out = [];
+  for (const k of [2, 2.8, 3.6, 5]) for (const lat of [0, 1.2, -1.2]) {
+    const p = { x: cmd.x + ux * (cmd.radius + k) - uz * lat, z: cmd.z + uz * (cmd.radius + k) + ux * lat };
+    if (isValidTarget(state, uid, 0, p)) out.push([p, { x: c.x, z: c.z }]);
+  }
+  return out;
+}
+
+function wallBonus(state, s, me) {
+  const cmd = s.entities[s.players[me].commanderId];
+  let v = 0;
+  for (const f of shooterThreats(state, me)) if (s.entities[f.id] && !hasLoS(s, f, cmd)) v += 1.8 * getStats(state, f.id).atk;
+  return v;
+}
+
+// Where an artifact sits: safe from capture, and near the units it helps.
+function artifactBonus(state, me, def, p) {
+  let v = 0;
+  const R = (def.captureRadius ?? RULES.captureRadius) + 0.6;
+  const near = (e, r) => dist(e, p) <= r + e.radius;
+  const mine = ents(state).filter((e) => e.owner === me && mobile(e));
+  const foes = ents(state).filter((e) => e.owner !== me && mobile(e));
+  const contest = foes.some((f) => near(f, R + getStats(state, f.id).move));
+  if (contest && !mine.some((e) => near(e, R))) v -= 0.6 * (1 + 1.8 * def.cost);
+  for (const t of def.triggers || []) for (const fx of fxOf(t.effects)) {
+    if (fx.op !== 'ap') continue;
+    const r = fx.to?.area?.radius ?? 3;
+    if (fx.amount > 0) v += 0.5 * mine.filter((e) => e.kind === 'unit' && near(e, r)).length;
+    else v += 0.3 * Math.min(3, foes.filter((e) => near(e, r + 4)).length) + 0.2 * state.wells.filter((w) => dist(w, p) <= r + 1).length;
+  }
+  v -= 0.04 * dist(p, state.entities[state.players[me].commanderId] || p); // keep it home-ish
+  return v;
+}
+
+// A spell in hand the commander can afford but cannot aim yet: worth walking into range for in
+// combat and casting in main2, so commander abilities wait rather than spend the AP and mana.
+function plannedSpell(state, me) {
+  if (state.phase === 'main2') return false;
+  const pl = state.players[me];
+  const cmd = state.entities[pl.commanderId];
+  if (!cmd) return false;
+  const move = getStats(state, cmd.id).move;
+  for (const c of pl.hand) {
+    const def = getDef(c.defId);
+    const spec = def.targets?.[0];
+    if (def.kind !== 'spell' || !spec || spec.facing || spec.filter === 'ally' || def.cost > pl.mana) continue;
+    const steps = cmd.ap - (def.apCost ?? 0);
+    if (steps < 1 || (def.requires || []).some((r) => r.type !== 'wellsHeld' && r.type !== 'phase')) continue;
+    if (state.phase === 'main1' && targetOptions(state, me, c.uid, cmd, def).length) continue; // castable now
+    const reach = spec.range + (spec.area?.shape === 'circle' ? spec.area.radius : 0) + move * Math.min(steps, 2);
+    if (ents(state).some((f) => f.owner !== me && mobile(f) && edgeDist(cmd, f) <= reach)) return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------- casts, abilities, attacks
+
+function bestPlay(state, me, main, depth = 0) {
   const base = evaluate(state, me);
   const pl = state.players[me];
   const cmd = state.entities[pl.commanderId];
+  const apCost = state.phase === 'main2' ? 0.1 : CMD_AP;
   let best = null;
-  const consider = (action, cost) => {
+  const enablers = [];
+  const consider = (action, cost, extra = () => 0, enabler = false) => {
     const s = simulate(state, action);
     if (!s) return;
-    const score = evaluate(s, me) - base - MANA_WEIGHT * cost;
-    if (score > MIN_GAIN && (!best || score > best.score)) best = { score, action };
+    const score = evaluate(s, me) - base - cost + apGain(state, s, me) + extra(s);
+    if (enabler && depth === 0) enablers.push({ score, action, s });
+    else if (score > MIN_GAIN && (!best || score > best.score)) best = { score, action };
   };
-  if (main) {
+  if (main && cmd) {
     const tried = new Set();
     for (const c of pl.hand) {
       if (tried.has(c.defId) || !canCast(state, c.uid)) continue;
       tried.add(c.defId);
       const def = getDef(c.defId);
-      for (const targets of targetOptions(state, me, c.uid, cmd)) consider({ type: 'cast', cardUid: c.uid, targets }, def.cost);
+      const cost = MANA_WEIGHT * def.cost + apCost * (def.apCost ?? 0);
+      if (isWall(def)) {
+        for (const targets of wallOptions(state, me, c.uid)) consider({ type: 'cast', cardUid: c.uid, targets }, cost, (s) => wallBonus(state, s, me));
+        continue;
+      }
+      for (const targets of targetOptions(state, me, c.uid, cmd, def)) {
+        const extra = def.kind === 'artifact' ? () => artifactBonus(state, me, def, targets[0]) : () => 0;
+        consider({ type: 'cast', cardUid: c.uid, targets }, cost, extra, gainsMana(def.effects));
+      }
     }
   }
   // In main phases cards come first; abilities are a mana sink once no card is worth casting.
-  if (main && best) return best.action;
-  for (const e of ents(state)) {
-    if (e.owner !== me) continue;
-    (getDef(e.defId).abilities || []).forEach((ab, index) => {
-      if (!canUseAbility(state, e.id, index)) return;
-      const src = { unitId: e.id, index };
-      for (const targets of targetOptions(state, me, src, e)) consider({ type: 'ability', unitId: e.id, index, targets }, ab.cost ?? 0);
-    });
-    if (!main) for (const targetId of getAttackTargets(state, e.id)) consider({ type: 'attack', unitId: e.id, targetId }, 0);
+  if (!(main && best)) {
+    const saveCmd = plannedSpell(state, me);
+    for (const e of ents(state)) {
+      if (e.owner !== me) continue;
+      (getDef(e.defId).abilities || []).forEach((ab, index) => {
+        if (!canUseAbility(state, e.id, index)) return;
+        if (saveCmd && e.kind === 'commander' && (ab.ap ?? RULES.abilityAp) > 0) return;
+        const src = { unitId: e.id, index };
+        const cost = MANA_WEIGHT * (ab.cost ?? 0) + (e.kind === 'commander' ? apCost * (ab.ap ?? RULES.abilityAp) : 0);
+        for (const targets of targetOptions(state, me, src, e)) {
+          consider({ type: 'ability', unitId: e.id, index, targets }, cost, () => 0, gainsMana(ab.effects));
+        }
+      });
+      if (!main) for (const targetId of getAttackTargets(state, e.id)) consider({ type: 'attack', unitId: e.id, targetId }, 0);
+    }
   }
-  return best?.action ?? null;
+  // One step of lookahead for plays that unlock others (gain mana, kill an ally for a payoff).
+  for (const en of enablers) {
+    const follow = bestPlay(en.s, me, main, depth + 1);
+    const total = en.score + Math.max(0, follow?.score ?? 0);
+    if (follow && total > MIN_GAIN && (!best || total > best.score + 0.3)) best = { score: total, action: en.action };
+  }
+  return best;
 }
 
 // ---------------------------------------------------------------- movement
 
-function attackValue(u, us, t, ts) {
-  const dmg = Math.max(1, us.atk - ts.armor);
-  const kill = dmg >= t.hp;
-  let v = t.kind === 'commander' ? 3 * dmg : kill ? worth(t) + 1 : (0.6 * worth(t) * dmg) / Math.max(1, t.maxHp);
-  if (us.range <= RULES.meleeRange && t.kind !== 'emplacement' && ts.atk > 0) {
-    const back = Math.max(1, ts.atk - us.armor);
-    v -= u.kind === 'commander' ? 2.5 * back : back >= u.hp ? worth(u) : (0.6 * worth(u) * back) / Math.max(1, u.maxHp);
-  }
-  return v;
-}
-
 function goalFor(state, me, u) {
   const s = side(me);
+  const all = ents(state);
+  const foeCmd = state.entities[state.players[1 - me].commanderId];
   if (u.kind === 'commander') {
-    const foe = state.entities[state.players[1 - me].commanderId];
-    const foeArmy = ents(state).filter((e) => e.owner !== me && e.kind === 'unit').length;
-    // hunt when not behind on hp and the enemy has little cover or the game drags on
-    if (foe && u.hp >= foe.hp && (foeArmy <= 1 || state.turn > 16)) return foe;
-    const army = ents(state).filter((e) => e.owner === me && e.kind === 'unit');
-    if (!army.length) return { x: s * -15, z: 0 };
-    const cx = army.reduce((a, e) => a + e.x, 0) / army.length;
-    const cz = army.reduce((a, e) => a + e.z, 0) / army.length;
-    const x = s * Math.min(3, Math.max(-20, s * cx - 6));
-    return { x, z: cz * 0.5 };
+    const foeArmy = all.filter((e) => e.owner !== me && e.kind === 'unit').length;
+    const army = all.filter((e) => e.owner === me && e.kind === 'unit');
+    // hunt when ahead: the enemy has no cover while we do, it is nearly dead, or the game drags on
+    if (foeCmd && u.hp >= foeCmd.hp && u.hp >= 6 && ((foeArmy <= 1 && army.length >= 3) || foeCmd.hp <= 8 || state.turn > 16)) return foeCmd;
+    // casting post: within spell reach of the enemy commander, short of the centre line
+    const f = foeCmd || { x: s * 20, z: 0 };
+    return { x: s * Math.max(-16, Math.min(-4, s * f.x - 12)), z: f.z * 0.5 };
   }
-  const enemyCmd = state.entities[state.players[1 - me].commanderId];
-  const mine = ents(state).filter((e) => e.owner === me && e.kind === 'unit').length;
-  const theirs = ents(state).filter((e) => e.owner !== me && e.kind === 'unit').length;
-  if (state.turn > 12 || mine >= theirs + 3) return enemyCmd; // go for the throat
-  const open = state.wells.filter((w) => w.owner !== me && !ents(state).some((e) =>
-    e.id !== u.id && e.owner === me && e.kind !== 'emplacement' && dist(e, w) <= w.radius));
-  if (!open.length) return enemyCmd;
-  return open.reduce((b, w) => (dist(u, w) < dist(u, b) ? w : b));
+  const mine = all.filter((e) => e.owner === me && e.kind === 'unit').length;
+  const theirs = all.filter((e) => e.owner !== me && e.kind === 'unit').length;
+  const throat = state.turn > 8 || mine >= theirs + 2 || (foeCmd && foeCmd.hp <= 6); // go for the commander, grabbing what is on the way
+  const presence = (p, r) => all.some((e) => e.id !== u.id && e.owner === me && mobile(e) && dist(e, p) <= r + e.radius);
+  const goals = [];
+  for (const w of state.wells) if (w.owner !== me && !presence(w, w.radius)) goals.push({ p: w, d: dist(u, w) + (throat ? 6 : 0) });
+  for (const a of all.filter((e) => e.kind === 'artifact')) {
+    const R = RULES.captureRadius;
+    const foesNear = all.some((e) => e.owner !== me && mobile(e) && dist(e, a) <= R + 5);
+    if (a.owner !== me && !presence(a, R)) goals.push({ p: a, d: dist(u, a) - 2 });
+    else if (a.owner === me && foesNear && !presence(a, R)) goals.push({ p: a, d: dist(u, a) - 3 });
+  }
+  if (throat && foeCmd) goals.push({ p: foeCmd, d: 5 });
+  if (!goals.length) return foeCmd;
+  return goals.reduce((b, g) => (g.d < b.d ? g : b)).p;
 }
 
-function spotScore(state, me, u, us, p, goal, foes) {
-  let v = -(goal.kind === 'commander' ? 0.5 : 0.3) * dist(p, goal);
+// Spells in hand the commander could cast from p in main2 (enemies within reach).
+function spellReach(state, me, p, apLeft) {
+  const pl = state.players[me];
+  const foes = ents(state).filter((e) => e.owner !== me && e.kind !== 'artifact' && !kws(getDef(e.defId)).includes('blocker'));
+  const seen = new Set();
+  let n = 0;
+  for (const c of pl.hand) {
+    const def = getDef(c.defId);
+    if (seen.has(def.id) || def.kind !== 'spell' || def.cost > pl.mana || (def.apCost ?? 0) > apLeft) continue;
+    seen.add(def.id);
+    const spec = def.targets?.[0];
+    if (!spec || spec.range == null || spec.facing || spec.filter === 'ally') continue;
+    const a = spec.area;
+    const reach = spec.range + 1 + (a?.shape === 'circle' ? a.radius : 0);
+    const len = a && a.shape !== 'circle' ? a.length : reach;
+    if (foes.some((f) => edgeDist(p, f) <= Math.min(reach, len) && (spec.type !== 'unit' || hasLoS(state, p, f)))) n++;
+  }
+  return Math.min(n, 2);
+}
+
+function spotScore(state, me, u, us, p, goal, foes, apAfter) {
+  let v = -(u.kind === 'commander' ? 0.25 : goal.kind === 'commander' ? 0.5 : 0.3) * dist(p, goal);
   const here = { x: p.x, z: p.z, radius: u.radius };
-  // attack chance from here
-  if (!u.attacked && us.atk > 0 && (!u.summoningSick || us.keywords.includes('rush'))) {
-    const guarded = foes.some((f) => f.stats.keywords.includes('guard') && edgeDist(here, f.e) <= RULES.guardRadius);
+  // attack chance from here (engagement, LoS, guards in reach protect their neighbours)
+  if (apAfter >= RULES.attackAp && us.atk > 0) {
+    const engaged = foes.filter((f) => mobile(f.e) && f.stats.atk > 0 && edgeDist(here, f.e) <= RULES.meleeRange);
+    const isGuard = (f) => f.stats.keywords.includes('guard');
+    const reach = (f) => edgeDist(here, f.e) <= us.range && (edgeDist(here, f.e) <= RULES.meleeRange || hasLoS(state, here, f.e));
+    const guarded = (f) => !isGuard(f) && foes.some((g) => g !== f && isGuard(g) &&
+      edgeDist(g.e, f.e) <= RULES.guardRadius && reach(g));
     let best = 0;
-    for (const f of foes) {
-      if (edgeDist(here, f.e) > us.range) continue;
-      if (guarded && !f.stats.keywords.includes('guard')) continue;
+    for (const f of engaged.length ? engaged : foes) {
+      if (f.e.kind === 'artifact' || !reach(f) || guarded(f)) continue;
       best = Math.max(best, attackValue(u, us, f.e, f.stats));
     }
-    v += best;
+    v += best * Math.min(apAfter, 2) * 0.75;
   }
-  // wells
+  // wells (the archive draws a card, mana wells pay income)
+  const pl = state.players[me];
+  const all = ents(state);
   for (const w of state.wells) {
     if (dist(p, w) > w.radius - 0.05) continue;
-    const others = ents(state).some((e) => e.id !== u.id && e.owner === me && e.kind !== 'emplacement' && dist(e, w) <= w.radius);
+    const others = all.some((e) => e.id !== u.id && e.owner === me && mobile(e) && dist(e, w) <= w.radius);
     let b = others ? 0.3 : w.owner === me ? 2.5 : 6;
-    const pl = state.players[me];
-    if (!pl.library.length && pl.hand.length < 2) b *= 0.25; // out of cards: mana barely matters
+    if (w.type === 'archive' && pl.library.length < 2) b *= 0.2;
+    else if (w.type !== 'archive' && !pl.library.length && pl.hand.length < 2) b *= 0.25; // out of cards: mana barely matters
     if (u.kind === 'commander') b *= 0.4;
     v += b;
+  }
+  // artifacts: stand next to enemy ones to take them, next to threatened own ones to hold them
+  if (u.kind === 'unit') {
+    for (const a of all.filter((e) => e.kind === 'artifact')) {
+      const R = (getDef(a.defId).captureRadius ?? RULES.captureRadius) + u.radius;
+      if (dist(p, a) > R - 0.05) continue;
+      const others = all.some((e) => e.id !== u.id && e.owner === me && mobile(e) && dist(e, a) <= R);
+      if (others) continue;
+      const foesNear = foes.some((f) => mobile(f.e) && dist(f.e, a) <= R + f.stats.move + 1);
+      if (a.owner !== me) v += 0.8 * worth(a);
+      else if (foesNear) v += 0.6 * worth(a);
+    }
   }
   // threat next enemy turn
   let risk = 0;
   for (const f of foes) {
-    const reach = f.e.kind === 'emplacement' ? 0 : f.stats.move;
-    if (f.stats.atk > 0 && f.e.kind !== 'emplacement' && edgeDist(here, f.e) <= reach + f.stats.range) {
-      risk += Math.max(1, f.stats.atk - us.armor);
-    }
-    if (u.kind === 'commander') for (const ab of getDef(f.e.defId).abilities || []) {
-      const r = ab.targets?.[0]?.range;
-      if (r != null && edgeDist(here, f.e) <= reach + r) risk += 1.5;
+    if (!mobile(f.e)) continue;
+    const reach = f.stats.move + f.stats.range;
+    if (f.stats.atk > 0 && edgeDist(here, f.e) <= reach) risk += Math.max(1, f.stats.atk - us.armor);
+    if (u.kind === 'commander' && u.hp < 6) {
+      // nearly dead: also keep out of reach of enemy spells and abilities
+      if (f.e.kind === 'commander' || f.stats.keywords.includes('conduit')) {
+        if (edgeDist(here, f.e) <= f.stats.move + 11) risk += 1.5;
+      }
+      for (const ab of getDef(f.e.defId).abilities || []) {
+        const r = ab.targets?.[0]?.range;
+        if (r != null && edgeDist(here, f.e) <= f.stats.move + r) risk += 1;
+      }
     }
   }
-  if (u.kind === 'commander') v -= 0.7 * risk;
-  else v -= 0.12 * risk + (risk >= u.hp ? 0.15 * worth(u) : 0);
+  if (u.kind === 'commander') {
+    v -= (u.hp < 6 ? 0.9 : 0.5) * risk;
+    v += 2.5 * spellReach(state, me, here, apAfter);
+  } else if (goal.kind !== 'commander') v -= 0.12 * risk + (risk >= u.hp ? 0.15 * worth(u) : 0);
   return v;
 }
 
 function bestMove(state, me) {
   const foes = ents(state).filter((e) => e.owner !== me).map((e) => ({ e, stats: getStats(state, e.id) }));
+  const cmd = state.entities[state.players[me].commanderId];
   let best = null;
   for (const u of ents(state)) {
-    if (u.owner !== me || !getMoveInfo(state, u.id).canMove) continue;
+    const mi = getMoveInfo(state, u.id);
+    if (u.owner !== me || !mi.canMove) continue;
     const us = getStats(state, u.id);
     const goal = goalFor(state, me, u);
-    const cur = spotScore(state, me, u, us, u, goal, foes);
+    const cur = spotScore(state, me, u, us, u, goal, foes, u.ap);
+    const apAfter = u.ap - mi.apCost;
     const aims = [...state.wells, goal];
+    for (const a of ents(state).filter((e) => e.kind === 'artifact')) aims.push(a);
     for (const f of foes) {
       const d = dist(u, f.e);
       if (d > us.move + us.range + u.radius + f.e.radius + 1) continue;
@@ -242,12 +458,15 @@ function bestMove(state, me) {
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2;
       aims.push({ x: u.x + Math.cos(a) * us.move, z: u.z + Math.sin(a) * us.move });
+      if (u.kind === 'commander') aims.push({ x: u.x + Math.cos(a) * us.move * 0.5, z: u.z + Math.sin(a) * us.move * 0.5 });
     }
+    // engaged units pay extra to walk away: only worth it for a clearly better spot
+    const threshold = 0.25 + (isEngaged(state, u) ? 1.5 : 0) + (u === cmd ? 0.4 : 0);
     for (const aim of aims) {
       const to = clampMove(state, u.id, { x: aim.x, z: aim.z });
       if (!to) continue;
-      const gain = spotScore(state, me, u, us, to, goal, foes) - cur;
-      if (gain > 0.25 && (!best || gain > best.gain)) best = { gain, action: { type: 'move', unitId: u.id, to } };
+      const gain = spotScore(state, me, u, us, to, goal, foes, apAfter) - cur;
+      if (gain > threshold && (!best || gain > best.gain)) best = { gain, action: { type: 'move', unitId: u.id, to } };
     }
   }
   return best?.action ?? null;

@@ -1,20 +1,27 @@
 // Read-only queries for UI, AI and action validation. Never mutate state.
+// Errors are { code, text } (plain words for the UI); validateAction returns the text.
 import { RULES } from './config.js';
-import { dist, edgeDist, inField, inArea, pathClear } from './geometry.js';
+import { dist, edgeDist, inField } from './geometry.js';
 import { getDef } from './registry.js';
-import { getStats, passFilter, isStunned, byBorn } from './stats.js';
-import { isFree } from './core.js';
+import { getStats, passFilter, isStunned, byBorn, engagers, isEngaged, isMobileKind } from './stats.js';
+import { isFree, findFreeSpot } from './core.js';
+import { hasLoS, pathTo, alongPath, reachableGoal } from './nav.js';
+import { areaHits, formationSpots } from './effects.js';
 
 const MAIN = ['main1', 'main2'];
 const ACTIVE_PHASES = ['main1', 'combat', 'main2'];
-const finite = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.z);
+const err = (code, text) => ({ code, text });
+const finite = (p) => p && typeof p === 'object' && Number.isFinite(p.x) && Number.isFinite(p.z);
 // A live entity by an id taken from an action (own keys only: 'toString' etc. are not ids).
 export const live = (state, id) =>
   (typeof id === 'string' && Object.hasOwn(state.entities, id) ? state.entities[id] : null);
 const validIndex = (abs, i) => Number.isInteger(i) && i >= 0 && i < (abs?.length ?? 0);
 const within = (d, range) => Number.isFinite(d) && d <= range + RULES.eps;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const isCardKindPlaced = (def) => def.kind === 'unit' || def.kind === 'emplacement' || def.kind === 'artifact';
 
 function findCard(state, uid) {
+  if (typeof uid !== 'string') return null;
   for (const p of [state.active, 1 - state.active]) {
     const card = state.players[p].hand.find((c) => c.uid === uid);
     if (card) return { card, player: p };
@@ -22,151 +29,284 @@ function findCard(state, uid) {
   return null;
 }
 
-// Who controls a cast/ability source, where ranges are measured from, its specs.
+// Who controls a cast/ability source, where its ranges are measured from, its specs.
 function sourceInfo(state, src) {
   if (typeof src === 'string') {
     const f = findCard(state, src);
     if (!f) return null;
     const def = getDef(f.card.defId);
-    const origin = state.entities[state.players[f.player].commanderId];
-    const specs = def.kind === 'unit' || def.kind === 'emplacement'
+    const cmd = state.entities[state.players[f.player].commanderId];
+    const specs = isCardKindPlaced(def)
       ? [{ type: 'point', range: RULES.deployRange, placement: true, radius: def.stats?.radius ?? RULES.defaultRadius }]
       : def.targets || [];
-    return { controller: f.player, origin, specs, def, card: f.card };
+    const origins = (spec) => {
+      if (!cmd) return [];
+      if (spec?.origin !== 'conduit' || spec.placement) return [cmd];
+      return [cmd, ...Object.values(state.entities).filter((e) => e.owner === f.player && e.id !== cmd.id &&
+        getStats(state, e.id).keywords.includes('conduit')).sort(byBorn)];
+    };
+    return { controller: f.player, origin: cmd, origins, specs, def, card: f.card, effects: def.effects };
   }
   const e = src && live(state, src.unitId);
   const abs = e && getDef(e.defId).abilities;
   if (!e || !validIndex(abs, src.index)) return null;
   const ab = abs[src.index];
-  return { controller: e.owner, origin: e, specs: ab.targets || [], ability: ab, entity: e };
+  return { controller: e.owner, origin: e, origins: () => [e], specs: ab.targets || [], ability: ab, entity: e, effects: ab.effects };
 }
 
 export function getTargetSpec(state, src) {
   return sourceInfo(state, src)?.specs ?? [];
 }
 
-export function isValidTarget(state, src, i, target) {
+// ---- target validation ----
+
+function condError(state, info, spec, t, e) {
+  const conds = spec.cond == null ? [] : [].concat(spec.cond);
+  for (const c of conds) {
+    if (c === 'damaged') {
+      if (!e || e.kind === 'artifact' || e.hp >= getStats(state, e.id).maxHp) return err('cond', 'Pick a damaged unit');
+    } else if (c === 'engaged') {
+      if (!e || !isEngaged(state, e)) return err('cond', 'Pick an engaged unit');
+    } else if (c && c.nearAllyKind) {
+      const p = e || { x: t.x, z: t.z, radius: 0 };
+      const ok = Object.values(state.entities).some((a) => a.owner === info.controller && a.kind === c.nearAllyKind &&
+        a.id !== p.id && within(edgeDist(a, p), c.within ?? 0));
+      if (!ok) return err('cond', `Must be within ${c.within ?? 0} spans of your ${c.nearAllyKind}`);
+    }
+  }
+  return null;
+}
+
+// Origins (commander / conduits / the ability's entity) that can reach a target, nearest first.
+function reachingOrigins(state, info, spec, t, e) {
+  const unit = spec.type === 'unit';
+  const los = spec.los ?? unit;
+  const res = { inRange: false, ok: [] };
+  for (const o of info.origins(spec)) {
+    const d = unit ? edgeDist(o, e) : dist(o, t) - o.radius;
+    if (spec.range != null && !within(d, spec.range)) continue;
+    res.inRange = true;
+    if (los && o.id !== e?.id && !hasLoS(state, o, unit ? e : t)) continue;
+    res.ok.push({ o, d });
+  }
+  res.ok.sort((a, b) => a.d - b.d || a.o.born - b.o.born);
+  return res;
+}
+
+export function targetError(state, src, i, target) {
   const info = sourceInfo(state, src);
-  const spec = info?.specs[i];
-  if (!spec || !target || !info.origin) return false;
+  if (!info) return err('source', 'Nothing to target with');
+  const spec = info.specs[i];
+  if (!spec) return err('spec', 'No target needed here');
+  if (!target || typeof target !== 'object') return err('target', 'Pick a target');
   if (spec.type === 'unit') {
-    if ('x' in target || 'z' in target) return false;
+    if ('x' in target || 'z' in target) return err('target', 'Pick a unit');
     const e = live(state, target.id);
-    if (!e || !passFilter(e, spec.filter || 'any', info.controller)) return false;
-    if (spec.kind && e.kind !== spec.kind) return false;
-    return spec.range == null || within(edgeDist(info.origin, e), spec.range);
+    if (!e) return err('target', 'Pick a unit');
+    if (e.kind === 'artifact' && spec.kind !== 'artifact') return err('kind', 'Artifacts cannot be targeted');
+    if (!passFilter(e, spec.filter || 'any', info.controller)) return err('filter', spec.filter === 'enemy' ? 'Pick an enemy' : 'Pick an ally');
+    if (spec.kind && e.kind !== spec.kind) return err('kind', `Pick a${/^[aeiou]/.test(spec.kind) ? 'n' : ''} ${spec.kind}`);
+    const c = condError(state, info, spec, target, e);
+    if (c) return c;
+    const r = reachingOrigins(state, info, spec, target, e);
+    if (!r.inRange) return err('range', 'Out of range');
+    return r.ok.length ? null : err('los', 'No line of sight');
   }
   if (spec.type === 'point') {
-    if ('id' in target || !finite(target) || !inField(target.x, target.z)) return false;
-    if (spec.range != null && !within(dist(info.origin, target) - info.origin.radius, spec.range)) return false;
-    return !spec.placement || isFree(state, target.x, target.z, spec.radius);
+    if ('id' in target || !finite(target) || !inField(target.x, target.z)) return err('target', 'Pick a point on the field');
+    if (spec.facing) return null;
+    const c = condError(state, info, spec, target, null);
+    if (c) return c;
+    const r = reachingOrigins(state, info, spec, target, null);
+    if (!r.inRange) return err('range', spec.placement ? `Must be within ${RULES.deployRange} spans of your commander` : 'Out of range');
+    if (!r.ok.length) return err('los', 'No line of sight');
+    if (spec.placement && !isFree(state, target.x, target.z, spec.radius)) return err('blocked', 'That spot is occupied');
+    return null;
   }
-  return false;
+  return err('spec', 'Unknown target type');
 }
+
+export const isValidTarget = (state, src, i, target) => !targetError(state, src, i, target);
 
 function targetsError(state, src, targets) {
   const specs = getTargetSpec(state, src);
-  if (!Array.isArray(targets) || targets.length !== specs.length) return `expected ${specs.length} target(s)`;
-  for (let i = 0; i < specs.length; i++) if (!isValidTarget(state, src, i, targets[i])) return `invalid target ${i}`;
+  if (!Array.isArray(targets) || targets.length !== specs.length) return err('targets', `Expected ${plural(specs.length, 'target')}`);
+  for (let i = 0; i < specs.length; i++) {
+    const e = targetError(state, src, i, targets[i]);
+    if (e) return e;
+  }
   return null;
 }
 
-function castPreError(state, uid) {
-  if (state.winner !== null) return 'game over';
-  if (!MAIN.includes(state.phase)) return 'can only cast in a main phase';
-  const card = state.players[state.active].hand.find((c) => c.uid === uid);
-  if (!card) return 'card not in hand';
-  if (getDef(card.defId).cost > state.players[state.active].mana) return 'not enough mana';
+// The commander or conduit a cast goes through: nearest origin that reaches the first target.
+export function getCastOrigin(state, src, targets = []) {
+  const info = sourceInfo(state, src);
+  if (!info) return null;
+  const spec = info.specs[0], t = targets[0];
+  if (spec && t && !spec.facing) {
+    const e = spec.type === 'unit' ? live(state, t.id) : null;
+    const best = reachingOrigins(state, info, spec, t, e).ok[0];
+    if (best) return best.o.id;
+  }
+  return info.origin?.id ?? null;
+}
+
+// ---- casting ----
+
+function requiresError(state, player, reqs) {
+  const pl = state.players[player];
+  const cmd = state.entities[pl.commanderId];
+  for (const r of reqs || []) {
+    if (r.type === 'commanderNotEngaged') {
+      if (!cmd || isEngaged(state, cmd)) return err('engaged', 'Your commander is engaged');
+    } else if (r.type === 'allyDiedThisTurn') {
+      if (!pl.lostThisTurn) return err('allyDied', 'Needs an ally to have died this turn');
+    } else if (r.type === 'controls') {
+      const n = Object.values(state.entities).filter((e) => e.owner === player &&
+        (r.kind ? e.kind === r.kind : e.kind === 'unit') && (!r.defId || e.defId === r.defId)).length;
+      if (n < (r.min ?? 1)) return err('controls', `Needs ${plural(r.min ?? 1, r.kind || 'unit')} on the field`);
+    } else if (r.type === 'wellsHeld') {
+      if (state.wells.filter((w) => w.owner === player).length < (r.min ?? 1)) return err('wells', `Needs ${plural(r.min ?? 1, 'well')} held`);
+    } else if (r.type === 'phase') {
+      if (state.phase !== r.phase) return err('phase', `Only in ${r.phase}`);
+    }
+  }
   return null;
 }
 
-export const canCast = (state, uid) => !castPreError(state, uid);
+export function castError(state, uid) {
+  if (state.winner !== null) return err('over', 'The game is over');
+  const pl = state.players[state.active];
+  const card = typeof uid === 'string' ? pl.hand.find((c) => c.uid === uid) : null;
+  if (!card) return err('hand', 'That card is not in your hand');
+  if (!MAIN.includes(state.phase)) return err('phase', 'Cards are cast in a main phase');
+  const def = getDef(card.defId);
+  if (def.cost > pl.mana) return err('mana', `Needs ${def.cost} mana`);
+  const cmd = state.entities[pl.commanderId];
+  if (def.apCost && (!cmd || cmd.ap < def.apCost)) return err('ap', `Your commander needs ${def.apCost} AP`);
+  return requiresError(state, state.active, def.requires);
+}
 
-function abilityPreError(state, unitId, index) {
-  if (state.winner !== null) return 'game over';
-  if (!ACTIVE_PHASES.includes(state.phase)) return 'wrong phase';
+export const canCast = (state, uid) => !castError(state, uid);
+
+// ---- abilities ----
+
+export const abilityApCost = (e, ab) => (e.kind === 'artifact' ? 0 : ab.ap ?? RULES.abilityAp);
+
+export function abilityError(state, unitId, index) {
+  if (state.winner !== null) return err('over', 'The game is over');
+  if (!ACTIVE_PHASES.includes(state.phase)) return err('phase', 'Wrong phase');
   const e = live(state, unitId);
-  if (!e || e.owner !== state.active) return 'not your unit';
+  if (!e || e.owner !== state.active) return err('owner', 'Not your unit');
   const abs = getDef(e.defId).abilities;
-  if (!validIndex(abs, index)) return 'no such ability';
+  if (!validIndex(abs, index)) return err('ability', 'No such ability');
   const ab = abs[index];
-  if (e.abilityUsed.includes(index)) return 'ability already used this turn';
-  if (isStunned(e)) return 'stunned';
-  if ((ab.cost ?? 0) > state.players[state.active].mana) return 'not enough mana';
-  return null;
+  if (ab.oncePerTurn && e.usedAbilities.includes(index)) return err('used', 'Already used this turn');
+  if ((ab.cost ?? 0) > state.players[state.active].mana) return err('mana', `Needs ${ab.cost} mana`);
+  const ap = abilityApCost(e, ab);
+  if (e.ap < ap) return err('ap', isStunned(e) ? 'Stunned' : `Needs ${ap} AP`);
+  return requiresError(state, state.active, ab.requires);
 }
 
-export const canUseAbility = (state, unitId, index) => !abilityPreError(state, unitId, index);
+export const canUseAbility = (state, unitId, index) => !abilityError(state, unitId, index);
+
+// ---- movement ----
+
+export const moveApCost = (state, e) => RULES.moveAp + (isEngaged(state, e) ? RULES.engagedMoveAp : 0);
 
 function movePreError(state, unitId) {
-  if (state.winner !== null) return 'game over';
-  if (state.phase !== 'combat') return 'can only move in combat';
+  if (state.winner !== null) return err('over', 'The game is over');
+  if (state.phase !== 'combat') return err('phase', 'Units move in combat');
   const e = live(state, unitId);
-  if (!e || e.owner !== state.active) return 'not your unit';
-  if (e.kind === 'emplacement') return 'emplacements cannot move';
-  if (e.moved) return 'already moved';
-  const s = getStats(state, unitId);
-  if (e.summoningSick && !s.keywords.includes('rush')) return 'summoning sick';
-  if (isStunned(e)) return 'stunned';
-  if (s.move <= 0) return 'cannot move';
+  if (!e || e.owner !== state.active) return err('owner', 'Not your unit');
+  if (!isMobileKind(e)) return err('immobile', 'This cannot move');
+  if (getStats(state, unitId).move <= 0) return err('immobile', 'This cannot move');
+  const cost = moveApCost(state, e);
+  if (e.ap < cost) return err('ap', isStunned(e) ? 'Stunned' : cost > RULES.moveAp ? `Engaged: moving needs ${cost} AP` : 'No AP left');
   return null;
 }
 
 export function getMoveInfo(state, unitId) {
-  const s = live(state, unitId) ? getStats(state, unitId) : null;
-  return { canMove: !movePreError(state, unitId), maxDist: s ? s.move : 0 };
+  const e = live(state, unitId);
+  const s = e ? getStats(state, unitId) : null;
+  return { canMove: !movePreError(state, unitId), maxDist: s ? s.move : 0, apCost: e ? moveApCost(state, e) : 0 };
 }
 
-// Geometry-only legality of a destination (ignores phase/moved flags).
+export { pathTo };
+
+// Geometry + budget legality of a destination (ignores phase and AP).
 export function isValidMove(state, unitId, to) {
   const e = live(state, unitId);
-  if (!e || !finite(to)) return false;
-  const s = getStats(state, unitId);
-  const d = dist(e, to);
-  if (d < 1e-3 || d > s.move + RULES.eps) return false;
-  if (!isFree(state, to.x, to.z, e.radius, e.id)) return false;
-  if (s.keywords.includes('flying')) return true;
-  const blockers = [...state.obstacles, ...Object.values(state.entities).filter((o) => o.owner !== e.owner)];
-  return pathClear(e, to, e.radius, blockers);
+  if (!e || !finite(to) || !isMobileKind(e)) return false;
+  if (dist(e, to) < 1e-3 || !isFree(state, to.x, to.z, e.radius, e.id)) return false;
+  const p = pathTo(state, unitId, to);
+  return !!p && p.length <= getStats(state, unitId).move + RULES.eps;
 }
 
+// Furthest legal point toward a click: walk the move budget along the shortest
+// path to it (clicking an enemy or obstacle walks up to it), backing off friendly bases.
 export function clampMove(state, unitId, to) {
   const e = live(state, unitId);
-  if (!e || !finite(to)) return null;
+  if (!e || !finite(to) || !isMobileKind(e)) return null;
   const move = getStats(state, unitId).move;
+  if (move <= 0) return null;
+  if (isValidMove(state, unitId, to)) return { x: to.x, z: to.z };
+  const ok = (p) => dist(e, p) >= 1e-3 && isFree(state, p.x, p.z, e.radius, e.id);
+  const P = pathTo(state, unitId, reachableGoal(state, unitId, to));
+  if (P) {
+    for (let d = Math.min(move, P.length); d > 0.01; d -= 0.1) {
+      const p = alongPath(P.path, d);
+      if (ok(p)) return p;
+    }
+    return null;
+  }
   const L = dist(e, to);
   if (L < 1e-3) return null;
   const ux = (to.x - e.x) / L, uz = (to.z - e.z) / L;
-  for (let d = Math.min(L, move); d > 0.01; d -= 0.05) {
+  for (let d = Math.min(L, move); d > 0.01; d -= 0.25) {
     const p = { x: e.x + ux * d, z: e.z + uz * d };
     if (isValidMove(state, unitId, p)) return p;
   }
   return null;
 }
 
+// ---- attacks ----
+
 function attackPreError(state, unitId) {
-  if (state.winner !== null) return 'game over';
-  if (state.phase !== 'combat') return 'can only attack in combat';
+  if (state.winner !== null) return err('over', 'The game is over');
+  if (state.phase !== 'combat') return err('phase', 'Units attack in combat');
   const a = live(state, unitId);
-  if (!a || a.owner !== state.active) return 'not your unit';
-  if (a.kind === 'emplacement') return 'emplacements cannot attack';
-  if (a.attacked) return 'already attacked';
-  const s = getStats(state, unitId);
-  if (a.summoningSick && !s.keywords.includes('rush')) return 'summoning sick';
-  if (isStunned(a)) return 'stunned';
-  if (s.atk <= 0) return 'no attack';
+  if (!a || a.owner !== state.active) return err('owner', 'Not your unit');
+  if (!isMobileKind(a)) return err('noAttack', 'This cannot attack');
+  if (getStats(state, unitId).atk <= 0) return err('noAttack', 'This cannot attack');
+  if (a.ap < RULES.attackAp) return err('ap', isStunned(a) ? 'Stunned' : 'No AP left');
   return null;
 }
 
-function attackError(state, unitId, targetId) {
+// Range, LoS (beyond melee) and engagement; no guard rule.
+function reachError(state, a, t) {
+  if (!t || t.owner === a.owner) return err('target', 'Pick an enemy');
+  if (t.kind === 'artifact') return err('target', 'Artifacts cannot be attacked');
+  const d = edgeDist(a, t);
+  // Anything in melee reach (= engagement distance) can be hit, so two engaged fighters can always trade blows.
+  if (!within(d, Math.max(getStats(state, a.id).range, RULES.meleeRange))) return err('range', 'Out of range \u2014 move closer');
+  if (d > RULES.meleeRange + RULES.eps && !hasLoS(state, a, t)) return err('los', 'No line of sight');
+  const eng = engagers(state, a);
+  if (eng.length && !eng.includes(t)) return err('engaged', 'Engaged: can only attack adjacent fighters');
+  return null;
+}
+
+export function attackError(state, unitId, targetId) {
   const pre = attackPreError(state, unitId);
   if (pre) return pre;
   const a = live(state, unitId), t = live(state, targetId);
-  if (!t || t.owner === a.owner) return 'invalid target';
-  if (!within(edgeDist(a, t), getStats(state, unitId).range)) return 'out of range';
-  const guarded = Object.values(state.entities).some((g) => g.owner !== a.owner &&
-    getStats(state, g.id).keywords.includes('guard') && edgeDist(a, g) <= RULES.guardRadius + RULES.eps);
-  if (guarded && !getStats(state, targetId).keywords.includes('guard')) return 'must attack a guard';
+  const r = reachError(state, a, t);
+  if (r) return r;
+  if (!getStats(state, t.id).keywords.includes('guard')) {
+    const guarded = Object.values(state.entities).some((g) => g.owner === t.owner && g.id !== t.id &&
+      edgeDist(g, t) <= RULES.guardRadius + RULES.eps && getStats(state, g.id).keywords.includes('guard') && !reachError(state, a, g));
+    if (guarded) return err('guard', 'A guard must be attacked first');
+  }
   return null;
 }
 
@@ -175,6 +315,8 @@ export function getAttackTargets(state, unitId) {
   return Object.values(state.entities).sort(byBorn)
     .filter((t) => !attackError(state, unitId, t.id)).map((t) => t.id);
 }
+
+// ---- previews ----
 
 // Find the effect selector that uses `area` (same AreaSpec) to learn its filter.
 function areaSelector(effects, area) {
@@ -188,40 +330,67 @@ function areaSelector(effects, area) {
   return walk(effects);
 }
 
-// Who an AoE would hit. Pass `src` (card uid or {unitId,index}) to apply the
-// effect's own filter/excludeSelf; without it every entity in the area counts.
+// Who an AoE would hit (cone/line need LoS from the origin). Pass `src` (card uid
+// or {unitId,index}) to apply the effect's own filter/excludeSelf; without it
+// every entity in the area counts.
 export function previewArea(state, area, origin, point, src = null) {
   const o = area.shape === 'circle' ? point : origin;
   const info = src != null ? sourceInfo(state, src) : null;
-  const effects = info ? (info.ability ?? info.def)?.effects : null;
-  const sel = effects ? areaSelector(effects, area) : null;
-  return Object.values(state.entities).sort(byBorn)
-    .filter((e) => !sel || passFilter(e, sel.filter || 'all', info.controller))
-    .filter((e) => !sel || !(sel.excludeSelf || area.shape !== 'circle') || e.id !== info.origin?.id)
-    .filter((e) => inArea(area, o, point, e, e.radius)).map((e) => e.id);
+  const sel = info?.effects ? areaSelector(info.effects, area) : null;
+  if (!sel) return areaHits(state, area, o, point).map((e) => e.id);
+  const exclude = sel.excludeSelf || area.shape !== 'circle' ? [origin?.id, info.origin?.id] : [];
+  return areaHits(state, area, o, point, { filter: sel.filter || 'all', controller: info.controller, exclude, kind: sel.kind }).map((e) => e.id);
 }
 
-export function validateAction(state, a) {
-  if (!a || typeof a !== 'object') return 'bad action';
-  if (state.winner !== null) return 'game over';
+// Where a summon would put things: [{x,z,radius,valid}]. Works with partial
+// targets (a wall before its facing point is chosen faces the enemy side).
+export function previewSummon(state, src, targets = []) {
+  const info = sourceInfo(state, src);
+  if (!info) return [];
+  if (info.def && isCardKindPlaced(info.def)) {
+    const t = targets[0], r = info.specs[0].radius;
+    return finite(t) ? [{ x: t.x, z: t.z, radius: r, valid: isFree(state, t.x, t.z, r) }] : [];
+  }
+  const pick = (sel) => (sel && typeof sel === 'object' && 'chosen' in sel && finite(targets[sel.chosen]) ? targets[sel.chosen] : null);
+  const out = [];
+  for (const fx of info.effects || []) {
+    if ((fx.op ?? fx.type) !== 'summon') continue;
+    const p = pick(fx.at);
+    if (!p) continue;
+    if (fx.formation === 'line') out.push(...formationSpots(state, fx, p, pick(fx.toward), info.controller));
+    else {
+      const r = getDef(fx.unit).stats?.radius ?? RULES.defaultRadius;
+      for (let i = 0; i < (fx.count ?? 1); i++) out.push({ x: p.x, z: p.z, radius: r, valid: !!findFreeSpot(state, p, r, fx.spread, null, RULES.summonRings) });
+    }
+  }
+  return out;
+}
+
+// ---- validation ----
+
+export function actionError(state, a) {
+  if (!a || typeof a !== 'object') return err('bad', 'Bad action');
+  if (state.winner !== null) return err('over', 'The game is over');
   switch (a.type) {
     case 'nextPhase':
     case 'endTurn':
-      return ACTIVE_PHASES.includes(state.phase) ? null : 'wrong phase';
+      return ACTIVE_PHASES.includes(state.phase) ? null : err('phase', 'Wrong phase');
     case 'cast':
-      return castPreError(state, a.cardUid) || targetsError(state, a.cardUid, a.targets ?? []);
+      return castError(state, a.cardUid) || targetsError(state, a.cardUid, a.targets ?? []);
     case 'ability': {
       const src = { unitId: a.unitId, index: a.index };
-      return abilityPreError(state, a.unitId, a.index) || targetsError(state, src, a.targets ?? []);
+      return abilityError(state, a.unitId, a.index) || targetsError(state, src, a.targets ?? []);
     }
     case 'move':
-      return movePreError(state, a.unitId) || (isValidMove(state, a.unitId, a.to) ? null : 'illegal destination');
+      return movePreError(state, a.unitId) || (isValidMove(state, a.unitId, a.to) ? null : err('destination', 'Cannot reach that spot'));
     case 'attack':
       return attackError(state, a.unitId, a.targetId);
     default:
-      return 'unknown action type';
+      return err('bad', 'Unknown action type');
   }
 }
+
+export const validateAction = (state, a) => actionError(state, a)?.text ?? null;
 
 // ---- coarse action enumeration for the AI ----
 
@@ -237,12 +406,20 @@ function candidateTargets(state, src, i) {
       const a = (k / 12) * Math.PI * 2, r = o.radius + spec.radius + (RULES.deployRange - spec.radius) * f;
       pts.push({ x: o.x + Math.cos(a) * r, z: o.z + Math.sin(a) * r });
     }
+  } else if (spec.facing) {
+    const foe = state.entities[state.players[1 - info.controller].commanderId];
+    if (foe) pts.push({ x: foe.x, z: foe.z });
+    pts.push({ x: 0, z: 0 }, { x: 0, z: 15 }, { x: 0, z: -15 });
   } else {
     for (const e of Object.values(state.entities).sort(byBorn)) pts.push({ x: e.x, z: e.z });
     for (const w of state.wells) pts.push({ x: w.x, z: w.z });
     for (let x = -22; x <= 22; x += 4) for (let z = -14; z <= 14; z += 4) pts.push({ x, z });
+    for (const o of info.origins(spec)) for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2, r = o.radius + Math.min(spec.range ?? 6, 6) * 0.8;
+      pts.push({ x: o.x + Math.cos(a) * r, z: o.z + Math.sin(a) * r });
+    }
   }
-  return pts.filter(ok).slice(0, 16);
+  return pts.filter(ok).slice(0, spec.facing ? 2 : 16);
 }
 
 function targetCombos(state, src) {

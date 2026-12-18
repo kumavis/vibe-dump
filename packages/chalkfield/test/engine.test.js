@@ -1,75 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../src/engine/index.js';
-import { spawnEntity, newCtx } from '../src/engine/core.js';
-
-// ---- tiny inline fixture registry ----
-const U = (stats, extra = {}) => ({ kind: 'unit', cost: 1, stats: { radius: 0.6, range: 1, move: 5, ...stats }, ...extra });
-const S = (cost, targets, effects) => ({ kind: 'spell', cost, targets, effects });
-const enemyUnit = [{ type: 'unit', range: 40, filter: 'enemy' }];
-const anyUnit = [{ type: 'unit', range: 40, filter: 'any' }];
-const point = [{ type: 'point', range: 40 }];
-const cmd = {
-  kind: 'commander', cost: 0, stats: { hp: 20, atk: 2, move: 4, range: 1, radius: 1 },
-  abilities: [{ name: 'Zap', cost: 1, targets: enemyUnit, effects: [{ op: 'damage', amount: 2, to: { chosen: 0 } }] }],
-};
-const CARDS = {
-  cmdA: cmd, cmdB: cmd,
-  grunt: U({ hp: 3, atk: 2 }),
-  archer: U({ hp: 2, atk: 2, range: 6, move: 4 }, { cost: 2 }),
-  rusher: U({ hp: 2, atk: 1 }, { keywords: ['rush'] }),
-  knight: U({ hp: 5, atk: 1, move: 3, radius: 0.7 }, { keywords: ['guard'] }),
-  weakling: U({ hp: 1, atk: 1 }),
-  banner: { kind: 'emplacement', cost: 2, stats: { hp: 4, radius: 0.8 }, auras: [{ radius: 4, filter: 'ally', mods: [{ stat: 'atk', amount: 1 }] }] },
-  bomber: U({ hp: 1, atk: 1 }, { triggers: [{ on: 'died', who: 'self', effects: [{ op: 'damage', amount: 1, to: { area: { shape: 'circle', radius: 3 }, at: 'self', filter: 'all' } }] }] }),
-  mourner: U({ hp: 5, atk: 0, move: 3 }, { triggers: [{ on: 'died', who: 'ally', effects: [{ op: 'mana', n: 1 }] }] }),
-  thorn: U({ hp: 1000, atk: 1 }, { triggers: [{ on: 'damaged', who: 'self', effects: [{ op: 'damage', amount: 1, to: 'eventSource' }] }] }),
-  fireball: S(2, [{ type: 'point', range: 40, area: { shape: 'circle', radius: 2 } }], [{ op: 'damage', amount: 3, to: { area: { shape: 'circle', radius: 2 }, at: { chosen: 0 }, filter: 'enemy' } }]),
-  breath: S(1, point, [{ op: 'damage', amount: 1, to: { area: { shape: 'cone', angle: 60, length: 12 }, at: { chosen: 0 }, filter: 'all' } }]),
-  lance: S(1, point, [{ op: 'damage', amount: 1, to: { area: { shape: 'line', length: 15, width: 1 }, at: { chosen: 0 }, filter: 'enemy' } }]),
-  shortshot: S(1, [{ type: 'point', range: 5 }], []),
-  nuke: S(1, anyUnit, [{ op: 'destroy', to: { chosen: 0 } }]),
-  shove: S(1, anyUnit, [{ op: 'push', distance: 3, to: { chosen: 0 }, from: 'source' }]),
-  yank: S(1, anyUnit, [{ op: 'pull', distance: 3, to: { chosen: 0 }, from: 'source' }]),
-  stun: S(1, anyUnit, [{ op: 'status', type: 'stun', turns: 1, to: { chosen: 0 } }]),
-  burn: S(1, anyUnit, [{ op: 'status', type: 'burn', amount: 2, turns: 2, to: { chosen: 0 } }]),
-  ward: S(1, anyUnit, [{ op: 'status', type: 'shield', amount: 3, turns: 1, to: { chosen: 0 } }]),
-  rage: S(1, anyUnit, [{ op: 'buff', stat: 'atk', amount: 2, duration: 'turn', to: { chosen: 0 } }]),
-  study: S(1, [], [{ op: 'draw', n: 2 }]),
-  raise: S(1, point, [{ op: 'summon', unit: 'weakling', at: { chosen: 0 }, count: 3 }]),
-  totem: { kind: 'emplacement', cost: 1, stats: { hp: 5, radius: 0.7 },
-    triggers: [{ on: 'died', who: 'ally', kind: 'unit', within: 6, effects: [{ op: 'summon', unit: 'weakling', at: 'eventTarget' }] }] },
-};
-const deck = (c) => ({ commander: c, cards: Array.from({ length: 24 }, (_, i) => ['grunt', 'archer', 'fireball', 'study'][i % 4]) });
-const REG = { getCard: (id) => CARDS[id], DECKS: { red: deck('cmdA'), blue: deck('cmdB') } };
-
-const game = (seed = 1) => E.createGame({ decks: ['red', 'blue'], seed, registry: REG });
-function put(s, defId, owner, x, z, ready = true) {
-  const e = spawnEntity(s, newCtx(), defId, owner, { x, z });
-  if (ready) e.summoningSick = false;
-  return e;
-}
-function give(s, p, defId) {
-  const c = { uid: 't' + s.nextId++, defId };
-  s.players[p].hand.push(c);
-  return c.uid;
-}
-function act(s, a) {
-  const r = E.applyAction(s, a);
-  assert.ok(r.ok, r.error);
-  return r;
-}
-const cast = (s, defId, targets, p = s.active) => { s.players[p].mana = 50; return act(s, { type: 'cast', cardUid: give(s, p, defId), targets }); };
-const cmdOf = (s, p) => s.entities[s.players[p].commanderId];
-const near = (a, b, eps = 0.15) => Math.abs(a - b) <= eps;
+import { E, game, put, give, act, fail, cast, cmdOf, near, toCombat } from './engine-fixture.js';
 
 // ---- tests ----
-test('createGame: setup, turn 1 in main1 with mana paid, deterministic', () => {
+test('createGame: setup, turn 1 in main1 with mana paid, deterministic, schema', () => {
   const s = game(7);
+  assert.equal(s.schema, E.SCHEMA_VERSION); assert.equal(E.SCHEMA_VERSION, 2);
   assert.equal(s.turn, 1); assert.equal(s.active, 0); assert.equal(s.phase, 'main1');
   assert.equal(s.players[0].mana, 3);
-  assert.equal(s.players[0].hand.length, 5); assert.equal(s.players[1].hand.length, 4);
-  assert.equal(s.players[0].library.length, 19); assert.equal(s.players[1].library.length, 20);
+  assert.equal(s.players[0].hand.length, 4, 'player 0 skips the turn-1 draw'); assert.equal(s.players[1].hand.length, 4);
+  assert.equal(s.players[0].library.length, 20); assert.equal(s.players[1].library.length, 20);
+  assert.equal(cmdOf(s, 0).ap, 3, 'commander has 3 AP');
+  assert.deepEqual(s.wells.map((w) => w.type), ['archive', 'mana', 'mana']);
   assert.equal(cmdOf(s, 0).x, -20); assert.equal(cmdOf(s, 1).x, 20);
   assert.equal(s.wells.length, 3); assert.ok(s.obstacles.length >= 4);
   assert.deepEqual(JSON.parse(JSON.stringify(s)), s, 'state is JSON-serialisable');
@@ -78,20 +20,22 @@ test('createGame: setup, turn 1 in main1 with mana paid, deterministic', () => {
   for (const o of s.obstacles) for (const p of [0, 1]) assert.ok(E.dist(o, cmdOf(s, p)) - o.radius > E.RULES.deployRange + 1);
 });
 
-test('summon: placement within deploy range, mana paid, summoning sick', () => {
+test('summon: placement within deploy range, mana paid, arrives with 0 AP', () => {
   const s = game();
   const uid = give(s, 0, 'grunt');
   assert.equal(E.isValidTarget(s, uid, 0, { x: -5, z: 0 }), false, 'too far');
   assert.equal(E.isValidTarget(s, uid, 0, { x: -19.5, z: 0 }), false, 'overlaps commander');
   const r = act(s, { type: 'cast', cardUid: uid, targets: [{ x: -15, z: 2 }] });
   const e = Object.values(s.entities).find((x) => x.defId === 'grunt');
-  assert.ok(e && e.summoningSick && e.hp === 3);
+  assert.ok(e && e.ap === 0 && e.hp === 3);
   assert.equal(s.players[0].mana, 2);
   assert.ok(!s.players[0].hand.some((c) => c.uid === uid));
   assert.ok(r.events.some((ev) => ev.type === 'entitySpawned'));
   act(s, { type: 'nextPhase' });
   assert.equal(E.getMoveInfo(s, e.id).canMove, false);
-  assert.equal(E.applyAction(s, { type: 'move', unitId: e.id, to: { x: -13, z: 2 } }).ok, false);
+  assert.equal(fail(s, { type: 'move', unitId: e.id, to: { x: -13, z: 2 } }), 'No AP left');
+  act(s, { type: 'endTurn' }); act(s, { type: 'endTurn' });
+  assert.equal(e.ap, 2, 'refilled at the owner turn start');
 });
 
 test('summon op spreads tokens onto free ground', () => {
@@ -195,10 +139,13 @@ test('statuses: stun, burn, shield', () => {
   act(s, { type: 'endTurn' }); // player 1's turn
   assert.equal(bu.hp, 3, 'burn ticks at owner turn start');
   act(s, { type: 'nextPhase' });
-  assert.equal(E.applyAction(s, { type: 'move', unitId: st.id, to: { x: 13, z: 2 } }).error, 'stunned');
+  assert.equal(st.ap, 0, 'stun empties AP at the refill');
+  assert.equal(fail(s, { type: 'move', unitId: st.id, to: { x: 13, z: 2 } }), 'Stunned');
   assert.deepEqual(E.getAttackTargets(s, st.id), []);
   act(s, { type: 'endTurn' });
   assert.equal(st.statuses.length, 0, 'stun expires after owner turn');
+  act(s, { type: 'endTurn' });
+  assert.equal(st.ap, 2, 'AP back after the stun');
   act(s, { type: 'endTurn' });
   assert.equal(bu.hp, 1);
   act(s, { type: 'endTurn' }); act(s, { type: 'endTurn' });
@@ -218,20 +165,23 @@ test('guard forces targeting', () => {
   const s = game();
   const a = put(s, 'grunt', 0, 10, 2), t = put(s, 'grunt', 1, 11.3, 2), g = put(s, 'knight', 1, 10, 3.6);
   act(s, { type: 'nextPhase' });
-  assert.equal(E.applyAction(s, { type: 'attack', unitId: a.id, targetId: t.id }).error, 'must attack a guard');
+  assert.equal(fail(s, { type: 'attack', unitId: a.id, targetId: t.id }), 'A guard must be attacked first');
   assert.deepEqual(E.getAttackTargets(s, a.id), [g.id]);
   act(s, { type: 'attack', unitId: a.id, targetId: g.id });
   assert.equal(g.hp, 3);
 });
 
-test('rush units can act the turn they arrive', () => {
+test('rush units arrive with full AP; each move costs 1 AP', () => {
   const s = game();
   cast(s, 'rusher', [{ x: -15, z: 2 }]);
   const r = Object.values(s.entities).find((e) => e.defId === 'rusher');
+  assert.equal(r.ap, 2);
   act(s, { type: 'nextPhase' });
   assert.equal(E.getMoveInfo(s, r.id).canMove, true);
   act(s, { type: 'move', unitId: r.id, to: { x: -11, z: 2 } });
-  assert.equal(E.applyAction(s, { type: 'move', unitId: r.id, to: { x: -10, z: 2 } }).error, 'already moved');
+  act(s, { type: 'move', unitId: r.id, to: { x: -7, z: 2 } });
+  assert.equal(r.ap, 0);
+  assert.equal(fail(s, { type: 'move', unitId: r.id, to: { x: -6, z: 2 } }), 'No AP left');
 });
 
 test('melee strike-back, ranged none, armor', () => {
@@ -243,17 +193,20 @@ test('melee strike-back, ranged none, armor', () => {
   assert.equal(a.hp, 1); assert.equal(d.hp, 1);
   act(s, { type: 'attack', unitId: ar.id, targetId: d2.id });
   assert.equal(ar.hp, 2); assert.equal(d2.hp, 1);
-  assert.equal(E.applyAction(s, { type: 'attack', unitId: a.id, targetId: d.id }).error, 'already attacked');
+  act(s, { type: 'attack', unitId: ar.id, targetId: d2.id });
+  assert.ok(!s.entities[d2.id], 'second attack with the second AP');
+  assert.equal(fail(s, { type: 'attack', unitId: ar.id, targetId: d.id }), 'No AP left');
 });
 
-test('movement: path blocked by enemies and obstacles, friends pass, clampMove', () => {
+test('movement: enemies and obstacles block, friends pass, budget, clampMove', () => {
   const s = game();
   const u = put(s, 'grunt', 0, -14, -4);
   put(s, 'grunt', 1, -11, -4);
-  act(s, { type: 'nextPhase' });
-  assert.equal(E.isValidMove(s, u.id, { x: -9.5, z: -4 }), false, 'through enemy / into barricade');
+  toCombat(s);
+  assert.equal(E.isValidMove(s, u.id, { x: -9.5, z: -4 }), false, 'into the barricade');
+  assert.equal(E.isValidMove(s, u.id, { x: -11.5, z: -4 }), false, 'onto an enemy');
   const c = E.clampMove(s, u.id, { x: -9.5, z: -4 });
-  assert.ok(c && c.x < -12.1 && E.isValidMove(s, u.id, c));
+  assert.ok(c && E.isValidMove(s, u.id, c));
   const v = put(s, 'grunt', 0, -14, 6);
   put(s, 'grunt', 0, -12, 6);
   assert.equal(E.isValidMove(s, v.id, { x: -10, z: 6 }), true, 'pass through friend');
@@ -262,23 +215,23 @@ test('movement: path blocked by enemies and obstacles, friends pass, clampMove',
 
 test('wells: control is live, payout only at turn start after holding through enemy turn', () => {
   const s = game();
-  const u = put(s, 'grunt', 0, 4, 0);
-  act(s, { type: 'nextPhase' });
-  const r = act(s, { type: 'move', unitId: u.id, to: { x: 1, z: 0 } });
-  assert.ok(r.events.some((e) => e.type === 'wellCaptured' && e.wellId === 'w0' && e.owner === 0));
+  const u = put(s, 'grunt', 0, 4, -11);
+  toCombat(s);
+  const r = act(s, { type: 'move', unitId: u.id, to: { x: 1, z: -11 } });
+  assert.ok(r.events.some((e) => e.type === 'wellCaptured' && e.wellId === 'w1' && e.owner === 0));
   act(s, { type: 'nextPhase' });
   assert.equal(s.players[0].mana, 3, 'no mid-turn top-up');
   act(s, { type: 'endTurn' });
   assert.equal(s.players[1].mana, 3);
   act(s, { type: 'endTurn' });
-  assert.equal(s.players[0].income, 5); assert.equal(s.players[0].mana, 5);
+  assert.equal(s.players[0].income, 4, 'base 3 + 1 mana well'); assert.equal(s.players[0].mana, 4);
   act(s, { type: 'endTurn' }); // p1 contests
-  const foe = put(s, 'grunt', 1, -1, 3);
-  act(s, { type: 'nextPhase' });
-  act(s, { type: 'move', unitId: foe.id, to: { x: -1, z: 1.5 } });
-  assert.equal(s.wells[0].owner, null);
+  const foe = put(s, 'grunt', 1, -1, -8);
+  toCombat(s);
+  act(s, { type: 'move', unitId: foe.id, to: { x: -1, z: -9.5 } });
+  assert.equal(s.wells[1].owner, null);
   act(s, { type: 'endTurn' });
-  assert.equal(s.players[0].mana, 3);
+  assert.equal(s.players[0].mana, 4, 'turn index 2: base 4, no well');
 });
 
 test('hand limit burns extra draws', () => {
@@ -321,6 +274,8 @@ test('invalid actions return an error and never mutate', () => {
   const snap2 = JSON.stringify(s);
   for (const a of [
     { type: 'move', unitId: g.id, to: { x: -2, z: 3 } },
+    { type: 'move', unitId: g.id, to: { x: -14, z: 3 } },
+    { type: 'move', unitId: g.id, to: { x: 'a', z: 3 } },
     { type: 'move', unitId: g.id, to: { x: -20, z: 0 } },
     { type: 'attack', unitId: g.id, targetId: foe.id },
     { type: 'attack', unitId: g.id, targetId: cmdOf(s, 0).id },
@@ -404,16 +359,16 @@ test('fix: prototype-key ids are not entities and never mutate state', () => {
   assert.equal(JSON.stringify(s), before);
 });
 
-test('fix: ability index must be an in-range integer (no double use via "0")', () => {
+test('fix: ability index must be an in-range integer; oncePerTurn blocks reuse', () => {
   const s = game();
   const foe = put(s, 'grunt', 1, -15, 0);
   s.players[0].mana = 10;
   act(s, { type: 'ability', unitId: cmdOf(s, 0).id, index: 0, targets: [{ id: foe.id }] });
-  for (const index of ['0', 0.0 + 0.5, 'constructor', 'length', -1, 1, null]) {
+  for (const index of ['0', 0.0 + 0.5, 'constructor', 'length', -1, 2, null]) {
     assert.ok(E.validateAction(s, { type: 'ability', unitId: cmdOf(s, 0).id, index, targets: [{ id: foe.id }] }), String(index));
   }
-  assert.equal(E.applyAction(s, { type: 'ability', unitId: cmdOf(s, 0).id, index: 0, targets: [{ id: foe.id }] }).ok, false);
-  assert.deepEqual(cmdOf(s, 0).abilityUsed, [0]);
+  assert.equal(fail(s, { type: 'ability', unitId: cmdOf(s, 0).id, index: 0, targets: [{ id: foe.id }] }), 'Already used this turn');
+  assert.deepEqual(cmdOf(s, 0).usedAbilities, [0]);
 });
 
 test('fix: died triggers see sources that die in the same state check', () => {

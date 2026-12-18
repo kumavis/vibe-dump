@@ -108,14 +108,16 @@ function ringGeo(r, w, seg = 64) { return new THREE.RingGeometry(r - w / 2, r + 
 /**
  * buildWell(well) -> { group, setOwner(owner), pulse(t 0..1), update(time) }
  * Shallow stone basin with a glowing pool; ground ring marks the capture radius.
+ * `well.type === 'archive'`: square violet-grey frame, warm parchment glow, floating open book + tablets.
  */
 export function buildWell(well) {
   const group = new THREE.Group();
   group.position.set(well.x, 0, well.z);
   const br = Math.min(1.5, Math.max(0.8, well.radius * 0.45));
   const stone = new THREE.MeshStandardMaterial({ color: 0xbcb6aa, roughness: 0.95, flatShading: true });
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(br, br * 0.2, 6, 14), stone);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(br, br * 0.2, 6, well.type === 'archive' ? 4 : 14), stone);
   lip.rotation.x = -Math.PI / 2; lip.position.y = br * 0.12; lip.scale.z = 0.7;
+  if (well.type === 'archive') { lip.rotation.z = Math.PI / 4; stone.color.set(0xa9a6b4); }
   lip.castShadow = lip.receiveShadow = true;
   group.add(lip);
   for (let i = 0; i < 7; i++) { // chunky stones around the lip
@@ -133,10 +135,35 @@ export function buildWell(well) {
   const pool = new THREE.Mesh(new THREE.CircleGeometry(br * 0.85, 24), poolMat);
   pool.rotation.x = -Math.PI / 2; pool.position.y = br * 0.14;
   group.add(pool);
+  // Mana wells float a crystal; the archive (centre) floats an open book ringed by tablets.
+  const archive = well.type === 'archive';
   const crystalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xaaaaaa, emissiveIntensity: 1, flatShading: true, roughness: 0.3 });
-  const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(br * 0.3), crystalMat);
-  crystal.scale.y = 1.7; crystal.position.y = br * 0.9; crystal.castShadow = true;
-  group.add(crystal);
+  const crystal = new THREE.Group();
+  const orbit = new THREE.Group();
+  if (!archive) {
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(br * 0.3), crystalMat);
+    m.scale.y = 1.7; m.castShadow = true; crystal.add(m);
+  } else {
+    const cover = new THREE.MeshStandardMaterial({ color: 0x5a3a2a, roughness: 0.8, flatShading: true });
+    for (const s of [1, -1]) {
+      const half = new THREE.Group(); half.rotation.z = s * 0.38; crystal.add(half);
+      const c = new THREE.Mesh(new THREE.BoxGeometry(br * 0.55, br * 0.04, br * 0.75), cover);
+      c.position.x = s * br * 0.27; c.castShadow = true; half.add(c);
+      const pg = new THREE.Mesh(new THREE.BoxGeometry(br * 0.5, br * 0.06, br * 0.68), crystalMat);
+      pg.position.set(s * br * 0.26, br * 0.045, 0); half.add(pg);
+    }
+    const tabMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 0.7, flatShading: true, emissive: 0x000000 });
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const t = new THREE.Mesh(new THREE.BoxGeometry(br * 0.22, br * 0.3, br * 0.04), tabMat);
+      t.position.set(Math.cos(a) * br * 0.95, 0, Math.sin(a) * br * 0.95); t.rotation.y = -a + Math.PI / 2; t.castShadow = true;
+      orbit.add(t);
+    }
+    orbit.userData.tabMat = tabMat;
+  }
+  crystal.position.y = br * 0.9;
+  if (archive) crystal.scale.setScalar(1.5);
+  group.add(crystal, orbit);
   const haloMat = new THREE.MeshBasicMaterial({ color: 0xaaaaaa, transparent: true, opacity: 0.25, depthWrite: false, toneMapped: false });
   const halo = new THREE.Mesh(new THREE.CircleGeometry(br * 2.2, 32), haloMat);
   halo.rotation.x = -Math.PI / 2; halo.position.y = 0.012;
@@ -165,11 +192,12 @@ export function buildWell(well) {
     setOwner(o) {
       owner = o;
       const c = new THREE.Color(teamColor(o));
-      const glow = o == null ? new THREE.Color(0xd8d8d4) : c.clone().lerp(new THREE.Color(0xffffff), 0.25);
+      const glow = o == null ? new THREE.Color(archive ? 0xf3e6b8 : 0xd8d8d4) : c.clone().lerp(new THREE.Color(archive ? 0xfff2c8 : 0xffffff), archive ? 0.5 : 0.25);
       poolMat.color.copy(glow);
       haloMat.color.copy(o == null ? new THREE.Color(0xbdbdb8) : c);
       haloMat.opacity = o == null ? 0.12 : 0.2;
-      crystalMat.emissive.copy(o == null ? new THREE.Color(0x777777) : c);
+      crystalMat.emissive.copy(o == null ? new THREE.Color(archive ? 0xc9a648 : 0x777777) : archive ? c.clone().lerp(new THREE.Color(0xffd27a), 0.45) : c);
+      orbit.userData.tabMat?.emissive.copy(o == null ? new THREE.Color(0x000000) : c).multiplyScalar(0.35);
       crystalMat.color.copy(glow);
       capMat.color.copy(o == null ? new THREE.Color(0x8a8a88) : c);
       fillMat.color.copy(capMat.color);
@@ -179,12 +207,12 @@ export function buildWell(well) {
     pulse(t) { // t in 0..1, expanding ring
       pulseRing.scale.setScalar(br + (well.radius * 1.3 - br) * t);
       pulseMat.opacity = t >= 1 ? 0 : 0.8 * (1 - t);
-      crystal.scale.setScalar(1 + 0.4 * Math.sin(t * Math.PI));
-      crystal.scale.y = 1.7 * crystal.scale.x;
+      crystal.scale.setScalar((archive ? 1.5 : 1) * (1 + 0.4 * Math.sin(t * Math.PI)));
     },
     update(time) {
       crystal.position.y = br * (0.9 + 0.12 * Math.sin(time * 1.6 + well.x));
-      crystal.rotation.y = time * 0.7;
+      crystal.rotation.y = archive ? Math.sin(time * 0.5) * 0.5 : time * 0.7;
+      orbit.position.y = crystal.position.y; orbit.rotation.y = time * 0.5;
       cap.rotation.z = time * 0.05;
     },
   };

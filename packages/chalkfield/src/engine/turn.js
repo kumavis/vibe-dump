@@ -1,28 +1,35 @@
 // Automatic draw and end steps.
 import { RULES } from './config.js';
-import { emit, queueEvent, updateWells, setMana, drawCards, dealDamage } from './core.js';
-import { runStack, checkState } from './stack.js';
-import { byBorn } from './stats.js';
+import { emit, queueEvent, updateWells, setMana, drawCards, dealDamage, captureArtifacts } from './core.js';
+import { runStack } from './stack.js';
+import { byBorn, getStats, isStunned } from './stats.js';
 
 const setPhase = (state, ctx, phase) => {
   state.phase = phase;
   emit(state, ctx, { type: 'phaseChanged', phase, player: state.active, turn: state.turn });
 };
 
+// Base income for a player's n-th own turn (0-based); wells come on top.
+export const baseIncome = (ownTurnIndex) =>
+  Math.min(RULES.baseIncome + Math.floor(ownTurnIndex / RULES.incomeEvery), RULES.incomeCap);
+
 export function startTurn(state, ctx, player) {
   state.active = player;
   state.turn++;
   emit(state, ctx, { type: 'turnStarted', turn: state.turn, player });
   setPhase(state, ctx, 'draw');
+  for (const pl of state.players) pl.lostThisTurn = 0;
+  for (const e of Object.values(state.entities)) e.usedAbilities = [];
+  captureArtifacts(state, ctx, player);
   updateWells(state, ctx);
   const pl = state.players[player];
-  pl.income = RULES.baseIncome + RULES.perWell * state.wells.filter((w) => w.owner === player).length;
+  const held = (type) => state.wells.filter((w) => w.owner === player && (w.type ?? 'mana') === type).length;
+  // Both well types pay out on who held them here, before burn and turnStart triggers run.
+  const archives = held('archive');
+  pl.income = baseIncome(pl.turnsTaken++) + RULES.perWell * held('mana');
   setMana(state, ctx, player, pl.income);
   const own = Object.values(state.entities).filter((e) => e.owner === player).sort(byBorn);
-  for (const e of own) {
-    e.moved = e.attacked = e.summoningSick = false;
-    e.abilityUsed = [];
-  }
+  for (const e of own) e.ap = isStunned(e) ? 0 : getStats(state, e.id).ap;
   for (const e of own) {
     const burn = e.statuses.find((s) => s.type === 'burn');
     if (burn && state.entities[e.id]) dealDamage(state, ctx, e.id, burn.amount, null);
@@ -30,7 +37,10 @@ export function startTurn(state, ctx, player) {
   queueEvent(ctx, 'turnStart', null, { player });
   runStack(state, ctx);
   if (state.winner !== null) return;
-  drawCards(state, ctx, player, RULES.drawPerTurn);
+  const draws = (state.turn === 1 ? 0 : RULES.drawPerTurn) + RULES.archiveDraw * archives;
+  drawCards(state, ctx, player, draws);
+  runStack(state, ctx); // fatigue can kill
+  if (state.winner !== null) return;
   setPhase(state, ctx, 'main1');
 }
 

@@ -104,14 +104,64 @@ State shape (sketch — engine owns exact fields, keep them documented in
   wells: [{ id, x, z, radius, owner: null|0|1 }],
   obstacles: [{ id, x, z, radius, prop: 'crate'|'ballista'|... }] }
 ```
-**Engine notes (as implemented; see `src/engine/state.js` for exact fields):**
+**Engine notes (as implemented, v1 rules; see `src/engine/state.js` for exact fields):**
 - Registry is injected: `setRegistry(reg)` or `createGame({..., registry})`, where
   `reg = { getCard(id), DECKS }` (`import * as data from './data/index.js'` works).
-  Also exported: `getDef(id)`, `canUseAbility`, `validateAction(state, a) -> error|null`, `RULES`, `FIELD`.
-- Effects are `{ op:'damage', amount, to }` etc. (`op` key; `type` also accepted).
-  Spell damage/effects ignore armor; armor only reduces attacks.
+  Also exported: `getDef(id)`, `RULES`, `FIELD`, `SCHEMA_VERSION`, `baseIncome(ownTurnIndex)`.
+- v1 query API (all read-only; errors are `{code, text}` with plain-words `text`):
+  `castError(state, uid)`, `targetError(state, src, i, target)`, `abilityError(state, unitId, i)`,
+  `attackError(state, unitId, targetId)`, `actionError(state, action)`; `validateAction` returns
+  the error text or null. `pathTo(state, unitId, {x,z}) -> {path:[{x,z}..], length}|null`,
+  `clampMove` (walks the budget along the shortest path to the click; clicking an enemy/obstacle
+  walks up to it), `getMoveInfo -> {canMove, maxDist, apCost}`, `hasLoS(state, a, b)`,
+  `isEngaged(state, e)`, `engagers(state, e)`, `getCastOrigin(state, src, targets) -> entityId`
+  (commander or conduit a cast goes through), `previewSummon(state, src, targets) -> [{x,z,radius,valid}]`
+  (partial targets ok), `previewArea(..)` now applies LoS for cone/line.
+- State: `state.schema` (= `SCHEMA_VERSION`), `state.seed`; players gain `turnsTaken`, `fatigue`,
+  `lostThisTurn`; wells gain `type: 'mana'|'archive'` (w0 centre = archive). Entities lose
+  `moved/attacked/abilityUsed/summoningSick` and gain `ap`, `usedAbilities` (this turn, only
+  matters for `oncePerTurn`), `cardOwner`; artifacts have `hp: null` and `destroyed` once destroyed.
+- AP: refilled at the owner's turn start (stunned: 0). Units arrive with 0 AP (`rush`: full);
+  commanders and **emplacements arrive ready** (emplacements are not "units": they cannot move or
+  attack, so this only lets their abilities fire on the turn they land). Ability AP = `ab.ap ?? 1`
+  (artifacts: 0). `ap` op grants clamp to `[0, maxAp + 2]` (`apChanged{targetId,ap,amount}`).
+  Stun empties AP when applied and at the refill; a stunned unit with AP granted later may act.
+- Engagement uses `RULES.meleeRange` (1.5, edge to edge); only units/commanders engage or get
+  engaged. Strike-back only from units/commanders.
+- Turn start order: reset per-turn counters -> artifact capture -> wells -> income
+  (`baseIncome(turnsTaken) + perWell x mana wells`) -> AP refill -> burn -> `turnStart`
+  triggers -> draw (P0 skips turn 1; +1 per archive well held) -> fatigue resolves -> main1.
+  Fatigue applies to every draw, including draw effects (`fatigue{player,amount}` event).
+- LoS: segment between centres vs obstacles and `blocker` entities; endpoints never block
+  themselves. Unit-target specs default `los: true`, point specs `false`; attacks need LoS only
+  when the edge distance exceeds melee range. Unit-target specs never match artifacts unless
+  `kind: 'artifact'`; area and `{all}` selectors skip artifacts unless they ask for that kind.
+- Movement: tangent visibility graph (bitangents + arcs) around circles inflated by the
+  mover's radius (obstacles, enemy bases, blockers and artifacts of any owner), Dijkstra from the
+  unit. Cached per state object (WeakMap keyed by a board signature), so clones get fresh
+  caches. Circles the unit already overlaps are ignored. Path lengths are the exact geodesic
+  (`path` draws arcs as short tangent chords, <0.2% longer). Each move action is one path of up to `move` spans; several moves
+  per turn are fine if AP allows. `entityMoved.path` is the polyline (forced moves: 2 points).
+- Push/pull: slide until contact, 1 damage (source = effect source) per full span lost. A pull
+  stops on reaching the `from` entity's base without penalty. Only units/commanders move.
+- Effects resolve each selector once; targets dead earlier in the same stack item (hp <= 0) are
+  skipped. Buff mods get `stamp = state.nextId++` when applied (aura mods use the source's age;
+  same clock). Aura `radius: null` = global.
+- Requirements: card/ability `requires` (types per v1 section; `controls` counts `kind`
+  (default 'unit'), optional `defId`). TargetSpec `cond` may be one value or an array.
+  `origin: 'conduit'` (cards only; abilities always measure from their entity): the nearest
+  reaching origin becomes the cast item's `originId`, which is the cone/line apex.
+- Walls: `summon{formation:'line', count, toward, spacing?}` puts touching segments centred on
+  `at`, the line **perpendicular** to `at -> toward` (the wall faces `toward`; default faces the
+  enemy side). Each blocked/off-field segment is skipped individually (no ring shift). The
+  facing spec `{type:'point', facing:true}` accepts any field point.
+- Artifacts: cast like units (placement within deploy range), `stats.radius` only. Captured
+  at the start of a player's turn (`def.captureRadius ?? RULES.captureRadius`, base overlap);
+  a destroyed artifact's card goes to its caster's (`cardOwner`) discard.
+- Effects are `{ op:'damage', amount, to }` etc. (`op` key; `type` also accepted). New op
+  `ap{amount,to}`. Spell damage/effects ignore armor; armor only reduces attacks.
 - Cone `angle` is in degrees (full width). Cone/line apex is the source entity's
-  centre (spells: the commander) and never hits the source itself. "Inside" an
+  centre (spells: the commander or conduit) and never hits the apex or caster. "Inside" an
   area/aura/`within` means the base circle overlaps it. Auras skip their own
   source unless `self: true`; aura `filter` defaults to `'ally'`.
 - Statuses: burn deals damage at the owner's turn start; every status's `turns`
@@ -122,11 +172,11 @@ State shape (sketch — engine owns exact fields, keep them documented in
   same state check see each other's deaths (look-back). A summon blocked at its point shifts at
   most `RULES.summonRings` rings (~2r) or fizzles. Action ids are own keys of `state.entities`;
   ability `index` must be an integer; `{id}` targets carry no x/z and point targets no id.
-- Cast only in main1/main2; abilities in main1/combat/main2, usable while
-  summoning sick. Unspent mana empties at end of your turn. Both players draw
-  on their turn 1. `moved` triggers fire on voluntary moves only.
+- Cast only in main1/main2; abilities in main1/combat/main2. Unspent mana empties at end of
+  your turn. `moved` triggers fire on voluntary moves only.
   If both commanders die at once the active player wins.
-- Extra events: `stackCapped`, `cardDrawn{burned}`, `entityMoved{forced}`.
+- Extra events: `stackCapped`, `cardDrawn{burned}`, `entityMoved{forced, path}`, `fatigue`,
+  `apChanged`, `artifactCaptured{id,owner}`; `entitySpawned` always carries an `entity` snapshot.
   Obstacle `prop` keys: `siegeTower`, `barricade`, `ballista` (with `rot`).
 
 Events (returned in order; the view animates them sequentially): `turnStarted`,
@@ -166,8 +216,14 @@ each with an ability. Original names only; no existing-IP names or art.
 (`{ [deckId]: { id, name, theme, commander: defId, cards: defId[24] } }`), `ALL_CARDS` (id -> def,
 commanders and tokens included) and `registry = { getCard, DECKS }`. Commander defs use
 `kind:'commander'`. Summon-only defs carry `token: true` and are never in a deck. A unit-target
-spec may add `kind` (e.g. `'unit'` to exclude commanders). Tuned with AI-vs-AI self-play
-(`test/ai.test.js`): ~24 player-turns per game, decks ~50/50, first seat wins ~60%.
+spec may add `kind` (e.g. `'unit'` to exclude commanders).
+**v1 content (as implemented):** 14 distinct cards per deck; every unit/emplacement/commander
+def carries an explicit `stats.ap`; commanders have **16 hp** (tuned down from 20) and 3 AP with
+resource-trading abilities (Ashen: Raise Thrall mana->body, Reap body->mana+card; Brass: Rivet
+Volley, Wind-Up mana->unit AP, Requisition mana->card). Text states every rules number, says
+"spans", names non-default AP, `apCost` and requirements. Tuned with AI-vs-AI self-play
+(`test/ai.test.js`, 30 seeded games per seat order, run in worker threads): decks ~50/50,
+~14-15 player-turns on average (median 13-14), walls ~0.75, artifacts ~2, captures ~0.4 per game.
 
 ## Module layout & ownership
 ```
@@ -205,16 +261,43 @@ makes `body > canvas` / `canvas#board` full-viewport). `engine` = the engine mod
 (errors are toasted). The hand sits over the bottom ~70px of the screen; the view's default framing
 keeps the own commander above it.
 
-Integration (as implemented, `index.html` + `src/main.js`): start overlay (deck: Ashen/Brass, opponent:
-AI/Hotseat). The human is always seat 0 with the chosen deck; the other deck goes to seat 1. One async
-`dispatch(action)`: `applyAction` -> `view.play(events, state)` -> `ui.update(state)`; while the active
-seat is `'ai'` it loops `chooseAction` -> apply -> play with a short think delay until the turn passes back.
-Hotseat re-frames the camera to the active seat on turn change (`view.resetCamera(active)`); the HUD shows
-the active player's hand and a "Player N" banner. Rematch returns to the start overlay. Before any input
-the overlay is a small translucent card over a seeded AI-vs-AI opening (the gallery thumbnail).
-Test hooks: `window.__game = { state, dispatch, engine, chooseAction, start({deck,opp,seed}), refresh(),
-busy, view, toScreen(x,z,y?) }`. Tests: `npm test` (= `node --test test/*.test.js`; Node 22 no longer
-expands a bare directory argument).
+v1 view/HUD (as implemented): `setHighlights` also takes `rangeRings[]`, `invalid:[{id,code}]` (failed targets,
+coloured by code range/los/guard/engaged), `ghosts[]` (`rot` = yaw; wall segments), `reach:{cells,step}`,
+`path:{points,ok,label}`, `sight:{from,to,cut}`. `ui.setMode({ canAct, viewSeat: 0|1|null, spectator, names? })`
+switches the HUD to online/spectator perspective (documented in `src/ui/index.js`; null = local default).
+
+Integration (as implemented, `index.html` + `src/main.js`): every mode runs through `src/net` (see the
+Multiplayer section). Start overlay: deck (Ashen/Brass), mode (vs AI / Hotseat / Online) and an optional
+name; Start creates an Automerge game doc and puts `#g=<documentId>` in the URL (history.replaceState).
+Loop: `session.onChange` -> (the session's replica has synced the doc) -> the newly applied actions' events
+are concatenated and played through `view.play(events, state)` in one promise queue -> `ui.update` +
+`ui.setMode`. A rebuilt replica (`rebuilt: true`) re-syncs the view instead of animating. Human input calls
+`dispatch(action)` = `session.submit(action)`, then waits for the queue to drain. The AI seat is driven by
+`runAi(session, chooseAction, { delay: 220, gate: idle })` on the creator's client only. HUD mode: vs AI
+and hotseat use the local default (`ui.setMode(null)`: the human on the active seat acts; hotseat flips the
+camera and hand per turn); online uses `{ canAct, viewSeat: mySeat, names }`; anyone without a seat gets
+`{ spectator: true, viewSeat: null }` (badge, hand counts only). Opening a `#g=` link (on load or on
+`hashchange`): lobby with a free seat -> Join (deck, optional name) or Watch; full/started -> spectate;
+own clientId in a seat -> resume. The creator's lobby panel shows a copyable link, both seats and a Start
+button that unlocks when both seats are filled; the joiner waits for the host. Rematch (game-over button)
+creates a new doc with the same seats (`createGame({ mode, seats })`), writes its url to the old doc's
+`next`, and every other client of the old doc (players and spectators) follows `next` automatically;
+a spectator's button is "Back". Schema mismatch / unplayable doc: a plain read-only message, nothing written.
+A small chip right of the left player panel shows `local` (AI/hotseat, no network) / `synced` (relay socket
+open) / `offline` (relay unreachable; same-browser tabs still sync over BroadcastChannel) and a Menu button
+(back to the start overlay; the game stays reachable by its link). `?sync=ws://host:port` overrides the
+relay URL (`?sync=off`: no relay).
+clientId: one per live tab. Ids live in localStorage (`chalkfield.clientIds`); a tab takes its own previous
+id (sessionStorage, survives a reload), else the first id no other open tab holds (Web Locks), else a new
+one. So reloads and reopened links resume your seat, and two tabs of one browser are two players.
+Gallery thumbnail unchanged: with no `#g` and no input, the seeded AI-vs-AI opening (seed 7, to turn 4)
+sits behind a compact start panel; the net layer (wasm) loads in the background and nothing touches the
+network. The panel expands when the panel itself is hovered (not the full-screen overlay: headless
+browsers report a pointer at (0,0), which used to expand it before the shot).
+Test hooks: `window.__game = { state, session, replica, net, ui, dispatch, submit(action, {seat}?), engine,
+chooseAction, start({deck, opp:'ai'|'hotseat'|'online', seed?, name?}) -> Promise<session>, open(link),
+rematch(), menu(), idle() -> Promise, refresh(), busy, view, toScreen(x,z,y?) }`. Tests: `npm test`
+(= `node --test test/*.test.js`; Node 22 no longer expands a bare directory argument).
 
 ## Look
 Clean white studio: off-white ground plane fading into white fog/horizon, soft
@@ -251,6 +334,8 @@ Distances are called **spans** in all player-facing text ("Move 6 spans").
   of an enemy non-emplacement, non-artifact unit with atk > 0. Starting a
   move while engaged costs +1 AP. An engaged unit may only attack units it
   is engaged with.
+  Attack reach is `max(range, meleeRange)`, so two engaged fighters can always
+  trade blows (a range-1 unit engaged at 1.3 spans used to be unable to hit back).
 
 ## Economy
 - Income = base + 1 per **mana well** held at own turn start, where
@@ -300,7 +385,8 @@ Distances are called **spans** in all player-facing text ("Move 6 spans").
   plain-words reasons; `canCast`/`isValidTarget` remain as booleans.
 - **Walls.** A card with two point targets (position within deploy range,
   then a facing point with `facing: true`) using
-  `summon{unit, at:{chosen:0}, count, formation:'line', toward:{chosen:1}}`.
+  `summon{unit, at:{chosen:0}, count, formation:'line', toward:{chosen:1}}`
+  (segments centred on the position, the line perpendicular to the facing direction).
   Segments are emplacements with keyword `blocker`, own hp, block movement
   and LoS. `previewSummon(state, src, targets) -> [{x,z,radius,valid}]` for the UI.
 - **Artifacts** (`kind:'artifact'`): placed within deploy range, small base
@@ -321,7 +407,9 @@ would change a replay.
 ## Multiplayer (`src/net`) — every game is an Automerge document
 - All modes (vs AI, hotseat, online) run through one path. Doc:
   `{ schema, seed, status:'lobby'|'playing'|'over', createdBy: clientId,
-     seats:[{clientId, name, deck, ai?:true}|null, x2], actions:[{seat, action}], next?: url }`.
+     seats:[{clientId, name, deck, ai?:true}|null, x2], actions:[{seat, clientId, action}], next?: url }`.
+  An entry counts only if its `clientId` holds that seat in the merged doc (AI seat: `createdBy`),
+  so a seat lost in a concurrent claim never replays its moves under the winner (schema 2).
 - The engine is deterministic: every client replays `actions` through
   `applyAction` from `createGame({seed, decks})`. Only a client holding the
   active seat appends. Illegal or wrong-seat entries are skipped identically
@@ -329,13 +417,29 @@ would change a replay.
   client holds both seats.
 - `clientId` is random, kept in localStorage. URL fragment `#g=<documentId>`
   is the join link: lobby + free seat -> Join (pick deck) or Watch; full or
-  started -> spectator; own seat -> resume. Concurrent claims: after sync,
+  started -> spectator; own seat -> resume. (Each live tab holds one stored id via a Web Lock,
+  `src/net/identity.js`; opening a link switches to a free stored id that holds a seat there.) Concurrent claims: after sync,
   whoever the doc says holds the seat has it, the other becomes spectator.
 - Spectators/late joiners replay instantly to the present, then animate
   live. Spectators see hand sizes only. (Hands are not cryptographically
   hidden: seed + log reveal them. Accepted for the prototype.)
 - Schema mismatch: open read-only with a plain message, never write.
-- Rematch creates a new doc and writes its url to `next` so others follow.
+- Rematch creates a new doc and writes its url to `next` so others follow. If two players click
+  at once, the merged `next` wins everywhere and the other doc is abandoned (its creator follows).
 - Transport: automerge-repo with IndexedDB storage, BroadcastChannel (same
   browser) and a websocket relay `SYNC_URL` constant (default
   `wss://sync.automerge.org`). Must work fully offline for local modes.
+  Override per page with `?sync=ws://host:port`.
+- As implemented (`src/net/index.js` header documents the API): the doc also carries `mode`
+  ('ai'|'hotseat'|'online') and `createdAt`. `createNet()` is async (loads the Automerge wasm,
+  emitted by Vite as a relative asset). The relay adapter is attached only once an online game is
+  created or a link is opened, with exponential backoff, so AI/hotseat never touch the network.
+  Tabs of one browser share the localStorage clientId (= the same player). Whichever seat holder
+  first replays a winner writes `status:'over'`. A replica re-replays from scratch if a merge
+  reorders history it already applied (its `sync` result then has `rebuilt: true`).
+  Added during integration: `createGame({ ..., seats })` copies both seats and starts `playing`
+  (rematch); `openGame` first checks whether the doc is already open or saved in IndexedDB and only
+  attaches the relay if the game is online or not stored locally, so reopening an AI/hotseat link never
+  touches the network (asking the network before the relay is attached marks the doc unavailable and
+  delays a join by ~30 s); `net.relayStatus` is `null` (no relay attached) |
+  `'connecting'` | `'open'` | `'offline'`.

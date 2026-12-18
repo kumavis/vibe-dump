@@ -1,13 +1,20 @@
 // Effect DSL interpreter: selectors + ops. `ec` (effect context) is
-// { controller, selfId, targets, event:{on,targetId,sourceId}|null, areaKeys:Set }.
-// For spells selfId is the caster's commander.
+// { controller, selfId, originId, targets, event:{on,targetId,sourceId}|null, areaKeys:Set }.
+// For spells selfId is the caster's commander and originId the commander or
+// conduit the spell was cast through (cone/line apex). Each effect resolves its
+// selector once and applies to all targets as a batch in age order; targets
+// that died earlier in the same stack item (hp <= 0) or vanished are skipped.
 import { RULES } from './config.js';
-import { aimAngle, inArea } from './geometry.js';
+import { aimAngle, dist, inArea, inField } from './geometry.js';
 import { getDef } from './registry.js';
-import { getEnt, getStats, passFilter, byBorn } from './stats.js';
+import { getEnt, getStats, passFilter, byBorn, isMobileKind } from './stats.js';
 import { emit, dealDamage, drawCards, findFreeSpot, isFree, spawnEntity, setMana } from './core.js';
+import { hasLoS } from './nav.js';
 
 const one = (e) => (e ? [e] : []);
+export const alive = (state, e) => !!e?.id && state.entities[e.id] === e && (e.kind === 'artifact' ? !e.destroyed : e.hp > 0);
+// Area / `all` selectors skip artifacts unless they ask for kind 'artifact'.
+const kindOk = (e, kind) => (kind ? e.kind === kind : e.kind !== 'artifact');
 
 // Resolve a selector to entities (possibly dead snapshots) and/or {x,z} points.
 function resolve(state, ctx, sel, ec) {
@@ -23,7 +30,7 @@ function resolve(state, ctx, sel, ec) {
   }
   if (sel.all) {
     return Object.values(state.entities)
-      .filter((e) => passFilter(e, sel.all, ec.controller) && (!sel.kind || e.kind === sel.kind))
+      .filter((e) => passFilter(e, sel.all, ec.controller) && kindOk(e, sel.kind))
       .filter((e) => !(sel.excludeSelf && e.id === ec.selfId))
       .sort(byBorn);
   }
@@ -31,7 +38,7 @@ function resolve(state, ctx, sel, ec) {
     const area = sel.area;
     const at = resolve(state, ctx, sel.at ?? 'self', ec)[0];
     if (!at) return [];
-    const src = getEnt(state, ec.selfId) || at;
+    const src = getEnt(state, ec.originId ?? ec.selfId) || at;
     const origin = area.shape === 'circle' ? at : src;
     const dir = area.shape === 'circle' ? 0 : aimAngle(origin, at);
     const ev = { type: 'areaEffect', shape: area.shape, x: origin.x, z: origin.z, dir, tint: area.tint ?? null, owner: ec.controller };
@@ -40,39 +47,69 @@ function resolve(state, ctx, sel, ec) {
     else Object.assign(ev, { length: area.length, width: area.width });
     const key = JSON.stringify(ev);
     if (!ec.areaKeys.has(key)) { ec.areaKeys.add(key); emit(state, ctx, ev); }
-    return Object.values(state.entities)
-      .filter((e) => passFilter(e, sel.filter || 'all', ec.controller))
-      .filter((e) => !(sel.excludeSelf || area.shape !== 'circle') || e.id !== ec.selfId)
-      .filter((e) => inArea(area, origin, at, e, e.radius))
-      .sort(byBorn);
+    return areaHits(state, area, origin, at, { filter: sel.filter || 'all', controller: ec.controller,
+      exclude: sel.excludeSelf || area.shape !== 'circle' ? [ec.selfId, src.id] : [], kind: sel.kind });
   }
   throw new Error('bad selector ' + JSON.stringify(sel));
 }
 
+// Entities an area covers: base overlaps the area; cone/line need LoS from the origin.
+export function areaHits(state, area, origin, aim, { filter = 'all', controller = null, exclude = [], kind } = {}) {
+  return Object.values(state.entities)
+    .filter((e) => kindOk(e, kind) && (controller == null || passFilter(e, filter, controller)))
+    .filter((e) => !exclude.includes(e.id) && inArea(area, origin, aim, e, e.radius))
+    .filter((e) => area.shape === 'circle' || hasLoS(state, origin, e))
+    .sort(byBorn);
+}
+
 export const selectEntities = (state, ctx, sel, ec) =>
-  resolve(state, ctx, sel, ec).filter((e) => e.id && state.entities[e.id]);
+  resolve(state, ctx, sel, ec).filter((e) => alive(state, e));
 export const selectPoints = (state, ctx, sel, ec) =>
   resolve(state, ctx, sel, ec).map((p) => ({ x: p.x, z: p.z }));
 
-function moveForced(state, ctx, e, from, distance, toward) {
-  if (e.kind === 'emplacement' || !(distance > 0)) return;
+// Push/pull: slide until the first contact (obstacle, any base, field edge);
+// 1 damage per full span of distance lost. `stopR` = how close a pull may get to `from`.
+function moveForced(state, ctx, e, from, distance, toward, stopR, srcId) {
+  if (!isMobileKind(e) || !(distance > 0)) return;
   let dx = e.x - from.x, dz = e.z - from.z;
   const L = Math.hypot(dx, dz);
   if (L < RULES.eps) return;
   dx /= L; dz /= L;
-  if (toward) { dx = -dx; dz = -dz; distance = Math.min(distance, L); }
+  if (toward) { dx = -dx; dz = -dz; distance = Math.min(distance, Math.max(0, L - e.radius - stopR)); }
   const start = { x: e.x, z: e.z };
-  let best = start;
+  const at = (d) => ({ x: start.x + dx * d, z: start.z + dz * d });
+  const free = (d) => { const p = at(d); return isFree(state, p.x, p.z, e.radius, e.id); };
+  let ok = 0, bad = null;
   const steps = Math.ceil(distance / 0.1);
   for (let i = 1; i <= steps; i++) {
     const d = (distance * i) / steps;
-    const p = { x: start.x + dx * d, z: start.z + dz * d };
-    if (!isFree(state, p.x, p.z, e.radius, e.id)) break;
-    best = p;
+    if (!free(d)) { bad = d; break; }
+    ok = d;
   }
-  if (best === start) return;
-  e.x = best.x; e.z = best.z;
-  emit(state, ctx, { type: 'entityMoved', id: e.id, from: start, to: { ...best }, forced: true });
+  if (bad != null) for (let k = 0; k < 12; k++) { const m = (ok + bad) / 2; if (free(m)) ok = m; else bad = m; }
+  if (ok > 1e-4) {
+    const to = at(ok);
+    e.x = to.x; e.z = to.z;
+    emit(state, ctx, { type: 'entityMoved', id: e.id, from: start, to: { ...to }, path: [start, { ...to }], forced: true });
+  }
+  const dmg = Math.floor(distance - ok + 1e-3);
+  if (dmg >= 1) dealDamage(state, ctx, e.id, dmg, srcId ?? null);
+}
+
+// Spots a formation summon would use: [{x,z,radius,valid}]. `line`: segments
+// touching side by side, centred on p, the line perpendicular to p->toward (the
+// wall faces `toward`; default: faces the enemy side of the field).
+export function formationSpots(state, fx, p, toward, controller) {
+  const r = getDef(fx.unit).stats?.radius ?? RULES.defaultRadius;
+  const n = fx.count ?? 1;
+  let fx_ = controller === 0 ? 1 : -1, fz = 0;
+  if (toward && dist(p, toward) > RULES.eps) { fx_ = (toward.x - p.x) / dist(p, toward); fz = (toward.z - p.z) / dist(p, toward); }
+  const ux = -fz, uz = fx_, step = fx.spacing ?? 2 * r;
+  return Array.from({ length: n }, (_, i) => {
+    const o = (i - (n - 1) / 2) * step;
+    const q = { x: p.x + ux * o + 0, z: p.z + uz * o + 0 }; // + 0: no -0 in state
+    return { x: q.x, z: q.z, radius: r, valid: inField(q.x, q.z, r) && isFree(state, q.x, q.z, r) };
+  });
 }
 
 function applyStatus(state, ctx, e, fx) {
@@ -83,15 +120,17 @@ function applyStatus(state, ctx, e, fx) {
     cur.turns = Math.max(cur.turns, turns);
     cur.since = state.turn;
   } else e.statuses.push({ type: fx.type, amount, turns, since: state.turn });
+  if (fx.type === 'stun') e.ap = 0;
   emit(state, ctx, { type: 'statusApplied', id: e.id, status: fx.type, amount, turns });
 }
 
 const OPS = {
   damage(state, ctx, fx, ec) {
-    for (const e of selectEntities(state, ctx, fx.to, ec)) dealDamage(state, ctx, e.id, fx.amount, ec.selfId);
+    for (const e of selectEntities(state, ctx, fx.to, ec)) if (alive(state, e)) dealDamage(state, ctx, e.id, fx.amount, ec.selfId);
   },
   heal(state, ctx, fx, ec) {
     for (const e of selectEntities(state, ctx, fx.to, ec)) {
+      if (e.kind === 'artifact') continue;
       const max = getStats(state, e.id).maxHp;
       const amount = Math.max(0, Math.min(fx.amount, max - e.hp));
       e.hp += amount;
@@ -101,6 +140,13 @@ const OPS = {
   summon(state, ctx, fx, ec) {
     const p = selectPoints(state, ctx, fx.at ?? 'self', ec)[0];
     if (!p) return;
+    if (fx.formation === 'line') {
+      const toward = fx.toward != null ? selectPoints(state, ctx, fx.toward, ec)[0] : null;
+      for (const q of formationSpots(state, fx, p, toward, ec.controller)) {
+        if (isFree(state, q.x, q.z, q.radius)) spawnEntity(state, ctx, fx.unit, ec.controller, q);
+      }
+      return;
+    }
     const r = getDef(fx.unit).stats?.radius ?? RULES.defaultRadius;
     for (let i = 0; i < (fx.count ?? 1); i++) {
       const spot = findFreeSpot(state, p, r, fx.spread, null, RULES.summonRings);
@@ -108,7 +154,7 @@ const OPS = {
     }
   },
   buff(state, ctx, fx, ec) {
-    const stamp = getEnt(state, ec.selfId)?.born ?? 0;
+    const stamp = state.nextId++; // mods are timestamped when applied
     for (const e of selectEntities(state, ctx, fx.to, ec)) {
       const m = { stat: fx.stat, amount: fx.amount ?? 0, duration: fx.duration || 'permanent', sourceId: ec.selfId ?? null, stamp };
       if (fx.set != null) m.set = fx.set;
@@ -121,15 +167,18 @@ const OPS = {
     for (const e of selectEntities(state, ctx, fx.to, ec)) applyStatus(state, ctx, e, fx);
   },
   push(state, ctx, fx, ec, toward = false) {
-    const from = selectPoints(state, ctx, fx.from ?? 'source', ec)[0];
+    const from = resolve(state, ctx, fx.from ?? 'source', ec)[0];
     if (!from) return;
-    for (const e of selectEntities(state, ctx, fx.to, ec)) moveForced(state, ctx, e, from, fx.distance, toward);
+    const pt = { x: from.x, z: from.z };
+    for (const e of selectEntities(state, ctx, fx.to, ec)) {
+      if (alive(state, e) && e.id !== from.id) moveForced(state, ctx, e, pt, fx.distance, toward, from.radius || 0, ec.selfId);
+    }
   },
   pull(state, ctx, fx, ec) { OPS.push(state, ctx, fx, ec, true); },
   teleport(state, ctx, fx, ec) {
     const e = selectEntities(state, ctx, fx.to, ec)[0];
     const p = selectPoints(state, ctx, fx.at, ec)[0];
-    if (!e || !p || e.kind === 'emplacement') return;
+    if (!e || !p || !isMobileKind(e)) return;
     const spot = findFreeSpot(state, p, e.radius, null, e.id);
     if (!spot) return;
     const from = { x: e.x, z: e.z };
@@ -143,7 +192,21 @@ const OPS = {
     setMana(state, ctx, ec.controller, state.players[ec.controller].mana + (fx.n ?? 1));
   },
   destroy(state, ctx, fx, ec) {
-    for (const e of selectEntities(state, ctx, fx.to, ec)) { e.hp = 0; e.lastHitBy = ec.selfId ?? null; }
+    for (const e of selectEntities(state, ctx, fx.to, ec)) {
+      if (e.kind === 'artifact') e.destroyed = true;
+      else e.hp = 0;
+      e.lastHitBy = ec.selfId ?? null;
+    }
+  },
+  ap(state, ctx, fx, ec) {
+    for (const e of selectEntities(state, ctx, fx.to, ec)) {
+      if (e.kind === 'artifact') continue;
+      const cap = getStats(state, e.id).ap + RULES.apOverflow;
+      const ap = Math.max(0, Math.min(cap, e.ap + (fx.amount ?? 1)));
+      if (ap === e.ap) continue;
+      e.ap = ap;
+      emit(state, ctx, { type: 'apChanged', targetId: e.id, ap, amount: fx.amount ?? 1 });
+    }
   },
 };
 

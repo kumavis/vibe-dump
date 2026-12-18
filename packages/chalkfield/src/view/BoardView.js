@@ -2,7 +2,7 @@
 // engine events, draws UI highlights on the ground and handles picking + camera.
 import * as THREE from 'three';
 import { createRenderer, buildStage, buildWell, FIELD } from './stage.js';
-import { buildModel, disposeModel, teamColor, TEAM } from './models.js';
+import { buildModel, disposeModel, teamColor, TEAM, isWallModel } from './models.js';
 import { buildProp } from './props.js';
 
 const ease = {
@@ -11,8 +11,14 @@ const ease = {
   lin: (t) => t,
   back: (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2,
 };
-const MELEE = 1.5;
+const MELEE = 1.5;          // RULES.meleeRange (engagement, strike-back)
+const CAPTURE_R = 2.5;      // RULES.captureRadius default (def.captureRadius overrides)
+const FIGURE = { unit: 1.6, commander: 1.6, emplacement: 1.3, artifact: 1 };
+const LBL_W = 256, LBL_H = 150;
 const sleep = (bv, ms) => bv._tween(ms, () => {});
+const mobile = (e) => e.kind === 'unit' || e.kind === 'commander';
+// Invalid-target marker colours by error code (targetError / attackError codes).
+const BAD = { range: 0x8a8f99, los: 0xd83030, guard: 0x7b4fd6, engaged: 0xe06a10 };
 
 function textSprite(text, color = '#222', size = 64, outline = '#fff') {
   const c = document.createElement('canvas');
@@ -93,6 +99,30 @@ function lineLoop(pts, p, mat, w = 0.1) { // thick polyline built from thin boxe
   holder.position.set(p.x, 0.05, p.z);
   return holder;
 }
+/** Flat polyline on the ground in world coordinates; `dash` = [on, off] lengths or null. */
+function groundLine(pts, w, mat, y = 0.07, dash = null) {
+  const g = new THREE.Group();
+  const seg = (a, b) => {
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    if (len < 1e-4) return;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, w), mat);
+    m.rotation.x = -Math.PI / 2;
+    const h = new THREE.Group(); h.add(m);
+    h.position.set((a.x + b.x) / 2, y, (a.z + b.z) / 2);
+    h.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
+    g.add(h);
+  };
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    if (!dash) { seg(a, b); continue; }
+    const len = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / (len || 1), uz = (b.z - a.z) / (len || 1);
+    for (let d = 0; d < len; d += dash[0] + dash[1]) {
+      const e = Math.min(len, d + dash[0]);
+      seg({ x: a.x + ux * d, z: a.z + uz * d }, { x: a.x + ux * e, z: a.z + uz * e });
+    }
+  }
+  return g;
+}
 function disposeTree(o) {
   o.traverse((c) => {
     if (c.geometry && !c.geometry.userData?.shared) c.geometry.dispose?.();
@@ -123,7 +153,8 @@ export class BoardView {
     this._playSeq = 0; this._ffSeq = 0; this._curSeq = 0;
     this._queue = Promise.resolve();
     this._raycaster = new THREE.Raycaster();
-    this._ghost = null;
+    this._ghosts = [];      // pooled ghost models for placement previews
+    this.links = new THREE.Group(); this.scene.add(this.links); // engagement links
     this.dragMoved = false; // true if the last right-button gesture was an orbit drag
     this._initCamera();
     this._resize = () => this.resize();
@@ -231,7 +262,8 @@ export class BoardView {
     for (const o of this.hl.children) if (o.userData.pulse) {
       const p = 1 + Math.sin(time * 5) * 0.06; o.scale.set(p, 1, p);
     }
-    if (this._ghost) this._ghost.position.y = 0.05 + Math.sin(time * 4) * 0.04;
+    for (const g of this._ghosts) if (g.parent) g.position.y = 0.05 + Math.sin(time * 4) * 0.04;
+    for (const r of this.ents.values()) if (r.capRing) r.capRing.rotation.y = time * 0.15;
     this._updateCamera(dt);
     this.renderer.render(this.scene, this.camera);
   }
@@ -254,25 +286,43 @@ export class BoardView {
     const radius = e.radius ?? def?.stats?.radius ?? 0.6;
     const group = new THREE.Group();
     group.position.set(e.x, 0, e.z);
-    const model = buildModel(def?.model || e.model || 'pawn', e.owner, radius, { commander: e.kind === 'commander' });
+    const key = def?.model || e.model || 'pawn';
+    const model = buildModel(key, e.owner, radius, { commander: e.kind === 'commander', figure: isWallModel(key) ? 1 : FIGURE[e.kind] ?? 1 });
     model.rotation.y = this._facing(e.owner);
     group.add(model);
     const pick = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, Math.max(1.5, model.userData.height), 12), new THREE.MeshBasicMaterial({ visible: false }));
     pick.position.y = pick.geometry.parameters.height / 2;
     pick.userData.entityId = e.id;
     group.add(pick);
-    const c = document.createElement('canvas'); c.width = 256; c.height = 112;
+    const c = document.createElement('canvas'); c.width = LBL_W; c.height = LBL_H;
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, toneMapped: false }));
     label.renderOrder = 10;
-    const lw = THREE.MathUtils.clamp(radius * 2.6, 1.9, 3.2);
-    label.scale.set(lw, lw * (112 / 256), 1);
-    label.position.y = model.userData.height + 0.55;
+    label.center.set(0.5, 0); // anchored at its bottom edge: grows upward
+    const lw = THREE.MathUtils.clamp(radius * 3.6, 2.7, 4.2) * (model.userData.wall ? 0.6 : 1); // wall segments: compact
+    label.scale.set(lw, lw * (LBL_H / LBL_W), 1);
+    label.position.y = model.userData.height + 0.2;
+    label.visible = e.kind !== 'artifact';
     group.add(label);
     model.traverse((o) => { if (o.isMesh) { o.userData.baseColor = o.material.color.clone(); o.userData.baseEm = o.material.emissive.clone(); o.userData.baseEi = o.material.emissiveIntensity; o.userData.baseOp = o.material.opacity; } });
     this.root.add(group);
     const hp0 = e.hp ?? def?.stats?.hp ?? 1;
-    const rec = { id: e.id, owner: e.owner, group, model, pick, label, canvas: c, tex, radius, phase: Math.random() * 6, hp: hp0, maxHp: hp0, atk: 0, dim: false, kind: e.kind, labelKey: '' };
+    const rec = { id: e.id, owner: e.owner, defId: e.defId, group, model, pick, label, canvas: c, tex, radius, phase: Math.random() * 6, hp: hp0, maxHp: hp0, atk: 0, dim: false, kind: e.kind, labelKey: '', ap: 0, maxAp: 0, showAp: false, engaged: false };
+    if (e.kind === 'artifact') {
+      // capture radius: a unit whose base reaches this ring contests the artifact
+      const R = def?.captureRadius ?? CAPTURE_R, col = teamColor(e.owner);
+      rec.capMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false });
+      rec.capFill = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.07, depthWrite: false, toneMapped: false });
+      const ring = new THREE.Group(), n = 28;
+      for (let i = 0; i < n; i++) ring.add(new THREE.Mesh(new THREE.RingGeometry(R - 0.06, R + 0.06, 3, 1, (i / n) * Math.PI * 2, (Math.PI * 2 / n) * 0.5), rec.capMat));
+      const fill = new THREE.Mesh(new THREE.CircleGeometry(R, 48), rec.capFill);
+      ring.children.forEach((m) => (m.rotation.x = -Math.PI / 2));
+      fill.rotation.x = -Math.PI / 2; fill.position.y = -0.005;
+      ring.add(fill);
+      ring.position.y = 0.025;
+      group.add(ring);
+      rec.capRing = ring; rec.capR = R;
+    }
     this.ents.set(e.id, rec);
     return rec;
   }
@@ -280,15 +330,28 @@ export class BoardView {
     const r = this.ents.get(id); if (!r) return;
     this.root.remove(r.group);
     disposeModel(r.model);
+    if (r.capRing) disposeTree(r.capRing);
     r.pick.geometry.dispose(); r.tex.dispose(); r.label.material.dispose();
     this.ents.delete(id);
   }
+  // Wall segments line up with their neighbours (same def + owner); a lone one faces the enemy side.
+  _orientWall(r, state) {
+    if (!r.model.userData.wall || !state) return;
+    let best = null, bd = r.radius * 2.6;
+    for (const o of Object.values(state.entities || {})) {
+      if (o.id === r.id || o.defId !== r.defId || o.owner !== r.owner) continue;
+      const d = Math.hypot(o.x - r.group.position.x, o.z - r.group.position.z);
+      if (d < bd) { bd = d; best = o; }
+    }
+    r.model.rotation.y = best ? Math.atan2(-(best.z - r.group.position.z), best.x - r.group.position.x) : this._facing(r.owner);
+  }
   _drawLabel(r) {
-    const key = `${r.hp}|${r.maxHp}|${r.atk}|${r.dim}`;
+    if (r.kind === 'artifact') return;
+    const key = `${r.hp}|${r.maxHp}|${r.atk}|${r.dim}|${r.showAp ? r.ap + '/' + r.maxAp : ''}|${r.engaged}`;
     if (key === r.labelKey) return;
     r.labelKey = key;
-    const g = r.canvas.getContext('2d'), W = 256;
-    g.clearRect(0, 0, W, 112);
+    const g = r.canvas.getContext('2d'), W = LBL_W;
+    g.clearRect(0, 0, W, LBL_H);
     const team = '#' + new THREE.Color(teamColor(r.owner)).getHexString();
     // hp bar
     const bx = 28, by = 6, bw = 200, bh = 22, frac = Math.max(0, Math.min(1, r.hp / Math.max(1, r.maxHp)));
@@ -297,17 +360,33 @@ export class BoardView {
     g.fillStyle = frac > 0.34 ? team : '#e0a020'; rr(g, bx, by, Math.max(4, bw * frac), bh, 5); g.fill();
     // pills
     const pill = (x, w, bg, fg, text, icon) => {
-      g.fillStyle = bg; rr(g, x, 40, w, 60, 30); g.fill();
-      g.strokeStyle = 'rgba(30,32,38,0.9)'; g.lineWidth = 4; rr(g, x, 40, w, 60, 30); g.stroke();
-      icon(x + 30, 70);
+      g.fillStyle = bg; rr(g, x, 36, w, 60, 30); g.fill();
+      g.strokeStyle = 'rgba(30,32,38,0.9)'; g.lineWidth = 4; rr(g, x, 36, w, 60, 30); g.stroke();
+      icon(x + 30, 66);
       g.fillStyle = fg; g.font = '800 46px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(text, x + w / 2 + 14, 72);
+      g.fillText(text, x + w / 2 + 14, 68);
     };
-    const sword = (x, y) => { g.strokeStyle = '#f4efe4'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 10, y + 12); g.lineTo(x + 10, y - 12); g.moveTo(x - 9, y - 1); g.lineTo(x + 1, y + 9); g.stroke(); };
+    const sword = (x, y, c = '#f4efe4', s = 1) => { g.strokeStyle = c; g.lineWidth = 5 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 10 * s, y + 12 * s); g.lineTo(x + 10 * s, y - 12 * s); g.moveTo(x - 9 * s, y - 1 * s); g.lineTo(x + 1 * s, y + 9 * s); g.stroke(); };
     const heart = (x, y) => { g.fillStyle = '#d23a2e'; g.beginPath(); g.moveTo(x, y + 12); g.bezierCurveTo(x - 20, y - 2, x - 8, y - 16, x, y - 6); g.bezierCurveTo(x + 8, y - 16, x + 20, y - 2, x, y + 12); g.fill(); };
     const showAtk = r.atk > 0 || r.kind !== 'emplacement';
     if (showAtk) { pill(14, 110, '#2a2c33', '#ffffff', String(r.atk), sword); pill(132, 110, '#ffffff', '#1d1f24', String(r.hp), heart); }
     else pill(73, 110, '#ffffff', '#1d1f24', String(r.hp), heart);
+    // AP pips (active side) and the engaged badge
+    const n = r.showAp ? Math.max(r.maxAp, r.ap) : 0, gap = 34, cy = 124;
+    const x0 = W / 2 - ((n - 1) * gap) / 2 - (r.engaged && n ? 20 : 0);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * gap, on = i < r.ap;
+      g.beginPath(); g.moveTo(x, cy - 14); g.lineTo(x + 14, cy); g.lineTo(x, cy + 14); g.lineTo(x - 14, cy); g.closePath();
+      g.fillStyle = on ? '#f0a400' : 'rgba(255,255,255,0.9)'; g.fill();
+      g.lineWidth = 4; g.strokeStyle = on ? '#1d1f24' : '#8a8f99'; g.stroke();
+    }
+    if (r.engaged) {
+      const x = n ? x0 + (n - 1) * gap + 44 : W / 2;
+      g.fillStyle = '#c0392b'; g.beginPath(); g.arc(x, cy, 18, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+      sword(x, cy, '#fff', 0.75);
+      g.save(); g.translate(x, cy); g.scale(-1, 1); sword(0, 0, '#fff', 0.75); g.restore();
+    }
     r.label.material.opacity = r.dim ? 0.55 : 1;
     r.tex.needsUpdate = true;
   }
@@ -345,20 +424,44 @@ export class BoardView {
   sync(state) {
     this.state = state;
     const seen = new Set();
-    for (const e of Object.values(state.entities || {})) {
+    const list = Object.values(state.entities || {});
+    for (const e of list) {
       seen.add(e.id);
-      let r = this.ents.get(e.id) || this._createEntity(e);
+      let r = this.ents.get(e.id);
+      // captured artifact: rebuild in new colours; another game reusing the id: rebuild as that def
+      if (r && (r.owner !== e.owner || r.defId !== e.defId)) { this._removeEntity(e.id); r = null; }
+      if (!r) { r = this._createEntity(e); this._orientWall(r, state); }
       r.group.position.set(e.x, 0, e.z);
       r.group.scale.setScalar(1);
       r.model.position.set(0, 0, 0);
       const s = this._stats(e);
+      r.stats = s;
       r.hp = e.hp; r.maxHp = Math.max(s.maxHp ?? e.hp, e.hp); r.atk = s.atk ?? 0; r.range = s.range ?? 1;
+      r.ap = e.ap ?? 0; r.maxAp = s.ap ?? r.ap; r.showAp = mobile(e) && e.owner === state.active && state.winner == null;
       const stunned = (e.statuses || []).some((st) => st.type === 'stun');
-      const exhausted = e.owner === state.active && e.kind !== 'emplacement' && (e.summoningSick || (e.moved && e.attacked));
+      const exhausted = e.owner === state.active && mobile(e) && e.ap === 0;
       this._setDim(r, !!(exhausted || stunned));
-      this._drawLabel(r);
     }
     for (const id of [...this.ents.keys()]) if (!seen.has(id)) this._removeEntity(id);
+    // engagement: mobile enemies with atk > 0 within melee range (edge to edge)
+    for (const c of [...this.links.children]) { this.links.remove(c); disposeTree(c); }
+    for (const r of this.ents.values()) r.engaged = false;
+    const linkMat = new THREE.MeshBasicMaterial({ color: 0xc0392b, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false });
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (a.owner === b.owner || !mobile(a) || !mobile(b)) continue;
+      const d = Math.hypot(a.x - b.x, a.z - b.z);
+      if (d - a.radius - b.radius > MELEE + 1e-6) continue;
+      const ra = this.ents.get(a.id), rb = this.ents.get(b.id);
+      const aHits = (ra.stats?.atk ?? 0) > 0, bHits = (rb.stats?.atk ?? 0) > 0;
+      if (bHits) ra.engaged = true;
+      if (aHits) rb.engaged = true;
+      if (!aHits && !bHits) continue;
+      const ux = (b.x - a.x) / (d || 1), uz = (b.z - a.z) / (d || 1);
+      this.links.add(groundLine([{ x: a.x + ux * a.radius * 0.85, z: a.z + uz * a.radius * 0.85 }, { x: b.x - ux * b.radius * 0.85, z: b.z - uz * b.radius * 0.85 }], 0.14, linkMat, 0.24, [0.2, 0.12]));
+    }
+    this.links.visible = true;
+    for (const r of this.ents.values()) this._drawLabel(r);
 
     for (const w of state.wells || []) {
       let api = this.wells.get(w.id);
@@ -384,6 +487,8 @@ export class BoardView {
     const seq = ++this._playSeq;
     this._queue = this._queue.then(async () => {
       this._curSeq = seq;
+      this._playState = state || this.state;
+      if (events?.length) this.links.visible = false; // stale while things move; rebuilt by sync
       for (const ev of events || []) {
         try { await this._playEvent(ev); } catch (err) { console.warn('BoardView event failed', ev, err); }
       }
@@ -400,6 +505,7 @@ export class BoardView {
         const e = this._entityFromEvent(ev);
         if (!e || e.x == null) return;
         const r = this.ents.get(e.id) || this._createEntity(e);
+        this._orientWall(r, this._playState);
         this._drawLabel(r);
         this._dust(e.x, e.z, r.radius, teamColor(e.owner));
         await this._tween(260, (t) => { r.model.position.y = 3 * (1 - t); r.group.scale.setScalar(0.6 + 0.4 * t); }, ease.back);
@@ -408,12 +514,54 @@ export class BoardView {
       case 'entityMoved': {
         const r = this.ents.get(ev.id); if (!r || !ev.to) return;
         const from = ev.from || { x: r.group.position.x, z: r.group.position.z };
-        this._face(r, ev.to.x, ev.to.z);
-        const fly = r.model.userData.bob ? 0 : 1;
-        await this._tween(300, (t) => {
-          r.group.position.set(from.x + (ev.to.x - from.x) * t, fly * Math.sin(t * Math.PI) * 0.35, from.z + (ev.to.z - from.z) * t);
-        }, ease.inOut);
-        r.group.position.y = 0;
+        const pts = ev.path?.length >= 2 ? ev.path : [from, ev.to];
+        const cum = [0];
+        for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+        const L = cum[cum.length - 1] || 1e-6;
+        const walker = !r.model.userData.bob && !ev.teleport;
+        let seg = -1;
+        await this._tween(THREE.MathUtils.clamp(160 + L * 55, 260, 720), (t) => {
+          const d = t * L;
+          let i = 1;
+          while (i < pts.length - 1 && cum[i] < d) i++;
+          const a = pts[i - 1], b = pts[i], f = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
+          if (i !== seg) { seg = i; this._face(r, b.x, b.z); }
+          const y = ev.forced ? 0 : walker ? Math.abs(Math.sin(d * Math.PI / 0.9)) * 0.12 : Math.sin(t * Math.PI) * 0.3;
+          r.group.position.set(a.x + (b.x - a.x) * f, y, a.z + (b.z - a.z) * f);
+        }, ev.forced ? ease.out : ease.inOut);
+        r.group.position.set(ev.to.x, 0, ev.to.z);
+        return;
+      }
+      case 'artifactCaptured': {
+        let r = this.ents.get(ev.id);
+        const e = this._playState?.entities?.[ev.id];
+        if (r && e) { this._removeEntity(ev.id); r = this._createEntity({ ...e, owner: ev.owner }); }
+        if (!r) return;
+        this._dust(r.group.position.x, r.group.position.z, r.capR ?? CAPTURE_R, teamColor(ev.owner));
+        this._popText(r, 'CAPTURED', '#' + new THREE.Color(teamColor(ev.owner)).getHexString(), 0.8);
+        await this._tween(520, (t) => {
+          const k = Math.sin(t * Math.PI);
+          r.capRing?.scale.setScalar(1 + 0.12 * k);
+          if (r.capMat) r.capMat.opacity = 0.75 + 0.25 * k;
+          if (r.capFill) r.capFill.opacity = 0.07 + 0.25 * k;
+          this._flash(r, teamColor(ev.owner), k * 0.7);
+        }, ease.lin);
+        this._flash(r, 0xffffff, 0);
+        return;
+      }
+      case 'apChanged': {
+        const r = this.ents.get(id); if (!r) return;
+        r.ap = ev.ap ?? r.ap; r.labelKey = ''; this._drawLabel(r);
+        const amt = ev.amount ?? 0;
+        this._popText(r, `${amt >= 0 ? '+' : ''}${amt} AP`, '#b07800', 0.8);
+        await sleep(this, 160);
+        return;
+      }
+      case 'fatigue': {
+        const cid = this._playState?.players?.[ev.player]?.commanderId;
+        const r = cid && this.ents.get(cid); if (!r) return;
+        this._popText(r, 'FATIGUE', '#6a4c9c', 0.8);
+        await sleep(this, 220);
         return;
       }
       case 'attackDeclared': {
@@ -519,7 +667,7 @@ export class BoardView {
 
   _popText(r, text, color, size) {
     const sp = textSprite(text, color, 72);
-    const h = r.model.userData.height + 0.9;
+    const h = r.model.userData.height + (r.label.visible ? r.label.scale.y + 0.3 : 0.9);
     sp.scale.multiplyScalar(size * 0.9);
     const base = sp.scale.clone();
     sp.position.set(r.group.position.x, h, r.group.position.z);
@@ -563,14 +711,21 @@ export class BoardView {
 
   // ------------------------------------------------------------ highlights
   /**
-   * setHighlights({ selectedId, moveRing:{x,z,radius}, rangeRing:{x,z,radius}, targets:[ids],
-   *                 area:{spec,origin:{x,z},point:{x,z}}, ghost:{defId,x,z,valid} })
-   * Any field may be omitted/null. Replaces the previous highlight set.
+   * setHighlights({ selectedId, moveRing:{x,z,radius}, rangeRing:{x,z,radius}, rangeRings:[{x,z,radius}],
+   *                 targets:[ids], invalid:[{id, code:'range'|'los'|'guard'|'engaged'}],
+   *                 area:{spec,origin:{x,z},point:{x,z}},
+   *                 ghost:{defId,x,z,valid,rot?}, ghosts:[{defId,x,z,valid,rot?}],
+   *                 reach:{cells:[{x,z}], step},          // reachable-ground hint (squares of side `step`)
+   *                 path:{points:[{x,z}], ok, label?},     // movement polyline with a cost label at its end
+   *                 sight:{from:{x,z}, to:{x,z}, cut:{x,z}|null} })  // line of sight; red and cut when blocked
+   * Any field may be omitted/null. Replaces the previous highlight set. `rot` = model yaw (walls: along the line).
    */
   setHighlights(h = {}) {
     this.highlights = h || {};
-    for (const c of [...this.hl.children]) { this.hl.remove(c); if (c !== this._ghost) disposeTree(c); }
+    for (const c of [...this.hl.children]) { this.hl.remove(c); if (!c.userData.ghost) disposeTree(c); }
     const M = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, toneMapped: false });
+    // drawn over props and minis (renderOrder below labels): paths and sight lines must stay readable
+    const top = (o) => { o.traverse((c) => { if (c.material) { c.material.depthTest = false; c.renderOrder = 6; } }); return o; };
     const ring = (x, z, r, w, mat, dashed = 0, y = 0.06) => {
       const g = new THREE.Group();
       if (dashed) {
@@ -586,14 +741,31 @@ export class BoardView {
       const m = new THREE.Mesh(new THREE.CircleGeometry(r, 64), mat);
       m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); this.hl.add(m); return m;
     };
+    const cross = (x, z, size, mat, y = 0.09) => {
+      const g = new THREE.Group();
+      for (const a of [Math.PI / 4, -Math.PI / 4]) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size * 0.22), mat);
+        m.rotation.set(-Math.PI / 2, 0, a); g.add(m);
+      }
+      g.position.set(x, y, z); this.hl.add(g); return g;
+    };
+    if (h.reach?.cells?.length) {
+      const st = h.reach.step, half = st / 2, pos = new Float32Array(h.reach.cells.length * 18);
+      h.reach.cells.forEach((c, i) => {
+        const x0 = c.x - half, x1 = c.x + half, z0 = c.z - half, z1 = c.z + half, o = i * 18;
+        pos.set([x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0], o);
+      });
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const m = new THREE.Mesh(geo, M(0x2f6fd6, 0.13)); m.position.y = 0.03; this.hl.add(m);
+    }
     if (h.moveRing) {
       const { x, z, radius } = h.moveRing;
-      disc(x, z, radius, M(0x2f6fd6, 0.1));
-      ring(x, z, radius, 0.14, M(0x2f6fd6, 0.85));
+      if (!h.reach) disc(x, z, radius, M(0x2f6fd6, 0.1));
+      ring(x, z, radius, 0.1, M(0x2f6fd6, h.reach ? 0.45 : 0.85), h.reach ? 2.5 : 0);
     }
-    if (h.rangeRing) {
-      const { x, z, radius } = h.rangeRing;
-      ring(x, z, radius, 0.12, M(0x2b2f38, 0.7), 2.2, 0.065);
+    for (const rr2 of [h.rangeRing, ...(h.rangeRings || [])]) {
+      if (!rr2) continue;
+      ring(rr2.x, rr2.z, rr2.radius, 0.12, M(0x2b2f38, 0.7), 2.2, 0.065);
     }
     if (h.selectedId != null && this.ents.has(h.selectedId)) {
       const r = this.ents.get(h.selectedId), p = r.group.position;
@@ -612,6 +784,12 @@ export class BoardView {
         g.add(tick);
       }
     }
+    for (const bad of h.invalid || []) {
+      const r = this.ents.get(bad.id); if (!r) continue;
+      const p = r.group.position, col = BAD[bad.code] ?? 0x8a8f99, mat = M(col, 0.9);
+      ring(p.x, p.z, r.radius + 0.3, 0.12, mat, 5);
+      cross(p.x + (r.radius + 0.45) * 0.7, p.z + (r.radius + 0.45) * 0.7, 0.5, mat);
+    }
     if (h.area?.spec) {
       const { spec, origin, point } = h.area;
       const o = origin || point, pt = point || origin;
@@ -625,24 +803,48 @@ export class BoardView {
         if (shape === 'circle') disc(pt.x, pt.z, 0.15, M(0xe0500a, 0.9), 0.06);
       }
     }
-    if (h.ghost && h.ghost.x != null) {
-      const gh = h.ghost, def = this._def(gh.defId);
+    if (h.path?.points?.length >= 2) {
+      const pts = h.path.points, col = h.path.ok === false ? 0xd83030 : 0x2f6fd6, mat = M(col, 0.95);
+      this.hl.add(top(groundLine(pts, 0.14, mat, 0.08)));
+      for (const q of pts.slice(1, -1)) top(disc(q.x, q.z, 0.14, mat, 0.085));
+      if (h.path.label) {
+        const end = pts[pts.length - 1], sp = textSprite(h.path.label, h.path.ok === false ? '#b0301f' : '#1d3f8a', 56);
+        sp.scale.multiplyScalar(1.0); sp.position.set(end.x, 0.6, end.z); sp.center.set(0.5, -0.4);
+        this.hl.add(sp);
+      }
+    }
+    if (h.sight?.from && h.sight?.to) {
+      const { from, to, cut } = h.sight;
+      if (cut) {
+        const red = M(0xd83030, 0.95);
+        this.hl.add(top(groundLine([from, cut], 0.12, red, 0.09)));
+        this.hl.add(top(groundLine([cut, to], 0.08, M(0xd83030, 0.45), 0.09, [0.3, 0.25])));
+        top(cross(cut.x, cut.z, 0.9, red, 0.1));
+      } else this.hl.add(top(groundLine([from, to], 0.12, M(0x2fa84f, 0.9), 0.09)));
+    }
+    const ghosts = h.ghosts || (h.ghost && h.ghost.x != null ? [h.ghost] : []);
+    const owner = this.state?.active ?? 0;
+    ghosts.forEach((gh, i) => {
+      const def = this._def(gh.defId);
       const radius = def?.stats?.radius ?? 0.6;
-      const key = `${gh.defId}|${this.state?.active ?? 0}`;
-      if (!this._ghost || this._ghost.userData.key !== key) {
-        if (this._ghost) disposeModel(this._ghost);
-        this._ghost = buildModel(def?.model || 'pawn', this.state?.active ?? 0, radius, { commander: def?.kind === 'commander' });
-        this._ghost.userData.key = key;
-        this._ghost.traverse((o) => { if (o.isMesh) { o.material.transparent = true; o.material.opacity = 0.5; o.material.depthWrite = false; o.castShadow = false; } });
-        this._ghost.rotation.y = this._facing(this.state?.active ?? 0);
+      const key = `${gh.defId}|${owner}`;
+      let m = this._ghosts[i];
+      if (!m || m.userData.key !== key) {
+        if (m) disposeModel(m);
+        const mk = def?.model || 'pawn';
+        m = buildModel(mk, owner, radius, { commander: def?.kind === 'commander', figure: isWallModel(mk) ? 1 : FIGURE[def?.kind] ?? 1 });
+        m.userData.key = key; m.userData.ghost = true;
+        m.traverse((o) => { if (o.isMesh) { o.material.transparent = true; o.material.opacity = 0.5; o.material.depthWrite = false; o.castShadow = false; } });
+        this._ghosts[i] = m;
       }
       const col = gh.valid === false ? 0xd83030 : 0x2fa84f;
-      this._ghost.traverse((o) => { if (o.isMesh) { o.material.emissive.setHex(col); o.material.emissiveIntensity = 0.35; } });
-      this._ghost.position.set(gh.x, 0.05, gh.z);
-      this.hl.add(this._ghost);
+      m.traverse((o) => { if (o.isMesh) { o.material.emissive.setHex(col); o.material.emissiveIntensity = 0.35; } });
+      m.rotation.y = gh.rot ?? this._facing(owner);
+      m.position.set(gh.x, 0.05, gh.z);
+      this.hl.add(m);
       disc(gh.x, gh.z, radius + 0.15, M(col, 0.18));
       ring(gh.x, gh.z, radius + 0.15, 0.12, M(col, 0.9));
-    }
+    });
   }
 
   dispose() {

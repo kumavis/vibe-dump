@@ -406,7 +406,143 @@ const builders = {
     }
     b.g.userData.bob = g;
   },
+  signal_drone(b) {
+    b.stand(0.9);
+    const g = b.group([0, 0.95, 0]);
+    const br = b.m(P.brass, { m: 0.6, r: 0.35 }), st = b.m(P.steel, { m: 0.5, r: 0.4 });
+    b.add(box(0.62, 0.28, 0.72), br, [0, Y + 0.35, 0], null, null, g);
+    b.add(box(0.66, 0.08, 0.5), b.team, [0, Y + 0.52, -0.05], null, null, g);
+    b.add(cyl(0.1, 0.1, 0.1, 8), b.m(P.red, { e: P.red, ei: 1.6 }), [0, Y + 0.33, 0.38], [T / 2, 0, 0], null, g);
+    // dish antenna
+    b.limb([0, Y + 0.5, -0.15], [0, Y + 0.95, -0.25], 0.03, P.iron, g);
+    b.add(hemi(0.3), st, [0, Y + 1.0, -0.28], [-T / 2 - 0.5, 0, 0], [1, 0.45, 1], g);
+    b.add(sph(0.06, 6, 4), b.m(P.cyan, { e: P.cyan, ei: 1.8 }), [0, Y + 1.12, -0.12], null, null, g);
+    for (const sx of [1, -1]) for (const sz of [1, -1]) {
+      b.limb([sx * 0.3, Y + 0.4, sz * 0.3], [sx * 0.62, Y + 0.48, sz * 0.55], 0.025, P.iron, g);
+      const r = b.group([sx * 0.62, Y + 0.52, sz * 0.55], g);
+      b.add(box(0.5, 0.02, 0.07), P.iron, [0, 0, 0], null, null, r);
+      b.spin.push({ obj: r, speed: 24 * sx * sz });
+    }
+    b.g.userData.bob = g;
+  },
+  conduit_acolyte(b) {
+    const robe = 0x5a4a6e, trim = 0xd7c9a8;
+    b.add(cyl(0.22, 0.55, 1.45, 8), robe, [0, Y + 0.73, 0]);
+    b.add(cyl(0.5, 0.56, 0.08, 8), trim, [0, Y + 0.06, 0]);
+    b.add(tor(0.24, 0.06, 6, 12), b.team, [0, Y + 1.2, 0], [-T / 2, 0, 0]);
+    b.add(cone(0.3, 0.6, 8), 0x463a57, [0, Y + 1.78, -0.04], [-0.15, 0, 0]);
+    b.add(sph(0.16, 8, 6), 0x2a2433, [0, Y + 1.62, 0.08]);
+    b.eyes(Y + 1.64, 0.22, 0.06, P.cyan, 0.04);
+    b.joint([0.3, Y + 1.38, 0], [0.48, Y + 1.12, 0.2], [0.45, Y + 1.3, 0.42], 0.07, robe);
+    b.joint([-0.3, Y + 1.38, 0], [-0.42, Y + 1.05, 0.12], [-0.3, Y + 0.95, 0.3], 0.07, robe);
+    b.limb([0.45, Y, 0.45], [0.45, Y + 2.3, 0.45], 0.035, P.wood);
+    b.add(tor(0.13, 0.03, 5, 12), b.m(P.brass, { m: 0.6 }), [0.45, Y + 2.38, 0.45], [-T / 2, 0, 0]);
+    const orb = b.group([0.45, Y + 2.62, 0.45]);
+    b.add(sph(0.15, 10, 8), b.m(0xd6f6ff, { e: P.cyan, ei: 1.8 }), [0, 0, 0], null, null, orb);
+    b.add(tor(0.26, 0.018, 4, 20), b.m(P.cyan, { e: P.cyan, ei: 1.2 }), [0, 0, 0], [-T / 2 + 0.4, 0, 0], null, orb);
+    b.spin.push({ obj: orb, speed: 2.2 });
+    // rune ring on the ground: a conduit reads as "spells come out of here"
+    const runes = b.group([0, Y + 0.02, 0]);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * T * 2;
+      b.add(box(0.16, 0.02, 0.06), b.m(P.cyan, { e: P.cyan, ei: 1 }), [Math.cos(a) * 0.82, 0, Math.sin(a) * 0.82], [0, -a, 0], null, runes);
+    }
+    b.spin.push({ obj: runes, speed: -0.6 });
+  },
+
+  // ------------------------------------------------------------- wall segments
+  // Baseless: each spans local x in [-1.05, 1.05] so touching segments read as one wall.
+  bone_wall(b) {
+    b.add(box(2.12, 0.22, 0.95), 0x6f675c, [0, 0.11, 0]);
+    b.add(box(2.12, 0.1, 0.18), b.m(b.team, { e: b.team, ei: 0.35 }), [0, 0.2, 0.47]);
+    b.add(box(2.12, 0.1, 0.18), b.m(b.team, { e: b.team, ei: 0.35 }), [0, 0.2, -0.47]);
+    const hs = [2.1, 2.5, 2.25, 2.6, 2.15];
+    for (let i = 0; i < 5; i++) {
+      const x = -0.84 + i * 0.42, h = hs[i];
+      b.limb([x, 0.2, 0], [x + (i % 2 ? 0.04 : -0.04), h, 0], 0.1, i % 2 ? P.bone : P.boneDark);
+      b.add(cone(0.1, 0.3, 5), P.bone, [x, h + 0.12, 0]);
+    }
+    for (const y of [0.85, 1.6]) b.add(box(2.1, 0.14, 0.16), P.boneDark, [0, y, 0.12], [0, 0, (y - 1.2) * 0.04]);
+    for (const x of [-0.42, 0.42]) {
+      b.add(sph(0.2, 8, 6), P.bone, [x, 1.25, 0.22]);
+      b.eyes(1.28, 0.38, 0.07, P.green, 0.04);
+    }
+    b.add(box(0.5, 0.5, 0.04), b.team, [0, 0.62, 0.22]);
+  },
+  brass_barricade(b) {
+    const st = b.m(P.steel, { m: 0.55, r: 0.45 }), br = b.m(P.brass, { m: 0.6, r: 0.35 });
+    b.add(box(2.12, 0.2, 1.0), P.iron, [0, 0.1, 0]);
+    b.add(box(2.12, 1.95, 0.22), st, [0, 1.15, 0.12]);
+    b.add(box(2.12, 0.14, 0.3), br, [0, 2.15, 0.12]);
+    b.add(box(2.12, 0.32, 0.05), b.m(b.team, { e: b.team, ei: 0.3 }), [0, 1.55, 0.25]);
+    for (const x of [-0.7, 0, 0.7]) {
+      b.add(box(0.06, 1.95, 0.06), br, [x, 1.15, 0.25]);
+      b.limb([x, 0.2, -0.45], [x, 1.7, 0.02], 0.05, P.iron);
+      for (const y of [0.55, 1.0, 1.95]) b.add(sph(0.045, 5, 4), br, [x + 0.12, y, 0.25]);
+    }
+    b.add(box(0.3, 0.08, 0.05), b.m(P.amber, { e: P.amber, ei: 1.4 }), [0.35, 1.9, 0.26]);
+  },
+
+  // ------------------------------------------------------------------- relics
+  // Small monuments on a hexagonal plinth (drawn by relicBase).
+  relic_obelisk(b) {
+    const stone = b.m(0x8f8a82, { r: 0.9 });
+    b.add(cyl(0.22, 0.36, 2.4, 4), stone, [0, Y + 0.5 + 1.2, 0], [0, T / 4, 0]);
+    b.add(cone(0.27, 0.42, 4), b.m(b.team, { e: b.team, ei: 0.9 }), [0, Y + 3.1, 0], [0, T / 4, 0]);
+    const rune = b.m(0xbff4ff, { e: P.cyan, ei: 1.6 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * T * 2;
+      for (let k = 0; k < 3; k++) b.add(box(0.09, 0.16, 0.02), rune, [Math.sin(a) * 0.3, Y + 1.1 + k * 0.5, Math.cos(a) * 0.3], [0, a, 0]);
+    }
+  },
+  relic_censer(b) {
+    const ir = b.m(P.iron, { m: 0.5, r: 0.5 });
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * T * 2;
+      b.limb([Math.cos(a) * 0.6, Y + 0.5, Math.sin(a) * 0.6], [0, Y + 2.7, 0], 0.045, ir);
+    }
+    const swing = b.group([0, Y + 2.7, 0]);
+    b.limb([0, 0, 0], [0, -0.9, 0], 0.015, ir, swing);
+    b.add(sph(0.36, 8, 6), b.m(P.brass, { m: 0.6, r: 0.35 }), [0, -1.15, 0], null, [1, 0.8, 1], swing);
+    b.add(tor(0.33, 0.04, 5, 14), b.team, [0, -1.15, 0], [-T / 2, 0, 0], null, swing);
+    b.add(sph(0.2, 8, 6), b.m(0xd8ff9a, { e: 0x7cff2a, ei: 1.5 }), [0, -0.92, 0], null, null, swing);
+    for (let i = 0; i < 4; i++) b.add(sph(0.13 + i * 0.04, 6, 4), b.m(0xcfd8c0, { t: 0.4 }), [Math.sin(i * 1.9) * 0.12, -0.6 + i * 0.32, Math.cos(i * 1.9) * 0.12], null, null, swing);
+    b.spin.push({ obj: swing, speed: 0.8 });
+  },
+  relic_dynamo(b) {
+    const br = b.m(P.brass, { m: 0.6, r: 0.35 }), cu = b.m(P.copper, { m: 0.6, r: 0.35 });
+    b.add(cyl(0.42, 0.5, 1.2, 10), br, [0, Y + 1.1, 0]);
+    b.add(cyl(0.2, 0.2, 0.9, 8), b.m(0xc8f6ff, { e: P.cyan, ei: 1.7, t: 0.9 }), [0, Y + 2.1, 0]);
+    const wheel = b.group([0, Y + 2.1, 0]);
+    b.add(tor(0.62, 0.07, 6, 22), cu, [0, 0, 0], [-T / 2, 0, 0], null, wheel);
+    for (let i = 0; i < 4; i++) b.add(box(1.24, 0.05, 0.06), cu, [0, 0, 0], [0, (i / 4) * T, 0], null, wheel);
+    b.spin.push({ obj: wheel, speed: 3 });
+    b.add(cyl(0.46, 0.46, 0.14, 10), b.team, [0, Y + 1.5, 0]);
+    b.add(sph(0.12, 8, 6), b.m(P.amber, { e: P.amber, ei: 1.6 }), [0, Y + 2.65, 0]);
+  },
+  relic_lens(b) {
+    const br = b.m(P.brass, { m: 0.6, r: 0.35 });
+    b.limb([0, Y + 0.4, 0], [0, Y + 1.5, 0], 0.08, P.iron);
+    const head = b.group([0, Y + 2.2, 0]);
+    b.add(tor(0.68, 0.08, 6, 24), br, [0, 0, 0], null, null, head);
+    b.add(cyl(0.64, 0.64, 0.05, 24), b.m(0xd8f4ff, { t: 0.45, e: 0x6fd4ff, ei: 0.5, r: 0.1 }), [0, 0, 0], [T / 2, 0, 0], null, head);
+    b.add(tor(0.78, 0.035, 5, 24), b.team, [0, 0, 0], null, null, head);
+    b.limb([0, -0.75, 0], [0, -0.68, 0], 0.1, br, head);
+    b.spin.push({ obj: head, speed: 0.7 });
+  },
 };
+
+// Builders drawn without the round base (wall segments, relics on a plinth).
+const BASELESS = new Set(['bone_wall', 'brass_barricade']);
+const RELIC = new Set(['relic_obelisk', 'relic_censer', 'relic_dynamo', 'relic_lens']);
+export const isWallModel = (key) => BASELESS.has(key);
+
+function relicBase(b) {
+  const stone = b.m(0xb9b3a7, { r: 0.95 });
+  b.add(cyl(1.0, 1.08, 0.28, 6), stone, [0, 0.14, 0]);
+  b.add(cyl(0.78, 0.86, 0.22, 6), 0xa39d91, [0, 0.38, 0], [0, T / 6, 0]);
+  b.add(tor(0.95, 0.06, 4, 6), b.m(b.team, { e: b.team, ei: 0.5 }), [0, 0.29, 0], [-T / 2, 0, T / 6]);
+}
 
 export const MODEL_KEYS = Object.keys(builders);
 
@@ -418,19 +554,29 @@ function banner(b) {
 }
 
 /**
- * buildModel(key, owner, radius, {commander}) -> THREE.Group
- * userData: { key, spin:[{obj,speed}], bob:Object3D|undefined, height }
+ * buildModel(key, owner, radius, {commander, figure}) -> THREE.Group
+ * `figure` scales the figure's height (width grows half as much) above an unchanged base,
+ * so miniatures read at table distance without crowding each other's bases.
+ * userData: { key, spin:[{obj,speed}], bob:Object3D|undefined, height, wall:boolean }
  */
 export function buildModel(key, owner, radius = 0.6, opts = {}) {
+  const k = builders[key] ? key : 'pawn';
   const b = new B(owner);
-  base(b);
-  (builders[key] || builders.pawn)(b);
+  const root = b.g;
+  if (RELIC.has(k)) relicBase(b);
+  else if (!BASELESS.has(k)) base(b);
+  const fig = b.group();
+  b.g = fig;
+  builders[k](b);
   if (opts.commander) banner(b);
-  const g = b.g;
-  g.scale.setScalar(radius);
-  const bb = new THREE.Box3().setFromObject(g);
-  g.userData = { ...g.userData, key: builders[key] ? key : 'pawn', spin: b.spin, height: bb.max.y };
-  return g;
+  const f = opts.figure ?? 1, w = 1 + (f - 1) * 0.5;
+  fig.scale.set(w, f, w);
+  b.g = root;
+  root.scale.setScalar(radius);
+  root.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(root);
+  root.userData = { key: k, spin: b.spin, bob: fig.userData.bob, height: bb.max.y, wall: BASELESS.has(k) };
+  return root;
 }
 
 export function disposeModel(g) {

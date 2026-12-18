@@ -57,23 +57,27 @@ export function collectTriggers(state, ctx) {
 // Keep hp in step with maxHp changes (gaining maxHp adds hp, losing it removes hp).
 function refreshHp(state) {
   for (const e of Object.values(state.entities)) {
+    if (e.kind === 'artifact') continue;
     const max = getStats(state, e.id).maxHp;
     if (max !== e.maxHp) { e.hp += max - e.maxHp; e.maxHp = max; }
     if (e.hp > e.maxHp) e.hp = e.maxHp;
   }
 }
 
+const isDead = (e) => (e.kind === 'artifact' ? !!e.destroyed : e.hp <= 0);
+
 // State-based checks: deaths (repeated until stable), wells, win.
 export function checkState(state, ctx) {
   for (;;) {
     refreshHp(state);
-    const dying = Object.values(state.entities).filter((e) => e.hp <= 0).sort(byBorn);
+    const dying = Object.values(state.entities).filter(isDead).sort(byBorn);
     if (!dying.length) break;
     const batch = dying.map((e) => e.id);
     for (const e of dying) {
       delete state.entities[e.id];
       state.dead[e.id] = e;
-      if (e.cardUid) state.players[e.owner].discard.push({ uid: e.cardUid, defId: e.defId });
+      if (e.cardUid) state.players[e.cardOwner ?? e.owner].discard.push({ uid: e.cardUid, defId: e.defId });
+      state.players[e.owner].lostThisTurn++;
       emit(state, ctx, { type: 'entityDied', id: e.id, owner: e.owner, defId: e.defId, kind: e.kind, x: e.x, z: e.z });
       queueEvent(ctx, 'died', e, { sourceId: e.lastHitBy, batch });
     }
@@ -92,10 +96,11 @@ export function checkState(state, ctx) {
 }
 
 function resolveItem(state, ctx, item) {
-  const ec = { controller: item.controller, selfId: item.sourceId, targets: item.targets || [], event: item.event || null, areaKeys: new Set() };
+  const ec = { controller: item.controller, selfId: item.sourceId, originId: item.originId ?? item.sourceId,
+    targets: item.targets || [], event: item.event || null, areaKeys: new Set() };
   if (item.kind === 'cast') {
     const def = getDef(item.defId);
-    if (def.kind === 'unit' || def.kind === 'emplacement') {
+    if (def.kind !== 'spell') {
       const t = item.targets[0];
       const r = def.stats?.radius ?? RULES.defaultRadius;
       const spot = findFreeSpot(state, t, r, null, null, RULES.summonRings);
