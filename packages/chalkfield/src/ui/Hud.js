@@ -121,6 +121,7 @@ export function passiveAreas(def, { mine = true, captureRadius = 2.5, getDef = n
     if (op === 'status') return `${fx.type ?? fx.status ?? 'status'}`;
     if (op === 'summon') { let n = null; try { n = getDef?.(fx.unit)?.name; } catch { /* unknown */ } return `raise a ${n || 'token'}`; }
     if (op === 'mod') return modText(fx);
+    if (op === 'push' || op === 'pull') return `${op === 'push' ? 'pushed' : 'pulled'} ${fx.distance ?? ''}`.trim();
     return op || 'effect';
   };
   const periodic = (t) => t.on === 'turnStart' || t.on === 'turnEnd';
@@ -139,9 +140,23 @@ export function passiveAreas(def, { mine = true, captureRadius = 2.5, getDef = n
     if ((t.who || 'self') === 'self' && !periodic(t)) continue; // one-shot reactions (onSummon...): not passive
     for (const fx of t.effects || []) {
       const to = fx.to;
-      if (to?.area?.shape !== 'circle' || to.at !== 'self') continue;
-      const s = side(to.filter, 'enemy');
-      out.push({ radius: to.area.radius, side: s, label: `${whose(s)} ${fxText(fx)}${when(t)}` });
+      if (to?.area?.shape === 'circle' && to.at === 'self') {
+        const s = side(to.filter, 'enemy');
+        out.push({ radius: to.area.radius, side: s, label: `${whose(s)} ${fxText(fx)}${when(t)}` });
+      } else if (to && typeof to === 'object' && to.from === 'self' && to.range != null) {
+        // Reach measured from this entity (Lightning Rod's "nearest enemy within 5").
+        const s = side(to.filter, 'enemy'), n = to.chain ?? to.count ?? 1;
+        const who = s === 'enemy' ? (mine ? 'enemy' : 'of your units') : s === 'ally' ? (mine ? 'of your units' : 'enemy') : 'unit';
+        const ev = t.on === 'cast' ? ` when ${mine ? 'you' : 'they'} cast${t.cardKind ? ` a ${t.cardKind}` : ''}` : when(t);
+        out.push({ radius: to.range, side: s, label: `Nearest ${n > 1 ? `${n} ` : ''}${who} ${fxText(fx)}${ev}` });
+      }
+    }
+  }
+  // Fixed items: the reach of their activated abilities.
+  if (def.kind === 'emplacement' || def.kind === 'artifact') {
+    for (const ab of def.abilities || []) {
+      const r = Math.max(0, ...(ab.targets || []).map((tg) => tg.range ?? 0));
+      if (r > 0) out.push({ radius: r, side: side((ab.targets || [])[0]?.filter, 'any'), label: `${ab.name || 'Ability'} range` });
     }
   }
   if (def.kind === 'artifact') out.push({ radius: def.captureRadius ?? captureRadius, side: 'capture', label: 'Capture zone' });
