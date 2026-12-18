@@ -41,9 +41,10 @@ This file is the contract between modules. If you must deviate, update it.
   (for visuals, `wellCaptured` event), but the payout only looks at who holds
   it at turn start — so you must take a well and then hold it through the
   opponent's whole turn to be paid. All tunables live in `src/engine/config.js`.
-- **Casting:** costs mana. Summons must be placed within `deployRange` (8) of
-  the own commander, on free ground. Spell range is measured from the
-  commander. Targets are chosen at cast time.
+- **Casting:** costs mana. Unit and emplacement cards deploy anywhere at or
+  behind the own commander's line; artifacts within `deployRange` (8) of the
+  commander; always on free ground (see "Deployment" in the v1 section). Spell
+  range is measured from the commander. Targets are chosen at cast time.
 - **Card kinds:** `unit` (summons a miniature), `spell` (one-shot effects),
   `emplacement` (enchantment-like entity: immobile, cannot attack unless it
   has an ability, has hp, carries auras/triggers).
@@ -155,7 +156,7 @@ State shape (sketch — engine owns exact fields, keep them documented in
   `at`, the line **perpendicular** to `at -> toward` (the wall faces `toward`; default faces the
   enemy side). Each blocked/off-field segment is skipped individually (no ring shift). The
   facing spec `{type:'point', facing:true}` accepts any field point.
-- Artifacts: cast like units (placement within deploy range), `stats.radius` only. Captured
+- Artifacts: cast like units but with `deploy: 'radius'` (within `RULES.deployRange` of the commander), `stats.radius` only. Captured
   at the start of a player's turn (`def.captureRadius ?? RULES.captureRadius`, base overlap);
   a destroyed artifact's card goes to its caster's (`cardOwner`) discard.
 - Effects are `{ op:'damage', amount, to }` etc. (`op` key; `type` also accepted). New op
@@ -224,6 +225,9 @@ Volley, Wind-Up mana->unit AP, Requisition mana->card). Text states every rules 
 "spans", names non-default AP, `apCost` and requirements. Tuned with AI-vs-AI self-play
 (`test/ai.test.js`, 30 seeded games per seat order, run in worker threads): decks ~50/50,
 ~14-15 player-turns on average (median 13-14), walls ~0.75, artifacts ~2, captures ~0.4 per game.
+After the commander-line deployment rule (schema 3) guards deploy beside their commanders, so
+Bonewarden went 4 -> 3 hp and Steam Knight 8 -> 7 hp; the suite then reads 50/50, avg 14.2,
+median 13, 31/60 games in 9-16 player-turns (long tail up to ~28: well-holding stalemates).
 
 ## Module layout & ownership
 ```
@@ -263,7 +267,7 @@ keeps the own commander above it.
 
 v1 view/HUD (as implemented): `setHighlights` also takes `rangeRings[]`, `invalid:[{id,code}]` (failed targets,
 coloured by code range/los/guard/engaged), `ghosts[]` (`rot` = yaw; wall segments), `reach:{cells,step}`,
-`path:{points,ok,label}`, `sight:{from,to,cut}`. `ui.setMode({ canAct, viewSeat: 0|1|null, spectator, names? })`
+`path:{points,ok,label}`, `sight:{from,to,cut}`, `deployZone:{owner,x}` (see Deployment). `ui.setMode({ canAct, viewSeat: 0|1|null, spectator, names? })`
 switches the HUD to online/spectator perspective (documented in `src/ui/index.js`; null = local default).
 
 Integration (as implemented, `index.html` + `src/main.js`): every mode runs through `src/net` (see the
@@ -301,7 +305,8 @@ rematch(), menu(), idle() -> Promise, refresh(), busy, view, toScreen(x,z,y?) }`
 
 ## Look
 Clean white studio: off-white ground plane fading into white fog/horizon, soft
-shadows, faint chalk grid/deployment lines. A handful of weathered wood/iron
+shadows, faint chalk grid, and one live team-tinted deploy line per player at its commander's x
+(no fixed deployment bands). A handful of weathered wood/iron
 set-dressing props (the obstacles) in the Besiege spirit. Miniatures are
 procedural low-poly figures on round bases with a team-colour rim (player 0
 ember red, player 1 brass teal). Wells are shallow stone basins glowing in the
@@ -383,13 +388,14 @@ Distances are called **spans** in all player-facing text ("Move 6 spans").
   `castError(state, uid) -> null | {code, text}` and
   `targetError(state, src, i, target) -> null | {code, text}` give
   plain-words reasons; `canCast`/`isValidTarget` remain as booleans.
-- **Walls.** A card with two point targets (position within deploy range,
-  then a facing point with `facing: true`) using
+- **Walls.** A card with two point targets (position within the card's own range — 8 spans
+  from the commander in any direction, so a wall can go in front of the commander — then a
+  facing point with `facing: true`) using
   `summon{unit, at:{chosen:0}, count, formation:'line', toward:{chosen:1}}`
   (segments centred on the position, the line perpendicular to the facing direction).
   Segments are emplacements with keyword `blocker`, own hp, block movement
   and LoS. `previewSummon(state, src, targets) -> [{x,z,radius,valid}]` for the UI.
-- **Artifacts** (`kind:'artifact'`): placed within deploy range, small base
+- **Artifacts** (`kind:'artifact'`): placed within 8 spans of the commander (radius deploy), small base
   (blocks movement), no hp, cannot be attacked or damaged (only `destroy`).
   Auras/triggers/abilities work for the current `owner`. Capture: at the
   start of a player's turn, if they have a non-emplacement unit within
@@ -397,12 +403,41 @@ Distances are called **spans** in all player-facing text ("Move 6 spans").
   (`artifactCaptured{id,owner}`). Control is sticky when nobody is near.
   Artifact abilities cost mana only.
 - Spell ranges are short (8-12 spans from the commander/conduit) so the
-  commander has to advance. Summons stay within 8 spans of the commander.
+  commander has to advance.
+
+## Deployment (schema 3; replaces "summons within 8 spans of the commander")
+- **Unit and emplacement cards deploy anywhere at or behind the owner's commander line.**
+  The line runs across the whole table (constant x) through the commander's centre and moves
+  with it (voluntary moves, pushes, pulls). Player 0 (deploys at -x) may place a base whose
+  centre x <= commander.x, player 1 one whose centre x >= commander.x. Any z, no distance limit;
+  the base must still be on free ground inside the field. Walking the commander forward is how
+  reinforcements arrive further up the table.
+- **Artifacts keep the radius rule** (within `RULES.deployRange` = 8 spans of the commander, any
+  direction). Walls are spells and use their own point range (8), so they can go in front.
+- Ability/trigger summons (Raise Thrall, Reliquary, totems...) and spells are unchanged: they use
+  their own ranges.
+- Data-driven: `RULES.deploy = { unit: 'line', emplacement: 'line', artifact: 'radius' }`
+  (`src/engine/config.js`); a card may override with `def.deploy`. The engine's placement
+  TargetSpec is `{ type:'point', placement:true, deploy:'line'|'radius', range: 8|null, radius }`.
+  Queries: `deployMode(def)`, `deployLine(state, player) -> {x, back}|null` (legal centres satisfy
+  `(px - x) * back >= 0`; back = -1 for player 0, +1 for player 1), `behindLine(line, p)`.
+  `targetError` code `'line'`, text "Deploy at or behind your commander's line";
+  `previewSummon` marks such a spot invalid; `listLegalActions` samples the legal half.
+- View: no fixed deployment bands. `BoardView.deployLines[p]` is a subtle dashed team-tinted chalk
+  line at each commander's x, following the commander mini every frame. While a line-deploy card
+  is being placed the InputController passes `setHighlights({ deployZone:{owner, x} })`: the legal
+  half is softly tinted with a solid line at its edge, the ghost turns red beyond it and the
+  prompt shows the error in plain words. Card faces carry a deploy chip (line / radius) with a tooltip.
+- AI: in main1 it holds line deploys (and the mana its abilities would eat) for main2 while its
+  commander can still advance; the commander values pulling the line forward per deployable card
+  in hand (up to x = -6 in its own frame, risk permitting); placements go toward wells/artifacts
+  as far forward as the line allows (right onto ones already behind it), guards level with the
+  commander beside it when enemies are near.
 
 ## Schema version
 `SCHEMA_VERSION` (integer, starts at 1) in `src/engine/config.js`, copied to
 `state.schema`. Bump on any change to doc shape, rules or card data that
-would change a replay.
+would change a replay. Currently **3** (3: commander-line deployment + guard hp tune).
 
 ## Multiplayer (`src/net`) — every game is an Automerge document
 - All modes (vs AI, hotseat, online) run through one path. Doc:

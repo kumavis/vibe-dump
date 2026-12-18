@@ -155,6 +155,16 @@ export class BoardView {
     this._raycaster = new THREE.Raycaster();
     this._ghosts = [];      // pooled ghost models for placement previews
     this.links = new THREE.Group(); this.scene.add(this.links); // engagement links
+    // Live deploy lines: one dashed team-tinted chalk line per player across the table at its
+    // commander's x (units/emplacements deploy at or behind it). Follows the commander mini
+    // every frame, so it slides along with move/push animations.
+    this.deployLines = [0, 1].map((p) => {
+      const mat = new THREE.MeshBasicMaterial({ color: teamColor(p), transparent: true, opacity: 0.38, depthWrite: false, toneMapped: false });
+      const g = groundLine([{ x: 0, z: FIELD.minZ + 0.25 }, { x: 0, z: FIELD.maxZ - 0.25 }], 0.12, mat, 0.028, [0.7, 0.45]);
+      g.visible = false; g.name = `deployLine${p}`;
+      this.scene.add(g);
+      return g;
+    });
     this.dragMoved = false; // true if the last right-button gesture was an orbit drag
     this._initCamera();
     this._resize = () => this.resize();
@@ -264,6 +274,7 @@ export class BoardView {
     }
     for (const g of this._ghosts) if (g.parent) g.position.y = 0.05 + Math.sin(time * 4) * 0.04;
     for (const r of this.ents.values()) if (r.capRing) r.capRing.rotation.y = time * 0.15;
+    this._updateDeployLines();
     this._updateCamera(dt);
     this.renderer.render(this.scene, this.camera);
   }
@@ -417,6 +428,15 @@ export class BoardView {
   _face(r, x, z) {
     const dx = x - r.group.position.x, dz = z - r.group.position.z;
     if (dx * dx + dz * dz > 1e-4) r.model.rotation.y = Math.atan2(dx, dz);
+  }
+
+  _updateDeployLines() {
+    const st = this.state;
+    this.deployLines.forEach((g, p) => {
+      const r = st && st.winner == null ? this.ents.get(st.players?.[p]?.commanderId) : null;
+      g.visible = !!r;
+      if (r) g.position.x = r.group.position.x;
+    });
   }
 
   // ------------------------------------------------------------ sync
@@ -717,7 +737,8 @@ export class BoardView {
    *                 ghost:{defId,x,z,valid,rot?}, ghosts:[{defId,x,z,valid,rot?}],
    *                 reach:{cells:[{x,z}], step},          // reachable-ground hint (squares of side `step`)
    *                 path:{points:[{x,z}], ok, label?},     // movement polyline with a cost label at its end
-   *                 sight:{from:{x,z}, to:{x,z}, cut:{x,z}|null} })  // line of sight; red and cut when blocked
+   *                 sight:{from:{x,z}, to:{x,z}, cut:{x,z}|null},   // line of sight; red and cut when blocked
+   *                 deployZone:{owner, x} })  // legal deploy half: tint from x to the owner's back edge
    * Any field may be omitted/null. Replaces the previous highlight set. `rot` = model yaw (walls: along the line).
    */
   setHighlights(h = {}) {
@@ -749,6 +770,15 @@ export class BoardView {
       }
       g.position.set(x, y, z); this.hl.add(g); return g;
     };
+    if (h.deployZone && Number.isFinite(h.deployZone.x)) {
+      const { owner, x } = h.deployZone, back = owner === 0 ? FIELD.minX : FIELD.maxX;
+      const w = Math.abs(x - back), col = teamColor(owner);
+      if (w > 1e-3) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, FIELD.maxZ - FIELD.minZ), M(col, 0.085));
+        m.rotation.x = -Math.PI / 2; m.position.set((x + back) / 2, 0.026, 0); this.hl.add(m);
+      }
+      this.hl.add(groundLine([{ x, z: FIELD.minZ }, { x, z: FIELD.maxZ }], 0.16, M(col, 0.85), 0.033));
+    }
     if (h.reach?.cells?.length) {
       const st = h.reach.step, half = st / 2, pos = new Float32Array(h.reach.cells.length * 18);
       h.reach.cells.forEach((c, i) => {

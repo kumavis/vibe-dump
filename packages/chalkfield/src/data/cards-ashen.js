@@ -46,7 +46,7 @@ export const ASHEN_CARDS = [
   // ---- units
   {
     id: 'ash_bonewarden', name: 'Bonewarden', kind: 'unit', cost: 1, theme: T,
-    model: 'skeleton', stats: st(4, 1, 0, 4, 1, 0.6), keywords: ['guard'],
+    model: 'skeleton', stats: st(3, 1, 0, 4, 1, 0.6), keywords: ['guard'],
     text: 'Guard.',
   },
   {

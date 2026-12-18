@@ -12,6 +12,7 @@
 import {
   applyAction, getStats, canCast, canUseAbility, getTargetSpec, isValidTarget, getMoveInfo,
   clampMove, getAttackTargets, validateAction, getDef, hasLoS, isEngaged, RULES, dist, edgeDist,
+  deployLine, deployMode,
 } from '../engine/index.js';
 
 const MANA_WEIGHT = 0.5;   // score cost per mana spent (prefers efficient plays)
@@ -19,6 +20,8 @@ const CMD_AP = 0.4;        // score cost per commander AP spent before/in combat
 const MIN_GAIN = 0.15;     // ignore plays worth less than this
 const HAND_CARD = 1.4;     // value of a card in hand
 const AGGRO = 1.25;        // enemy material counts this much more than ours (favours trading)
+const LINE_PULL = 0.4;         // commander: value per span of deploy line gained, per deployable card in hand (max 2)
+const LINE_POST = -6;           // ... counted up to this forward x (player-0 frame)
 
 const ents = (s) => Object.values(s.entities).sort((a, b) => a.born - b.born);
 const side = (p) => (p === 0 ? 1 : -1);  // +x is "forward" for player 0
@@ -27,6 +30,8 @@ const fxOf = (list) => (list || []).map((fx) => ({ ...fx, op: fx.op ?? fx.type }
 const isWall = (def) => fxOf(def.effects).some((fx) => fx.op === 'summon' && fx.formation === 'line');
 const gainsMana = (effects) => fxOf(effects).some((fx) => fx.op === 'mana');
 const kws = (def) => def.keywords || [];
+const placed = (def) => def.kind === 'unit' || def.kind === 'emplacement' || def.kind === 'artifact';
+const linePlaced = (def) => placed(def) && deployMode(def) === 'line';
 
 export function chooseAction(state) {
   if (state.winner !== null || state.phase === 'over') return null;
@@ -149,6 +154,7 @@ function pointCandidates(state, me, origin, spec, def) {
       if (dist(foes[i], foes[j]) < spec.area.radius * 2) pts.push({ x: (foes[i].x + foes[j].x) / 2, z: (foes[i].z + foes[j].z) / 2 });
     }
   }
+  if (spec.deploy === 'line') return dedupe(lineCandidates(state, me, spec, def));
   if (!spec.area) {
     // summons / placements: forward toward wells and the enemy commander, and beside our own units
     const r = spec.radius || 0.6;
@@ -172,6 +178,84 @@ function pointCandidates(state, me, origin, spec, def) {
     }
   }
   return dedupe(pts);
+}
+
+// Line deploys (units, emplacements): anywhere at or behind our commander's line. Toward each
+// goal as far forward as the line allows (right onto wells/artifacts already behind it), level
+// with the commander beside it (guards), and next to our own units.
+function lineCandidates(state, me, spec, def) {
+  const line = deployLine(state, me);
+  const cmd = state.entities[state.players[me].commanderId];
+  if (!line || !cmd) return [];
+  const r = spec.radius || 0.6;
+  const clampX = (x) => (line.back < 0 ? Math.min(x, line.x) : Math.max(x, line.x));
+  const pts = [];
+  const goals = [...state.wells, ...ents(state).filter((e) => e.kind === 'artifact')];
+  const foeCmd = state.entities[state.players[1 - me].commanderId];
+  if (foeCmd) goals.push(foeCmd);
+  for (const g of goals) {
+    const x = clampX(g.x);
+    for (const dz of [0, 1.6, -1.6, 3.2, -3.2]) pts.push({ x, z: g.z + dz });
+    if (x !== g.x) continue;
+    // already behind the line: stand on it / beside it
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2, d = (g.radius || 0.5) + r + 0.2;
+      pts.push({ x: g.x + Math.cos(a) * d, z: g.z + Math.sin(a) * d });
+    }
+  }
+  for (const k of [1, 2]) for (const sgn of [1, -1]) pts.push({ x: line.x, z: cmd.z + sgn * (cmd.radius + (2 * k - 1) * r + 0.25 * k) });
+  pts.push({ x: line.x + line.back * (cmd.radius + r + 0.25), z: cmd.z });
+  for (const u of ents(state).filter((e) => e.owner === me && e.kind === 'unit')) {
+    for (const sgn of [1, -1]) pts.push({ x: clampX(u.x), z: u.z + sgn * (u.radius + r + 0.3) });
+  }
+  if (def?.kind === 'emplacement') {
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      pts.push({ x: clampX(cmd.x + Math.cos(a) * (cmd.radius + r + 1)), z: cmd.z + Math.sin(a) * (cmd.radius + r + 1) });
+    }
+  }
+  return pts;
+}
+
+// Where a line-deployed body goes: near what it will want next turn (open wells, artifacts to take
+// or hold, the enemy commander late on); guards beside the commander when enemies are close.
+function placeBonus(state, me, def, p) {
+  const cmd = state.entities[state.players[me].commanderId];
+  const all = ents(state);
+  const goals = [];
+  for (const w of state.wells) if (w.owner !== me) goals.push(w);
+  for (const a of all.filter((e) => e.kind === 'artifact' && e.owner !== me)) goals.push(a);
+  const foeCmd = state.entities[state.players[1 - me].commanderId];
+  if (!goals.length && foeCmd) goals.push(foeCmd);
+  let v = 0;
+  if (def.kind === 'unit' && goals.length) v -= 0.06 * Math.min(...goals.map((g) => dist(g, p)));
+  if (cmd && kws(def).includes('guard')) {
+    const close = all.some((e) => e.owner !== me && mobile(e) && dist(e, cmd) <= 14);
+    if (close && dist(cmd, p) - cmd.radius - (def.stats?.radius ?? 0.6) <= RULES.guardRadius) v += 0.8;
+  }
+  return v;
+}
+
+// Deploying after the commander has walked forward puts bodies further up the table: in main1,
+// hold line deploys for main2 when the commander can still advance.
+function holdDeploys(state, me) {
+  if (state.phase !== 'main1') return false;
+  const cmd = state.entities[state.players[me].commanderId];
+  if (!cmd || cmd.ap < 1 || isEngaged(state, cmd) || cmd.hp < 6) return false;
+  return side(me) * cmd.x < -6; // already well forward: no point waiting
+}
+
+// Cheapest line deploy in hand waiting for main2 (null if none): mana abilities before then
+// must leave that much.
+function waitingDeploy(state, me) {
+  if (state.phase === 'main2') return null;
+  const pl = state.players[me];
+  let min = null;
+  for (const c of pl.hand) {
+    const d = getDef(c.defId);
+    if (linePlaced(d) && !kws(d).includes('rush') && d.cost <= pl.mana && (min == null || d.cost < min)) min = d.cost;
+  }
+  return min;
 }
 
 function targetOptions(state, me, src, origin, def = null) {
@@ -276,19 +360,23 @@ function bestPlay(state, me, main, depth = 0) {
     if (enabler && depth === 0) enablers.push({ score, action, s });
     else if (score > MIN_GAIN && (!best || score > best.score)) best = { score, action };
   };
+  let held = state.phase === 'combat';
   if (main && cmd) {
     const tried = new Set();
+    const hold = holdDeploys(state, me);
     for (const c of pl.hand) {
       if (tried.has(c.defId) || !canCast(state, c.uid)) continue;
       tried.add(c.defId);
       const def = getDef(c.defId);
+      if (hold && linePlaced(def) && !kws(def).includes('rush')) { held = true; continue; }
       const cost = MANA_WEIGHT * def.cost + apCost * (def.apCost ?? 0);
       if (isWall(def)) {
         for (const targets of wallOptions(state, me, c.uid)) consider({ type: 'cast', cardUid: c.uid, targets }, cost, (s) => wallBonus(state, s, me));
         continue;
       }
       for (const targets of targetOptions(state, me, c.uid, cmd, def)) {
-        const extra = def.kind === 'artifact' ? () => artifactBonus(state, me, def, targets[0]) : () => 0;
+        const extra = def.kind === 'artifact' ? () => artifactBonus(state, me, def, targets[0])
+          : linePlaced(def) ? () => placeBonus(state, me, def, targets[0]) : () => 0;
         consider({ type: 'cast', cardUid: c.uid, targets }, cost, extra, gainsMana(def.effects));
       }
     }
@@ -296,11 +384,13 @@ function bestPlay(state, me, main, depth = 0) {
   // In main phases cards come first; abilities are a mana sink once no card is worth casting.
   if (!(main && best)) {
     const saveCmd = plannedSpell(state, me);
+    const keep = held ? waitingDeploy(state, me) : null;
     for (const e of ents(state)) {
       if (e.owner !== me) continue;
       (getDef(e.defId).abilities || []).forEach((ab, index) => {
         if (!canUseAbility(state, e.id, index)) return;
         if (saveCmd && e.kind === 'commander' && (ab.ap ?? RULES.abilityAp) > 0) return;
+        if (keep != null && (ab.cost ?? 0) > 0 && pl.mana - ab.cost < keep) return; // keep the mana for main2's deploys
         const src = { unitId: e.id, index };
         const cost = MANA_WEIGHT * (ab.cost ?? 0) + (e.kind === 'commander' ? apCost * (ab.ap ?? RULES.abilityAp) : 0);
         for (const targets of targetOptions(state, me, src, e)) {
@@ -432,6 +522,11 @@ function spotScore(state, me, u, us, p, goal, foes, apAfter) {
   if (u.kind === 'commander') {
     v -= (u.hp < 6 ? 0.9 : 0.5) * risk;
     v += 2.5 * spellReach(state, me, here, apAfter);
+    // pull the deploy line forward for the bodies in hand (cast in main2), up to a safe post
+    if (u.hp >= 6) {
+      const deploys = pl.hand.filter((c) => { const d = getDef(c.defId); return linePlaced(d) && d.cost <= pl.mana; }).length;
+      v += LINE_PULL * Math.min(deploys, 2) * Math.min(side(me) * p.x, LINE_POST);
+    }
   } else if (goal.kind !== 'commander') v -= 0.12 * risk + (risk >= u.hp ? 0.15 * worth(u) : 0);
   return v;
 }

@@ -154,6 +154,43 @@ if (!isMainThread) {
     assert.ok(reap >= 0 && howl > reap, 'Reap, then Grave Howl');
   });
 
+  test('AI deploys behind its commander line: guards level with the commander when enemies close in', () => {
+    const { s, ctx } = scenario(['brass', 'ashen']);
+    spawnEntity(s, ctx, 'ash_carrion_hound', 1, { x: -12, z: 1 });
+    spawnEntity(s, ctx, 'ash_carrion_hound', 1, { x: -11, z: -2 });
+    s.phase = 'main2';
+    const uid = give(s, 'brass_automaton');
+    const cmd = s.entities[s.players[0].commanderId];
+    const a = chooseAction(s);
+    assert.equal(a.type, 'cast');
+    assert.equal(a.cardUid, uid);
+    assert.ok(a.targets[0].x <= cmd.x + 1e-6, 'at or behind the line');
+    assert.ok(E.dist(a.targets[0], cmd) - cmd.radius - 0.65 <= E.RULES.guardRadius, 'beside the commander');
+  });
+
+  test('AI walks its commander forward first, then deploys at the advanced line in main2', () => {
+    for (const p of [0, 1]) {
+      const { s } = scenario(['ashen', 'brass']);
+      if (p === 1) { E.applyAction(s, { type: 'endTurn' }); s.players[1].hand = []; }
+      const uid = 'h' + s.nextId++;
+      s.players[p].hand.push({ uid, defId: 'ash_acolyte' });
+      const cmd = s.entities[s.players[p].commanderId];
+      const startX = cmd.x;
+      const acts = [];
+      for (let i = 0; i < 80 && s.active === p && s.winner === null; i++) {
+        const a = chooseAction(s);
+        assert.equal(E.validateAction(s, a), null, JSON.stringify(a));
+        acts.push({ ...a, phase: s.phase, line: cmd.x });
+        assert.ok(E.applyAction(s, a).ok);
+      }
+      const c = acts.find((a) => a.type === 'cast' && a.cardUid === uid);
+      assert.ok(c, `seat ${p}: deployed`);
+      assert.equal(c.phase, 'main2', `seat ${p}: held for main2`);
+      assert.ok((c.line - startX) * (p === 0 ? 1 : -1) >= 4, `seat ${p}: commander advanced first`);
+      assert.ok((c.targets[0].x - c.line) * (p === 0 ? -1 : 1) >= -1e-6, `seat ${p}: behind the advanced line`);
+    }
+  });
+
   test('AI grants AP to a unit that can use it', () => {
     const { s, ctx } = scenario(['brass', 'ashen']);
     spawnEntity(s, ctx, 'brass_tesla_coil', 0, { x: -15, z: -6 });

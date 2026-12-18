@@ -14,7 +14,7 @@ test('AP: abilities cost AP (repeatable unless oncePerTurn), emplacements arrive
   for (let i = 0; i < 3; i++) act(s, { type: 'ability', unitId: c.id, index: 1, targets: [] });
   assert.equal(c.ap, 0);
   assert.equal(fail(s, { type: 'ability', unitId: c.id, index: 1, targets: [] }), 'Needs 1 AP');
-  cast(s, 'spiker', [{ x: -15, z: 3 }]);
+  cast(s, 'spiker', [{ x: -21, z: 3 }]);
   const sp = Object.values(s.entities).find((e) => e.defId === 'spiker');
   assert.equal(sp.ap, 2);
   act(s, { type: 'ability', unitId: sp.id, index: 0, targets: [] });

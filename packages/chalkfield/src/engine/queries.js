@@ -20,6 +20,18 @@ const within = (d, range) => Number.isFinite(d) && d <= range + RULES.eps;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const isCardKindPlaced = (def) => def.kind === 'unit' || def.kind === 'emplacement' || def.kind === 'artifact';
 
+// How a placed card's position is checked: 'line' | 'radius' (see RULES.deploy).
+export const deployMode = (def) => def.deploy ?? RULES.deploy[def.kind] ?? 'radius';
+// Sign of "behind" for a player: player 0 deploys toward -x, player 1 toward +x.
+export const backSign = (player) => (player === 0 ? -1 : 1);
+// A player's live deploy line: { x, back } (legal centres satisfy (px - x) * back >= 0), or null.
+export function deployLine(state, player) {
+  const cmd = state.entities[state.players[player]?.commanderId];
+  return cmd ? { x: cmd.x, back: backSign(player) } : null;
+}
+export const behindLine = (line, p) => !!line && (p.x - line.x) * line.back >= -RULES.eps;
+const LINE_TEXT = "Deploy at or behind your commander's line";
+
 function findCard(state, uid) {
   if (typeof uid !== 'string') return null;
   for (const p of [state.active, 1 - state.active]) {
@@ -36,8 +48,10 @@ function sourceInfo(state, src) {
     if (!f) return null;
     const def = getDef(f.card.defId);
     const cmd = state.entities[state.players[f.player].commanderId];
-    const specs = isCardKindPlaced(def)
-      ? [{ type: 'point', range: RULES.deployRange, placement: true, radius: def.stats?.radius ?? RULES.defaultRadius }]
+    const deploy = isCardKindPlaced(def) ? deployMode(def) : null;
+    const specs = deploy
+      ? [{ type: 'point', placement: true, deploy, range: deploy === 'radius' ? RULES.deployRange : null,
+        radius: def.stats?.radius ?? RULES.defaultRadius }]
       : def.targets || [];
     const origins = (spec) => {
       if (!cmd) return [];
@@ -118,8 +132,9 @@ export function targetError(state, src, i, target) {
     const c = condError(state, info, spec, target, null);
     if (c) return c;
     const r = reachingOrigins(state, info, spec, target, null);
-    if (!r.inRange) return err('range', spec.placement ? `Must be within ${RULES.deployRange} spans of your commander` : 'Out of range');
+    if (!r.inRange) return err('range', spec.placement ? `Must be within ${spec.range} spans of your commander` : 'Out of range');
     if (!r.ok.length) return err('los', 'No line of sight');
+    if (spec.deploy === 'line' && !behindLine(deployLine(state, info.controller), target)) return err('line', LINE_TEXT);
     if (spec.placement && !isFree(state, target.x, target.z, spec.radius)) return err('blocked', 'That spot is occupied');
     return null;
   }
@@ -349,7 +364,7 @@ export function previewSummon(state, src, targets = []) {
   if (!info) return [];
   if (info.def && isCardKindPlaced(info.def)) {
     const t = targets[0], r = info.specs[0].radius;
-    return finite(t) ? [{ x: t.x, z: t.z, radius: r, valid: isFree(state, t.x, t.z, r) }] : [];
+    return finite(t) ? [{ x: t.x, z: t.z, radius: r, valid: !targetError(state, src, 0, t) }] : [];
   }
   const pick = (sel) => (sel && typeof sel === 'object' && 'chosen' in sel && finite(targets[sel.chosen]) ? targets[sel.chosen] : null);
   const out = [];
@@ -400,10 +415,15 @@ function candidateTargets(state, src, i) {
   const ok = (t) => isValidTarget(state, src, i, t);
   if (spec.type === 'unit') return Object.values(state.entities).sort(byBorn).map((e) => ({ id: e.id })).filter(ok);
   const pts = [];
-  if (spec.placement) {
+  if (spec.placement && spec.deploy === 'line') {
+    // a coarse grid of the legal half of the field, nearest the commander first
+    const o = info.origin, line = deployLine(state, info.controller), grid = [];
+    for (const back of [0, 2, 5, 9]) for (let z = -14; z <= 14; z += 2) grid.push({ x: line.x + line.back * back, z: z + (o.z % 2) });
+    pts.push(...grid.sort((a, b) => dist(a, o) - dist(b, o)));
+  } else if (spec.placement) {
     const o = info.origin;
     for (const f of [0.35, 0.7, 1]) for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2, r = o.radius + spec.radius + (RULES.deployRange - spec.radius) * f;
+      const a = (k / 12) * Math.PI * 2, r = o.radius + spec.radius + (spec.range - spec.radius) * f;
       pts.push({ x: o.x + Math.cos(a) * r, z: o.z + Math.sin(a) * r });
     }
   } else if (spec.facing) {

@@ -67,7 +67,7 @@ export const BRASS_CARDS = [
   },
   {
     id: 'brass_steam_knight', name: 'Steam Knight', kind: 'unit', cost: 4, theme: T,
-    model: 'steam_knight', stats: st(8, 3, 1, 4, 1, 1), keywords: ['guard'],
+    model: 'steam_knight', stats: st(7, 3, 1, 4, 1, 1), keywords: ['guard'],
     text: 'Guard. Armor 1.',
   },
   // ---- emplacements

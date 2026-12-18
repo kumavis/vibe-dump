@@ -5,7 +5,7 @@ import { E, game, put, give, act, fail, cast, cmdOf, near, toCombat } from './en
 // ---- tests ----
 test('createGame: setup, turn 1 in main1 with mana paid, deterministic, schema', () => {
   const s = game(7);
-  assert.equal(s.schema, E.SCHEMA_VERSION); assert.equal(E.SCHEMA_VERSION, 2);
+  assert.equal(s.schema, E.SCHEMA_VERSION); assert.equal(E.SCHEMA_VERSION, 3);
   assert.equal(s.turn, 1); assert.equal(s.active, 0); assert.equal(s.phase, 'main1');
   assert.equal(s.players[0].mana, 3);
   assert.equal(s.players[0].hand.length, 4, 'player 0 skips the turn-1 draw'); assert.equal(s.players[1].hand.length, 4);
@@ -20,12 +20,18 @@ test('createGame: setup, turn 1 in main1 with mana paid, deterministic, schema',
   for (const o of s.obstacles) for (const p of [0, 1]) assert.ok(E.dist(o, cmdOf(s, p)) - o.radius > E.RULES.deployRange + 1);
 });
 
-test('summon: placement within deploy range, mana paid, arrives with 0 AP', () => {
+test('summon: units deploy at or behind the commander line, mana paid, arrive with 0 AP', () => {
   const s = game();
   const uid = give(s, 0, 'grunt');
-  assert.equal(E.isValidTarget(s, uid, 0, { x: -5, z: 0 }), false, 'too far');
+  assert.equal(E.targetError(s, uid, 0, { x: -15, z: 2 }).code, 'line', 'ahead of the line');
+  assert.equal(E.targetError(s, uid, 0, { x: -15, z: 2 }).text, "Deploy at or behind your commander's line");
   assert.equal(E.isValidTarget(s, uid, 0, { x: -19.5, z: 0 }), false, 'overlaps commander');
-  const r = act(s, { type: 'cast', cardUid: uid, targets: [{ x: -15, z: 2 }] });
+  assert.equal(E.isValidTarget(s, uid, 0, { x: -20, z: 15 }), true, 'level with the commander, far flank: no distance limit');
+  assert.equal(E.isValidTarget(s, uid, 0, { x: -23, z: -14 }), true, 'back corner');
+  assert.equal(E.isValidTarget(s, uid, 0, { x: -23.8, z: 0 }), false, 'base must stay inside the field');
+  assert.deepEqual(E.getTargetSpec(s, uid)[0].deploy, 'line');
+  assert.deepEqual(E.deployLine(s, 0), { x: -20, back: -1 });
+  const r = act(s, { type: 'cast', cardUid: uid, targets: [{ x: -21, z: 2 }] });
   const e = Object.values(s.entities).find((x) => x.defId === 'grunt');
   assert.ok(e && e.ap === 0 && e.hp === 3);
   assert.equal(s.players[0].mana, 2);
@@ -33,9 +39,63 @@ test('summon: placement within deploy range, mana paid, arrives with 0 AP', () =
   assert.ok(r.events.some((ev) => ev.type === 'entitySpawned'));
   act(s, { type: 'nextPhase' });
   assert.equal(E.getMoveInfo(s, e.id).canMove, false);
-  assert.equal(fail(s, { type: 'move', unitId: e.id, to: { x: -13, z: 2 } }), 'No AP left');
+  assert.equal(fail(s, { type: 'move', unitId: e.id, to: { x: -19, z: 2 } }), 'No AP left');
   act(s, { type: 'endTurn' }); act(s, { type: 'endTurn' });
   assert.equal(e.ap, 2, 'refilled at the owner turn start');
+});
+
+test('deploy line: player 1 deploys at x >= its commander, emplacements too, previewSummon agrees', () => {
+  const s = game();
+  act(s, { type: 'endTurn' });
+  assert.equal(s.active, 1);
+  const uid = give(s, 1, 'grunt'), tot = give(s, 1, 'totem');
+  assert.deepEqual(E.deployLine(s, 1), { x: 20, back: 1 });
+  assert.equal(E.targetError(s, uid, 0, { x: 18, z: 4 }).code, 'line');
+  assert.equal(E.isValidTarget(s, uid, 0, { x: 20, z: -12 }), true);
+  assert.equal(E.isValidTarget(s, uid, 0, { x: 22.5, z: 9 }), true);
+  assert.equal(E.targetError(s, tot, 0, { x: 15, z: 0 }).code, 'line', 'emplacements use the line');
+  assert.equal(E.isValidTarget(s, tot, 0, { x: 22, z: 0 }), true);
+  assert.equal(E.previewSummon(s, uid, [{ x: 18, z: 4 }])[0].valid, false);
+  assert.equal(E.previewSummon(s, uid, [{ x: 21, z: 4 }])[0].valid, true);
+  // every coarse legal placement respects the line
+  const casts = E.listLegalActions(s).filter((a) => a.type === 'cast' && a.cardUid === uid);
+  assert.ok(casts.length > 0);
+  for (const a of casts) assert.ok(a.targets[0].x >= 20 - 1e-6);
+});
+
+test('deploy line follows the commander as it moves', () => {
+  const s = game();
+  const c = cmdOf(s, 0);
+  const uid = give(s, 0, 'grunt');
+  assert.equal(E.isValidTarget(s, uid, 0, { x: -13, z: 10 }), false);
+  act(s, { type: 'nextPhase' });
+  act(s, { type: 'move', unitId: c.id, to: { x: -16, z: 0 } });
+  act(s, { type: 'nextPhase' });
+  assert.equal(s.phase, 'main2');
+  assert.equal(E.deployLine(s, 0).x, -16);
+  assert.equal(E.isValidTarget(s, uid, 0, { x: -16, z: 10 }), true, 'level with the new line');
+  assert.equal(E.isValidTarget(s, uid, 0, { x: -15.5, z: 10 }), false);
+  // a forced move (push) carries the line too
+  c.x = -10;
+  assert.equal(E.isValidTarget(s, uid, 0, { x: -13, z: 10 }), true);
+  act(s, { type: 'cast', cardUid: uid, targets: [{ x: -13, z: 10 }] });
+});
+
+test('artifacts and walls keep the radius rule (walls may go ahead of the commander)', () => {
+  const s = game();
+  const idol = give(s, 0, 'idol');
+  assert.equal(E.getTargetSpec(s, idol)[0].deploy, 'radius');
+  assert.equal(E.isValidTarget(s, idol, 0, { x: -14, z: 0 }), true, 'artifact ahead of the line, within 8');
+  assert.equal(E.targetError(s, idol, 0, { x: -10, z: 0 }).code, 'range');
+  assert.match(E.targetError(s, idol, 0, { x: -10, z: 0 }).text, /within 8 spans/);
+  const wall = give(s, 0, 'wall');
+  assert.equal(E.isValidTarget(s, wall, 0, { x: -14, z: 4 }), true, 'wall in front of the commander');
+  assert.equal(E.isValidTarget(s, wall, 0, { x: -5, z: 4 }), false, 'beyond the wall range');
+  // a card may override its kind's deploy mode
+  E.getDef('grunt').deploy = 'radius';
+  try {
+    assert.equal(E.isValidTarget(s, give(s, 0, 'grunt'), 0, { x: -15, z: 2 }), true);
+  } finally { delete E.getDef('grunt').deploy; }
 });
 
 test('summon op spreads tokens onto free ground', () => {
@@ -173,15 +233,15 @@ test('guard forces targeting', () => {
 
 test('rush units arrive with full AP; each move costs 1 AP', () => {
   const s = game();
-  cast(s, 'rusher', [{ x: -15, z: 2 }]);
+  cast(s, 'rusher', [{ x: -21, z: 2 }]);
   const r = Object.values(s.entities).find((e) => e.defId === 'rusher');
   assert.equal(r.ap, 2);
   act(s, { type: 'nextPhase' });
   assert.equal(E.getMoveInfo(s, r.id).canMove, true);
-  act(s, { type: 'move', unitId: r.id, to: { x: -11, z: 2 } });
-  act(s, { type: 'move', unitId: r.id, to: { x: -7, z: 2 } });
+  act(s, { type: 'move', unitId: r.id, to: { x: -17, z: 2 } });
+  act(s, { type: 'move', unitId: r.id, to: { x: -13, z: 2 } });
   assert.equal(r.ap, 0);
-  assert.equal(fail(s, { type: 'move', unitId: r.id, to: { x: -6, z: 2 } }), 'No AP left');
+  assert.equal(fail(s, { type: 'move', unitId: r.id, to: { x: -12, z: 2 } }), 'No AP left');
 });
 
 test('melee strike-back, ranged none, armor', () => {

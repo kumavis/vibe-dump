@@ -41,13 +41,8 @@ function chalkTexture() {
   for (let x = FIELD.minX + 4; x < FIELD.maxX; x += 4) chalk(x, FIELD.minZ, x, FIELD.maxZ, 1.6, ink, 0.12);
   for (let z = FIELD.minZ + 4; z < FIELD.maxZ; z += 4) chalk(FIELD.minX, z, FIELD.maxX, z, 1.6, ink, 0.12);
   chalk(0, FIELD.minZ, 0, FIELD.maxZ, 3, ink, 0.45, [0.6, 0.5]);
-  const team = ['#d8432a', '#139d8f'];
-  for (const [i, x] of [[0, -16], [1, 16]]) {
-    chalk(x, FIELD.minZ, x, FIELD.maxZ, 3, team[i], 0.42, [1.2, 0.6]);
-    g.fillStyle = team[i]; g.globalAlpha = 0.035;
-    g.fillRect(Math.min(X(x), X(i ? FIELD.maxX : FIELD.minX)), Z(FIELD.minZ), Math.abs(X(x) - X(i ? FIELD.maxX : FIELD.minX)), H * ppu);
-    g.globalAlpha = 1;
-  }
+  // No fixed deploy zones: each side deploys at or behind its commander's line, which the
+  // BoardView draws live (it moves with the commander).
   const b = [[FIELD.minX, FIELD.minZ], [FIELD.maxX, FIELD.minZ], [FIELD.maxX, FIELD.maxZ], [FIELD.minX, FIELD.maxZ]];
   for (let i = 0; i < 4; i++) chalk(...b[i], ...b[(i + 1) % 4], 5, '#5f6672', 0.6);
   // tick marks every unit along the long edges, like a measuring tape

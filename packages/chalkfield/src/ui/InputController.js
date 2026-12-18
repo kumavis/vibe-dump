@@ -335,7 +335,11 @@ export class InputController {
     const hp = this.hover.point, he = this.hover.entityId;
     let prompt, why = '';
     if (spec.placement) {
-      prompt = `Place <b>${T.name}</b> within ${spans(spec.range)} of your commander`;
+      if (spec.deploy === 'line') {
+        const line = E.deployLine(s, s.active);
+        if (line) h.deployZone = { owner: s.active, x: line.x };
+        prompt = `Place <b>${T.name}</b> anywhere in the shaded zone behind your commander`;
+      } else prompt = `Place <b>${T.name}</b> within ${spans(spec.range)} of your commander`;
       if (hp) {
         const err = this.targetErr(hp);
         h.ghost = { defId: T.defId, x: hp.x, z: hp.z, valid: !err };

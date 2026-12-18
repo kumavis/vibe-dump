@@ -51,8 +51,12 @@ const needsLoS = (spec) => !spec.facing && (spec.los ?? spec.type === 'unit');
 const sweeps = (spec) => spec.area?.shape === 'cone' || spec.area?.shape === 'line';
 
 // Small icon chips for a card or ability: [{ icon, title, cls? }]
-export function cardIcons(def) {
+export function cardIcons(def, E = null) {
   const out = [];
+  if (E?.deployMode && ['unit', 'emplacement', 'artifact'].includes(def.kind)) {
+    if (E.deployMode(def) === 'line') out.push({ icon: '\u2759', cls: 'cf-ic-deploy', title: "Deploys anywhere at or behind your commander's line (across the whole table). Walk your commander forward to deploy further up." });
+    else out.push({ icon: '\u25cc', cls: 'cf-ic-deploy', title: `Placed within ${spans(E.RULES.deployRange)} of your commander, in any direction.` });
+  }
   const specs = def.kind === 'spell' ? def.targets || [] : [];
   if (def.kind === 'spell' && specs.length) {
     if (specs.some(needsLoS)) out.push({ icon: '\u25ce', cls: 'cf-ic-direct', title: 'Direct: needs line of sight from your commander to the target (walls and obstacles block it).' });
@@ -326,7 +330,7 @@ export class Hud {
     return `<div class="cf-card cf-k-${def.kind}${off_ || !live ? ' cf-off' : ''}${selected ? ' cf-sel' : ''}" data-uid="${card.uid}" data-i="${i}" style="${style}">
       <div class="cf-cost" title="Costs ${def.cost ?? '?'} mana">${def.cost ?? '?'}</div>${ap}
       <div class="cf-cname">${esc(def.name || card.defId)}</div>
-      <div class="cf-ckind">${esc(kind)}<span class="cf-icons">${iconsHtml(cardIcons(def))}</span></div>
+      <div class="cf-ckind">${esc(kind)}<span class="cf-icons">${iconsHtml(cardIcons(def, this.E))}</span></div>
       <div class="cf-cstats">${this.cardStats(def)}</div>
       <div class="cf-ctext">${kw ? kw + '<br>' : ''}${esc(def.text || '')}</div>
       ${off_ ? `<div class="cf-cerr">${esc(err.text)}</div>` : ''}
