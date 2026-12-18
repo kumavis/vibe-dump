@@ -116,44 +116,56 @@ kbd { font: 600 10px var(--font); border: 1px solid currentColor; border-radius:
 
 .cf-hint { right: 12px; bottom: 8px; width: 270px; text-align: right; font-size: 10px; line-height: 1.3; color: var(--ink2); opacity: 0.85; }
 
-/* ---- hand (bottom centre) ---- */
-.cf-hand { left: 50%; bottom: 0; width: 0; height: 0; }
+/* ---- hand (bottom centre) ----
+   .cf-hand is the hand's one hover strip: fixed width, height per state (Hud.js HAND.zone),
+   sized and state-classed from JS. Cards never take the pointer (only the little [title] chips
+   inside an extended card do, for their tooltips); the hovered card is found from the mouse x,
+   so its emphasis transform can never pull it out from under the cursor. */
+.cf-hand { left: 50%; bottom: 0; height: 84px; transform: translateX(-50%); pointer-events: auto; }
 .cf-card {
-  position: absolute; left: -62px; bottom: -118px; width: 124px; height: 176px; box-sizing: border-box;
+  position: absolute; left: calc(50% - 62px); bottom: 0; width: 124px; height: 176px; box-sizing: border-box;
   background: #fff; border: 1.5px solid var(--ink); border-radius: 9px; padding: 7px 8px;
-  box-shadow: 0 3px 12px rgba(20, 22, 28, 0.14); pointer-events: auto; cursor: pointer;
+  box-shadow: 0 3px 12px rgba(20, 22, 28, 0.14); pointer-events: none; cursor: pointer; z-index: var(--z);
   transform-origin: 50% 100%;
-  transform: translate(var(--x), var(--y)) rotate(var(--r));
-  transition: transform 0.14s ease-out, box-shadow 0.14s, opacity 0.14s;
+  /* rest: 58px peek (176 - 118) */
+  transform: translate(var(--x), calc(118px + var(--arc))) rotate(var(--r));
+  transition: transform 0.16s ease-out, box-shadow 0.14s, opacity 0.14s;
 }
-.cf-hand.cf-tuck .cf-card { transform: translate(var(--x), calc(var(--y) + 30px)) rotate(var(--r)); }
+.cf-card.cf-sel { transform: translate(var(--x), 96px) rotate(0deg); }
+/* tuck (aiming at the board): 28px peek, the selected card 44px */
+.cf-hand.cf-tuck .cf-card { transform: translate(var(--x), calc(148px + var(--arc))) rotate(var(--r)); }
+.cf-hand.cf-tuck .cf-card.cf-sel { transform: translate(var(--x), 132px) rotate(0deg); }
+/* extended (pointer anywhere in the strip): every card fully up, gentle fan */
+.cf-hand.cf-ext .cf-card { transform: translate(var(--x), calc(-10px + var(--arc) * 0.25)) rotate(calc(var(--r) * 0.25)); }
+.cf-hand.cf-ext .cf-card.cf-sel { transform: translate(var(--x), -16px) rotate(0deg); }
+.cf-hand.cf-ext .cf-card.cf-hot { transform: translate(var(--x), -20px) rotate(0deg) scale(1.14); z-index: 60; box-shadow: 0 10px 30px rgba(20, 22, 28, 0.25); }
+.cf-hand.cf-ext .cf-card [title] { pointer-events: auto; }
 .cf-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 7px 7px 0 0; background: #888; }
 .cf-card.cf-k-unit::before { background: var(--ink); }
 .cf-card.cf-k-spell::before { background: #e0500a; }
 .cf-card.cf-k-emplacement::before { background: #2f6fd6; }
 .cf-card.cf-k-artifact::before { background: #8a6d1f; }
-.cf-card:hover, .cf-card.cf-sel {
-  transform: translate(var(--x), -168px) rotate(0deg) scale(1.42) !important;
-  z-index: 50 !important; box-shadow: 0 10px 30px rgba(20, 22, 28, 0.25);
-}
-.cf-card.cf-sel { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold), 0 10px 30px rgba(20, 22, 28, 0.25); }
-.cf-card.cf-sel:not(:hover) { transform: translate(var(--x), -24px) rotate(0deg) !important; }
-/* While aiming, a hovered card must not zoom up over the deploy zone (the zoomed card would
-   keep the cursor "inside" it and swallow placement clicks near the commander). */
-.cf-hand.cf-tuck .cf-card:hover { transform: translate(var(--x), calc(var(--y) + 14px)) rotate(var(--r)) !important; }
-.cf-hand.cf-tuck .cf-card.cf-sel { transform: translate(var(--x), -24px) rotate(0deg) !important; }
+.cf-card.cf-sel { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold), 0 6px 20px rgba(20, 22, 28, 0.2); }
+.cf-hand.cf-ext .cf-card.cf-sel.cf-hot { box-shadow: 0 0 0 3px var(--gold), 0 10px 30px rgba(20, 22, 28, 0.25); }
 .cf-card.cf-off { background: #ecebe8; border-color: #a9abb0; color: #7d8089; }
 .cf-card.cf-off .cf-ctext, .cf-card.cf-off .cf-cstats { color: #7d8089; }
 .cf-card.cf-off .cf-cost { background: #a9adb5; }
-.cf-hand.cf-waiting .cf-card { cursor: default; }
+.cf-hand.cf-waiting { cursor: default; }
 .cf-cost { position: absolute; top: -9px; left: -9px; width: 26px; height: 26px; border-radius: 50%; background: #2f6fd6; color: #fff; display: grid; place-items: center; font: 800 14px var(--font); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
-.cf-cname { font: 800 12.5px/1.15 var(--font); margin: 4px 0 1px 12px; min-height: 29px; }
+.cf-cname { font: 800 12.5px/1.15 var(--font); margin: 4px 16px 1px 12px; min-height: 29px; }
 .cf-ckind { font-size: 10px; color: var(--ink2); text-transform: uppercase; letter-spacing: 0.05em; }
 .cf-cstats { display: flex; flex-wrap: wrap; gap: 2px 7px; margin: 5px 0 4px; font: 800 12px var(--font); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 3px 0; }
 .cf-cstats > span:only-child { font: 600 10px var(--font); }
 .cf-ctext { font-size: 10px; line-height: 1.3; color: var(--ink); overflow: hidden; max-height: 66px; }
 .cf-ctext em { font-size: 8.5px; padding: 0 4px; }
-.cf-ckey { position: absolute; top: 5px; right: 6px; font: 700 9px var(--font); color: var(--ink2); }
+/* hotkey 1-7 as a little keyboard keycap (top right, clear of the round mana cost on the left) */
+.cf-card kbd.cf-ckey {
+  position: absolute; top: 7px; right: 6px; margin: 0; opacity: 1; min-width: 15px; height: 16px; box-sizing: border-box;
+  display: grid; place-items: center; padding: 0 3px; font: 800 10px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ink); background: linear-gradient(#fff, #eeece7); border: 1px solid #9a9ea8; border-bottom-width: 3px;
+  border-radius: 4px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12); cursor: help;
+}
+.cf-card.cf-off kbd.cf-ckey { color: #7d8089; }
 .cf-apcost { position: absolute; top: 15px; left: -9px; min-width: 26px; height: 18px; border-radius: 9px; background: #f0a400; color: var(--ink); display: grid; place-items: center; font: 800 11px var(--font); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); grid-auto-flow: column; padding: 0 3px; box-sizing: border-box; }
 .cf-icons { float: right; text-transform: none; letter-spacing: 0; }
 .cf-ic { display: inline-grid; place-items: center; min-width: 15px; height: 15px; padding: 0 2px; box-sizing: border-box; margin-left: 2px; border-radius: 8px; border: 1px solid var(--ink2); color: var(--ink); font: 700 9.5px/1 var(--font); vertical-align: 1px; cursor: help; pointer-events: auto; }

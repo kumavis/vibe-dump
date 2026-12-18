@@ -18,6 +18,14 @@ export const KEYWORD_HELP = {
   ranged: 'Attacks from a distance; ranged attacks take no strike-back.',
 };
 
+// Hand geometry (px). Card is HAND.w x HAND.h, anchored at the strip's bottom centre; the CSS in
+// style.css places it per state (rest / tuck / ext) and must agree with these zone heights:
+//   rest: cards peek 58px (selected 80px)  -> strip 84px tall
+//   tuck: cards peek 28px (selected 44px)  -> strip 46px tall (aiming: keep the board clickable)
+//   ext:  cards sit 10px above the bottom, the emphasised one lifts 20px and scales 1.14
+//         (10 + 20 + 176 * 1.14 = 231)      -> strip 238px tall
+export const HAND = { w: 124, h: 176, pad: 12, gap: 14, overhang: 10, maxStep: 132, zone: { rest: 84, tuck: 46, ext: 238 } };
+
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (n) => (Number.isInteger(n) ? String(n) : (+n).toFixed(1));
 export const spans = (n) => `${fmt(n)} span${n === 1 ? '' : 's'}`;
@@ -79,6 +87,59 @@ export function cardIcons(def, E = null) {
   }
   return out;
 }
+
+/**
+ * Passive areas an entity of this def projects around itself, for the board's passive rings:
+ * [{ radius, side:'ally'|'enemy'|'any'|'capture', label }]. `side` is relative to the entity's
+ * owner (who it helps / hurts); `mine` = the owner is the viewer, so labels say "your" / "their".
+ * Every one of these is measured by the engine from the entity's CENTRE to the other piece's
+ * centre, and a piece counts as inside when its base overlaps the circle
+ * (dist <= radius + target.radius: auras in engine/stats.js, trigger `within` in engine/stack.js,
+ * self-centred circle areas in engine/geometry.js inArea, artifact capture in engine/core.js).
+ * So a ring drawn at exactly `radius` around the centre is exact: "a base touching the ring is in".
+ * Global auras (radius null) and non-circular / non-self areas are skipped.
+ */
+export function passiveAreas(def, { mine = true, captureRadius = 2.5, getDef = null } = {}) {
+  if (!def || !['unit', 'emplacement', 'artifact', 'commander'].includes(def.kind)) return [];
+  const out = [];
+  const side = (f, dflt) => ({ ally: 'ally', self: 'ally', enemy: 'enemy', any: 'any', all: 'any' })[f || dflt] || 'any';
+  const whose = (s) => (s === 'ally' ? (mine ? 'Your units' : 'Their units') : s === 'enemy' ? (mine ? 'Enemies' : 'Your units') : 'All units');
+  const sign = (n) => `${n >= 0 ? '+' : '\u2212'}${Math.abs(n)}`;
+  const modText = (m) => (m.keyword ? m.keyword : m.set != null ? `${m.stat} = ${m.set}` : `${sign(m.amount ?? 0)} ${m.stat}`);
+  const fxText = (fx) => {
+    const op = fx.op ?? fx.type;
+    if (op === 'damage') return `${fx.amount} dmg`;
+    if (op === 'heal') return fx.to === 'self' ? `heals itself ${fx.amount}` : `heal ${fx.amount}`;
+    if (op === 'ap') return `${sign(fx.amount ?? 0)} AP`;
+    if (op === 'status') return `${fx.type ?? fx.status ?? 'status'}`;
+    if (op === 'summon') { let n = null; try { n = getDef?.(fx.unit)?.name; } catch { /* unknown */ } return `raise a ${n || 'token'}`; }
+    if (op === 'mod') return modText(fx);
+    return op || 'effect';
+  };
+  const periodic = (t) => t.on === 'turnStart' || t.on === 'turnEnd';
+  const when = (t) => (!periodic(t) ? '' : (t.who || 'self') === 'enemy' ? (mine ? ' on their turn' : ' on your turn') : (t.who || 'self') === 'any' ? ' every turn' : mine ? ' on your turn' : ' on their turn');
+  for (const a of def.auras || []) {
+    if (a.radius == null) continue; // global aura: nothing to draw
+    const s = side(a.filter, 'ally');
+    out.push({ radius: a.radius, side: s, label: `${whose(s)} ${(a.mods || []).map(modText).join(', ')}` });
+  }
+  for (const t of def.triggers || []) {
+    if (t.within != null) {
+      const s = side(t.who, 'any'), what = (t.effects || []).map(fxText).join(', ');
+      const ev = t.on === 'died' ? `${s === 'any' ? 'A' : s === 'ally' ? (mine ? 'Your' : 'Their') : (mine ? 'Enemy' : 'Your')} ${t.kind || 'unit'} dies here` : t.on;
+      out.push({ radius: t.within, side: s, label: `${ev}: ${what}` });
+    }
+    if ((t.who || 'self') === 'self' && !periodic(t)) continue; // one-shot reactions (onSummon...): not passive
+    for (const fx of t.effects || []) {
+      const to = fx.to;
+      if (to?.area?.shape !== 'circle' || to.at !== 'self') continue;
+      const s = side(to.filter, 'enemy');
+      out.push({ radius: to.area.radius, side: s, label: `${whose(s)} ${fxText(fx)}${when(t)}` });
+    }
+  }
+  if (def.kind === 'artifact') out.push({ radius: def.captureRadius ?? captureRadius, side: 'capture', label: 'Capture zone' });
+  return out;
+}
 const iconsHtml = (list) => list.map((i) => `<span class="cf-ic ${i.cls || ''}" title="${esc(i.title)}">${esc(i.icon)}</span>`).join('');
 
 export class Hud {
@@ -124,10 +185,19 @@ export class Hud {
     root.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
     this.btnNext.onclick = () => this.cb.onNext?.();
     this.btnEnd.onclick = () => this.cb.onEndTurn?.();
+    // The hand is one fixed hover strip (.cf-hand itself; the cards inside never take the
+    // pointer). Inside it the hand is extended, and the card under the cursor is found from the
+    // mouse x against fixed column boundaries, so no card transform can ever move the target out
+    // from under the cursor (no hover flicker). Geometry: HAND at the top of this file.
+    this.handExt = false; this.handHot = -1; this._handX = null; this._handCards = []; this._handArmed = true;
+    this.elHand.addEventListener('mousemove', (e) => this._handPointer(e.clientX));
+    this.elHand.addEventListener('mouseleave', () => this._handPointer(null));
     this.elHand.addEventListener('click', (e) => {
-      const c = e.target.closest('.cf-card');
-      if (c && c.dataset.uid) this.cb.onCard?.(c.dataset.uid, +c.dataset.i);
+      const i = this._handIndex(e.clientX), c = this._handCards[i];
+      if (c) this.cb.onCard?.(c.uid, i);
     });
+    this._onResize = () => { this._handHtml = null; if (this.state) this.renderHand(); };
+    window.addEventListener('resize', this._onResize);
     this.elInspect.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-ab]');
       if (b && !b.disabled) this.cb.onAbility?.(b.dataset.unit, +b.dataset.ab);
@@ -196,11 +266,65 @@ export class Hud {
   setSelection(sel) {
     const next = { cardUid: sel.cardUid ?? null, entityId: sel.entityId ?? null };
     if (next.cardUid === this.sel.cardUid && next.entityId === this.sel.entityId) return;
+    const aimChanged = next.cardUid !== this.sel.cardUid && next.cardUid != null;
     this.sel = next;
+    if (aimChanged && this.tucked) this._dropHand();
     this.renderHand();
     this.renderInspect();
   }
-  setTuck(on) { if (!!on !== !!this.tucked) { this.tucked = !!on; this.elHand.classList.toggle('cf-tuck', this.tucked); } }
+  setTuck(on) {
+    if (!!on === !!this.tucked) return;
+    this.tucked = !!on;
+    if (this.tucked) this._dropHand();
+    this._applyHand();
+  }
+  // Picking a card to aim drops the hand at once, so the board behind the extended hand is
+  // immediately clickable. It stays down until the pointer has left the strip and comes back
+  // (re-entering the low tucked strip then extends it again to pick a different card).
+  _dropHand() {
+    if (!this.handExt) return;
+    this.handExt = false; this.handHot = -1;
+    this._handArmed = this._handX == null;
+  }
+
+  // ---------------------------------------------------------------- hand strip
+  _handIndex(x) {
+    const n = this._handCards.length, L = this._handLayout;
+    if (!n || x == null || !L) return -1;
+    const r = this.elHand.getBoundingClientRect();
+    const i = Math.round((x - (r.left + r.width / 2)) / (L.step || 1) + (n - 1) / 2);
+    return Math.max(0, Math.min(n - 1, i));
+  }
+  _handPointer(x) {
+    this._handX = x;
+    if (x == null) this._handArmed = true;
+    const ext = x != null && this._handArmed && this._handCards.length > 0;
+    const hot = ext ? this._handIndex(x) : -1;
+    if (ext === this.handExt && hot === this.handHot) return;
+    this.handExt = ext; this.handHot = hot;
+    this._applyHand();
+  }
+  // State classes only (no rebuild): extended beats tucked; the strip's height follows the state
+  // and always contains the cards' visible part, so entering it can never be undone by it growing.
+  _applyHand() {
+    const el = this.elHand, L = this._handLayout;
+    const mode = this.handExt ? 'ext' : this.tucked ? 'tuck' : 'rest';
+    el.classList.toggle('cf-ext', mode === 'ext');
+    el.classList.toggle('cf-tuck', mode === 'tuck');
+    if (L) el.style.height = `${HAND.zone[mode]}px`;
+    el.querySelectorAll('.cf-card').forEach((c, i) => c.classList.toggle('cf-hot', this.handExt && i === this.handHot));
+    el.dataset.hot = this.handExt ? String(this.handHot) : '';
+  }
+  // Column step so the extended hand (plus the emphasised card's overhang) stays clear of the
+  // mana panel (left) and the turn controls (right).
+  _layoutHand(n) {
+    const W = window.innerWidth, cx = W / 2;
+    const mana = this.elMana.getBoundingClientRect(), ctl = this.elCtl.getBoundingClientRect();
+    const leftEdge = mana.width ? mana.right : 0, rightEdge = ctl.width ? ctl.left : W;
+    const half = Math.max(HAND.w, Math.min(cx - leftEdge, rightEdge - cx) - HAND.gap - HAND.overhang);
+    const step = n > 1 ? Math.max(36, Math.min(HAND.maxStep, (2 * half - HAND.w) / (n - 1))) : 0;
+    return { step, width: (n - 1) * step + HAND.w + 2 * HAND.pad };
+  }
   setInspect(id) { if (id !== this.inspectId) { this.inspectId = id; this.renderInspect(); } }
   setNextHint(on) { this.btnNext.classList.toggle('cf-pulse', !!on); }
   setPrompt(text) {
@@ -318,23 +442,22 @@ export class Hud {
     return parts.map(([k, v, t]) => `<span title="${esc(t)}"><small>${k}</small>${fmt(v)}</span>`).join('');
   }
 
-  cardHtml(card, i, n, err, selected, live) {
+  cardHtml(card, i, n, err, selected, live, step) {
     const def = this.def(card.defId) || { name: card.defId, kind: 'spell', cost: '?' };
-    const mid = (n - 1) / 2, off = i - mid;
-    const step = n > 6 ? 84 : 96;
-    const style = `--x:${off * step}px;--y:${Math.abs(off) * Math.abs(off) * 3.5}px;--r:${off * 3.2}deg;z-index:${i + 1}`;
+    const off = i - (n - 1) / 2;
+    const style = `--x:${(off * step).toFixed(1)}px;--arc:${(off * off * 3.5).toFixed(1)}px;--r:${(off * 3.2).toFixed(2)}deg;--z:${i + 1}`;
     const kw = (def.keywords || []).map((k) => `<em title="${esc(KEYWORD_HELP[k] || k)}">${esc(k)}</em>`).join(' ');
     const kind = KIND_LABEL[def.kind] || def.kind;
     const ap = def.apCost ? `<div class="cf-apcost" title="Also costs ${def.apCost} AP from your commander">${def.apCost}<small>AP</small></div>` : '';
     const off_ = live && err;
     return `<div class="cf-card cf-k-${def.kind}${off_ || !live ? ' cf-off' : ''}${selected ? ' cf-sel' : ''}" data-uid="${card.uid}" data-i="${i}" style="${style}">
       <div class="cf-cost" title="Costs ${def.cost ?? '?'} mana">${def.cost ?? '?'}</div>${ap}
+      ${i < 7 ? `<kbd class="cf-ckey" title="Press ${i + 1} to pick this card">${i + 1}</kbd>` : ''}
       <div class="cf-cname">${esc(def.name || card.defId)}</div>
       <div class="cf-ckind">${esc(kind)}<span class="cf-icons">${iconsHtml(cardIcons(def, this.E))}</span></div>
       <div class="cf-cstats">${this.cardStats(def)}</div>
       <div class="cf-ctext">${kw ? kw + '<br>' : ''}${esc(def.text || '')}</div>
       ${off_ ? `<div class="cf-cerr">${esc(err.text)}</div>` : ''}
-      ${i < 7 ? `<div class="cf-ckey">${i + 1}</div>` : ''}
     </div>`;
   }
 
@@ -343,7 +466,8 @@ export class Hud {
     if (!s) return;
     const p = this.viewer();
     if (p == null) { // spectator: no hand contents, counts are in the player panels
-      this.elHand.innerHTML = '';
+      this.elHand.innerHTML = ''; this._handHtml = ''; this._handCards = [];
+      this.elHand.classList.add('cf-hidden');
       this.elHandNote.innerHTML = `${this.ptag(0)} ${plural(s.players[0].hand.length, 'card')} in hand \u00b7 ${this.ptag(1)} ${plural(s.players[1].hand.length, 'card')} in hand`;
       this.elHandNote.classList.remove('cf-hidden');
       return;
@@ -351,10 +475,20 @@ export class Hud {
     this.elHandNote.classList.add('cf-hidden');
     const hand = s.players[p].hand;
     const live = this.interactive && s.active === p && s.winner == null;
-    this.elHand.innerHTML = hand.map((c, i) => this.cardHtml(c, i, hand.length,
-      live ? this.E.castError(s, c.uid) : null, c.uid === this.sel.cardUid, live)).join('');
+    const L = this._handLayout = this._layoutHand(hand.length);
+    const html = hand.map((c, i) => this.cardHtml(c, i, hand.length,
+      live ? this.E.castError(s, c.uid) : null, c.uid === this.sel.cardUid, live, L.step)).join('');
+    this._handCards = hand;
+    this.elHand.classList.toggle('cf-hidden', !hand.length);
     this.elHand.classList.toggle('cf-waiting', !live);
-    this.elHand.classList.toggle('cf-tuck', !!this.tucked);
+    this.elHand.style.width = `${L.width}px`;
+    if (html !== this._handHtml) { this._handHtml = html; this.elHand.innerHTML = html; }
+    // the hand may have changed size under a still cursor: re-derive extended / emphasised
+    if (this.handExt) {
+      this.handHot = hand.length ? this._handIndex(this._handX) : -1;
+      if (!hand.length) { this.handExt = false; this._handX = null; this._handArmed = true; }
+    }
+    this._applyHand();
   }
 
   renderInspect() {

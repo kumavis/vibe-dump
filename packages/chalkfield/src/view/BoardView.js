@@ -123,6 +123,29 @@ function groundLine(pts, w, mat, y = 0.07, dash = null) {
   }
   return g;
 }
+/** One flat dashed ring (XY plane, like RingGeometry): n dashes covering `frac` of each period. */
+function dashedRingGeo(r, w, n, frac, phase = 0) {
+  const pos = [], segs = 5, r0 = r - w / 2, r1 = r + w / 2;
+  for (let i = 0; i < n; i++) {
+    const a0 = ((i + phase) / n) * Math.PI * 2, span = (frac / n) * Math.PI * 2;
+    for (let k = 0; k < segs; k++) {
+      const t0 = a0 + (span * k) / segs, t1 = a0 + (span * (k + 1)) / segs;
+      const c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+      pos.push(r0 * c0, r0 * s0, 0, r1 * c0, r1 * s0, 0, r1 * c1, r1 * s1, 0,
+        r0 * c0, r0 * s0, 0, r1 * c1, r1 * s1, 0, r0 * c1, r0 * s1, 0);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
+// Passive-area ring tints by what the area does, relative to the entity's owner.
+const PASSIVE = {
+  ally: { ring: 0x1f9a55, text: '#16723f' },     // helps its owner's side
+  enemy: { ring: 0xc0267a, text: '#9c1a62' },    // hurts the other side
+  any: { ring: 0x6b6f7a, text: '#4a4e58' },      // touches everyone
+  capture: { ring: 0xa77a0c, text: '#7d5a06' },  // artifact capture zone
+};
 function disposeTree(o) {
   o.traverse((c) => {
     if (c.geometry && !c.geometry.userData?.shared) c.geometry.dispose?.();
@@ -738,7 +761,12 @@ export class BoardView {
    *                 reach:{cells:[{x,z}], step},          // reachable-ground hint (squares of side `step`)
    *                 path:{points:[{x,z}], ok, label?},     // movement polyline with a cost label at its end
    *                 sight:{from:{x,z}, to:{x,z}, cut:{x,z}|null},   // line of sight; red and cut when blocked
-   *                 deployZone:{owner, x} })  // legal deploy half: tint from x to the owner's back edge
+   *                 deployZone:{owner, x},  // legal deploy half: tint from x to the owner's back edge
+   *                 passive:[{x, z, radius, side:'ally'|'enemy'|'any'|'capture', label?, labelOnly?}] })
+   *                   // passive areas (auras, trigger `within`, self-centred turn areas, artifact capture)
+   *                   // of a placement ghost or a hovered/selected entity: thin dashed tinted rings at
+   *                   // exactly `radius` from the centre (a base touching the ring is inside), with a
+   *                   // small label each. `labelOnly`: the ring already exists (an artifact's capture ring).
    * Any field may be omitted/null. Replaces the previous highlight set. `rot` = model yaw (walls: along the line).
    */
   setHighlights(h = {}) {
@@ -852,6 +880,7 @@ export class BoardView {
         top(cross(cut.x, cut.z, 0.9, red, 0.1));
       } else this.hl.add(top(groundLine([from, to], 0.12, M(0x2fa84f, 0.9), 0.09)));
     }
+    if (h.passive?.length) this._passiveRings(h.passive, M);
     const ghosts = h.ghosts || (h.ghost && h.ghost.x != null ? [h.ghost] : []);
     const owner = this.state?.active ?? 0;
     ghosts.forEach((gh, i) => {
@@ -875,6 +904,78 @@ export class BoardView {
       disc(gh.x, gh.z, radius + 0.15, M(col, 0.18));
       ring(gh.x, gh.z, radius + 0.15, 0.12, M(col, 0.9));
     });
+  }
+
+  // Thin dashed rings (+ a very faint disc) for passive areas, labelled on the ring's far side as
+  // seen from the camera. Rings sharing a centre and radius interleave their dashes so both tints
+  // show, and their labels stack.
+  _passiveRings(list, M) {
+    this._pGeo ??= new Map(); this._pLbl ??= new Map();
+    const geo = (r, n, phase) => {
+      const k = `${r}|${n}|${phase}`;
+      let g = this._pGeo.get(k);
+      if (!g) { g = dashedRingGeo(r, 0.075, n, phase == null ? 0.55 : 0.4, phase ?? 0); g.userData.shared = true; this._pGeo.set(k, g); }
+      return g;
+    };
+    const used = new Map(); // one sprite object per use: the same label may show on two rings
+    const lbl = (text, color) => {
+      const u = used.get(text + color) ?? 0; used.set(text + color, u + 1);
+      const k = `${text}|${color}|${u}`;
+      let sp = this._pLbl.get(k);
+      if (!sp) { sp = textSprite(text, color, 64); sp.userData.ghost = true; sp.scale.multiplyScalar(0.95); this._pLbl.set(k, sp); }
+      return sp;
+    };
+    // Labels form a small legend column just right (on screen) of each centre's outermost ring,
+    // at ground level, so they stay clear of the minis' hp labels above their heads.
+    const rx = Math.sin(this.cam.yaw), rz = -Math.cos(this.cam.yaw);
+    const groups = new Map(), centres = new Map();
+    for (const p of list) {
+      if (!(p.radius > 0) || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
+      const ck = `${p.x.toFixed(2)}|${p.z.toFixed(2)}`, k = `${ck}|${p.radius}`;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(p);
+      if (!centres.has(ck)) centres.set(ck, []);
+      centres.get(ck).push(p);
+    }
+    for (const ps of groups.values()) {
+      const { x, z, radius: r } = ps[0];
+      const n = Math.max(16, Math.round(r * 7)), drawn = ps.filter((p) => !p.labelOnly);
+      drawn.forEach((p, i) => {
+        const c = (PASSIVE[p.side] || PASSIVE.any).ring;
+        const m = new THREE.Mesh(drawn.length > 1 ? geo(r, n, i / drawn.length) : geo(r, n, null), M(c, 0.95));
+        m.rotation.x = -Math.PI / 2; m.position.set(x, 0.07 + i * 0.002, z); m.renderOrder = 2;
+        this.hl.add(m);
+        const f = new THREE.Mesh(new THREE.CircleGeometry(r, 64), M(c, 0.035));
+        f.rotation.x = -Math.PI / 2; f.position.set(x, 0.032, z); this.hl.add(f);
+      });
+    }
+    // Side of the rings for the legend: right of the outermost ring, else left, else above it,
+    // whichever keeps the whole column inside the middle of the screen (the HUD panels hug the
+    // left and right edges).
+    const fx = -Math.cos(this.cam.yaw), fz = -Math.sin(this.cam.yaw);
+    const sx = (x, z) => (new THREE.Vector3(x, 0.1, z).project(this.camera).x + 1) / 2; // 0..1 across
+    for (const ps of centres.values()) {
+      const items = ps.filter((p) => p.label).sort((a, b) => b.radius - a.radius);
+      if (!items.length) continue;
+      const { x, z } = ps[0], R = Math.max(...ps.map((p) => p.radius)) + 0.3, nl = items.length;
+      const sprites = items.map((p) => lbl(p.label, (PASSIVE[p.side] || PASSIVE.any).text));
+      const w = Math.max(...sprites.map((sp) => sp.scale.x));
+      const fits = (ax, az, dx, dz) => { const a = sx(ax, az), b = sx(ax + dx * w, az + dz * w); return Math.min(a, b) > 0.21 && Math.max(a, b) < 0.79; };
+      let side = 'top';
+      if (fits(x + rx * R, z + rz * R, rx, rz)) side = 'right';
+      else if (fits(x - rx * R, z - rz * R, -rx, -rz)) side = 'left';
+      sprites.forEach((sp, j) => {
+        if (side === 'top') {
+          sp.center.set(0.5, -0.05 - (nl - 1 - j)); // stacked upward above the ring's far side
+          sp.position.set(x + fx * (R - 0.3), 0.1, z + fz * (R - 0.3));
+        } else {
+          sp.center.set(side === 'right' ? 0 : 1, 0.5 - ((nl - 1) / 2 - j)); // column beside the ring
+          const k = side === 'right' ? R : -R;
+          sp.position.set(x + rx * k, 0.1, z + rz * k);
+        }
+        this.hl.add(sp);
+      });
+    }
   }
 
   dispose() {

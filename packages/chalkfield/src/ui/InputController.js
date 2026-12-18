@@ -5,7 +5,7 @@
 // Everything goes through one injected async dispatch(action). Input is locked while a
 // dispatch is in flight, while the view animates, or when this client may not act
 // (mode.canAct false / not a human turn); a click during animation fast-forwards it.
-import { specText, spans } from './Hud.js';
+import { specText, spans, passiveAreas } from './Hud.js';
 
 const fmt = (n) => (Number.isInteger(n) ? String(n) : (+n).toFixed(1));
 const REACH_STEP = 0.5;
@@ -322,8 +322,30 @@ export class InputController {
     else if (this.selId && !locked && this.own(this.selId)) prompt = this.unitHighlights(h);
     if (!prompt && !locked && !this.selId && this.onlyNextLeft()) prompt = 'Nothing useful left \u2014 press <b>Next</b> (Space)';
     if (!prompt && !locked && !this.selId && s.phase === 'combat') prompt = 'Combat: select a unit to move and attack';
-    this.view.setHighlights(locked && !this.selId ? {} : h);
+    const passive = this.passiveHighlights(h);
+    this.view.setHighlights(locked && !this.selId ? { passive } : { ...h, passive });
     this.hud.setPrompt(prompt);
+  }
+
+  // Passive-area rings: the placement / move ghost's, plus the hovered (else selected) entity's.
+  passiveHighlights(h) {
+    const s = this.state, E = this.E, out = [];
+    const viewer = this.mode ? this.mode.viewSeat : s.active;
+    const cap = E.RULES.captureRadius ?? 2.5;
+    const add = (defId, owner, x, z, existing = false) => {
+      let def; try { def = E.getDef(defId); } catch { return; }
+      for (const a of passiveAreas(def, { mine: owner === viewer, captureRadius: cap, getDef: E.getDef })) {
+        out.push({ ...a, x, z, labelOnly: existing && a.side === 'capture' });
+      }
+    };
+    const ghosts = h.ghosts || (h.ghost ? [h.ghost] : []);
+    for (const g of ghosts) if (g.x != null) add(g.defId, s.active, g.x, g.z);
+    const sel = this.selId && s.entities[this.selId];
+    const movingSel = sel && !this.tgt && h.ghost && h.ghost.defId === sel.defId;
+    const he = this.hover.entityId && s.entities[this.hover.entityId];
+    const e = he || (movingSel ? null : sel);
+    if (e) add(e.defId, e.owner, e.x, e.z, true);
+    return out;
   }
 
   targetingHighlights(h) {

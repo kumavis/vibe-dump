@@ -4,6 +4,9 @@ import { teamColor } from './models.js';
 
 export const FIELD = { minX: -24, maxX: 24, minZ: -16, maxZ: 16 };
 export const BG = 0xffffff;
+// Ground fade into the background, as [start, end] distances from the table centre. The field's
+// corners sit at ~29, so the whole table and its near surroundings keep the full ground tone.
+const GROUND_FADE = [40, 110];
 
 export function createRenderer(canvas) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -60,12 +63,22 @@ function chalkTexture() {
 /** buildStage(scene) -> { ground, keyLight, hemi } */
 export function buildStage(scene) {
   scene.background = new THREE.Color(BG);
-  scene.fog = new THREE.Fog(BG, 55, 130);
-
-  const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(220, 64),
-    new THREE.MeshStandardMaterial({ color: 0xf8f7f3, roughness: 1, metalness: 0 }),
-  );
+  // No scene fog: minis, props and highlights stay crisp at every zoom. Only the ground fades,
+  // radially from the table centre, into the exact background white (mixed after tone mapping
+  // and colour-space conversion, so the far ground is pixel-identical to the clear colour and
+  // there is no hard edge or grey band at the horizon).
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0xf8f7f3, roughness: 1, metalness: 0 });
+  groundMat.onBeforeCompile = (sh) => {
+    sh.uniforms.uFade = { value: new THREE.Vector2(GROUND_FADE[0], GROUND_FADE[1]) };
+    sh.uniforms.uBg = { value: new THREE.Color(BG) };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vGroundXZ;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundXZ = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vGroundXZ;\nuniform vec2 uFade;\nuniform vec3 uBg;')
+      .replace('#include <dithering_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uBg, smoothstep(uFade.x, uFade.y, length(vGroundXZ)));\n#include <dithering_fragment>');
+  };
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(GROUND_FADE[1] + 10, 96), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   ground.name = 'ground';

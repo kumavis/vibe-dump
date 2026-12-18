@@ -304,7 +304,8 @@ rematch(), menu(), idle() -> Promise, refresh(), busy, view, toScreen(x,z,y?) }`
 (= `node --test test/*.test.js`; Node 22 no longer expands a bare directory argument).
 
 ## Look
-Clean white studio: off-white ground plane fading into white fog/horizon, soft
+Clean white studio: off-white ground plane fading radially into the white background (no scene
+fog: the ground shader mixes to the clear colour, so there is no horizon edge), soft
 shadows, faint chalk grid, and one live team-tinted deploy line per player at its commander's x
 (no fixed deployment bands). A handful of weathered wood/iron
 set-dressing props (the obstacles) in the Besiege spirit. Miniatures are
