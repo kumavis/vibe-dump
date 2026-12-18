@@ -64,11 +64,11 @@ export const MAPS = {
   },
   twin_keeps: {
     id: 'twin_keeps', name: 'Twin Keeps',
-    blurb: 'Each keep holds two mana wells behind its gates and an archive at the front. Build up, then sortie across the open middle to raid theirs.',
+    blurb: 'Each keep holds two mana wells behind its gates and an archive just outside its front wall. Build up, then sortie across the open middle to raid theirs.',
     commanders: CMD,
     wells: [
-      well('m0', 'mana', -15, -4.5, 2), well('m1', 'mana', -15, 4.5, 2), well('a0', 'archive', -15, 0, 2),
-      well('m2', 'mana', 15, -4.5, 2), well('m3', 'mana', 15, 4.5, 2), well('a1', 'archive', 15, 0, 2),
+      well('m0', 'mana', -15, -4.5, 2), well('m1', 'mana', -15, 4.5, 2), well('a0', 'archive', -9.2, 0, 2),
+      well('m2', 'mana', 15, -4.5, 2), well('m3', 'mana', 15, 4.5, 2), well('a1', 'archive', 9.2, 0, 2),
     ],
     obstacles: [
       ...mirrored(keep0).map((w) => facing(w, w.x1 + w.x2 < 0 ? CMD[0] : CMD[1])),

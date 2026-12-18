@@ -119,7 +119,10 @@ test('maps: twin_keeps keeps are closed except through the gates, home wells ins
   assert.equal(E.hasLoS(s, { x: -15, z: 0 }, { x: -6, z: 0 }), false, 'rampart blocks sight');
   assert.equal(E.hasLoS(s, { x: -15, z: -4.5 }, { x: -6, z: -4.5 }), true, 'gate is open');
   assert.deepEqual(s.wells.map((w) => w.type).sort(), ['archive', 'archive', 'mana', 'mana', 'mana', 'mana']);
-  for (const w of s.wells) assert.ok(Math.abs(w.x) - w.radius > 12.5 && Math.abs(w.z) + w.radius < 8.5, `well ${w.id} inside a keep`);
+  for (const w of s.wells) {
+    if (w.type === 'mana') assert.ok(Math.abs(w.x) - w.radius > 12.5 && Math.abs(w.z) + w.radius < 8.5, `well ${w.id} inside a keep`);
+    else assert.ok(Math.abs(w.x) + w.radius < 11.5 && Math.abs(w.x) > 7 && w.z === 0, `archive ${w.id} just outside the front wall`);
+  }
 });
 
 test('maps: twin_keeps deploy line - inside the keep, not on the ramparts, not ahead of the commander', () => {

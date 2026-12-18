@@ -4,7 +4,7 @@
 export const FIELD = { halfX: 24, halfZ: 16 };
 
 // Bump on any change to doc shape, rules or card data that would change a replay.
-export const SCHEMA_VERSION = 7;   // 7: twin_keeps wells moved into the keeps; 6: lanes map; 4: maps + walls (v2); 5: melee/engagement/capture blocked by walls
+export const SCHEMA_VERSION = 8;   // 8: twin_keeps archives outside the front wall; 7: twin_keeps wells moved into the keeps; 6: lanes map; 4: maps + walls (v2); 5: melee/engagement/capture blocked by walls
 
 export const RULES = {
   baseIncome: 3,       // base mana on a player's first turn ...
