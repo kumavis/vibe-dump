@@ -230,3 +230,112 @@ wheel zoom, WASD pan, Space = Next phase, E = end turn, 1-7 = pick hand card.
 Combat UX: click unit -> move ring + attackable enemies highlighted; click
 ground moves, click enemy attacks. Animations are short (<350 ms) and
 skippable by further input; AI turns play at the same pace.
+
+---
+
+# v1 rules pass + multiplayer (binding; supersedes anything above it contradicts)
+
+Distances are called **spans** in all player-facing text ("Move 6 spans").
+
+## Action points (replaces moved/attacked/abilityUsed/summoningSick)
+- `stats.ap` (default 2, commanders 3). `entity.ap` refills to max at the
+  owner's turn start; never banks. Hard cap `maxAp + 2` within a turn.
+- Move costs 1 AP, attack costs 1 AP, an ability costs `ap` (default 1) plus
+  mana `cost`. Abilities are repeatable unless `oncePerTurn: true`.
+  Move/attack only in combat; abilities in main1/combat/main2.
+- Summoned units arrive with 0 AP; keyword `rush` arrives with full AP.
+  `stun` sets AP to 0 now and at the unit's next refill.
+- Cards may have `apCost`: commander AP paid on cast (heavy spells).
+- Effect op `ap{amount,to}` grants (or with negative amount drains) AP.
+- **Engagement:** a unit is engaged while within melee range (edge to edge)
+  of an enemy non-emplacement, non-artifact unit with atk > 0. Starting a
+  move while engaged costs +1 AP. An engaged unit may only attack units it
+  is engaged with.
+
+## Economy
+- Income = base + 1 per **mana well** held at own turn start, where
+  base = min(3 + floor((ownTurnIndex) / 2), 6) (ownTurnIndex 0 on a player's
+  first turn). Still paid only at turn start, presence-based, no banking.
+- Wells are typed: the two flank wells are `type:'mana'`, the centre well is
+  `type:'archive'` and instead draws its holder 1 extra card at turn start.
+- Player 0 skips the draw on turn 1. Drawing from an empty library deals
+  fatigue to that player's commander: 1, then 2, then 3...
+
+## Line of sight, guard
+- LoS = segment between centres not crossing an obstacle or an entity with
+  keyword `blocker` (wall segments). Ordinary units never block.
+- Attacks beyond melee range need LoS. Cone/line areas only hit units with
+  LoS from the origin. Circles do not need LoS from their centre.
+- `guard` (reworked): an attack on T is illegal if T lacks guard and an
+  allied-to-T guard unit G is within 3 spans of T (edge) and G is itself a
+  legal target for that attacker (range + LoS + engagement). AoE ignores it.
+
+## Movement
+- A move is a path budget of `move` spans: the engine finds the shortest
+  path around obstacles, blockers and enemy bases (friendly bases passable,
+  destination must be free). `pathTo(state, unitId, point) -> {path, length}|null`,
+  `clampMove` returns the furthest reachable point toward the click,
+  `entityMoved` carries `path`. `flying` moves in a straight line over everything.
+- Push/pull stop at first contact (obstacle, base, field edge) and deal 1
+  damage per full span of distance lost.
+
+## Resolution details
+- One effect resolves its selector once and applies to all targets as a
+  batch in age order; deaths are checked after the whole stack item; dead
+  or vanished targets are skipped (per-target fizzle).
+- Mods carry their own timestamp (when applied), not their source's age.
+- An aura with `radius: null` is global (allowed, but physical/AoE is the
+  default; use sparingly).
+
+## New card features
+- **Casting requirements.** TargetSpec gains `los` (default true for unit
+  targets, false for point targets) and `origin: 'commander'|'conduit'`
+  (conduit = commander or any friendly unit with keyword `conduit`; best one
+  is used for range and LoS). Target conditions `cond`: `'damaged'`,
+  `'engaged'`, `{nearAllyKind, within}`. Card-level
+  `requires: [{type:'commanderNotEngaged'} | {type:'allyDiedThisTurn'} |
+  {type:'controls', kind, min} | {type:'wellsHeld', min} | {type:'phase', phase}]`.
+  `castError(state, uid) -> null | {code, text}` and
+  `targetError(state, src, i, target) -> null | {code, text}` give
+  plain-words reasons; `canCast`/`isValidTarget` remain as booleans.
+- **Walls.** A card with two point targets (position within deploy range,
+  then a facing point with `facing: true`) using
+  `summon{unit, at:{chosen:0}, count, formation:'line', toward:{chosen:1}}`.
+  Segments are emplacements with keyword `blocker`, own hp, block movement
+  and LoS. `previewSummon(state, src, targets) -> [{x,z,radius,valid}]` for the UI.
+- **Artifacts** (`kind:'artifact'`): placed within deploy range, small base
+  (blocks movement), no hp, cannot be attacked or damaged (only `destroy`).
+  Auras/triggers/abilities work for the current `owner`. Capture: at the
+  start of a player's turn, if they have a non-emplacement unit within
+  `captureRadius` (default 2.5) and the owner has none, ownership flips
+  (`artifactCaptured{id,owner}`). Control is sticky when nobody is near.
+  Artifact abilities cost mana only.
+- Spell ranges are short (8-12 spans from the commander/conduit) so the
+  commander has to advance. Summons stay within 8 spans of the commander.
+
+## Schema version
+`SCHEMA_VERSION` (integer, starts at 1) in `src/engine/config.js`, copied to
+`state.schema`. Bump on any change to doc shape, rules or card data that
+would change a replay.
+
+## Multiplayer (`src/net`) — every game is an Automerge document
+- All modes (vs AI, hotseat, online) run through one path. Doc:
+  `{ schema, seed, status:'lobby'|'playing'|'over', createdBy: clientId,
+     seats:[{clientId, name, deck, ai?:true}|null, x2], actions:[{seat, action}], next?: url }`.
+- The engine is deterministic: every client replays `actions` through
+  `applyAction` from `createGame({seed, decks})`. Only a client holding the
+  active seat appends. Illegal or wrong-seat entries are skipped identically
+  everywhere. The AI seat is driven by the `createdBy` client. Hotseat = one
+  client holds both seats.
+- `clientId` is random, kept in localStorage. URL fragment `#g=<documentId>`
+  is the join link: lobby + free seat -> Join (pick deck) or Watch; full or
+  started -> spectator; own seat -> resume. Concurrent claims: after sync,
+  whoever the doc says holds the seat has it, the other becomes spectator.
+- Spectators/late joiners replay instantly to the present, then animate
+  live. Spectators see hand sizes only. (Hands are not cryptographically
+  hidden: seed + log reveal them. Accepted for the prototype.)
+- Schema mismatch: open read-only with a plain message, never write.
+- Rematch creates a new doc and writes its url to `next` so others follow.
+- Transport: automerge-repo with IndexedDB storage, BroadcastChannel (same
+  browser) and a websocket relay `SYNC_URL` constant (default
+  `wss://sync.automerge.org`). Must work fully offline for local modes.
