@@ -5,7 +5,7 @@ import { E, game, put, give, act, fail, cast, cmdOf, near, toCombat } from './en
 // ---- tests ----
 test('createGame: setup, turn 1 in main1 with mana paid, deterministic, schema', () => {
   const s = game(7);
-  assert.equal(s.schema, E.SCHEMA_VERSION); assert.equal(E.SCHEMA_VERSION, 8);
+  assert.equal(s.schema, E.SCHEMA_VERSION); assert.equal(E.SCHEMA_VERSION, 9);
   assert.equal(s.turn, 1); assert.equal(s.active, 0); assert.equal(s.phase, 'main1');
   assert.equal(s.players[0].mana, 3);
   assert.equal(s.players[0].hand.length, 4, 'player 0 skips the turn-1 draw'); assert.equal(s.players[1].hand.length, 4);
@@ -24,7 +24,12 @@ test('summon: units deploy at or behind the commander line, mana paid, arrive wi
   const s = game();
   const uid = give(s, 0, 'grunt');
   assert.equal(E.targetError(s, uid, 0, { x: -15, z: 2 }).code, 'line', 'ahead of the line');
-  assert.equal(E.targetError(s, uid, 0, { x: -15, z: 2 }).text, "Deploy at or behind your commander's line");
+  assert.equal(E.targetError(s, uid, 0, { x: -15, z: 2 }).text, "Deploy behind your commander's line, or within 3 spans of it or a conduit");
+  // ...or in a small ring round the commander, ahead of the line too
+  const cr = s.entities[s.players[0].commanderId].radius;
+  assert.equal(E.isValidTarget(s, uid, 0, { x: -20 + cr + 2.9, z: 0 }), true, 'inside the ring, ahead of the line');
+  assert.equal(E.targetError(s, uid, 0, { x: -20 + cr + 3.2, z: 0 }).code, 'line', 'just outside the ring');
+  assert.deepEqual(E.deployRings(s, 0), [{ x: -20, z: 0, radius: cr + 3 }]);
   assert.equal(E.isValidTarget(s, uid, 0, { x: -19.5, z: 0 }), false, 'overlaps commander');
   assert.equal(E.isValidTarget(s, uid, 0, { x: -20, z: 15 }), true, 'level with the commander, far flank: no distance limit');
   assert.equal(E.isValidTarget(s, uid, 0, { x: -23, z: -14 }), true, 'back corner');
@@ -57,10 +62,11 @@ test('deploy line: player 1 deploys at x >= its commander, emplacements too, pre
   assert.equal(E.isValidTarget(s, tot, 0, { x: 22, z: 0 }), true);
   assert.equal(E.previewSummon(s, uid, [{ x: 18, z: 4 }])[0].valid, false);
   assert.equal(E.previewSummon(s, uid, [{ x: 21, z: 4 }])[0].valid, true);
-  // every coarse legal placement respects the line
+  // every coarse legal placement is behind the line or in the ring
   const casts = E.listLegalActions(s).filter((a) => a.type === 'cast' && a.cardUid === uid);
   assert.ok(casts.length > 0);
-  for (const a of casts) assert.ok(a.targets[0].x >= 20 - 1e-6);
+  for (const a of casts) assert.ok(E.inDeployZone(s, 1, a.targets[0]));
+  assert.ok(casts.some((a) => a.targets[0].x < 20 - 1e-6), 'the ring offers spots ahead of the line');
 });
 
 test('deploy line follows the commander as it moves', () => {

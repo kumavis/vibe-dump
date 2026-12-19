@@ -8,7 +8,7 @@ export {
   canCast, castError, canUseAbility, abilityError, getTargetSpec, isValidTarget, targetError,
   getMoveInfo, isValidMove, clampMove, pathTo, getAttackTargets, attackError, getCastOrigin,
   previewArea, previewSummon, listLegalActions, validateAction, actionError,
-  deployMode, deployLine, behindLine,
+  deployMode, deployLine, behindLine, deployRings, inDeployZone,
 } from './queries.js';
 export { hasLoS, walkDist } from './nav.js';
 export { baseIncome } from './turn.js';

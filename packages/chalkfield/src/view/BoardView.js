@@ -244,9 +244,64 @@ export class BoardView {
   /** Camera shake and punch on hits (a reduce-motion option turns them off). */
   setShake(enabled) { this.shakeEnabled = !!enabled; if (!enabled) { this._shake.amp = 0; this._punch = 0; } }
 
+  // Touch camera (gestures are recognised in InputController). The first change after a reset
+  // remembers the framed view, so recentreCamera() can return to it.
+  _camHome() {
+    const c = this.cam;
+    if (!this._home) this._home = { yaw: c.yaw, pitch: c.pitch, dist: c.dist, x: c.target.x, z: c.target.z };
+  }
+  /** Drag the ground by (dx, dy) screen px: the point under the finger follows it. */
+  panScreen(dx, dy) {
+    this._camHome();
+    const c = this.cam, H = this.canvas.clientHeight || window.innerHeight;
+    const k = (2 * c.dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) / H;
+    const fx = -Math.cos(c.yaw), fz = -Math.sin(c.yaw), up = dy * k / Math.max(0.35, Math.sin(c.pitch));
+    c.target.x = THREE.MathUtils.clamp(c.target.x + fz * dx * k + fx * up, FIELD.minX - 2, FIELD.maxX + 2);
+    c.target.z = THREE.MathUtils.clamp(c.target.z - fx * dx * k + fz * up, FIELD.minZ - 2, FIELD.maxZ + 2);
+  }
+  zoomBy(k) { this._camHome(); this.cam.dist = THREE.MathUtils.clamp(this.cam.dist * k, 12, 90); }
+  orbitBy(dyaw, dpitch = 0) {
+    this._camHome();
+    this.cam.yaw += dyaw;
+    this.cam.pitch = THREE.MathUtils.clamp(this.cam.pitch + dpitch, 0.3, 1.45);
+  }
+  recentreCamera() {
+    const h = this._home;
+    if (!h) return;
+    Object.assign(this.cam, { yaw: h.yaw, pitch: h.pitch, dist: h.dist });
+    this.cam.target.set(h.x, 0, h.z);
+  }
+  // Touch screens: one frame after a reset (and whatever framing follows it), lift the own
+  // commander clear of the resting hand, which a tap there would raise; zoom out if the enemy
+  // commander would then go under the top HUD. Short screens (phones) also zoom in to fill.
+  _touchFrame() {
+    if (!document.documentElement.classList.contains('cf-touch')) return;
+    const H = this.canvas.clientHeight || window.innerHeight;
+    const cmds = [...this.ents.values()].filter((r) => r.kind === 'commander');
+    const own = cmds.find((r) => r.owner === this.side), foe = cmds.find((r) => r.owner !== this.side);
+    if (!own || !foe) return;
+    const v = new THREE.Vector3();
+    const sy = (r) => { v.copy(r.group.position).project(this.camera); return ((1 - v.y) / 2) * H; };
+    const bottom = H - 112, top = Math.max(60, H * 0.15), fill = H < 600, near = Math.max(12, this.cam.dist * 0.5);
+    for (let i = 0; i < 10; i++) {
+      this._updateCamera(0); this.camera.updateMatrixWorld();
+      const yo = sy(own), ye = sy(foe), span = yo - ye;
+      if (!(span > 0)) break;
+      const zoom = span > bottom - top + 1 || (fill && span < (bottom - top) * 0.95);
+      const d = zoom ? THREE.MathUtils.clamp(this.cam.dist * Math.min(1.6, Math.max(0.6, span / (bottom - top))), near, 90) : this.cam.dist;
+      if (Math.abs(d - this.cam.dist) > 0.01) this.cam.dist = d;
+      else if (yo > bottom + 1 || (fill && yo < bottom - 4)) this.panScreen(0, bottom - yo);
+      else break;
+    }
+    this._home = null;
+  }
+
   // side: whose seat to look from (0 = -x, 1 = +x). Remembered for later resets.
   resetCamera(side = this.side || 0) {
     this.side = side;
+    this._home = null;
+    cancelAnimationFrame(this._touchFrameRaf);
+    this._touchFrameRaf = requestAnimationFrame(() => this._touchFrame());
     const aspect = this.camera.aspect || 1.6;
     // Framed so the own commander clears the hand and the far commander clears the top HUD.
     Object.assign(this.cam, { yaw: side ? 0 : Math.PI, pitch: 0.9, dist: 64 * Math.max(1, 1.6 / aspect) });

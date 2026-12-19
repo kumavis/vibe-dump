@@ -195,7 +195,7 @@ function uiMode() {
 function startGameUI() {
   const st = cur.session.state;
   hideStart();
-  ui = createGameUI({ root: hudRoot, view, engine, getCard: engine.getDef, dispatch, isHumanTurn, onRematch: rematch });
+  ui = createGameUI({ root: hudRoot, view, engine, getCard: engine.getDef, dispatch, isHumanTurn, onRematch: rematch, onMenu: toMenu });
   view.fastForward();
   view.setHighlights({});
   frameCamera(cameraSeat(st));
@@ -231,13 +231,16 @@ async function dispatch(action) {
 }
 
 // ---------------------------------------------------------------- lifecycle
+let rerollOpp = false;   // vs AI with a Random opponent: a rematch rolls a new opposing deck
 async function startGame({ deck = 'ashen', opp = 'ai', oppDeck = 'random', map = 'random', seed, name } = {}) {
   if (!data.DECKS[deck]) deck = deckList()[0].id;
   if (map === 'random' || !engine.getMap(map)) map = pickRandom(mapList()).id;
+  const wasRandom = oppDeck === 'random';
   if (oppDeck === 'random' || !data.DECKS[oppDeck]) {
     const others = deckList().filter((d) => d.id !== deck);
     oppDeck = pickRandom(others.length ? others : deckList()).id;
   }
+  rerollOpp = opp === 'ai' && wasRandom;
   let n;
   try { n = net || (showPanel('<p class="cf-sub">Loading\u2026</p>'), await netReady); } catch (e) {
     showPanel(`<h2>Can\u2019t start</h2><p>The game engine failed to load: ${esc(e.message)}</p>`, [['Back', showMenu]]);
@@ -281,7 +284,16 @@ function rematch() {
   if (!s || !s.mySeats.length) return toMenu();
   const d = s.doc;
   if (d.next) { cur.followed = null; return follow(d.next); }
-  const ns = net.createGame({ mode: d.mode, seats: d.seats, deck: d.seats[s.mySeats[0]].deck, map: d.map });
+  let seats = d.seats;
+  if (rerollOpp && d.mode === 'ai') {
+    const mine = d.seats[s.mySeats[0]].deck;
+    seats = d.seats.map((seat) => {
+      if (!seat?.ai) return seat;
+      const pool = deckList().filter((k) => k.id !== mine && k.id !== seat.deck);
+      return { ...seat, deck: pool.length ? pickRandom(pool).id : seat.deck };
+    });
+  }
+  const ns = net.createGame({ mode: d.mode, seats, deck: d.seats[s.mySeats[0]].deck, map: d.map });
   cur.followed = ns.url;   // our own change event must not "follow" it a second time
   s.setNext(ns.url);
   enter(ns, s);
@@ -405,7 +417,9 @@ window.addEventListener('pointerdown', () => sfx.unlock(), { once: true, capture
 // "Change" opens the pickers. Every list comes from the registries (data DECKS, engine MAPS).
 const valid = { deck: (v) => !!data.DECKS[v], oppDeck: (v) => v === 'random' || !!data.DECKS[v],
   map: (v) => v === 'random' || !!engine.getMap(v), opp: (v) => ['ai', 'hotseat', 'online'].includes(v) };
-const dflt = { deck: deckList()[0].id, oppDeck: 'random', map: 'random', opp: 'ai' };
+const dflt = { deck: data.DECKS.thornwild ? 'thornwild' : deckList()[0].id, oppDeck: 'random', map: engine.getMap('four_corners') ? 'four_corners' : 'random', opp: 'ai' };
+// Saved picks from before these defaults are dropped once, so the new defaults show.
+if (store.get('defaults') !== '2') { for (const k of Object.keys(dflt)) { try { localStorage.removeItem('chalkfield.' + k); } catch { /* private mode */ } } store.set('defaults', '2'); }
 const choice = {};
 for (const k of Object.keys(dflt)) { const v = store.get(k); choice[k] = v != null && valid[k](v) ? v : dflt[k]; }
 const MODE_LABEL = { ai: 'vs AI', hotseat: 'Hotseat', online: 'Online' };

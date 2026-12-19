@@ -30,7 +30,18 @@ export function deployLine(state, player) {
   return cmd ? { x: cmd.x, back: backSign(player) } : null;
 }
 export const behindLine = (line, p) => !!line && (p.x - line.x) * line.back >= -RULES.eps;
-const LINE_TEXT = "Deploy at or behind your commander's line";
+// 'line' deploys may also go in a small ring round the commander and each conduit (so a forward
+// commander can still drop a body beside itself): [{ x, z, radius }] measured to the placed centre.
+export function deployRings(state, player) {
+  const cmd = state.entities[state.players[player]?.commanderId];
+  if (!cmd) return [];
+  return [cmd, ...Object.values(state.entities).filter((e) => e.owner === player && e.id !== cmd.id &&
+    getStats(state, e.id).keywords.includes('conduit')).sort(byBorn)]
+    .map((o) => ({ x: o.x, z: o.z, radius: o.radius + RULES.deployRing }));
+}
+export const inDeployZone = (state, player, p) => behindLine(deployLine(state, player), p) ||
+  deployRings(state, player).some((r) => dist(r, p) <= r.radius + RULES.eps);
+const LINE_TEXT = "Deploy behind your commander's line, or within 3 spans of it or a conduit";
 
 function findCard(state, uid) {
   if (typeof uid !== 'string') return null;
@@ -138,7 +149,7 @@ export function targetError(state, src, i, target) {
     const r = reachingOrigins(state, info, spec, target, null);
     if (!r.inRange) return err('range', spec.placement ? `Too far: must be within ${spec.range} spans of your commander` : 'Out of range');
     if (!r.ok.length) return err('los', 'No line of sight');
-    if (spec.deploy === 'line' && !behindLine(deployLine(state, info.controller), target)) return err('line', LINE_TEXT);
+    if (spec.deploy === 'line' && !inDeployZone(state, info.controller, target)) return err('line', LINE_TEXT);
     if (spec.placement && !isFree(state, target.x, target.z, spec.radius)) return err('blocked', 'That spot is occupied');
     return null;
   }
@@ -430,6 +441,9 @@ function candidateTargets(state, src, i) {
     // a coarse grid of the legal half of the field, nearest the commander first
     const o = info.origin, line = deployLine(state, info.controller), grid = [];
     for (const back of [0, 2, 5, 9]) for (let z = -14; z <= 14; z += 2) grid.push({ x: line.x + line.back * back, z: z + (o.z % 2) });
+    for (const r of deployRings(state, info.controller)) for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2; grid.push({ x: r.x + Math.cos(a) * (r.radius - 0.2), z: r.z + Math.sin(a) * (r.radius - 0.2) });
+    }
     pts.push(...grid.sort((a, b) => dist(a, o) - dist(b, o)));
   } else if (spec.placement) {
     const o = info.origin;

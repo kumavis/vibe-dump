@@ -29,7 +29,7 @@
 import { Hud } from './Hud.js';
 import { InputController } from './InputController.js';
 
-export function createGameUI({ root, view, engine, getCard, dispatch, isHumanTurn, onRematch }) {
+export function createGameUI({ root, view, engine, getCard, dispatch, isHumanTurn, onRematch, onMenu }) {
   const isHuman = isHumanTurn || ((s) => s.controllers?.[s.active] !== 'ai');
   const hud = new Hud(root, { engine, getCard: getCard || engine.getDef, isHumanTurn: isHuman });
   let state = null;
@@ -37,6 +37,7 @@ export function createGameUI({ root, view, engine, getCard, dispatch, isHumanTur
     hud,
     input: null,
     onRematch,
+    onMenu,
     get state() { return state; },
     get mode() { return hud.mode; },
     update(s) {
@@ -59,7 +60,7 @@ export function createGameUI({ root, view, engine, getCard, dispatch, isHumanTur
       return res;
     },
   });
-  hud.on({ onRematch: () => (ui.onRematch ? ui.onRematch() : location.reload()) });
+  hud.on({ onRematch: () => (ui.onRematch ? ui.onRematch() : location.reload()), onMenu: () => (ui.onMenu ? ui.onMenu() : location.reload()) });
   return ui;
 }
 
