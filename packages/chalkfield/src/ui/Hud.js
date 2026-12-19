@@ -69,7 +69,7 @@ const sweeps = (spec) => spec.area?.shape === 'cone' || spec.area?.shape === 'li
 export function cardIcons(def, E = null) {
   const out = [];
   if (E?.deployMode && ['unit', 'emplacement', 'artifact'].includes(def.kind)) {
-    if (E.deployMode(def) === 'line') out.push({ icon: '\u2759', cls: 'cf-ic-deploy', title: "Deploys anywhere at or behind your commander's line (across the whole table). Walk your commander forward to deploy further up." });
+    if (E.deployMode(def) === 'line') out.push({ icon: '\u2759', cls: 'cf-ic-deploy', title: `Deploys anywhere behind your commander's line, or within ${spans(E.RULES.deployRing)} of your commander or a conduit. Walk your commander forward to deploy further up.` });
     else out.push({ icon: '\u25cc', cls: 'cf-ic-deploy', title: `Placed within ${spans(E.RULES.deployRange)} of your commander, in any direction.` });
   }
   const specs = def.kind === 'spell' ? def.targets || [] : [];
@@ -200,6 +200,16 @@ export class Hud {
     this.btnNext = this.elCtl.querySelector('.cf-next');
     this.btnEnd = this.elCtl.querySelector('.cf-end');
     this.elHint = add('cf-hint', 'Click select \u00b7 Right-click / Esc cancel \u00b7 1-7 cards<br>Right-drag orbit \u00b7 Wheel zoom \u00b7 WASD pan');
+    // Touch only (html.cf-touch): hints, Cancel (touch has no Esc / right-click) and a view reset.
+    this.elHintTouch = add('cf-hint cf-hint-touch', 'Tap select \u00b7 Drag to aim, lift to act \u00b7 Hold to look<br>Drag pans \u00b7 Two fingers: pinch zoom, twist turn');
+    this.elTouchBar = add('cf-touchbar',
+      `<button class="cf-recentre" title="Recentre the view">\u2316 View</button>
+       <button class="cf-cancel cf-hidden">\u2715 <span>Cancel</span></button>`);
+    this.btnCancel = this.elTouchBar.querySelector('.cf-cancel');
+    this.btnCancel.onclick = () => this.cb.onCancel?.();
+    this.elTouchBar.querySelector('.cf-recentre').onclick = () => this.cb.onRecentre?.();
+    // the log folds to its title on small / touch screens (style.css); the title toggles it
+    this.elFeed.querySelector('.cf-title').addEventListener('click', () => this.elFeed.classList.toggle('cf-open'));
     this.elBanner = add('cf-banner cf-hidden');
     this.elOver = add('cf-over cf-hidden');
 
@@ -212,12 +222,17 @@ export class Hud {
     // mouse x against fixed column boundaries, so no card transform can ever move the target out
     // from under the cursor (no hover flicker). Geometry: HAND at the top of this file.
     this.handExt = false; this.handHot = -1; this._handX = null; this._handCards = []; this._handArmed = true;
-    this.elHand.addEventListener('mousemove', (e) => this._handPointer(e.clientX));
-    this.elHand.addEventListener('mouseleave', () => this._handPointer(null));
+    this._zoom = -1;
+    // mouse events a touch screen synthesises after a tap (touch has its own handlers below)
+    const fromTouch = (e) => (e.pointerType && e.pointerType !== 'mouse') || performance.now() - (this._touchT ?? -1e9) < 900;
+    this.elHand.addEventListener('mousemove', (e) => { if (!fromTouch(e)) this._handPointer(e.clientX); });
+    this.elHand.addEventListener('mouseleave', (e) => { if (!fromTouch(e)) this._handPointer(null); });
     this.elHand.addEventListener('click', (e) => {
+      if (fromTouch(e)) return;
       const i = this._handIndex(e.clientX), c = this._handCards[i];
       if (c) this.cb.onCard?.(c.uid, i);
     });
+    this._listenHandTouch();
     this._onResize = () => { this._handHtml = null; if (this.state) this.renderHand(); };
     window.addEventListener('resize', this._onResize);
     this.elInspect.addEventListener('click', (e) => {
@@ -337,8 +352,67 @@ export class Hud {
     el.classList.toggle('cf-ext', mode === 'ext');
     el.classList.toggle('cf-tuck', mode === 'tuck');
     if (L) el.style.height = `${HAND.zone[mode]}px`;
-    el.querySelectorAll('.cf-card').forEach((c, i) => c.classList.toggle('cf-hot', this.handExt && i === this.handHot));
+    el.querySelectorAll('.cf-card').forEach((c, i) => {
+      c.classList.toggle('cf-hot', this.handExt && i === this.handHot);
+      c.classList.toggle('cf-zoom', i === this._zoom);
+    });
+    el.classList.toggle('cf-zoomed', this._zoom >= 0);
     el.dataset.hot = this.handExt ? String(this.handHot) : '';
+  }
+  // Touch: a tap on the lowered hand raises it; a tap on the raised hand picks the card under the
+  // finger; holding a card enlarges it to read (sliding browses, lifting puts it back, picks
+  // nothing); a touch anywhere else lowers the hand again.
+  _listenHandTouch() {
+    const el = this.elHand, HOLD_MS = 380, SLOP = 14;
+    let t = null;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      e.preventDefault();
+      this._touchT = performance.now();
+      try { el.setPointerCapture(e.pointerId); } catch { /* already released */ }
+      const mine = t = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, moved: false };
+      mine.timer = setTimeout(() => { if (t === mine && !mine.moved) { mine.zoom = true; this._zoomAt(mine.x); } }, HOLD_MS);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!t || e.pointerId !== t.id) return;
+      t.x = e.clientX;
+      if (t.zoom) this._zoomAt(t.x);
+      else if (Math.hypot(e.clientX - t.x0, e.clientY - t.y0) > SLOP) { t.moved = true; clearTimeout(t.timer); }
+    });
+    const up = (e) => {
+      if (!t || e.pointerId !== t.id) return;
+      const mine = t;
+      t = null;
+      clearTimeout(mine.timer);
+      this._touchT = performance.now();
+      if (mine.zoom) { this._zoomAt(null); return; }
+      if (e.type === 'pointercancel' || mine.moved || !this._handCards.length) return;
+      if (!this.handExt) { this.handExt = true; this.handHot = -1; this._applyHand(); return; }
+      const i = this._handIndex(e.clientX), c = this._handCards[i];
+      if (c) this.cb.onCard?.(c.uid, i);
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    const lower = (e) => {
+      if (!el.isConnected) { document.removeEventListener('pointerdown', lower, true); return; }
+      if (e.pointerType === 'mouse' || !this.handExt || el.contains(e.target)) return;
+      this.handExt = false; this.handHot = -1;
+      this._applyHand();
+    };
+    document.addEventListener('pointerdown', lower, true);
+  }
+  // Enlarge the card under client x (null: none), raising the hand if it is down.
+  _zoomAt(x) {
+    const i = x == null ? -1 : this._handIndex(x);
+    if (i >= 0 && !this.handExt) { this.handExt = true; this.handHot = -1; }
+    if (i === this._zoom && x != null) return;
+    this._zoom = i;
+    this.elHand.style.setProperty('--zoom', Math.max(1.3, Math.min(2.2, (window.innerHeight - 70) / HAND.h)).toFixed(2));
+    this._applyHand();
+  }
+  setCancel(label) {
+    this.btnCancel.classList.toggle('cf-hidden', !label);
+    if (label) this.btnCancel.lastElementChild.textContent = label;
   }
   // Column step so the extended hand (plus the emphasised card's overhang) stays clear of the
   // mana panel (left) and the turn controls (right).
@@ -488,6 +562,15 @@ export class Hud {
     </div>`;
   }
 
+  // Long rules text: step the font down until it fits the space left on the card.
+  _fitCardText() {
+    for (const el of this.elHand.querySelectorAll('.cf-ctext')) {
+      let f = 10;
+      el.style.removeProperty('--tf');
+      while (f > 6.5 && el.scrollHeight > el.clientHeight + 0.5) { f -= 0.5; el.style.setProperty('--tf', `${f}px`); }
+    }
+  }
+
   renderHand() {
     const s = this.state;
     if (!s) return;
@@ -509,7 +592,7 @@ export class Hud {
     this.elHand.classList.toggle('cf-hidden', !hand.length);
     this.elHand.classList.toggle('cf-waiting', !live);
     this.elHand.style.width = `${L.width}px`;
-    if (html !== this._handHtml) { this._handHtml = html; this.elHand.innerHTML = html; }
+    if (html !== this._handHtml) { this._handHtml = html; this.elHand.innerHTML = html; this._fitCardText(); }
     // the hand may have changed size under a still cursor: re-derive extended / emphasised
     if (this.handExt) {
       this.handHot = hand.length ? this._handIndex(this._handX) : -1;
@@ -588,8 +671,11 @@ export class Hud {
       : this.hotseat() ? `${this.who(w)} wins` : this.ctrl(w) === 'human' ? 'Victory' : 'Defeat';
     this.elOver.innerHTML = `<div class="cf-overbox"><div class="cf-overtitle cf-o${w}">${esc(title)}</div>
       <div>${esc(this.sideName(w))} destroyed ${esc(this.sideName(1 - w))}\u2019s commander on turn ${s.turn}.</div>
-      <button class="cf-rematch">${m?.spectator ? 'Back' : 'Rematch'}</button></div>`;
+      <button class="cf-rematch">${m?.spectator ? 'Main menu' : 'Rematch'}</button>
+      ${m?.spectator ? '' : '<button class="cf-tomenu">Main menu</button>'}</div>`;
     this.elOver.querySelector('.cf-rematch').onclick = () => this.cb.onRematch?.();
+    const back = this.elOver.querySelector('.cf-tomenu');
+    if (back) back.onclick = () => this.cb.onMenu?.();
   }
 
   // ---------------------------------------------------------------- feed

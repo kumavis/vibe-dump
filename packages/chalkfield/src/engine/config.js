@@ -4,7 +4,7 @@
 export const FIELD = { halfX: 24, halfZ: 16 };
 
 // Bump on any change to doc shape, rules or card data that would change a replay.
-export const SCHEMA_VERSION = 8;   // 8: twin_keeps archives outside the front wall; 7: twin_keeps wells moved into the keeps; 6: lanes map; 4: maps + walls (v2); 5: melee/engagement/capture blocked by walls
+export const SCHEMA_VERSION = 9;   // 9: deploy ring round commander/conduits, gyrocopter atk 1; 8: twin_keeps archives outside the front wall; 7: twin_keeps wells moved into the keeps; 6: lanes map; 4: maps + walls (v2); 5: melee/engagement/capture blocked by walls
 
 export const RULES = {
   baseIncome: 3,       // base mana on a player's first turn ...
@@ -25,6 +25,7 @@ export const RULES = {
   //            commander's centre, full table width): player 0 x <= cmd.x, player 1 x >= cmd.x;
   // 'radius' = within deployRange of the commander in any direction.
   deploy: { unit: 'line', emplacement: 'line', artifact: 'radius' },
+  deployRing: 3,       // 'line' deploy also allows this close (centre distance minus its radius) to the commander or a conduit
   deployRange: 8,      // 'radius' deploy: centre distance minus commander radius
   meleeRange: 1.5,     // attacker range <= this takes strike-back; engagement distance (edge)
   guardRadius: 3,      // edge distance between a guard and the unit it protects

@@ -684,3 +684,20 @@ seat 0 52-56% per map, average 15-16 player-turns on the open maps and 18 on twi
   over reads "<winner> destroyed <loser>'s commander on turn N".
 
 SCHEMA_VERSION bumps (maps and decks change replays).
+
+## Touch and home-screen app (as implemented)
+- `html.cf-touch` follows the last pointer used (inline script in index.html; starts on for a
+  coarse-only pointer). Every touch-only look is scoped to it, so a mouse desktop is unchanged.
+- Board (InputController, pointer events): tap = click. While aiming (card / ability targeting,
+  or an own unit selected in combat that can move or attack) one finger previews like hover:
+  drag and lift acts at the lift point, hold still to look (lifting then does nothing), lift
+  over a HUD panel to drop the drag. A plain tap on ground beyond the selected unit's reach
+  shows the move instead of walking part way. Not aiming, one finger pans. Two fingers: drag
+  pans, pinch zooms, twist turns the board; three fingers drag to tilt.
+- HUD: a tap raises the hand, a tap on the raised hand picks a card, holding a card enlarges it
+  (slide to browse), a touch elsewhere lowers it. Cancel / Deselect and View (back to the framed
+  camera) buttons sit above the turn controls. The log folds to its title (tap to open).
+  Phones in landscape (height <= 560) shrink the panels; after a camera reset the view lifts the
+  own commander clear of the resting hand (phones also zoom in to fill).
+- `public/manifest.webmanifest` + icons (standalone, relative start_url/scope) and the iOS meta
+  tags make it installable. No service worker on purpose (no stale cache for a prototype).

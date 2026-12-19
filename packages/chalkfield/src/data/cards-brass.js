@@ -62,7 +62,7 @@ export const BRASS_CARDS = [
   },
   {
     id: 'brass_gyrocopter', name: 'Gyrocopter', kind: 'unit', cost: 3, theme: T,
-    model: 'gyrocopter', stats: st(4, 2, 0, 7, 3, 0.7), keywords: ['rush', 'flying'], vfx: 'steam', attackVfx: 'shell',
+    model: 'gyrocopter', stats: st(4, 1, 0, 7, 3, 0.7), keywords: ['rush', 'flying'], vfx: 'steam', attackVfx: 'shell',
     text: 'Rush. Flying. Range 3.',
   },
   {

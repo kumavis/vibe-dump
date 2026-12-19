@@ -32,7 +32,20 @@ export class InputController {
       onAbility: (unitId, index) => this.pickAbility(unitId, index),
       onNext: () => this.act({ type: 'nextPhase' }),
       onEndTurn: () => this.act({ type: 'endTurn' }),
+      onCancel: () => this.cancel(),
+      onRecentre: () => this.view.recentreCamera?.(),
     });
+  }
+  // Touch UI is on (html.cf-touch, set in index.html from the last pointer used).
+  get touchUi() { return document.documentElement.classList.contains('cf-touch'); }
+  // Something is being aimed, so a one-finger drag previews (like hover) instead of panning.
+  aiming() {
+    if (this.locked) return false;
+    if (this.tgt) return true;
+    const s = this.state, e = this.selId && s.entities[this.selId];
+    if (!e || !this.own(e.id) || s.phase !== 'combat') return false;
+    const { mi, targets } = this.unitInfo(e);
+    return mi.canMove || targets.length > 0;
   }
 
   // ------------------------------------------------------------ state
@@ -301,6 +314,26 @@ export class InputController {
     this.refresh();
   }
 
+  // Touch: a tap (dragged = false) or the release of an aiming drag, at client (x, y). A plain tap
+  // on ground out of the selected unit's reach shows the move instead of walking part way there.
+  tap(x, y, dragged = false) {
+    const ev = { clientX: x, clientY: y, button: 0 };
+    const s = this.state, sel = s && this.selId && s.entities[this.selId];
+    if (!dragged && sel && !this.tgt && !this.locked && this.own(sel.id) && s.phase === 'combat'
+      && sel.kind !== 'emplacement' && sel.kind !== 'artifact' && this.E.getMoveInfo(s, sel.id).canMove) {
+      const p = this.view.pick(ev);
+      const to = !p.entityId && p.point && this.E.clampMove(s, sel.id, p.point);
+      if (to && Math.hypot(to.x - p.point.x, to.z - p.point.z) > 0.6) {
+        this.hover = p;
+        this.refresh();
+        this.hud.flash('Out of reach: tap inside the ring, or drag and release');
+        return;
+      }
+    }
+    this.hover = { point: null, entityId: null };
+    this.click(ev);
+  }
+
   // ------------------------------------------------------------ highlights / prompt
   refresh() {
     const s = this.state;
@@ -317,12 +350,13 @@ export class InputController {
     this.hud.setNextHint(!locked && this.onlyNextLeft());
     // tuck the hand away while aiming at the board (the own deploy zone sits behind it)
     this.hud.setTuck(!locked && (this.tgt || (this.selId && this.own(this.selId) && s.phase === 'combat')));
+    this.hud.setCancel?.(this.tgt && !locked ? 'Cancel' : this.selId != null ? 'Deselect' : null);
     if (this.pending) return;
     const h = { selectedId: this.selId, hoverId: this.hover.entityId ?? null };
     let prompt = '';
     if (this.tgt && !locked) prompt = this.targetingHighlights(h);
     else if (this.selId && !locked && this.own(this.selId)) prompt = this.unitHighlights(h);
-    if (!prompt && !locked && !this.selId && this.onlyNextLeft()) prompt = 'Nothing useful left \u2014 press <b>Next</b> (Space)';
+    if (!prompt && !locked && !this.selId && this.onlyNextLeft()) prompt = `Nothing useful left \u2014 press <b>Next</b>${this.touchUi ? '' : ' (Space)'}`;
     if (!prompt && !locked && !this.selId && s.phase === 'combat') prompt = 'Combat: select a unit to move and attack';
     const passive = this.passiveHighlights(h);
     this.view.setHighlights(locked && !this.selId ? { passive, hoverId: h.hoverId } : { ...h, passive });
@@ -362,7 +396,8 @@ export class InputController {
       if (spec.deploy === 'line') {
         const line = E.deployLine(s, s.active);
         if (line) h.deployZone = { owner: s.active, x: line.x };
-        prompt = `Place <b>${T.name}</b> anywhere in the shaded zone behind your commander`;
+        h.rangeRings = E.deployRings(s, s.active);   // ...or close to the commander / a conduit
+        prompt = `Place <b>${T.name}</b> in the shaded zone behind your commander, or in a ring`;
       } else prompt = `Place <b>${T.name}</b> within ${spans(spec.range)} of your commander`;
       if (hp) {
         const err = this.targetErr(hp);
@@ -412,7 +447,7 @@ export class InputController {
       h.ghosts = segs.map((g) => ({ defId: T.summon.unit, x: g.x, z: g.z, valid: g.valid && !firstErr, rot }));
       if (segs.length > 1 && !segs.some((g) => g.valid) && !why) why = 'No room there: every segment is blocked';
     }
-    return `${prompt}${step}${why ? ` \u00b7 <span class="cf-why">${why}</span>` : ''} <span class="cf-dim">\u00b7 right-click / Esc cancels</span>`;
+    return `${prompt}${step}${why ? ` \u00b7 <span class="cf-why">${why}</span>` : ''} <span class="cf-dim">\u00b7 ${this.touchUi ? 'tap, or drag and release' : 'right-click / Esc cancels'}</span>`;
   }
 
   unitHighlights(h) {
@@ -454,8 +489,9 @@ export class InputController {
       } else why = '<span class="cf-why">No clear path that way</span>';
     }
     const bits = [];
-    if (mi.canMove) bits.push(`click ground to move (${mi.apCost} AP${mi.apCost > 1 ? ', disengaging' : ''})`);
-    if (targets.length) bits.push('click a marked enemy to attack (1 AP)');
+    const verb = this.touchUi ? 'tap' : 'click';
+    if (mi.canMove) bits.push(`${verb} ground to move (${mi.apCost} AP${mi.apCost > 1 ? ', disengaging' : ''})`);
+    if (targets.length) bits.push(`${verb} a marked enemy to attack (1 AP)`);
     if (!bits.length && this.abilitiesUsable(e.id)) bits.push('use an ability from the panel');
     const head = `${name}: ${e.ap} AP left`;
     return why ? `${head} \u00b7 ${why}` : `${head} \u00b7 ${bits.length ? bits.join(', ') : 'nothing left to do'}`;
@@ -465,7 +501,10 @@ export class InputController {
   _listen() {
     const c = this.canvas;
     let raf = 0, last = null;
+    // mouse events a touch screen synthesises after a tap (touch has its own handlers below)
+    const fromTouch = (ev) => (ev.pointerType && ev.pointerType !== 'mouse') || performance.now() - (this._touchT ?? -1e9) < 900;
     const onMove = (ev) => {
+      if (fromTouch(ev)) return;
       last = ev;
       if (raf) return;
       raf = requestAnimationFrame(() => {
@@ -481,10 +520,11 @@ export class InputController {
       });
     };
     const onLeave = (ev) => {
+      if (fromTouch(ev)) return;
       if (ev.relatedTarget?.closest?.('.cf-inspect')) return; // keep the panel while reaching for its buttons
       this.hover = { point: null, entityId: null }; this.refresh();
     };
-    const onClick = (ev) => { if (ev.button === 0) this.click(ev); };
+    const onClick = (ev) => { if (ev.button === 0 && !fromTouch(ev)) this.click(ev); };
     let rdown = false;
     const onDown = (ev) => { if (ev.button === 2) rdown = true; };
     const onUp = (ev) => {
@@ -516,6 +556,105 @@ export class InputController {
         else if (this.view.busy) this.view.fastForward();
       }
     };
+    // ---- touch / pen (pointer events; the mouse keeps the handlers above)
+    // One finger: a tap acts like a click. While aiming (card / ability targeting, or an own unit
+    // selected in combat) a drag previews like hover and its release acts there; held still it
+    // only previews. Otherwise one finger pans. Two fingers: drag pans, pinch zooms, twist
+    // orbits. Three fingers: drag up / down tilts.
+    const SLOP = 10, HOLD_MS = 420;
+    const pts = new Map();
+    let g = null;   // gesture: { id, x0, y0, x, y, mode: tap|peek|aim|pan|multi, aim, timer, m }
+    let praf = 0;
+    const isTouch = (ev) => ev.pointerType === 'touch' || ev.pointerType === 'pen';
+    const preview = () => {
+      if (praf) return;
+      praf = requestAnimationFrame(() => {
+        praf = 0;
+        if (!g || !this.state || (g.mode !== 'aim' && g.mode !== 'peek')) return;
+        this.hover = this.view.pick({ clientX: g.x, clientY: g.y });
+        this.refresh();
+      });
+    };
+    const unhover = () => {
+      if (!this.hover.point && !this.hover.entityId) return;
+      this.hover = { point: null, entityId: null };
+      this.refresh();
+    };
+    const shape = () => {
+      const a = [...pts.values()], n = a.length;
+      const [p, q = p] = a;
+      return { n, cx: a.reduce((t, v) => t + v.x, 0) / n, cy: a.reduce((t, v) => t + v.y, 0) / n,
+        span: Math.hypot(q.x - p.x, q.y - p.y), ang: Math.atan2(q.y - p.y, q.x - p.x) };
+    };
+    const onPDown = (ev) => {
+      if (!isTouch(ev)) return;
+      ev.preventDefault();
+      this._touchT = performance.now();
+      try { c.setPointerCapture(ev.pointerId); } catch { /* already released */ }
+      pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pts.size === 1) {
+        g = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, mode: 'tap', aim: this.aiming() };
+        if (g.aim) {
+          const mine = g;
+          mine.timer = setTimeout(() => { if (g === mine && mine.mode === 'tap') { mine.mode = 'peek'; preview(); } }, HOLD_MS);
+        }
+        return;
+      }
+      if (g && g.mode !== 'multi') { clearTimeout(g.timer); if (g.mode === 'aim' || g.mode === 'peek') unhover(); }
+      g = { mode: 'multi', m: shape() };
+    };
+    const onPMove = (ev) => {
+      if (!isTouch(ev) || !pts.has(ev.pointerId)) return;
+      pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (!g) return;
+      if (g.mode === 'multi') {
+        if (pts.size < 2) return;
+        const m0 = g.m, m = g.m = shape();
+        if (m.n !== m0.n) return;
+        if (m.n >= 3) { this.view.orbitBy(0, (m.cy - m0.cy) * 0.005); return; }
+        this.view.panScreen(m.cx - m0.cx, m.cy - m0.cy);
+        if (m0.span > 24 && m.span > 24) this.view.zoomBy(m0.span / m.span);
+        let da = m.ang - m0.ang;
+        if (da > Math.PI) da -= 2 * Math.PI; else if (da < -Math.PI) da += 2 * Math.PI;
+        this.view.orbitBy(-da);   // the board turns with the fingers
+        return;
+      }
+      if (ev.pointerId !== g.id) return;
+      const dx = ev.clientX - g.x, dy = ev.clientY - g.y;
+      g.x = ev.clientX; g.y = ev.clientY;
+      const far = Math.hypot(g.x - g.x0, g.y - g.y0) > SLOP;
+      if (g.mode === 'tap' && far) {
+        clearTimeout(g.timer);
+        g.mode = g.aim ? 'aim' : 'pan';
+        if (g.mode === 'pan') { this.view.panScreen(g.x - g.x0, g.y - g.y0); return; }
+      } else if (g.mode === 'peek' && far) g.mode = 'aim';
+      if (g.mode === 'pan') this.view.panScreen(dx, dy);
+      else if (g.mode === 'aim' || g.mode === 'peek') preview();
+    };
+    const onPUp = (ev) => {
+      if (!isTouch(ev) || !pts.has(ev.pointerId)) return;
+      pts.delete(ev.pointerId);
+      this._touchT = performance.now();
+      if (!g) return;
+      if (g.mode === 'multi') { if (pts.size) g.m = shape(); else g = null; return; }
+      if (ev.pointerId !== g.id) return;
+      const t = g;
+      g = null;
+      clearTimeout(t.timer);
+      if (t.mode === 'pan') return;
+      if (ev.type === 'pointercancel' || t.mode === 'peek') { unhover(); return; }
+      if (t.mode === 'aim') {
+        // released over a HUD panel: the drag is dropped
+        if (document.elementFromPoint(ev.clientX, ev.clientY) !== c) { unhover(); return; }
+        this.tap(ev.clientX, ev.clientY, true);
+        return;
+      }
+      this.tap(ev.clientX, ev.clientY);
+    };
+    c.addEventListener('pointerdown', onPDown);
+    c.addEventListener('pointermove', onPMove);
+    c.addEventListener('pointerup', onPUp);
+    c.addEventListener('pointercancel', onPUp);
     c.addEventListener('mousemove', onMove);
     c.addEventListener('mouseleave', onLeave);
     c.addEventListener('click', onClick);
@@ -523,6 +662,10 @@ export class InputController {
     window.addEventListener('mouseup', onUp);
     window.addEventListener('keydown', onKey);
     this._off = () => {
+      c.removeEventListener('pointerdown', onPDown);
+      c.removeEventListener('pointermove', onPMove);
+      c.removeEventListener('pointerup', onPUp);
+      c.removeEventListener('pointercancel', onPUp);
       c.removeEventListener('mousemove', onMove);
       c.removeEventListener('mouseleave', onLeave);
       c.removeEventListener('click', onClick);

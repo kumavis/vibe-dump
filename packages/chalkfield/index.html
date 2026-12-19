@@ -2,16 +2,33 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Chalkfield</title>
   <link rel="icon" href="data:," />
+  <meta name="theme-color" content="#faf9f6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Chalkfield" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <script>
+    // Touch UI (html.cf-touch): on for a coarse-only pointer, then follows the last pointer used.
+    (function () {
+      var d = document.documentElement, mq = window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)');
+      if (mq && mq.matches) d.classList.add('cf-touch');
+      addEventListener('pointerdown', function (e) { d.classList.toggle('cf-touch', e.pointerType !== 'mouse'); }, { capture: true, passive: true });
+      // iOS Safari pinch-zooms the page through its own gesture events
+      document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    })();
+  </script>
   <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
   <canvas id="board"></canvas>
   <div id="hud"></div>
   <div id="net" class="cf-net cf-hidden"><i></i><span class="cf-netlabel">local</span><span id="mapname" class="cf-mapname"></span><button id="snd" class="cf-tog" title="Sound effects on / off">Sound</button><button id="shk" class="cf-tog" title="Screen shake on hits on / off (reduce motion)">Shake</button><button id="menu" title="Leave this game (it stays in the link)">Menu</button></div>
-  <div id="start" class="cf-start cf-compact">
+  <div id="start" class="cf-start">
     <div id="menu-box" class="cf-startbox">
       <h1>Chalkfield</h1>
       <p class="cf-sub">A skirmish on the table, a duel in the hand. Hold the wells, break the enemy commander.</p>
