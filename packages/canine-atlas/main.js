@@ -2,6 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { loadDog } from './surface'
 import { createSection } from './section'
+import { loadLayers } from './layers'
 import { unitsPerCm } from './grid'
 const $=selector=>document.querySelector(selector)
 document.querySelectorAll('button svg').forEach(svg=>svg.setAttribute('viewBox','0 0 24 24'))
@@ -21,6 +22,75 @@ const center=new V(450,-477,0)
 const OBLIQUE=4,CAMERA=5
 let mode=0,dog,section,span,queued=false
 const normal=new V(0,0,1)
+let layers,loading,states=['Whole','Whole','Whole']
+const menu=$('#layer-menu')
+function showMenu(open){
+  menu.hidden=!open
+  $('#layers').setAttribute('aria-expanded',open)
+}
+$('#layers').onclick=()=>showMenu(menu.hidden)
+addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#layer-menu,#layers'))showMenu(false)
+})
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!menu.hidden){showMenu(false);$('#layers').focus()}
+})
+const rows=['Skin','Bones','Organs'].map((name,i)=>{
+  const row=document.createElement('div')
+  row.setAttribute('role','group')
+  row.setAttribute('aria-label',name)
+  row.textContent=name
+  $('#layer-rows').append(row)
+  return ['Cut','Whole','Off'].map(state=>{
+    const b=document.createElement('button')
+    row.append(b)
+    b.textContent=state
+    b.onclick=()=>{
+      states[i]=state
+      if(!mode&&state==='Cut')choose(1)
+      else syncLayers()
+    }
+    return b
+  })
+})
+function syncLayers(){
+  rows.forEach((buttons,i)=>buttons.forEach(b=>{
+    b.setAttribute('aria-pressed',states[i]===b.textContent)
+    b.disabled=b.textContent==='Off'&&states.every((v,j)=>j===i||v==='Off')
+  }))
+  $('#layers').classList.toggle('active',states.some(s=>s!==(mode?'Cut':'Whole')))
+  invalidate()
+}
+$('#cutaway').onclick=()=>{
+  states=['Cut','Whole','Whole']
+  choose(1)
+  home(new V(-.42,.13,1))
+  showMenu(false)
+}
+$('#all-cut').onclick=()=>{
+  states.fill('Cut')
+  if(!mode)choose(1)
+  else syncLayers()
+  showMenu(false)
+}
+function warmLayers(){
+  if(loading)return
+  const status=$('#load')
+  status.textContent='Preparing layers…'
+  status.classList.add('busy')
+  loading=loadLayers(dog,section,plane).then(model=>{
+    layers=model
+    scene.add(layers)
+    status.classList.remove('busy')
+    invalidate()
+  }).catch(err=>{
+    console.error(err)
+    loading=null
+    choose(0)
+    status.textContent='Layers unavailable. Select again to retry.'
+    setTimeout(()=>status.classList.remove('busy'),3000)
+  })
+}
 
 const shadow=new T.Mesh(new T.PlaneGeometry(1500,900),new T.ShaderMaterial({
   transparent:true,depthWrite:false,
@@ -46,7 +116,16 @@ function draw(){
   $('.scale div').style.width=scale*cm+'px'
   $('.scale span').textContent=scale+' cm'
   if(section){
-    section.visible=!!mode
+    const filled=states.every(s=>s==='Cut')
+    const open=!filled&&states[0]!=='Whole'
+    if(open&&!layers){warmLayers();return}
+    if(layers)layers.visible=open
+    dog.mesh.visible=states[0]!=='Off'
+    shadow.visible=shadow.visible&&dog.mesh.visible
+    // Zero selects the conventional solid section. Each other bit
+    // requests the cap of one independently clipped surface.
+    const cut=(states[1]==='Cut'?1:0)|(states[2]==='Cut'?2:0)|(states[0]==='Cut'?4:0)
+    section.visible=filled||open&&cut!==0
     if(mode){
       // Anatomical +y points down. Use the exact orthographic view axis,
       // independent of pan, zoom, and the manual sliders' angular steps.
@@ -56,9 +135,12 @@ function draw(){
       const d=+depth.value/1000
       const dist=section.bounds.min*(1-d)+section.bounds.max*d
       plane.value.set(normal.x,normal.y,normal.z,-dist).multiplyScalar(flip)
-      section.compileSlice(renderer,camera,invalidate)
+      if(section.visible)section.compileSlice(renderer,camera,invalidate,filled?0:cut)
+      else section.exterior()
+      if(!open&&!filled)plane.value.set(0,0,0,-1)
     }else{plane.value.set(0,0,0,-1);section.exterior()}
-    dog.groom(camera)
+    if(open)layers.update(states)
+    if(dog.mesh.visible)dog.groom(camera,open)
   }
   renderer.render(scene,camera)
 }
@@ -115,7 +197,11 @@ function align(){
 }
 function choose(i){
   const keepPosition=(i===CAMERA&&mode!==0)||(i===OBLIQUE&&mode===CAMERA)
+  if(!i)states.fill('Whole')
+  else if(states.every(s=>s==='Whole'))states.fill('Cut')
+  else if(states[0]==='Whole')states[0]='Cut'
   mode=i
+  syncLayers()
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
   $('#adjust').hidden=!i
   $('#angles').hidden=i!==OBLIQUE

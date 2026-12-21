@@ -5,6 +5,7 @@ uniform sampler3D skin,noiseMap,skull,neural,marrow;
 uniform sampler2D profiles;
 uniform vec3 offset,dimensions;
 uniform float pitch;
+uniform int layers;
 varying vec3 P;
 flat varying vec4 A,B,C,D;
 vec4 noiseAt(vec3 p){return texture(noiseMap,p/64.)-.5;}
@@ -24,9 +25,19 @@ float loft(int index, vec3 p, float exponent, out vec2 q){
 }
 void main(){
   int kind=int(C.w+.5);
+  // In isolated layer views retain only the requested caps. The scan
+  // contains both mineral and neural tissue, resolved per sample below.
+  if(layers!=0&&kind!=28){
+    if(kind==0){
+      if((layers&4)==0)discard;
+    }else if(C.g==0.||(C.g==2.?(layers&1)==0:(layers&2)==0))discard;
+  }
   vec3 q=P-A.xyz;
+  #ifdef BAKE
+    if(kind==28)discard;
+  #endif
   if(kind==28){
-    if(any(greaterThan(abs(q),B.xyz)))discard;
+    if(layers==4||any(greaterThan(abs(q),B.xyz)))discard;
     vec3 coord=((P-vec3(24,165,-102))/.75+.5)/vec3(textureSize(skull,0));
     float density=texture(skull,coord).r;
     // 240 HU in the registered skull, with the continuous attenuation
@@ -43,6 +54,11 @@ void main(){
         gl_FragColor=vec4(30./255.,.24,density,0.);
       }
     }
+    if(layers!=0){
+      int scan=int(gl_FragColor.r*255.+.5);
+      bool bone=scan==28||scan==30;
+      if(bone?(layers&1)==0:(layers&2)==0)discard;
+    }
     gl_FragDepth=.001;
     return;
   }
@@ -51,15 +67,20 @@ void main(){
     if(length(q-ab*clamp(dot(q,ab)/max(.00001,dot(ab,ab)),0.,1.))>max(D.x,D.y)+10.)discard;
   }
   float edge=(127.5-texture(skin,(P/pitch+offset)/dimensions).r*255.)*.125;
-  if(kind!=0&&edge<7.2+1.1*texture(noiseMap,P/313.).r)discard;
+  // Close to the toes a blanket 4 mm inset erases entire phalanges.
+  float inset=7.2+1.1*texture(noiseMap,P/313.).r;
+  if(kind==2)inset=mix(inset,1.7,smoothstep(779.,855.,P.y));
+  if(kind!=0&&edge<inset)discard;
   vec4 largeN=noiseAt(P*.018),n=noiseAt(P*.051+largeN.xyz*.42),m=noiseAt(P*.19);
   vec3 bend=largeN.xyz*9.3+n.xyz*4.1+m.xyz*1.63;
   float wrinkle=1.8*n.w+1.3*m.w+noiseAt(P*.65).x;
-  vec3 p=P+bend*(kind==2||kind==22?.50:1.);
+  vec3 p=P+bend*(kind==2||kind==22?.32:1.);
   float sd=0.,r=1.,angle=atan(D.z,D.y+.0001),amount=C.r;
   vec3 pos=p-A.xyz;
   if(kind==0&&edge< -2.){gl_FragDepth=.999;gl_FragColor=vec4(26./255.,0.,0.,0.);return;}
   if(kind==0){
+    // Leave a rim of dermis and subcutis in the open-shell view.
+    if(layers!=0&&edge>8.2+wrinkle)discard;
     sd=edge;
     float subcut=edge+wrinkle+largeN.z*7.;
     if(edge<2.7){kind=26;}
@@ -202,6 +223,7 @@ void main(){
       }
     }
   }
+  if(layers!=0&&C.w==23.&&kind!=4&&kind!=5)discard;
   sd+=wrinkle*(kind==1||kind==6?.83:.32);
   if(sd<0.&&C.w>0.)discard;
   // Deeper samples win within a single sweep, eliminating the circular
@@ -211,5 +233,10 @@ void main(){
   // rather than painting a complete oval on top of another muscle.
   if(D.w<0.)depth=8.+34.*clamp(sd/(.6*r+9.),0.,1.)+.012*B.w;
   gl_FragDepth=1.-depth/1024.;
+  #ifdef BAKE
+    // Separate the surfaces along the lobar fissures of the lung.
+    if(kind==4&&sd<1.1)discard;
+    if(C.w!=23.)kind=int(C.g);
+  #endif
   gl_FragColor=vec4(float(kind)/255.,clamp(sd/28.,0.,1.),amount,fract(angle/3.141593));
 }

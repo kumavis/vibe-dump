@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Canine Atlas · Pied French Bulldog</title>
-  <script type="module" crossorigin src="./assets/index-D6FWcILT.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BGzL0gcj.css">
+  <script type="module" crossorigin src="./assets/index-CjEyIYX5.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-QlucVXSW.css">
 </head>
 <body>
 <header>
@@ -16,10 +16,16 @@
   <strong>Canine Atlas</strong><span class="sep"></span><span class="breed">French Bulldog <span>· Pied</span></span>
 </header>
 <div class="actions">
+  <button id="layers" aria-label="Layers" aria-expanded="false" aria-controls="layer-menu" title="Layers"><svg><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>Layers</span></button>
   <button id="info" aria-label="Model information" title="Model information"><svg><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></svg></button>
   <button id="reset" aria-label="Reset view" title="Reset view (R)"><svg><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
   <button id="expand" aria-label="Fullscreen" title="Fullscreen"><svg><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
 </div>
+<aside id="layer-menu" aria-label="Anatomy layers" class="glass" hidden>
+  <button id="cutaway"><svg><use href="#cube"/><path class="slice" d="M7.5 4.5 16.5 9.5v10l-9-5z"/></svg>Sagittal cutaway</button>
+  <div id="layer-rows"></div>
+  <button id="all-cut">Cut all layers</button>
+</aside>
 <div class="zoom glass">
   <button id="plus" title="Zoom in" aria-label="Zoom in"><svg><path d="M5 12h14M12 5v14"/></svg></button>
   <button id="minus" title="Zoom out" aria-label="Zoom out"><svg><path d="M5 12h14"/></svg></button>
@@ -50,6 +56,7 @@
   <h2>French Bulldog · Pied</h2>
   <p>Illustrative adult, approximately 32 cm at the withers. The skull uses a French bulldog CT. The fitted brain comes from a separate canine MRI atlas. Other regions are modelled from references. Organ shapes, dimensions and tissue colours are estimates. For orientation only.</p>
   <p>Drag to orbit. Scroll or pinch to zoom. Right-drag or use two fingers to pan. Sections always remove the side nearest you.</p>
+  <p>Use Layers to cut, show or hide each structure. Sagittal cutaway opens the skin while keeping the bones and organs whole. Cut all layers restores the filled section.</p>
   <p>Choose Camera to keep the section facing you while you orbit. Switch to Oblique to hold that angle or adjust it manually. Double-click the model to centre the view on a point.</p>
   <a href="https://www.fci.be/nomenclature/Standards/101g09-en.pdf" target="_blank" rel="noopener">FCI standard ↗</a>
   <a href="https://vanat.ahc.umn.edu/cadavSlabs/index.html" target="_blank" rel="noopener">Canine sections ↗</a>

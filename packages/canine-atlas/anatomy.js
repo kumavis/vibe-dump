@@ -9,7 +9,9 @@ export function anatomy(){
   const muscle=[1,0xbc4e40],deep=[1,0x973329],light=[1,0xd57559]
   const bone=[2,0xffecd0],fat=[3,0xeec18b],cart=[17,0xfee4bf]
   const wall=[8,0xdb8864],air=[7,0x331519],blood=[10,0x630e13],vein=[11,0x46212a]
-  let layer=0
+  // paint.g identifies the whole surface independently of the cut material
+  // (for example, the wall and lumen belong to the same vessel).
+  let layer=0,system=0,outer=0
   function loft(material,name){
     layer++
     const rows=stations[name]
@@ -25,7 +27,10 @@ export function anatomy(){
     b[3]=layer
     data.extent.push(...b)
     data.shape.push(...s)
-    data.paint.push((hex>>16)/255,((hex>>8)&255)/255,(hex&255)/255,kind)
+    const surface=outer || (system===2 ? (kind===24?24:2)
+      : system===1 ? (kind===1||kind===3||kind===10||kind===11?0:kind)
+      : [24,25].includes(kind)?kind:0)
+    data.paint.push((hex>>16)/255,surface,(hex&255)/255,kind)
   }
   let compartment=true
   function egg(material,x,y,z,l,h,w,angle=0){
@@ -45,10 +50,12 @@ export function anatomy(){
   function curve(points){
     return new CatmullRomCurve3(points.map(p=>new Vector3(...p))).getPoints((points.length-1)*4).map(p=>p.toArray())
   }
-  function tube(points,r,t,inside=air,outer=wall){
+  function tube(points,r,t,inside=air,shell=wall){
     const path=curve(points)
-    sweep(outer,r,path)
+    outer=system===1?([10,11].includes(inside[0])?inside[0]:8):0
+    sweep(shell,r,path)
     sweep(inside,r-t,path)
+    outer=0
   }
   const both=fn=>{fn(1);fn(-1)}
   egg([0,0],450,470,0,900,900,900)
@@ -123,6 +130,7 @@ export function anatomy(){
   })
   // Lungs, diaphragm, liver lobes and mesentery share the costal envelope
   compartment=false
+  system=1
   loft([23,0],'cavity')
   // Psoas, dorsal abdominal wall and mesenteric root
   both(s=>{
@@ -188,10 +196,12 @@ export function anatomy(){
   loft(blood,'leftVentricle')
   loft(vein,'rightAtrium')
   loft(blood,'leftAtrium')
+  outer=9
   for(const [x,y,z,h,a] of [[395,567,43,4,48],[399,550,15,3,42],[377,572,-28,4,50],[385,578,-8,3,29]]){
     egg([9,0],x,y,z,16,h,7,a)
     sweep(cart,[1.2,.45],[[x-8,y-8,z],[x-17,y-29,z*.8]])
   }
+  outer=0
   // Large vessels, bronchi and oesophagus
   tube([[378,531,12],[353,489,9],[370,456,16],[411,441,18],[497,422,15],[604,410,8],[695,420,5]],10,2.7,blood,muscle)
   tube([[369,468,12],[329,446,15],[277,389,24],[207,337,34]],6,2,blood,muscle)
@@ -200,7 +210,7 @@ export function anatomy(){
   both(s=>{
     tube([[698,421,3],[735,439,32*s],[744,487,62*s],[734,567,66*s]],5,1.5,blood)
     tube([[s>0?619:574,414,5],[s>0?615:581,424,30*s],[s>0?617:576,433,41*s]],4,1.5,blood)
-    tube([[374,475,54*s],[363,504,71*s],[385,538,86*s]],3.7,1.1,blood)
+    tube([[374,475,54*s],[363,504,71*s],[385,538,79*s]],3.7,1.1,blood)
     tube([[421,480,52*s],[440,494,66*s],[437,532,75*s]],4.3,1.5,blood)
     tube([[354,541,-7],[350,500,-3],[378,483,22*s],[430,480,55*s]],8,2,vein,muscle)
   })
@@ -217,9 +227,9 @@ export function anatomy(){
   both(s=>{
     const airway=(a,b,...path)=>branch(a,b,...path.map(([x,y,z])=>[x,y,z*s]))
     airway(9.8,4.5,[366,472,0],[391,469,30],[426,463,54],[470,453,53],[495,444,41])
-    airway(6.8,2.9,[388,469,26],[371,458,53],[342,467,58],[322,489,45])
-    airway(4,1.25,[350,462,59],[340,451,42],[320,463,34])
-    airway(3.7,1.4,[343,466,58],[350,489,68],[344,514,62])
+    airway(6.8,2.9,[388,469,26],[371,463,48],[342,477,44],[322,489,31])
+    airway(4,1.25,[350,474,46],[340,460,32],[320,474,26])
+    airway(3.7,1.4,[343,476,44],[350,489,53],[344,514,52])
     airway(3.3,1.1,[445,458,54],[450,445,43],[467,433,34])
     airway(4.6,1.5,[427,463,54],[444,486,73],[449,513,78])
     airway(3,1.2,[444,486,73],[432,501,82],[427,528,82])
@@ -232,12 +242,15 @@ export function anatomy(){
     airway(2.2,.86,[388,514,79],[378,530,84],[374,555,79])
     tube([[402,480,42*s],[427,473,58*s],[449,486,69*s]],3.1,.9,vein,light)
     tube([[398,483,41*s],[391,490,65*s],[395,515,77*s]],2.8,.86,vein,light)
-    tube([[377,484,42*s],[367,463,53*s],[351,470,53*s]],3.1,.92,vein,light)
+    tube([[377,484,42*s],[367,465,50*s],[351,470,44*s]],3.1,.92,vein,light)
     tube([[400,495,38*s],[423,497,64*s],[443,518,68*s]],2.7,.7,blood,light)
   })
   branch(4.2,1.4,[414,465,-49],[420,469,-27],[437,475,-7])
+  outer=17
   for(const [pts,r] of tree)sweep(cart,r,pts)
   for(const [pts,r] of tree)sweep(air,r.map(v=>v*.71),pts)
+  outer=0
+  system=2
   // Vertebral bodies, processes and spinal canal
   const neck=[[235,290],[248,306],[260,326],[271,347],[283,367],[297,386],[310,401]]
   const thorax=Array.from({length:13},(_,i)=>[326+i*19,409+4*Math.sin(i*.4)-.78*i])
@@ -280,11 +293,14 @@ export function anatomy(){
   both(s=>{
     const path=(r,...points)=>sweep(bone,r,points.map(([x,y,z])=>[x,y,s*z]))
     egg(bone,344,420,131*s,102,32,6,-54)
+    path([6,10,5],[299,481,132],[339,439,138],[389,353,131])
+    path([12,15,16],[290,496,114],[302,481,127],[318,452,131])
     path([12,7,8,13],[290,493,111],[299,520,112],[341,578,111],[367,610,109])
     egg(bone,294,502,s*111,18,15,18)
     path([9,7,6,11],[359,618,111],[348,681,112],[345,749,112],[350,785,112])
     path([11,6,4],[385,597,108],[371,653,108],[361,783,108])
     egg(bone,754,462,56*s,78,29,10,32)
+    path([10,14,12],[727,399,12],[709,403,34],[700,422,46])
     path([13,10,15,10],[694,419,41],[730,452,51],[763,487,55],[812,504,35])
     path(8,[815,508,38],[784,519,0])
     path([14,10,9,16],[765,482,65],[775,496,91],[743,562,96],[729,601,95])
@@ -292,16 +308,21 @@ export function anatomy(){
     path(4,[747,615,104],[805,689,112],[839,742,110])
     egg(bone,711,599,96*s,6,11,8)
     egg(bone,847,732,100*s,9,24,12,25)
+    path([11,12,11],[831,742,102],[844,750,102],[845,762,102])
     for(let digit=0;digit<4;digit++){
       const dz=(digit-1.5)*19
       for(const rear of [0,1]){
-        const x=rear?843:346,z=rear?102:110,y=rear?752:796
-        egg(bone,x,y,(z+dz*.51)*s,10,8,6)
-        path([5,4,5],[x,y+7,z+dz*.54],[x,y+32,z+dz*.72],[x-4,853,z+dz])
-        path([5,4,3],[x-9,859,z+dz],[x-27,863,z+dz],[x-41,882,z+dz])
+        const x=rear?843:346,z=rear?102:110,y=rear?764:796
+        const toe=dz*(rear?.92:1),spread=rear?.39:.52
+        egg(bone,x+5,y,(z+dz*spread)*s,11,9,6)
+        const tx=x-40+Math.abs(dz)*.39+(rear?3:0)
+        path([5,3.7,5.3],[x+6,y+7,z+dz*spread],[x+5,(y+851)*.5,z+dz*(spread+.08)],[x,855,z+toe*.72])
+        path([4.8,4,5],[x-4,860,z+toe*.74],[x-14,860,z+toe*.91],[tx+8,865,z+toe])
+        path([4.5,4.5,3],[tx+6,867,z+toe],[tx,873,z+toe],[tx-12,881,z+toe])
       }
     }
   })
+  system=0
   // Brachycephalic head, oral and nasal passages
   egg(air,116,292,0,61,10,49,2)
   egg(air,151,324,0,76,11,49,7)
@@ -328,7 +349,7 @@ export function anatomy(){
     egg(deep,195,351,21*s,39,9,14,26)
   })
   // Estimated connection of the registered medulla to the cervical cord
-  sweep([24,0],[7,6,5],[[221,283,0],[237,285,0],canal[0]])
+  sweep([24,0],[7,6,5],[[213,279,0],[237,285,0],canal[0]])
   // One high-priority scan volume. Empty samples retain the underlying
   // soft tissues, oral structures, external ear and nasal passages.
   egg([28,0],156,277.5,0,132,112.5,102)

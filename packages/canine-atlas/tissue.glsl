@@ -51,6 +51,7 @@ void main(){
   }
   if(weight>.001)a=total/weight;
   int k=int(a.x*255.+.5);
+  if(k==0)discard;
   if(k==31)k=3;
   float d=a.y*28.,ang=a.w*3.141593;
   if(k==9)ang=.82;

@@ -96,15 +96,18 @@ export async function createSection({mesh,sdf},plane){
   const u=new T.Vector3(),v=new T.Vector3(),centre=new T.Vector3()
   const noiseMap={value:noiseVolume()}
   const basis={u:{value:u},v:{value:v},centre:{value:centre},span:{value:1320},noiseMap,plane}
+  group.textures={noiseMap,atlas:{value:atlas}}
+  const layers={value:0}
   const compiler=new T.Scene()
   const fields=new T.Mesh(geo,new T.ShaderMaterial({
-    uniforms:{...basis,marrow:{value:marrow},skull:{value:skull},neural:{value:neural},skin:{value:sdf},profiles:{value:profiles},
+    uniforms:{...basis,layers,marrow:{value:marrow},skull:{value:skull},neural:{value:neural},skin:{value:sdf},profiles:{value:profiles},
       offset:{value:new T.Vector3(.5,.5,mid+.5)},
       dimensions:{value:new T.Vector3(nx,ny,nz)},pitch:{value:step}},
     vertexShader,fragmentShader:fieldShader,side:T.DoubleSide
   }))
   fields.frustumCulled=false
   compiler.add(fields)
+  if(import.meta.env?.DEV)group.bake={compiler,fields,basis}
   const field={value:null}
   const panel=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms:{...basis,atlas:{value:atlas},detail:{value:detail},field},
@@ -158,7 +161,12 @@ export async function createSection({mesh,sdf},plane){
     }
     return box.expandByScalar(6).intersect(whole)
   }
-  group.compileSlice=(renderer,camera,redraw)=>{
+  group.compileSlice=(renderer,camera,redraw,cut=0)=>{
+    if(layers.value!==cut){
+      layers.value=cut
+      panel.material.depthTest=!!cut
+      cached.makeEmpty()
+    }
     camera.updateMatrixWorld()
     const moved=!sameSlice(plane.value)
     if(moved){
