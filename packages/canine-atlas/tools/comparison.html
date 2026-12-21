@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canine Atlas · Section review</title>
+<style>
+*{box-sizing:border-box}
+body{background:#111316;color:#f4f6f8;margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color-scheme:dark}
+main{max-width:min(1230px,151vh);margin:auto;padding:20px 28px}
+header,nav,.key,.bar,.tools,figure,.numbers{display:flex;align-items:center;gap:8px}
+header,.bar,.numbers{justify-content:space-between}
+h1{font-size:20px;letter-spacing:-.6px;margin:0}
+h1 span{color:#aab0b8;font-size:16px;margin-left:10px;padding-left:12px;border-left:1px solid #484b51;font-weight:400;letter-spacing:0}
+a{color:#f7c77a;text-underline-offset:3px}
+header a{text-decoration:none}
+button{font:inherit;border:0;cursor:pointer;color:#ddd;background:#25282e;padding:8px 14px;border-radius:9px;white-space:nowrap}
+button:hover{background:#363b41}
+button[aria-pressed=true]{background:#f6c77c;color:#241b0d}
+nav{margin:21px 0 10px;overflow:auto;padding-bottom:3px}
+nav button:last-child{margin-left:auto}
+.tools{flex-wrap:wrap;justify-content:space-between}
+.tools button{font-size:13px;background:none;padding:6px 9px;color:#aaaeb7;border-radius:4px}
+.tools button[aria-pressed=true]{color:white;box-shadow:inset 0 -2px #f7c77a}
+.key{color:#c7cbd2;gap:12px;font-size:13px}
+input{accent-color:#f7c77a;vertical-align:middle}
+figure{position:relative;margin:11px 0 0;gap:1px;overflow:hidden;border:1px solid #393d43;border-radius:13px;background:#393d43}
+.view{position:relative;width:50%;aspect-ratio:1;background:#14161a}
+canvas{width:100%;height:100%;display:block}
+.caption{position:absolute;top:12px;left:12px;border-radius:6px;background:#0c0f13df;padding:5px 9px;pointer-events:none;font-size:12px}
+#src{color:#81e2dc}
+#dst{color:#ffce85}
+.numbers{background:#1e2126;border-radius:12px;padding:13px 21px;gap:18px;flex-wrap:wrap;margin:12px 0}
+.numbers span{display:grid;color:#aaafb8;font-size:12px}
+strong{color:white;font-size:16px;font-variant-numeric:tabular-nums;font-weight:550;margin-top:2px}
+p{margin:8px 0;color:#b5bcc5;font-size:13px}
+@media(max-width:700px){main{padding:12px}h1{font-size:16px}h1 span{font-size:13px}button{padding:7px 10px}figure{display:grid}.view{width:100%}.numbers{display:grid;grid-template-columns:1fr 1fr;padding:13px}nav{margin:15px 0 5px}}
+</style>
+<main>
+<header><h1>Canine Atlas <span>Section review</span></h1><a href="canine-atlas.html">Open 3D ↗</a></header>
+<nav aria-label="Section"></nav>
+<div class="tools"><div id="structures" class="bar"></div><div class="key">
+<label><input type="checkbox" id="lines" checked> Contours</label>
+<label><input type="checkbox" id="diff"> Differences</label>
+</div></div>
+<figure>
+<div class="view"><canvas width="600" height="600"></canvas><span id="src" class="caption"></span></div>
+<div class="view"><canvas width="600" height="600"></canvas><span id="dst" class="caption">Rendered section</span></div>
+</figure>
+<div class="numbers" id="stats"></div>
+<p id="note"></p>
+<p>Dice measures area overlap from 0 to 1. Offset is the distance between mask centres. Dimensions are width × height at model scale. In difference mode, cyan marks reference-only tissue and amber marks render-only tissue.</p>
+</main>
+<script>
+const sections=/*DATA*/
+const find=s=>document.querySelector(s)
+const [left,right]=Array.from(document.querySelectorAll('canvas'),c=>c.getContext('2d'))
+let active,structure,revision=0
+function buttons(el,names,fn){
+  el.replaceChildren()
+  for(const name of names){
+    const btn=document.createElement('button')
+    btn.textContent=name
+    el.append(btn)
+    btn.onclick=()=>{
+      for(const b of el.children)b.setAttribute('aria-pressed',String(b===btn))
+      fn(name)
+    }
+  }
+  el.firstChild.click()
+}
+async function unpack(encoded){
+  const response=await fetch('data:application/octet-stream;base64,'+encoded)
+  return new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+}
+async function choose(name){
+  const id=++revision
+  const c=sections.find(x=>x.name===name)
+  const img=new Image()
+  img.src=c.render
+  const [raw,gpu]=await Promise.all([unpack(c.raw),unpack(c.gpu),img.decode()])
+  if(id!==revision)return
+  active={...c,img,raw,gpu}
+  buttons(find('#structures'),Object.keys(c.metrics),s=>{structure=s;draw()})
+}
+function draw(){
+  if(!active)return
+  const {img,raw,gpu,metrics}=active
+  const chest=structure==='Heart',bone=structure==='Skull'
+  const m=metrics[structure]
+  find('#src').textContent=chest?'Photograph trace · scaled':bone?'French bulldog · CT':'Canine atlas · MRI'
+  find('#note').innerHTML=chest?
+    'The cyan line follows a manual trace on <a href="https://vanat.ahc.umn.edu/cadavSlabs/thorax/ThTrImages/Thor8Trans.jpg">Minnesota thorax 8 ↗</a>. The trace is aligned to the model using rib width, spinal canal and sternum. The dogs and poses differ. This comparison informed the heart shape.':
+    'This checks resampling of the <a href="https://doi.org/10.6084/m9.figshare.26082811.v1">skull CT ↗</a> and <a href="https://doi.org/10.7298/4t8z-aw34">brain MRI ↗</a> after registration. The MRI is a population template fitted to the CT cavity. These checks cannot establish individual anatomy.'
+  const fmt=d=>d.widthMm.toFixed(1)+' × '+d.heightMm.toFixed(1)+' mm'
+  find('#stats').innerHTML=[['Dice overlap',m.dice.toFixed(3)],['Centre offset',m.centroidMm.toFixed(2)+' mm'],['Reference',fmt(m.reference)],['Render',fmt(m.render)],['Area difference',((m.render.areaMm2/m.reference.areaMm2-1)*100).toFixed(1)+'%']].map(([k,v])=>'<span>'+k+'<strong>'+v+'</strong></span>').join('')
+  const ref=new Uint8Array(360000),model=new Uint8Array(360000)
+  const l=left.createImageData(600,600)
+  right.drawImage(img,0,0)
+  const r=right.getImageData(0,0,600,600)
+  const grey=structure==='Brain'
+  for(let i=0;i<ref.length;i++){
+    ref[i]=chest?raw[i]:bone?raw[i*4+3]:!raw[i*4+3]&&raw[i*4+2]>=(grey?2:3)
+    model[i]=chest||bone?gpu[i]===1:gpu[i]>=(grey?2:3)
+    const value=chest?(ref[i]?62:19):raw[i*4+(bone?0:1)]
+    l.data.set([value,value+2,value+4,255],i*4)
+  }
+  const edge=(a,i)=>a[i]&&(!a[i-1]||!a[i+1]||!a[i-600]||!a[i+600])
+  const diff=find('#diff').checked,lines=find('#lines').checked
+  const cyan=[95,234,227,255],amber=[255,191,95,255]
+  for(let i=0;i<ref.length;i++){
+    if(diff&&ref[i]!==model[i]){
+      for(const q of [l,r])q.data.set(ref[i]?cyan:amber,i*4)
+    }else if(!diff){
+      if((lines||chest)&&edge(ref,i))l.data.set(cyan,i*4)
+      if(lines&&edge(model,i))r.data.set(amber,i*4)
+    }
+  }
+  left.putImageData(l,0,0)
+  right.putImageData(r,0,0)
+  for(const ctx of [left,right]){
+    ctx.fillStyle='#0d1014db';ctx.fillRect(10,550,96,40)
+    ctx.fillStyle='#fff';ctx.font='13px system-ui';ctx.fillText('20 mm',36,569)
+    ctx.fillRect(22,577,72,2)
+  }
+}
+find('#diff').oninput=find('#lines').oninput=draw
+buttons(find('nav'),sections.map(s=>s.name),choose)
+</script>
+</html>
