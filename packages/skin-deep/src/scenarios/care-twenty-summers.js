@@ -1,0 +1,155 @@
+// src/scenarios/care-twenty-summers.js — WP6. Twenty summers, with and without daily sunscreen (SPEC §4.1.6,
+// skincare §3e, §9.7). Z1 (x < 0): habitual unprotected sun; Z2 (x > 0): daily sunscreen. The person ages from 35 to
+// 55 on both halves, so Z2's values are intrinsic ageing alone. Each summer (June-August) switches on collagen-
+// cutting MMPs in Z1 (Z2 at 0.15x); the cumulative damage follows smoothstep tracks through the year-10 and
+// year-20 rows. A 4 mm actinic keratosis patch (Z3) appears inside Z1 by year 20.
+
+import { HOUR, DAY, YEAR } from '../core/timeline-math.js'
+import { PARTICLE } from '../core/contract.js'
+import { val } from '../data/anatomy.js'
+import { addZone, cloneJson } from '../core/state.js'
+import { trk, setFields, addHalfZones, gauge, emitter, view, DIRS, COMPARE_VIEW, EPIDERMIS_MAG, magnifierToggle, registerLabels, pinRefs, releaseAll } from './care-shared.js'
+
+const Y10 = 10 * YEAR
+const Y20 = 20 * YEAR
+// Clock 0 = 1 January at age 35. Summer = 1 June (day 151) to 1 September (day 243).
+const SUMMER = Object.freeze({ start: 151 * DAY, end: 243 * DAY })
+export const SUMMERS = Object.freeze(Array.from({ length: 20 }, (_, k) => [k * YEAR + SUMMER.start, k * YEAR + SUMMER.end]))
+/** The sunscreen half sees 0.15x the MMP induction (§4.1.6). */
+export const Z2_MMP_FACTOR = 0.15
+// Burns in the unprotected habit (design: two a summer, 20 June and 25 July); each dips procollagen synthesis to
+// fibroActivity 0.2 for one day (§4.1.6; fisher1997 ~80 % procollagen loss at 24 h).
+const BURN_DAYS = [171, 206]
+
+/** MMP envelope of the current summer (0..1): induced within days of daily exposure, gone ~a week after it ends. */
+export function mmpEnvelope(sec) {
+  for (const [a, b] of SUMMERS) {
+    if (sec > a && sec < b + 7 * DAY) return trk(sec, [[a, 0], [a + 3 * DAY, 1], [b, 1], [b + 7 * DAY, 0]])
+  }
+  return 0
+}
+function activeSummer(sec) {
+  return SUMMERS.find(([a, b]) => sec > a && sec < b + 7 * DAY) ?? null
+}
+function burnDip(sec) {
+  const k = Math.floor(sec / YEAR)
+  if (k < 0 || k > 19) return 0
+  let d = 0
+  for (const day of BURN_DAYS) {
+    const t0 = k * YEAR + day * DAY
+    d = Math.max(d, trk(sec, [[t0, 0], [t0 + HOUR, 1], [t0 + 23 * HOUR, 1], [t0 + DAY, 0]]))
+  }
+  return d
+}
+
+// Solar spots in Z1 (global positions, inside x <= -0.3 and clear of the AK patch): lentigines 1-3 mm across,
+// two by year 10 and a third by year 20, plus two white guttate spots by year 20.
+const SPOTS = [
+  { c: [-1.8, -2.8], r: 1.0, kind: 'lentigo', amount: [[3 * YEAR, 0], [Y10, 0.7], [Y20, 1]] },
+  { c: [-3.9, -0.6], r: 0.6, kind: 'lentigo', amount: [[3 * YEAR, 0], [Y10, 0.7], [Y20, 1]] },
+  { c: [-4.0, -3.6], r: 0.7, kind: 'lentigo', amount: [[Y10, 0], [Y20, 0.8]] },
+  { c: [-1.2, -0.5], r: 0.6, kind: 'guttate', amount: [[Y10, 0], [Y20, 0.8]] },
+  { c: [-1.0, 4.2], r: 0.5, kind: 'guttate', amount: [[Y10, 0], [Y20, 0.8]] },
+]
+export const AK = Object.freeze({ c: [-2.5, 2], r: 2 }) // 4 mm patch
+
+function update(state, sec) {
+  const [z1, z2] = addHalfZones(state, 'Habitual unprotected sun', 'Daily sunscreen', 0.15)
+  const v0 = val('viableEpidermisUm')
+  setFields(z1.fields, {
+    'dermis.elastosis': trk(sec, [[0, 0], [Y10, 0.35], [Y20, 0.8]]),
+    'dermis.grenzUm': trk(sec, [[Y10, 80], [Y20, 60]]),
+    'dermis.collagen': trk(sec, [[0, 1], [Y10, 0.85], [Y20, 0.7]]),
+    'dermis.fibroCollapse': trk(sec, [[0, 0], [Y20, 0.5]]),
+    'dej.flatten': trk(sec, [[0, 0], [Y20, 0.35]]),
+    'epi.viableUm': trk(sec, [[0, v0], [Y20, 50]]),
+    'vessels.telangiectasia': trk(sec, [[0, 0], [Y20, 0.4]]),
+    'dermis.mmp': mmpEnvelope(sec),
+    'dermis.fibroActivity': 1 - 0.8 * burnDip(sec),
+    'surface.pigment.spots': SPOTS.map((s) => ({ c: s.c, r: s.r, kind: s.kind, amount: Math.round(trk(sec, s.amount) * 1e4) / 1e4 })),
+  })
+  setFields(z2.fields, {
+    'dermis.elastosis': trk(sec, [[0, 0], [Y10, 0.05], [Y20, 0.12]]),
+    'dermis.collagen': trk(sec, [[0, 1], [Y10, 0.97], [Y20, 0.92]]),
+    'dej.flatten': trk(sec, [[0, 0], [Y20, 0.1]]),
+    'epi.viableUm': trk(sec, [[0, v0], [Y20, 55]]),
+    'dermis.mmp': Z2_MMP_FACTOR * mmpEnvelope(sec),
+  })
+
+  // Z3: the actinic keratosis patch, inside Z1, so it carries Z1's dermis plus the AK epidermis (atypia in the lower
+  // third, adherent yellow-white scale, §4.1.6; scale 0.5 as AK I in §4.2.5). It grows in over years 10-20.
+  if (sec > Y10) {
+    const g = trk(sec, [[Y10, 0], [Y20, 1]])
+    const z3 = addZone(state, { id: 'Z3', label: 'Actinic keratosis', mask: { kind: 'disc', c: AK.c, r: AK.r }, feather: 0.3 })
+    z3.fields = cloneJson(z1.fields)
+    const atypia = 0.33 * g
+    setFields(z3.fields, {
+      'surface.pigment.spots': [],
+      'epi.atypia': atypia,
+      'surface.scale': 0.5 * g,
+      'surface.scaleKind': 'adherent',
+      // no AK without atypical cells (same rule as cond-ak-scc): the kind switches on once the clone is visible
+      'tumour.kind': atypia > 0.01 ? 'ak' : 'none',
+      'tumour.radiusMm': atypia > 0.01 ? AK.r : 0,
+    })
+  }
+
+  const summer = activeSummer(sec)
+  if (summer) {
+    const box = (x0, x1) => ({ kind: 'box', min: [x0, -5, -0.45], max: [x1, 5, -0.07] }) // papillary + upper reticular
+    state.particles.push(
+      emitter(PARTICLE.MMP_SCISSOR, { zone: 'Z1', region: box(-5, 0), rate: 1, seed: 61, from: summer[0], to: summer[1] + 7 * DAY }),
+      emitter(PARTICLE.MMP_SCISSOR, { zone: 'Z2', region: box(0, 5), rate: Z2_MMP_FACTOR, seed: 62, from: summer[0], to: summer[1] + 7 * DAY }),
+    )
+  }
+
+  state.gauges.push(
+    gauge('years', 'Years', sec / YEAR, 'y', 0, 20),
+    gauge('collagen-Z1', 'Collagen, unprotected', z1.fields.dermis.collagen, '×', 0, 1.2, { zone: 'Z1', marks: [{ v: 1, label: 'age 35' }] }),
+    gauge('collagen-Z2', 'Collagen, daily sunscreen', z2.fields.dermis.collagen, '×', 0, 1.2, { zone: 'Z2', marks: [{ v: 1, label: 'age 35' }] }),
+  )
+  state.props.ageYears = Math.round((35 + sec / YEAR) * 10) / 10
+  state.props.magnifierToggle = magnifierToggle([
+    { label: 'Unprotected', zone: 'Z1', view: DERMIS_MAG(-1.5) },
+    { label: 'Daily sunscreen', zone: 'Z2', view: DERMIS_MAG(1.5) },
+  ])
+}
+
+/** Upper dermis on the radial face: epidermis, grenz zone and the elastotic band in one field. */
+const DERMIS_MAG = (x) => EPIDERMIS_MAG(x, 0.22, 0.45)
+const FACE = view('face:-y:x=0:d=0.5', DIRS.FACE_ON, 3)
+const SOURCES = ['fisher1996', 'fisher1997', 'griffiths1993', 'hughes2013', 'varani2006', 'weedon', 'mckee']
+let handles = []
+
+export default {
+  id: 'care-twenty-summers',
+  mode: 'care',
+  title: 'Twenty summers, with and without daily sunscreen',
+  subtitle: 'Same arm, two habits, twenty years',
+  priority: 'P1',
+  clock: { kind: 'linear', spanSec: 20 * YEAR },
+  playSeconds: 45,
+  variants: [],
+  keyframes: [
+    { sec: 0, label: 'Year 0', caption: 'Same arm, two habits, twenty years.', view: COMPARE_VIEW, highlights: ['dermis'] },
+    { sec: SUMMERS[0][0], label: 'Summer', caption: 'Even sun that never burns switches on collagen-cutting enzymes for days.', view: FACE, highlights: ['collagen', 'papillary-dermis'] },
+    { sec: Y10, label: 'Year 10', caption: 'Damaged elastic material builds up beneath a spared band.', view: FACE, highlights: ['solar-elastosis', 'grenz-zone'] },
+    { sec: Y20, label: 'Year 20', caption: 'Unprotected: sagging collagen, mottled pigment, a precancer. Protected: close to its age.', view: COMPARE_VIEW, highlights: ['solar-elastosis', 'surface'] },
+  ].map((k) => ({ magnifier: DERMIS_MAG(-1.5), ...k })),
+  sources: SOURCES,
+  caveats: [
+    'Collagen loss of 20-50 % and the epidermal thinning magnitudes are unverified.',
+    'The protected side follows Hughes 2013 (no detectable increase in photoaging over 4.5 years), extrapolated.',
+    'MMP "scissors" are symbolic markers of enzyme activity, not molecules drawn to scale.',
+  ],
+  enter(ctx) {
+    handles = [
+      ...registerLabels(ctx, [{ id: 'solar-elastosis', anchor: 'face:-y:x=-2.5:d=0.3' }, { id: 'grenz-zone', anchor: 'face:-y:x=-2.5:d=0.1' }], SOURCES),
+      ...pinRefs(ctx, ['face:-y:x=-1.5:d=0.22', 'face:-y:x=1.5:d=0.22'], 0.12),
+    ]
+  },
+  update,
+  exit() {
+    releaseAll(handles)
+  },
+}

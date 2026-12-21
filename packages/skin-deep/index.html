@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Skin Deep</title>
+    <link rel="stylesheet" href="./src/ui/style.css" />
+  </head>
+  <body>
+    <!-- SCAFFOLD STUB (WP5 owns this markup): every DOM id of SPEC §5.12 with minimal markup. -->
+    <div id="app">
+      <div id="canvas-host" role="img" aria-label="Skin Deep: a true-scale block of forearm skin"></div>
+      <div id="boot">Loading the skin block…</div>
+      <header id="topbar">
+        <nav id="mode-tabs">
+          <button data-mode="anatomy">Anatomy</button>
+          <button data-mode="care">Skin care</button>
+          <button data-mode="conditions">Conditions</button>
+          <button data-mode="cuts">Cuts</button>
+        </nav>
+        <button id="refs-button" type="button">Sources</button>
+      </header>
+      <aside id="scenario-list"></aside>
+      <div id="variant-controls"></div>
+      <section id="info-card">
+        <h2 id="info-title"></h2>
+        <p id="info-caption"></p>
+        <div id="info-more"></div>
+        <div id="info-caveats"></div>
+        <div id="info-sources"></div>
+      </section>
+      <div id="timeline">
+        <button id="play" type="button">Play</button>
+        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scenario time" />
+        <span id="clock"></span>
+        <div id="ticks"></div>
+        <div id="phase-bands"></div>
+      </div>
+      <div id="gauges"></div>
+      <div id="scalebar"><div id="scalebar-bar"></div><span id="scalebar-label"></span><span id="fov"></span></div>
+      <div id="labels"></div>
+      <svg id="leaders"></svg>
+      <div id="presets">
+        <button data-preset="block">Block</button>
+        <button data-preset="surface">Surface</button>
+        <button data-preset="layers">Layers</button>
+        <button data-preset="epidermis">Epidermis</button>
+        <button data-preset="cell">Cell</button>
+      </div>
+      <div id="layers-panel">
+        <button id="toggle-glass" type="button">Glass</button>
+        <button id="toggle-microtome" type="button">Microtome</button>
+        <input id="microtome-slider" type="range" min="-5" max="5" step="0.01" value="0" aria-label="Microtome position" />
+        <button id="toggle-palette" type="button">H&amp;E colours</button>
+        <input id="hypodermis-slider" type="range" min="2" max="8" step="0.1" value="3.5" aria-label="Fat thickness (mm)" />
+        <button id="toggle-rare" type="button">Rare structures</button>
+        <button id="toggle-autocam" type="button" aria-pressed="true">Auto camera</button>
+      </div>
+      <div id="magnifier"><div id="magnifier-view"></div><span id="magnifier-badge"></span><div id="magnifier-scalebar"></div></div>
+      <div id="notice-truescale" hidden></div>
+      <section id="refs-panel" hidden></section>
+      <section id="structure-index" hidden></section>
+      <div id="live" aria-live="polite"></div>
+      <template id="estimate-badge"><span class="estimate">estimate</span></template>
+      <div id="gl-lost" hidden><p>Restoring the 3D view…</p><button id="gl-lost-reload" type="button">Reload</button></div>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
