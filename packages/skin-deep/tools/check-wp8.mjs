@@ -25,7 +25,7 @@ import { baselineState, finalizeState, hashState, stableStringify } from '../src
 import { FIELDS, LAYER_NAMES, PARTICLE_NAMES, ZONE_MASK_NAMES } from '../src/core/contract.js'
 import { sampleTissue, zoneWeight } from '../src/core/zones.js'
 import { layerAt, layerStack } from '../src/core/layers.js'
-import { floorDepth } from '../src/core/wound.js'
+import { floorDepth, woundCavity, woundColumn } from '../src/core/wound.js'
 import { getLayout } from '../src/core/layout.js'
 import { mulberry32 } from '../src/core/rng.js'
 import { MIN, HOUR, DAY, WEEK } from '../src/core/timeline-math.js'
@@ -673,6 +673,38 @@ for (const dir of ['along-arm', 'around-arm']) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// LEAD RESOLUTION LR-2 (WP8-R3): non-scarring wounds regenerate in place; the defect fills (wound.regen) and the
+// healed skin has no open cavity. Scarring wounds keep regen 0 (SCAR replaces their cavity instead).
+{
+  const openDepth = (state, x, y) => {
+    const c = woundColumn(x, y, state)
+    return c && c.inFootprint ? c.zTop - c.floorZ : 0
+  }
+  for (const care of ['dry', 'moist']) {
+    const s7 = at('cut-scratch', { care }, 7 * DAY)
+    const s28 = at('cut-scratch', { care }, 28 * DAY)
+    ok(openDepth(s7, 0, 2) === 0 && openDepth(s28, 0, 2) === 0, `scratch ${care}: no open defect at 7 d and 28 d (full epidermis, LR-2)`)
+    const st = layerStack(0, 2, s28)
+    ok(LAYER_NAMES[layerAt(0, 2, st.zTop - 0.005, s28).layer] === 'SC' && LAYER_NAMES[layerAt(0, 2, st.zTop - 0.03, s28).layer] !== 'AIR', `scratch ${care} 28 d: normal stack under the healed line`)
+  }
+  const g4 = at('cut-care-compare', {}, 4 * DAY)
+  ok(Math.abs(openDepth(g4, -2, -1) - 0.1) < 1e-9, 'graze dry 4 d: defect still 0.10 mm deep (not yet closed)')
+  const g8 = at('cut-care-compare', {}, 8 * DAY)
+  ok(openDepth(g8, 2, -1) <= 0.021 && openDepth(g8, 2, -1) > 0, 'graze moist 8 d: defect nearly filled (pink, smooth)')
+  const g21 = at('cut-care-compare', {}, 21 * DAY)
+  ok(openDepth(g21, -2, -1) === 0 && openDepth(g21, 2, -1) === 0, 'graze 21 d: both halves filled (near normal)')
+  ok(woundCavity(2, -1, layerStack(2, -1, g21).zTop - 0.05, g21) > 0, 'graze 21 d: no cavity SDF interior')
+  for (const id of ['cut-incision', 'cut-laceration']) {
+    const def = getScenario(id)
+    let maxRegen = 0
+    for (const v of combos(def)) {
+      const clock = clockOf(def, resolveVariants(def, v))
+      for (let i = 0; i <= 20; i++) for (const z of engine.evaluate(id, v, i / 20).zones) maxRegen = Math.max(maxRegen, z.fields.wound.regen)
+    }
+    ok(maxRegen === 0, `${id}: scarring wound keeps wound.regen 0 (SCAR fills it)`)
+  }
+}
+
 section('6. Keyframes, captions, caveats, sources, labels, enter/exit')
 
 const REQUIRED_LABELS = {
@@ -744,7 +776,7 @@ for (const id of IDS) {
     }
     eng.setScenario('anatomy-tour')
     ok(ctx.labels.list().filter((l) => REQUIRED_LABELS[id].includes(l)).length === 0, `${id}: exit removed every scenario label`)
-    ok(ctx.micro.pins().length === 0, `${id}: exit released the pinned bricks`)
+    ok(ctx.micro.pins().filter((p) => p.id !== 'anatomy-tour').length === 0, `${id}: exit released the pinned bricks`)
     ok(ctx.scenarioLayer.children.length === 0, `${id}: exit left ctx.scenarioLayer empty`)
     ok(!ctx.anchors.has('CUT.face') && !ctx.anchors.has('CUT.front') && !ctx.anchors.has('CUT.suture'), `${id}: exit removed its anchors`)
   }

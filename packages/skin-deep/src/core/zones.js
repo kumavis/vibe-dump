@@ -210,6 +210,7 @@ export function sampleTissue(state, x, y) {
   const acc = cloneJson(zones[0].fields)
   let film = zoneFilmUm(zones[0].fields)
   let elevDerm = zoneElevDermUm(zones[0].fields)
+  let elevBlis = zoneElevBlisterUm(zones[0].fields)
   const n = Math.min(zones.length, MAX_ZONES)
   for (let i = 1; i < n; i++) {
     const z = zones[i]
@@ -219,6 +220,7 @@ export function sampleTissue(state, x, y) {
     lerpFields(acc, src, w)
     film += (zoneFilmUm(z.fields) - film) * w
     elevDerm += (zoneElevDermUm(z.fields) * elev - elevDerm) * w
+    elevBlis += (zoneElevBlisterUm(z.fields) * elev - elevBlis) * w
   }
   // The current film thickness is packed per zone and lerped on the GPU (pack.js '@filmUm'); carry the same
   // blend as a non-enumerable property so JS twins agree (it never appears in JSON, hashes or clones).
@@ -226,11 +228,17 @@ export function sampleTissue(state, x, y) {
   // Same for the dermal share of the elevation (pack.js '@elevDermUm', SPEC-ERRATA RV-2): lerped per zone as
   // extraElevUm x elevDermal, so the SC/dermis split stays continuous across a feather.
   Object.defineProperty(acc, 'elevDermUm', { value: elevDerm, enumerable: false })
+  // and for the subepidermal-blister share (pack.js '@elevBlisterUm', LEAD RESOLUTION LR-1)
+  Object.defineProperty(acc, 'elevBlisterUm', { value: elevBlis, enumerable: false })
   return acc
 }
 
 function zoneElevDermUm(f) {
   return f.surface.extraElevUm * f.surface.elevDermal
+}
+
+function zoneElevBlisterUm(f) {
+  return f.surface.extraElevUm * f.surface.elevBlister
 }
 
 function zoneFilmUm(f) {
@@ -244,7 +252,7 @@ const acc64 = new Float64Array(ZONEF_FLOATS)
 
 /**
  * sampleZonesPacked(packed, x, y, out) — zero-allocation JS mirror of GLSL `sd_sampleZones` over the packed
- * uStateTex data (§5.4). Writes the ZONEF_FLOATS ZoneF floats (v0..v21) into `out` and returns it.
+ * uStateTex data (§5.4). Writes the ZONEF_FLOATS ZoneF floats (v0..v24) into `out` and returns it.
  */
 export function sampleZonesPacked(packed, x, y, out = new Float32Array(ZONEF_FLOATS)) {
   const W = STATE_TEX_W * 4

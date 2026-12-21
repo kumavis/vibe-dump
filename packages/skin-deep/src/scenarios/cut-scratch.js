@@ -6,8 +6,7 @@
 import {
   MIN, HOUR, DAY, DIRECTION_VARIANT, cutPath, cutFaceRef, cutFaceDir, view, BLOCK_VIEW, applyTracks, derivedZone,
   woundBandMask, raise, track, r4, REPAIR, coverGauge, emitter, pushActive, PK, phase, registerLabels, removeAll,
-  publishCutAnchors,
-} from './cut-shared.js'
+  publishCutAnchors, carryForward } from './cut-shared.js'
 import { DERIVED } from '../data/anatomy.js'
 
 const PATH_COORD = 2.0 // §4.3.1: path y = 2.0 (along-arm) / x = 2.0 (around-arm)
@@ -40,6 +39,12 @@ function z0Tracks(dry) {
     'wound.reepi': dry
       ? [[0, 0], [REPAIR.reepiOnsetSec, 0], [T.h24, 0.3], [T.d3, 0.7], [T.d7, 1]]
       : [[0, 0], [REPAIR.reepiOnsetSec, 0], [T.h24, 0.6], [T.d3, 1]],
+    // LEAD RESOLUTION LR-2 (SPEC-ERRATA WP8-R3): the surviving basal layer rebuilds the missing layers in place, so
+    // the 35 um defect fills from below; full epidermis by 7 d (§4.3.1 "7 d: full epidermis, thin SC"), the cavity
+    // is gone and the band shows its normal (thin-SC) stack. Ramps are design values on the table's anchors.
+    'wound.regen': dry
+      ? [[0, 0], [REPAIR.reepiOnsetSec, 0], [T.d3, 0.4], [T.d7, 1]]
+      : [[0, 0], [REPAIR.reepiOnsetSec, 0], [T.d3, 0.8], [T.d7, 1]],
   }
 }
 
@@ -124,7 +129,7 @@ export default {
     { key: 'care', label: 'Care', options: [{ value: 'dry', label: 'Left dry' }, { value: 'moist', label: 'Kept moist' }], default: 'dry' },
     { key: 'pih', label: 'Post-inflammatory pigment', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }], default: 'off' },
   ],
-  keyframes,
+  keyframes: (variants) => carryForward(keyframes(variants)),
   /** Timeline phase bands (SPEC-ERRATA WP8-1). No haemostasis: nothing bleeds. */
   phases: () => [phase('inflammation', T.s10, T.d3), phase('proliferation', REPAIR.reepiOnsetSec, T.d7)],
   sources: SOURCES,

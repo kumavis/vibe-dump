@@ -142,11 +142,12 @@ export function createCameraRig(ctx) {
   }
 
   // ---- views ------------------------------------------------------------------------------
-  function resolveTarget(target) {
+  function resolveTarget(target, near = null) {
     if (target === undefined || target === null) return null
     if (Array.isArray(target)) return v3(target)
     if (target.isVector3) return target.clone()
-    const p = ctx.anchors.get(target, { viewport: 'main', target: vpMain.target, H: vpMain.H })
+    const ref = near ? [near.x, near.y, near.z] : vpMain.target
+    const p = ctx.anchors.get(target, { viewport: 'main', target: ref, H: vpMain.H })
     return p ? v3(p) : null
   }
   function resolveDir(dir, targetRef, fallback) {
@@ -169,9 +170,9 @@ export function createCameraRig(ctx) {
     return fallback.clone()
   }
   /** view {target, dir?, H?} -> pose | null (target not resolvable now) */
-  function resolveView(view, base = currentPose()) {
+  function resolveView(view, base = currentPose(), near = null) {
     if (!view) return null
-    const target = view.target === undefined ? base.target.clone() : resolveTarget(view.target)
+    const target = view.target === undefined ? base.target.clone() : resolveTarget(view.target, near)
     if (!target) return null
     const dir = resolveDir(view.dir, view.target, base.dir)
     const d = Math.min(MAX_D, Math.max(MIN_D, view.H ? dOfH(view.H) : view.d ?? base.d))
@@ -219,10 +220,16 @@ export function createCameraRig(ctx) {
   // ---- presets (§1.3) ---------------------------------------------------------------------
   // Block returns to the default view; the others zoom onto what is at the centre of the main view (the first
   // tissue boundary hit), keeping the viewing direction, so the target sits where the camera can reach it.
+  // Portrait viewports (aspect < 1): the Block framing keeps >= 25 mm of visible WIDTH so the whole 10 mm block
+  // fits a phone (LEAD RESOLUTION LR-11, from WP1b-8); landscape keeps the §1.3 H = 20 mm exactly.
+  const blockH = () => {
+    const a = hostW / hostH
+    return a < 1 ? Math.min(hOfD(MAX_D), Math.max(PRESETS.block, 25 / a)) : PRESETS.block // capped by the 60 mm orbit limit
+  }
   function presetPose(name) {
     const H = PRESETS[name]
     if (H === undefined) throw new Error(`cameraApi.preset: unknown preset '${name}'`)
-    if (name === 'block') return { target: v3(DEFAULT_TARGET), dir: v3(DEFAULT_DIR), d: dOfH(H) }
+    if (name === 'block') return { target: v3(DEFAULT_TARGET), dir: v3(DEFAULT_DIR), d: dOfH(blockH()) }
     const pose = currentPose()
     const dir = pose.dir.clone().negate()
     const hit = ctx.pick?.intersect({ origin: camera.position, direction: dir }, { vp: vpMain, providersToo: false })
@@ -335,6 +342,8 @@ export function createCameraRig(ctx) {
   }
 
   // ---- auto camera (§5.10 rule 4) ---------------------------------------------------------
+  const STOPS_RETRY_FRAMES = 240
+  let stopsRetry = 0
   function applyStopsCamera() {
     const eng = ctx.engine
     if (!eng?.current?.def) return
@@ -348,10 +357,22 @@ export function createCameraRig(ctx) {
     try {
       // missing dir / H resolve against the default view, not the current camera, so the pose stays a pure
       // function of sec (§5.10 rule 4)
-      const base = { target: v3(DEFAULT_TARGET), dir: v3(DEFAULT_DIR), d: dOfH(PRESETS.block) }
-      const to = resolveView(blend.to, base)
-      if (!to) return
-      const from = blend.from && blend.alpha < 1 ? resolveView(blend.from, base) ?? to : to
+      const base = { target: v3(DEFAULT_TARGET), dir: v3(DEFAULT_DIR), d: dOfH(blockH()) }
+      // `brick:` stop targets ("nearest instance") are searched from the PREVIOUS stop's target, not from wherever
+      // the camera happens to be, so a stop always lands on the same cell (SPEC-ERRATA INT-8)
+      const fromPose = blend.from ? resolveView(blend.from, base) : null
+      let to = resolveView(blend.to, base, fromPose?.target ?? null)
+      // a `brick:` stop target resolves only once the bricks around it are live, and they go live only once the
+      // camera is near: hold the stop's framing on the previous stop's target meanwhile and retry per frame for a
+      // while (INTEGRATION, SPEC-ERRATA INT-8; tour stop 10 used to keep stop 9's pose, or the Block view)
+      if (!to) {
+        if (stopsRetry === 0) stopsRetry = STOPS_RETRY_FRAMES
+        const t = blend.to.target
+        if (!(typeof t === 'string' && t.startsWith('brick:') && fromPose)) return
+        to = resolveView({ ...blend.to, target: [fromPose.target.x, fromPose.target.y, fromPose.target.z] }, base)
+        if (!to) return
+      } else stopsRetry = 0
+      const from = blend.from && blend.alpha < 1 ? fromPose ?? to : to
       endFlight(false)
       setPose(camera, controls, lerpPose(from, to, blend.alpha, tmpPose))
       controls.update()
@@ -371,9 +392,16 @@ export function createCameraRig(ctx) {
     if (!kf?.view || !eng?.current?.playing || eng.stopsBlend()) return
     if (autoCamera() && !userRecently()) flyTo(kf.view).catch((e) => console.error('[skin-deep] keyframe flight:', e))
   })
-  ctx.bus.on(EVENTS.SCENARIO_CHANGED, () => {
+  let lastScenarioId = null
+  ctx.bus.on(EVENTS.SCENARIO_CHANGED, ({ id } = {}) => {
     lastStop = -1
     stopsSuspendedAt = -1
+    // choosing a NEW scenario is itself a request to see it: fly even right after a camera gesture (a preset click
+    // or an orbit within 5 s used to leave the camera wherever it was, e.g. at the Cell preset inside a wound
+    // scenario; SPEC-ERRATA INT-4). A variant change (same id) keeps the 5 s user hold.
+    const fresh = id !== lastScenarioId
+    lastScenarioId = id
+    if (fresh) lastUser = -Infinity
     // the state of the new scenario is evaluated right after this event: fly to its view on the next frame
     queueMicrotask(() => {
       const eng = ctx.engine
@@ -481,6 +509,12 @@ export function createCameraRig(ctx) {
   }
 
   function update() {
+    if (stopsRetry > 0 && !flight) {
+      stopsRetry--
+      const keep = stopsRetry
+      if (autoCamera() && ctx.engine?.current?.def && ctx.engine.stopsBlend()) applyStopsCamera()
+      if (stopsRetry !== 0) stopsRetry = keep // still unresolved: keep counting down instead of re-arming
+    }
     // main camera
     if (flight) {
       const k = Math.min(1, (now() - flight.t0) / flight.ms)
@@ -577,7 +611,7 @@ export function createCameraRig(ctx) {
     resize,
     resolveView,
     /** true while a flight is running */
-    isBusy: () => !!flight,
+    isBusy: () => !!flight || stopsRetry > 0,
     /** instant view set for tests (no flight, no user-interaction mark) */
     setView(view) {
       const pose = resolveView(view)

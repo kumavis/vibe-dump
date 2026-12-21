@@ -166,7 +166,8 @@ for (const p of ['humectant', 'occlusive', 'ceramide']) {
     { id, v: N, sec: 135 * MIN, caption: 'A swim strips most of the film.', Z1: { 'surface.film.spf': 6, 'surface.film.dryUm': 8 * 0.2 }, Z2: { 'surface.film.spf': 2, 'surface.film.dryUm': 3 * 0.2 } },
     { id, v: N, sec: nr24, caption: 'Without reapplying, protection collapses.',
       Z1: { 'surface.erythema': 0, 'epi.sunburnPerMm': 0, 'epi.cpd': present(30, 6), 'gauge:med-Z1': 0.47 },
-      Z2: { 'surface.erythema': 0.45, 'epi.sunburnPerMm': 10, 'epi.cpd': present(10, 2), 'gauge:med-Z2': 1.42 }, tol: { 'gauge:med-Z1': 0.011, 'gauge:med-Z2': 0.011 } },
+      // LEAD RESOLUTION LR-15 (WP6-R7): pink skin has dilated vessels, coupled at the §4.1.3 peak (0.7 <-> 1.6 / 1.5)
+      Z2: { 'surface.erythema': 0.45, 'epi.sunburnPerMm': 10, 'epi.cpd': present(10, 2), 'gauge:med-Z2': 1.42, 'vessels.lumen': 1 + 0.6 * (0.45 / 0.7), 'vessels.plexusDilation': 1 + 0.5 * (0.45 / 0.7) }, tol: { 'gauge:med-Z1': 0.011, 'gauge:med-Z2': 0.011, 'vessels.lumen': 0.001, 'vessels.plexusDilation': 0.001 } },
   )
   ok(Math.abs(induced.Z1 - 0.23) / 0.23 < 0.025 && Math.abs(induced.Z2 - 0.68) / 0.68 < 0.025, `§4.1.4 no-reapply induced CPD ${induced.Z1.toFixed(3)} / ${induced.Z2.toFixed(3)} vs table 0.23 / 0.68`)
 }
@@ -519,7 +520,7 @@ for (const id of IDS) {
     eng.setTime(0.5)
     eng.setScenario('anatomy-tour')
     ok(ctx.labels.list().length === 0, `${tag}: labels left after exit: ${ctx.labels.list()}`)
-    ok(ctx.micro.pins().length === 0, `${tag}: pins left after exit`)
+    ok(ctx.micro.pins().filter((p) => p.id !== 'anatomy-tour').length === 0, `${tag}: pins left after exit`)
     ok(ctx.anchors.list().length === anchorsBefore, `${tag}: anchors left after exit`)
     ok(ctx.scenarioLayer.children.length === 0, `${tag}: props left in scenarioLayer`)
     ok(eng.leaks.length === 0, `${tag}: engine leak report ${eng.leaks}`)

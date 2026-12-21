@@ -166,7 +166,7 @@ E('cond-ak-scc', {}, 8 * Y, 'Z1', {
 const CRYO = { path: 'cryotherapy' }
 E('cond-ak-scc', CRYO, 2 * Y, 'Z1', { 'surface.pallor': 1, 'epi.atypia': 0.33, 'epi.bm': 1 })
 E('cond-ak-scc', CRYO, 2 * Y, 'Z2', { 'surface.pallor': 1 }, { mask: { kind: 'disc', c: [0.8, -1.2], r: 3.5 } })
-E('cond-ak-scc', CRYO, 2 * Y + 1 * D, 'Z1', { 'surface.extraElevUm': 400, 'surface.elevDermal': 1, 'surface.erythema': 0.6, 'epi.bm': 1 })
+E('cond-ak-scc', CRYO, 2 * Y + 1 * D, 'Z1', { 'surface.extraElevUm': 400, 'surface.elevDermal': 0, 'surface.elevBlister': 1, 'surface.erythema': 0.6, 'epi.bm': 1 })
 E('cond-ak-scc', CRYO, 2 * Y + 21 * D, 'Z1', { 'epi.atypia': 0, 'surface.pigment.kind': 'hypopigment', 'surface.pigment.amount': 0.2, 'tumour.kind': 'none' })
 
 // §4.2.6 melanoma / naevus (Z1 blob at (0, 0))
@@ -368,7 +368,7 @@ for (const def of DEFS) {
     const st = eng.state
     eng.setScenario('anatomy-tour')
     check(`${vtag} exit: no labels left`, ctx.labels.list().length === 0, ctx.labels.list().join(','))
-    check(`${vtag} exit: no pins left`, ctx.micro.pins().length === 0)
+    check(`${vtag} exit: no pins left`, ctx.micro.pins().filter((p) => p.id !== 'anatomy-tour').length === 0)
     check(`${vtag} exit: no anchors left`, ctx.anchors.list().length === anchorsBefore)
     check(`${vtag} exit: scenario layer empty`, ctx.scenarioLayer.children.length === 0)
     check(`${vtag} exit: no leaks reported`, eng.leaks.length === 0, eng.leaks.join('; '))
@@ -433,6 +433,19 @@ const P = DEF['cond-psoriasis']
   }
   const order = [done(frac('epi.neutroSC', 20, 0)), done(frac('sc.parakeratosis', 1, 0.2)), done(frac('epi.granularLayers', 0, 2.5)), done(frac('epi.viableUm', 150, 75)), done(frac('vessels.lumen', 3.3, 1.3))]
   check('psoriasis clearing order: neutrophils, parakeratosis, granular, acanthosis, capillaries', order.every((v, i) => i === 0 || v >= order[i - 1]), order.join(' <= '))
+}
+
+{
+  // LEAD RESOLUTION LR-1 (WP7-R5): the cryo blister is a subepidermal serous cleft; the dermis stays put
+  const AK = DEF['cond-ak-scc']
+  const s = atSec(AK, { path: 'cryotherapy' }, 2 * Y + 1 * D)
+  const st = layerStack(0.8, -1.2, s)
+  const b0 = layerStack(0.8, -1.2, finalizeState(baselineState()))
+  check('cryo +1 d: 400 um subepidermal cleft at the lesion centre (dej - dermTop)', near((st.dej - st.dermTop) * 1000, 400, 1e-6), ((st.dej - st.dermTop) * 1000).toFixed(3))
+  check('cryo +1 d: dermis not lifted (papBot and dermis top as without the blister)', near(st.papBot, b0.papBot, 1e-9))
+  const s21 = atSec(AK, { path: 'cryotherapy' }, 2 * Y + 21 * D)
+  const t21 = layerStack(0.8, -1.2, s21)
+  check('cryo +21 d: cleft gone (healed)', near(t21.dej, t21.dermTop, 1e-12))
 }
 
 const ACD = DEF['cond-contact-dermatitis']

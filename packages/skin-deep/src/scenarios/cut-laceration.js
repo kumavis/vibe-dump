@@ -11,8 +11,7 @@ import {
 import {
   MIN, HOUR, DAY, WEEK, DIRECTION_VARIANT, isAlong, cutPath, cutFaceRef, cutFaceDir, view, applyTracks,
   derivedZone, woundBandMask, scarBandMask, raise, track, r4, REPAIR, tensileGauge, emitter, pushActive, PK, phase,
-  registerLabels, removeAll, publishCutAnchors, PROP_COLOURS, bladeTransected,
-} from './cut-shared.js'
+  registerLabels, removeAll, publishCutAnchors, PROP_COLOURS, bladeTransected, carryForward } from './cut-shared.js'
 import { pulse } from '../core/timeline-math.js'
 import { closestOnPath } from '../core/wound.js'
 import { domeProfile } from '../core/rng.js'
@@ -282,11 +281,27 @@ function stitchCurve() {
   return new CatmullRomCurve3(pts.map(([x, y, z]) => new Vector3(x, y, z)), true, 'centripetal')
 }
 
+const sutureMaterial = (ctx) => {
+  const clip = Array.isArray(ctx?.clipPlanes) && ctx.clipPlanes.length ? ctx.clipPlanes : null
+  return new MeshStandardMaterial({ color: PROP_COLOURS.suture, roughness: 0.35, metalness: 0, clippingPlanes: clip })
+}
+const gauzeMaterial = () => new MeshStandardMaterial({ color: PROP_COLOURS.gauze, roughness: 1, transparent: true, opacity: 0, depthWrite: false })
+
+/** Boot warm-up (SPEC-ERRATA WP8-12 / WP1b-13, LEAD RESOLUTION LR-14): one tiny mesh per prop material variant, so
+ * the first entry compiles nothing. The materials are kept (never disposed) so their programs stay cached. */
+function warmup(ctx) {
+  const g = new BoxGeometry(0.01, 0.01, 0.01)
+  return [sutureMaterial(ctx), gauzeMaterial()].map((m) => {
+    const mesh = new Mesh(g, m)
+    mesh.layers.set(LOD.PROPS)
+    return mesh
+  })
+}
+
 function buildProps(ctx, variants) {
   const group = new Group()
   group.name = 'cut-laceration-props'
-  const clip = Array.isArray(ctx.clipPlanes) && ctx.clipPlanes.length ? ctx.clipPlanes : null
-  const sutureMat = new MeshStandardMaterial({ color: PROP_COLOURS.suture, roughness: 0.35, metalness: 0, clippingPlanes: clip })
+  const sutureMat = sutureMaterial(ctx)
   const r = REPAIR.sutureDiameterMm / 2
   const tube = new TubeGeometry(stitchCurve(), 200, r, 8, true)
   const knot = new SphereGeometry(0.22, 12, 8) // ~3 throws of 0.15 mm thread
@@ -305,7 +320,7 @@ function buildProps(ctx, variants) {
     group.add(g)
     return g
   })
-  const gauzeMat = new MeshStandardMaterial({ color: PROP_COLOURS.gauze, roughness: 1, transparent: true, opacity: 0, depthWrite: false })
+  const gauzeMat = gauzeMaterial()
   const gauze = new Mesh(new BoxGeometry(11, 11, 1.2), gauzeMat) // folded gauze pad, larger than the block
   gauze.position.set(0, 0, 0.65)
   gauze.layers.set(LOD.PROPS)
@@ -350,7 +365,7 @@ export default {
     { key: 'infected', label: 'Infection', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }], default: 'off', when: (v) => v.closure === 'open' },
     { key: 'hypertrophic', label: 'Hypertrophic scar', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }], default: 'off', when: (v) => v.closure === 'sutured' && v.direction === 'along-arm' },
   ],
-  keyframes,
+  keyframes: (variants) => carryForward(keyframes(variants)),
   /** Timeline phase bands (SPEC-ERRATA WP8-1; overlapping, wounds §4). */
   phases: (variants) => {
     const { sutured, infected } = flags(variants)
@@ -370,6 +385,7 @@ export default {
     'The infected branch delays healing by five days for illustration; real courses vary.',
     'Clot, pus and inflammatory cells are representative subsamples at true size.',
   ],
+  warmup,
   enter(ctx, variants) {
     const live = { labels: [], anchors: [], pins: [], props: null }
     live.anchors = publishCutAnchors(ctx, variants, PATH_COORD)

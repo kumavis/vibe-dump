@@ -6,8 +6,7 @@
 
 import {
   MIN, HOUR, DAY, DIRECTION_VARIANT, isAlong, cutPath, view, applyTracks, derivedZone, raise, track, r4, REPAIR,
-  coverGauge, emitter, pushActive, PK, phase, registerLabels, removeAll, publishCutAnchors,
-} from './cut-shared.js'
+  coverGauge, emitter, pushActive, PK, phase, registerLabels, removeAll, publishCutAnchors, carryForward } from './cut-shared.js'
 import { clamp } from '../core/timeline-math.js'
 import { getLayout } from '../core/layout.js'
 
@@ -99,6 +98,7 @@ const COMMON = {
   'dermis.infiltrate.neut': [[0, 0], [T.m10, 0.1], [T.h24, 0.6], [T.d4, 0.2], [T.d8, 0]],
   'dermis.infiltrate.macro': [[0, 0], [T.h24, 0.2], [REPAIR.macrophagePeakSec, 0.6], [T.d8, 0.2], [T.d21, 0]],
 }
+const REGEN_DRY = [[0, 0], [T.d8, 0], [T.d14, 0.7], [T.d21, 1]]
 const DRY = {
   'wound.plane': 'dry',
   'wound.clot': [[0, 0], [T.m10, 0.3]], // clotted dots, then dried under the scab
@@ -107,6 +107,9 @@ const DRY = {
   'surface.crustKind': 'scab',
   'wound.depthLossUm': [[0, 0], [T.m10, 0], [T.h24, DRY_LOSS_UM], [T.d8, DRY_LOSS_UM], [T.d14, 0]],
   'surface.reliefDepth': [[0, 1], [T.d8, 1], [T.d21, 0.85]], // faint texture change at 21 d
+  // LEAD RESOLUTION LR-2 (SPEC-ERRATA WP8-R3): after closure the regenerating epidermis and papillary dermis fill the
+  // 0.10 mm defect (no scar: partial thickness). Dry: under the scab from closure at 8 d, flush by 21 d (design).
+  'wound.regen': REGEN_DRY,
 }
 const DRY_ERYTHEMA_21D = [[0, 0], [T.d8, 0.15], [T.d21, 0.15]] // "slightly redder" at 21 d
 const MOIST = {
@@ -120,6 +123,8 @@ const MOIST = {
   'surface.film.wet': 0,
   'surface.gloss': [[0, 0], [T.m10, 0], [T.h24, 0.6], [T.d4, 0.4], [T.d8, 0]],
   'surface.erythema': [[0, 0], [T.m10, 0.3], [T.h24, 0.3], [T.d4, 0.15], [T.d8, 0.1], [T.d21, 0.05]], // near normal at 21 d
+  // LR-2: closed at 4 d, then the defect fills: "pink, smooth" at 8 d, flush by 2 weeks (design)
+  'wound.regen': [[0, 0], [T.d4, 0], [T.d8, 0.8], [T.d14, 1]],
 }
 
 const INTACT_MARGIN_MM = 0.5 // design: the dressing and the healed edge's redness reach a little past the band
@@ -134,6 +139,7 @@ function update(state, sec, env, variants) {
   const z0 = state.zones[0]
   applyTracks(z0.fields, COMMON, sec)
   z0.fields.wound.reepi = r4(edgeReepi(REPAIR.reepiDryMmPerDay, sec)) // Z0 is covered by the two halves; keep it conservative
+  z0.fields.wound.regen = r4(track(sec, REGEN_DRY)) // conservative too (LR-2)
 
   const s = seeds(variants)
   const halves = [
@@ -203,7 +209,7 @@ export default {
   clock: { kind: 'log', spanSec: 21 * DAY, tauSec: 60 },
   playSeconds: 45,
   variants: [DIRECTION_VARIANT],
-  keyframes,
+  keyframes: (variants) => carryForward(keyframes(variants)),
   /** Timeline phase bands (SPEC-ERRATA WP8-1; overlapping, wounds §4). */
   phases: () => [
     phase('haemostasis', 0, T.m10),

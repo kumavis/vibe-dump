@@ -24,6 +24,11 @@ export const STYLE = Object.freeze({
     shadowMapSize: 2048, // tier 2 only (§5.6)
   }),
   skin: Object.freeze({
+    // LEAD RESOLUTION LR-13 (WP1b-6): AgX stays the default; the skin material takes its base albedo from HERE,
+    // not from palette skinSurfaceAlbedo, so the in-situ target #B79177 (dE <= 5) is reached under AgX. Starting
+    // value from the WP1b measurement (same hue family as #C29C82, §7.5); WP2 reports the value its wrap-SSS
+    // material needs and the lead / Fable pass edits it here.
+    albedo: '#B48765',
     roughnessDry: 0.55, // §5.7
     roughnessGloss: 0.35,
     sheen: 0.3,

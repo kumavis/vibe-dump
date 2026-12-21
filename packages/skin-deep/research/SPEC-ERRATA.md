@@ -1,3 +1,201 @@
+## LEAD RESOLUTIONS (binding) — 2026-12-21, deputy lead (medical + engineering)
+
+Every entry below this section has been decided. A resolved entry overrides the SPEC; "accepted" means the code's
+reading is now the contract. New lead decisions carry ids LR-n. Contract bumped to `CONTRACT_VERSION = 3`.
+Checks green after the changes: `node tools/parity.mjs --gl` (123,736/123,736), `check-wp6` (3,080), `check-wp7`
+(4,460), `check-wp8` (901), `npx vite build`, `tools/smoke.mjs --quick` (5 scenarios + core) and `--touch`.
+
+### New lead decisions
+
+- **LR-1 subepidermal blister (MEDICAL/CONTRACT; resolves WP7-R5, completes WP1a-8/RV-2).** New leaf
+  `surface.elevBlister` (0-1, default 0): the share of `extraElevUm` that is a serous cleft at the DEJ. The epidermis
+  (rete included) lifts by the cleft height, the dermis and its papillae stay put. Shares: dermal `elevDermal`, then
+  blister `elevBlister` (clamped to what is left), the rest above the SC. `LAYER.BLISTER` (index 13, appended) lies
+  between the new stack interface `dermTop` (top of the papillary dermis, cleft floor) and `dej` (epidermal
+  underside, cleft roof); `dermTop == dej` everywhere without a blister. Packed `@elevBlisterUm` (elev, v24.x).
+  core/layers.js, glsl/layers.glsl.js, tissue.js (+GLSL), zones.js, pack.js; cond-ak-scc cryo +1 d sets 400 um,
+  elevDermal 0, elevBlister 1.
+- **LR-2 non-scarring regeneration (MEDICAL/CONTRACT; resolves WP8-R3).** New leaf `wound.regen` (0-1, default 0),
+  sampled at the closest path point like `gape`: open cavity depth = `depthMm x (1 - regen)` (floor rises; all fill
+  classes use the raised depth; regen 1 = no cavity, normal layer stack). Scarring wounds keep 0 (SCAR replaces their
+  cavity). Packed v24.y. core/wound.js + GLSL (`sd_cavityDepth`); cut-scratch (full epidermis by 7 d), cut-care-compare
+  (moist filled by 14 d, dry by 21 d).
+- **LR-3 capsules vs hypodermis slider (resolves WP1b open (b)).** Capsules are registered ONCE with baseline
+  (h = 3.5) coordinates and never repacked/cleared. Lookups remap endpoint z with `remapDepth(z, h)`; radii are never
+  scaled (true scale). The grid lists each capsule in every bin it touches for h in [2, 8]. core/capsules.js
+  (`query(x, y, z, h)`), GLSL helpers in LAYERS_GLSL: `sd_hypodermisMm()`, `sd_remapDepth`, `sd_capsuleBin`,
+  `sd_capsuleTaps`, `sd_capsuleCell`, `sd_capsuleListIndex`, `sd_capsuleFetch` (remapped), `sd_capsuleSdf`.
+- **LR-4 SCENARIO_LABELS contract (resolves WP8-11; WP5 fills it).** `SCENARIO_LABELS` in data/labels.js is an object
+  keyed by §3.4 id: `{ id, text, description, band: 'macro'|'meso'|'cell', registeredBy: [scenarioIds], sources?: [] }`
+  (text and description verbatim from §3.4; registeredBy includes care-sunscreen for `sunburn-cell`, WP6-R2). Rows
+  carry NO `anchor`, `kind` or `priority`: the scenario supplies those in `ctx.labels.register({...row, anchor, kind})`
+  in enter() and removes the handle in exit(). The scenario-side fallbacks stay until WP5 lands the table.
+- **LR-5 labelsVisible (resolves WP1b-11).** WP5's `ctx.labels` MUST provide `visible() -> string[]`: the ids of
+  chips shown after declutter in the main view this frame (not dots-only labels). `__skin.labelsVisible()` uses it.
+- **LR-6 magnifier toggle (resolves WP6-1).** `state.props.magnifierToggle = { options: [{ label, zone, view }] }`
+  (JSON) is the contract. When present WP5 renders one button per option inside `#magnifier` (44 px touch target,
+  `aria-pressed`), emitting `magnifier:set` with that option's `view`. The user's choice holds until the next
+  keyframe that changes `state.magnifier` (the engine re-emits then) or a scenario/variant change.
+- **LR-7 auto-camera (resolves WP1b-9, WP1b-R3).** `#toggle-autocam` emits `setting:set { key: 'autoCamera', value }`;
+  WP1 reads `ctx.settings.autoCamera` (default on). Off suspends every automatic move, stops-clock poses included.
+- **LR-8 builder registration (confirms WP1b-4/5/12).** `ctx.lod.register(material, band, host?)` (band 1-3 = dithered
+  LOD, `null` = warm-up only, `host` = Mesh a variant material is swapped onto); clipped materials use the shared
+  `ctx.clipPlanes` (6) or none; pick providers `ctx.pick.addProvider(fn(ray, maxT) -> { t | point, normal?, layer?,
+  structureId, provider } | null)`, nearest hit in front of the analytic surface wins.
+- **LR-9 state.settings (resolves WP1b open (a)).** `baselineState` copies only the §5.4 settings keys; UI-only
+  settings (`autoCamera`) stay in `ctx.settings`. core/state.js.
+- **LR-10 display before pose (resolves WP7-R3 request).** The engine sets `ctx.state` and resolves `ctx.display`
+  BEFORE `def.pose()`; pose may read `ctx.display`. core/engine.js.
+- **LR-11 portrait Block framing (resolves WP1b-8).** On aspect < 1 the Block preset (and the stops-clock base view)
+  uses H = min(H at the 60 mm orbit limit, max(20, 25 / aspect)); landscape keeps H = 20 exactly. core/camera.js;
+  smoke.mjs expects it.
+- **LR-12 palette rows (resolves WP8-6).** Living `suture #1F2A44`, `gauze #F7F5F0`; H&E `serum #F6D3E2` (BLISTER
+  layer / oedema fluid). Living colour of the BLISTER cleft: `serum` #F2E2A0 with `interstitialFluid` alpha (0.25).
+- **LR-13 tone mapping (resolves WP1b-6).** AgX stays; the skin material's base albedo is `STYLE.skin.albedo`
+  (#B48765, same hue family), not the palette starting albedo; WP2 measures against #B79177 (dE <= 5) and reports.
+- **LR-14 warm-up hooks (resolves WP6-2, WP8-12, WP1b-13).** Optional `def.warmup(ctx) -> Object3D[]` is contract;
+  materials returned stay alive (programs cached). Added to cut-laceration (suture, gauze), cond-ak-scc and
+  cond-melanoma (shared line materials, `cond-shared.lineWarmup`). Smoke: 0 program recompiles on scenario change.
+- **LR-15 sunburn vessels (MEDICAL; resolves WP6-R7).** care-sunscreen couples `vessels.lumen` / `plexusDilation`
+  to erythema at the §4.1.3 peak ratio (0.7 <-> 1.6 / 1.5): Z2 no-reapply +24 h lumen 1.39, plexus 1.32.
+
+### Per-entry decisions
+
+- WP1a-1: accepted (v20 slot); sizes now per LR-1/LR-2 (`STATE_TEX_W` 28, `ZONEF_SLOTS` 25, `ZONEF_FLOATS` 100).
+- WP1a-2: accepted (row 5 texels 14-21 follicle papule amplitudes).
+- WP1a-3: accepted; SPEC §5.3.3 amended: `follicleBumps` = goosebump papule only; the folliculitis pustule is the
+  zone `extraElevUm` ('dome', follicles mask).
+- WP1a-4: accepted (woundBand uses the static half width 0.5 x widthMm + extraMm).
+- WP1a-5: accepted (satBot and deeper flat).
+- WP1a-6: accepted (crust = crustUm x crust; 30 um sheet; precedence CRUST > EPITHELIUM > DESICCATED > SCAR >
+  GRANULATION > CLOT > CAVITY); amended by LR-2 (depth = cavityDepth).
+- WP1a-7: accepted (A capped at min(viable, papillary) - 10 um).
+- WP1a-8: resolved by RV-2 + LR-1 (three-way elevation split; see digest).
+- WP1a-9: accepted: furrow nodes to ~-78 um kept (primary furrow 45 um; node depth inside the 20-100 um dorsal
+  forearm range). No change (would move every orifice).
+- WP1a-10: accepted (`filmUm` blended as on the GPU).
+- WP1a-11: accepted (fields.js, relief.js, bumps.js are WP1 core).
+- WP1a-12: accepted (tissue s, stratumIndex, film.kind enum, strata conventions).
+- WP1a-13: accepted (`src` holds Appendix A ids only).
+- WP1a-14: accepted (layout design choices).
+- RV-1: accepted (true-scale DEJ means: epidermis 75.0, viable 57.0 um).
+- RV-2: confirmed binding; extended by LR-1 (`elevBlister`). Who sets what: see digest.
+- RV-3: accepted (no transcendental functions in twins; parity 1e-5).
+- RV-4: accepted (stratified shaft lengths; frozen shared layout).
+- RV-5: accepted.
+- RV-6: decided: keep the pseudo-code spacing (~1,030 polygons/cm^2, mean 0.35 mm equivalent diameter, within the
+  0.2-1.0 mm range); the §2.2 "~400 per cm^2" note is superseded. No code change.
+- RV-7: decided: `tumour.exoUm` is the exophytic height for the Breslow/SCC arithmetic only; anything raised is drawn
+  by the scenario writing the same height into `surface.extraElevUm` ('dome') with `elevDermal: 1` (tumour nodule
+  under an intact or ulcerated epidermis). WP2 never displaces by exoUm. As implemented by WP7 (WP7-6c).
+- RV-8: accepted (spinousLayers max 40).
+- RV-9: accepted; v24 added by LR-1/LR-2.
+- WP8-1: accepted: `def.phases(variants) -> [{ id, label, fromSec, toSec }]` (function or array) is contract; WP5's
+  timeline draws it in `#phase-bands` for mode `cuts`.
+- WP8-2: decided (MEDICAL): edge-front reepi + islands at 0.2 x front speed; §4.3.4 4 d dry reads "~55 %" (54 %).
+- WP8-3: accepted (around-arm paths; exit faces -x / -y).
+- WP8-4: accepted (incision/sutured seam granulation ramps so the cleft is not CLOT for months).
+- WP8-5: accepted, as refined by WP8-R1 (ridge Z2 'dome' 3.2 mm, elevDermal 1).
+- WP8-6: resolved by LR-12 (palette rows; cut-shared reads them).
+- WP8-7: accepted (wound fields in Z0, masked zones copy the parent).
+- WP8-8: accepted (scar zone hair.present 0 from t = 0).
+- WP8-9: accepted (healing clock paused days 2-7, caveat).
+- WP8-10: accepted (profile U, crust 1, serous, dermal weal).
+- WP8-11: resolved by LR-4 (anchors CUT.* as published).
+- WP8-12: resolved by LR-14.
+- WP7-0: decided: §5.10 rule 3 unchanged (meta of the LAST keyframe only; an absent key = cleared). Scenarios carry
+  view/magnifier/highlights/overrides forward themselves (cond-shared `fillForward`); `label(sec)` clock labels
+  are contract.
+- WP7-1: accepted (psoriasis readings a-g), with WP7-R1.
+- WP7-2: accepted, with WP7-R2 (rete 20 -> 60 um irregular in lichenification).
+- WP7-3: decided: reading accepted (ring geometry wins; "week 2: nothing visible yet"); SPEC table text amended.
+- WP7-4: accepted (pustule 250 um dome with elevDermal 0.5: half perifollicular dermal oedema, half intra-
+  infundibular pus roofed by SC; halo = 1.5 x erythema).
+- WP7-5: accepted; the cryo blister plane is now LR-1.
+- WP7-6: accepted (melanoma readings a-g).
+- WP6-1: resolved by LR-6.
+- WP6-2: resolved by LR-14.
+- WP6-3: accepted (dry-fortnight readings).
+- WP6-4: accepted; `state.props.melanocyteCpd` is the contract for melanocyte "dark CPD" (no new leaf in v1).
+- WP6-5: accepted.
+- WP6-6: decided (MEDICAL): `epi.cpd` = CPD PRESENT; no-reapply +24 h reads 0.13 / 0.39 (0.23 / 0.68 induced, shown
+  by the dose gauges). SPEC table amended to "cpd 0.13 (0.23 induced)", "cpd 0.39 (0.68 induced)".
+- WP6-7: accepted (wash schedule and TEWL model).
+- WP6-8: accepted (ridge pooling via film.pooling; WP2/WP4 may modulate by local film thickness).
+- WP6-9: accepted.
+- WP6-10: resolved by WP1b-14 (1e-9 relative keyframe tolerance).
+- WP6-R1 .. WP6-R6: accepted as applied.
+- WP6-R7: resolved by LR-15.
+- WP7-R1, WP7-R2: accepted as applied.
+- WP7-R3: accepted; engine order changed per LR-10 (`microtomeOf` kept as a pure helper).
+- WP7-R4: decided: keep WP7-1e (race released at week 9; the normal cell surfaces at week 14.7 in unchanged Z0).
+- WP7-R5: resolved by LR-1.
+- WP1b-1: accepted (ctx extras are WP1-internal; read `ctx.quality.instanceCap` for the L2 cap).
+- WP1b-2: accepted: microtome KEEPS coordinate >= pos and removes the side toward -x / -y (see digest).
+- WP1b-3: accepted (tier-0 governor threshold 400 ms).
+- WP1b-4: accepted (warm-up path; LR-8).
+- WP1b-5: accepted (LR-8).
+- WP1b-6: resolved by LR-13.
+- WP1b-7: accepted (keep-outside against the analytic surface; retarget on user zoom only, WP1b-R1).
+- WP1b-8: resolved by LR-11.
+- WP1b-9: resolved by LR-7.
+- WP1b-10: accepted (view.dir words).
+- WP1b-11: resolved by LR-5.
+- WP1b-12: accepted (`pick` only on hits; payload carries `viewport`).
+- WP1b-13: resolved by LR-14 (cond-ak-scc now has a warm-up hook).
+- WP1b-14, WP1b-15: accepted.
+- WP8-R1, WP8-R2, WP8-R4, WP8-R5: accepted as applied.
+- WP8-R3: resolved by LR-2.
+- WP8-R6: concurred (WP8-2).
+- WP1b-R1 .. WP1b-R6: accepted as applied.
+- WP1b open (a): resolved by LR-9. WP1b open (b): resolved by LR-3.
+
+### What builders WP2-WP5 must know (the contract as it now stands)
+
+- **ZoneF / PACK.** `uStateTex` is `STATE_TEX_W` (28) x 6. Per zone row: texels 0-19 = v0-v19, 20-21 mask, 22 meta,
+  23-27 = v20-v24. `struct ZoneF { vec4 v[25]; }`, 100 floats. v20 (film.pooling, wound.gape, wound.crustUm,
+  follicle.halo); v21 (@elevDermUm, sc.swelling, sc.edgeCurl, film.wet); v22 (sc.layers, sc.lipidIntegrity, sc.nmf,
+  surface.reliefDepth); v23 (vessels.leak, dermis.collagenIII, dermis.fibroCollapse, pigment.mottling); v24
+  (@elevBlisterUm, wound.regen, spare, spare). Use only `ZF_*` macros and `pack.STATE_TEX_W / ZONEF_SLOTS /
+  ZONEF_FLOATS`; never literal offsets or sizes. Row 5 unchanged (spots, wound, settings, microtome, 14-21 papules).
+- **Elevation semantics.** `zTop` always includes the full `extraElevUm` (profiled). It is split: dermal share
+  (`elevDermal`: wheal, scar ridge, naevus, tumour nodule) thickens papillary + reticular dermis; blister share
+  (`elevBlister`: cryo blister) is the BLISTER cleft between `dermTop` and `dej`; the rest (psoriasis / tinea / AK
+  scale, pustule half) is extra stratum corneum. SC and viable epidermis always keep their true thickness under a
+  dermal or blister elevation. Read the interfaces from `sd_layers` / `layerStack` only; never re-derive them.
+  `LayerStack` gained `dermTop`; the PAPILLARY span is [dermTop, papBot]. WP2 shades BLISTER as serous fluid
+  (LR-12), WP4 spawns no cells in it (roof cells ride `dej`/`sbTop`), pick/probe report `BLISTER`.
+- **Follicle bumps.** `sd_follicleBumps` = goosebump papules only (1 mm x 0.15 mm dome per follicle from row-5
+  amplitudes); it lifts the DERMIS (already inside `sd_layers`). WP2 must not add it again; the pustule dome is zone
+  elevation. WP3 rotates follicles by the same apm.
+- **Wound fill classes.** `sd_woundFill` / `woundFillAt` enum NONE, CAVITY, GRANULATION, CLOT, CRUST, DESICCATED,
+  EPITHELIUM, SCAR with precedence CRUST > EPITHELIUM > DESICCATED > SCAR > GRANULATION > CLOT > CAVITY. Cavity depth
+  is `depthMm x (1 - regen)` at the path (LR-2); SCAR replaces the cavity from collagen > 0 and maturity >= 0.5;
+  EPITHELIUM is a 30 um sheet (moist: on the bed; dry: under the desiccated layer); islands from `uLayoutTex`
+  orifices/pores. The surface mesh displaces with `sd_woundCavity`; the section shades with `sd_woundFill`.
+- **Microtome side.** The microtome KEEPS `coordinate >= pos` on its axis and removes the half toward the default
+  camera (-x / -y); clip plane 6 has normal +axis, constant -pos; off = far constant, never removed. Cap quad,
+  section shader, hair self-clip and props use the same convention (`pick.js microtomeRemoved()` is the reference).
+- **Hypodermis slider.** Meshes rebuild with `remapDepth` on `hypodermisMm` change; capsules are NOT re-added or
+  repacked: register them once at baseline h = 3.5 and look them up with `sd_capsuleFetch` (remapped) (LR-3).
+- **lod.register.** `ctx.lod.register(material, band, host?)`: band 1-3 dithered fade (helpers set
+  `customProgramCacheKey`), `null` = warm-up only (Glass variants; pass `host`). Put meshes on their LOD `layers`;
+  never toggle `visible` for LOD. Clipped materials take exactly `ctx.clipPlanes` (6) or none.
+- **def.warmup.** Scenarios that create prop materials export `warmup(ctx) -> Object3D[]` with one mesh per material
+  variant (same parameters, same clipping); WP1 compiles them at boot. Shared/persistent materials preferred.
+- **Pick providers.** `ctx.pick.addProvider(fn(ray, maxT))` returns `{ t | point, normal?, layer?, structureId,
+  provider: 'WP2'|'WP3'|'WP4' }` or null; return only hits nearer than `maxT`. WP2: capsules in Glass mode; WP3:
+  follicles/hairs; WP4: live cells via the JS twin of the vertex mapping.
+- **labelsVisible reporting.** WP5's `ctx.labels.visible()` returns the ids of chips currently shown after
+  declutter (LR-5); smoke fails on 0 once the UI is real.
+- **Scenario label registration.** WP5 fills `SCENARIO_LABELS[id] = { id, text, description, band, registeredBy,
+  sources? }` from §3.4 verbatim, without anchor/kind/priority (LR-4); scenarios register in enter(), remove in exit().
+- **Magnifier toggle.** Render `state.props.magnifierToggle.options` as buttons in `#magnifier` emitting
+  `magnifier:set` with the option's `view` (LR-6).
+- **Autocam.** `#toggle-autocam` emits `setting:set { key: 'autoCamera', value }`; it never enters `state.settings`
+  (LR-7, LR-9). Every user camera input calls `cameraApi.markUserInteraction()`.
+- **Phase bands.** For mode `cuts` draw `def.phases(variants)` (function or array) in `#phase-bands` (WP8-1).
+
 
 ## WP1a (2026-12-21): scaffold + pure contract core
 
@@ -546,3 +744,639 @@ microtome near plane, off-centre wheel zooms to d 0.02 mm with a hole scan, heap
   `baselineState` copies into `state.settings` (not a §5.4 field; harmless for determinism). (b) Capsule textures are
   packed once at boot (WP1b gap): the hypodermis slider changes the depth bins but the registry has no clear/repack
   contract for rebuilt capsules; WP2 and WP1 must agree on one before integration.
+
+## WP3 (2026-12-21): hair and pilosebaceous units (src/anatomy/pilo/**, tools/check-wp3.mjs)
+
+Readings where §2.3 / §2.10 / §6 WP3 are silent or conflict. No §2 value, contract field, enum or palette row was
+changed. `node tools/check-wp3.mjs` (857 Node checks) and `--browser <build>` (884 in total) assert every item below.
+
+- **WP3-1 (§2.3 vellus values only in the notes column).** Code uses the note values as constants with a §2.3 comment
+  (`follicle.js VELLUS`): ORS edge 70 um (so every vellus compartment, incl. bulb 85 um, papilla 35 x 55 um, orifice
+  40 um, IRS, CTS, is scaled by 70/140), gland 120 x 80 um with 2 lobules (duct scaled with the gland), APM 0.35 mm
+  x 25 um (top 10 um, the terminal 50 -> 20 ratio). Request: give them `val()` keys (e.g. `vellusFollicleOuterUm`).
+- **WP3-2 (shapes with no §2 number; design, never a thickening).** Club 1.5 x shaft width and secondary germ ~50 um
+  (hair-pilosebaceous §6); telogen / catagen papilla drawn as a sphere of the anagen papilla width; catagen: forming
+  club at 60 % of the 1.4 mm follicle, epithelial cord radius 0.5 x ORS edge, glassy membrane 2 x CTS, corrugated;
+  pigmented matrix cap 15 um over the papilla apex (melanogenic zone); IRS from the keratogenous zone to mid-isthmus
+  (absent in the infundibulum); ORS +10 um at the bulge; natural tip 4 um; shaft curvature 1.6-3.2 deg/mm toward
+  the skin (floor 3 deg) with <= 0.7 deg/mm lateral wander (keeps every hair within 10 deg of the lay field); the
+  shaft turns from the 35 deg canal to the 25 deg emergence over the top 60 um of the canal. Palisade: 20 endings
+  inside the CTS along the isthmus (depth 0.16-0.26 mm), 2 circumferential fibres, 1 parent axon; the endings have
+  no §2 size, so they are drawn at the axon diameter `ienfDiameterUm` (0.5 um) under the min-coverage rule.
+- **WP3-3 (§2.3 apmLengthMm "~16 deg, do not steepen" vs §2.10 "gland between follicle and APM", MEDICAL, lead
+  decision requested).** In the lay plane a 0.6 mm straight muscle from the bulge to a 0.09-0.11 mm insertion leaves
+  a bulge-orifice-insertion triangle whose inscribed circle (~0.13 mm) is smaller than the follicle (0.16 mm) plus a
+  140 um gland: the gland cannot lie between them, and a straight APM runs THROUGH it. Reading: the gland is turned
+  32 deg toward one flank of the obtuse side, the APM's bulge anchor 20 deg toward the other; the muscle is a cubic
+  Bezier of exactly 0.6 mm that leaves the bulge outward, passes 28-54 um BELOW the gland centre (side view) and
+  rises to the papillary dermis 0.11 mm deep, 0.12-0.15 mm downstream of the orifice: chord 25-33 deg, not 16. Vellus
+  APMs (0.35 mm) cannot reach downstream of their orifice: they insert 0.17-0.19 mm upstream at 51-57 deg (still on
+  the obtuse side of the follicle). Goosebumps: the follicle rotates 35 deg about the orifice (hair 25 -> 60 deg);
+  the APM's bulge end moves with it, its insertion rises lambda x the papule there (the rest is the dimple of
+  hair-pilosebaceous §4); lambda is solved per follicle (0-0.88) so every terminal APM shortens by exactly
+  apmShortening 0.25; vellus APMs shorten 7-12 % even with the insertion fully held.
+- **WP3-4 (canal contents, §6 WP3 / §4.2.4 / WP7-4).** `follicle.pustule` fills the infundibulum with pus (palette
+  `pus`) and distends it up to 3 x its radius at 1 (design), plus a subcorneal pus lens around the orifice (r 0.8 mm)
+  whose roof is zTop minus the SC and whose floor is the SC base, i.e. exactly the above-SC share of the zone's
+  `extraElevUm` (vertex shader runs `sd_layers`). `follicle.plug` draws a keratin cast of the infundibular lumen
+  protruding slightly from the orifice, radius scaled by the value. `follicle.halo` (WP2 tints the surface) also tints
+  the upper follicle sheath with `erythemaTint` (perifollicular inflammation). follicle.* applies where it samples
+  > 0 at the orifice and, if `follicle.ids` is non-empty, only to those ids.
+- **WP3-5 (§3.2 anchors `F00.bulb`, `F00.papilla`, request to WP5).** F00 is placed so that its follicle is
+  sectioned by the radial face (§2.10); its bulb and papilla lie at y = -5.31, outside the excised block. Interior
+  WP3 anchors outside |x|, |y| <= 5 return null (the structure is not in the block), so the `hair-bulb` and
+  `hair-papilla` labels never resolve. Suggest anchoring them on F01 (anagen terminal, fully inside): `F01.bulb`,
+  `F01.papilla`. Published per follicle: `orifice, infundibulum (mid, as cond-shared uses), isthmus, bulge, mid, base,
+  bulb, papilla, club, germ, cord, sebaceous, duct, apm, palisade, shaft@mm (mm along the hair from the orifice,
+  negative in the canal, null beyond a shaved end), tip`; all follow the live goosebump pose and are null for a
+  removed follicle (`hair.present` < 0.5) or a phase that lacks the part.
+- **WP3-6 (§5.4 hair.apmAmbient, WP1a-2).** Effective rotation = max(state `hair.apm` at the orifice, wall-clock pulse
+  on `uAnimT`: rise 1.5 s, hold 3 s, fall 7 s starting 0.5 s into a 14 s loop; `ctx.frozen` -> 1). The papule lift
+  of the follicle uses the core per-follicle amplitude (`follicleApm`, state only), exactly what WP2's surface draws,
+  so during an ambient-only loop the hairs rotate without a papule on either side. Lift model: the papule lifts the
+  dermis (RV-2): full height through the epidermis, falling linearly to 0 at the fixed dermBot; own papule only (the
+  0.28 mm F28-F29 pair overlap is ignored, < 4 um).
+- **WP3-7 (§2.0 / WP3 acceptance depths).** Bulb, club and base depths are measured along the axis from the orifice
+  (2.3 sin 35 = 1.319 mm etc.). Orifices sit at furrow nodes 58-80 um below the mean plane (WP1a-9), so anagen bulb
+  centres lie 0.10-0.12 mm below the local dermis-fat border, i.e. in the top of the SAT ("just poking into the upper
+  fat", hair-pilosebaceous §3). The hypodermis slider does not move the follicles (dermal structures anchored from
+  the skin); their capsules below dermBot are remapped by the core lookups (LR-3), a difference of at most the
+  remap of the 0.14 mm of bulb inside the SAT.
+- **WP3-8 (§1.2 hair width and the min-coverage rule).** The 6-gon (terminal) / 4-gon (vellus) cross-sections are
+  scaled by pi / (N sin(pi / N)) so the drawn mean caliper width equals the true diameter (45 / 20 um = area-equivalent
+  diameter of the 1.25 oval). Below 1 device px the shaft is widened to 1 px about its centreline with alpha = true
+  width in px (the hair is a transparent material, so coverage is alpha, not dither). `truescale:notice {source:
+  'hair'}` is emitted from the main viewport's `view:changed` while 45 um at the target plane is < 1 device px.
+- **WP3-9 (§5.7 hair self-clip, microtome).** Below the skin the shaft is clipped by the block footprint and the
+  microtome plane; above the skin it is never clipped, but a hair whose orifice lies in the microtome's removed
+  half-space is removed with its root (a hair rooted in kept tissue may overhang the cut, §1.1).
+- **WP3-10 (budget note).** WP3 draws 7 calls (pus contents and lenses only while a scenario fills a canal) and
+  ~36 k triangles at the Block preset (L0: 30 shafts + 30 sheaths), ~82 k at meso zoom: about half of the tier-0
+  150 k budget at meso presets, which WP2 shares.
+- **WP3-11 (§2.11 colours, no new hue).** Follicle epithelium (ORS, matrix, germ, catagen cord, duct, infundibular
+  wall) uses `viableEpidermis` (its alpha 0.5 for the translucent sheath), IRS and plug `stratumCorneum`, canal lining
+  `sebum`, gland `sebaceousGland`, APM `arrectorPili`, palisade `nerve`, pus `pus`, matrix cap `hairBulb` (anagen
+  only), club `hairClub`, papilla `hairPapilla`; H&E: cytoplasm / collagen / stratumCorneum / fat / muscle / nuclei,
+  melanin keeps `hairBulb`. The hair shader takes `hairRoot/Mid/Tip/Vellus/Glint/GlintTrt` and `melanosomePheo`
+  (cortex granules at cell zoom) unmodified (acceptance 5: the hair is lighter than the skin behind it at the Block
+  preset by its lobes, never by a changed albedo).
+- **WP3-12 (§5.2 no per-frame work).** `hair.cutAtMm` rebuilds the shaft geometry only when a cut length changes;
+  goosebumps, presence, contents, halo, palette and microtome are uniforms (per-follicle pose arrays, no allocation
+  per frame; the ambient loop writes 30 floats).
+
+## WP5 (2026-12-21): UI shell, labels, scale bar, timeline, info cards, references, anatomy tour (index.html, src/ui/**, src/data/labels.js, src/data/sources.js, src/scenarios/anatomy-tour.js, tools/check-wp5.mjs)
+
+Readings where §3 / §5.9 / §5.12 / §6 WP5 are silent or pull in different directions. No §2 value, label text, caption,
+source or contract field was changed. `node tools/check-wp5.mjs [--browser <build>]` asserts each item below.
+
+- **WP5-1 (§3 bands vs highlights).** Several highlights sit outside their own zoom band at the stop that names them
+  (§4.0 stop 3 highlights `epidermis` / `dermis`, macro band [3, 60], at H 1.5; stop 2 `surface` / `hair-terminal` at H
+  3.2, opacity 0.09). A highlighted (or selected) label is therefore always eligible in the main view at full opacity;
+  the band only governs the other labels (faded over the outer 25 % of each range, measured in log H).
+- **WP5-2 (§6 WP5 acceptance 6 "only the tour stop-1 highlights", §5.9 declutter).** While the camera is where the
+  scenario put it (no user camera input since the last scenario / keyframe change, and H within x1.6 of the keyframe
+  view's H) and the state has highlights, only highlighted labels take chips; every other visible label keeps its
+  anchor dot. Once the user moves the camera (OrbitControls start, keyboard, presets, structure index, chip focus) or
+  zooms away, all labels in band compete by priority. This is what makes the default view show exactly the five
+  stop-1 chips (thumbnail) without hiding anything (dots stay, §5.9).
+- **WP5-3 (§3 face anchors that are layer bands).** A face anchor is one point of a layer that runs across the whole
+  face. For the layer labels (`epidermis`, `dermis`, `hypodermis`, both fasciae, `muscle`, `stratum-corneum`, `dej`,
+  papillary / reticular dermis, both vascular plexuses, `nerve-plexus`; flagged `slide: true` in data/labels.js) the
+  overlay slides the anchor along the same face, at the same depth below the local surface, to the view target when
+  the tabled point is out of view (otherwise stop 3 would show only the epidermis chip: the dermis anchor at x = -2.5
+  is outside its 2.4 mm wide field). Structure labels (papilla, septum, lobule) never slide.
+- **WP5-4 (§3 occlusion kinds).** `face`: front-facing test; when the microtome removes that face (same axis, -x / -y
+  side, WP1b-2) the label moves onto the cap at the same depth. `surface`: camera above the anchor. `interior`: Glass,
+  within 0.3 mm of the microtome plane, or within 0.3 mm of a front-facing open block face (structures are sectioned
+  on the faces, §1.1). `free`: 24-sample segment test against the analytic solid (ctx.solid, read only). Anything in
+  the microtome's removed half-space is hidden. A highlighted label that fails its test is drawn as a dashed "ghost"
+  chip (inside / behind the block) instead of disappearing. Anchors under a UI panel or the magnifier inset get no
+  dot and no chip. `null` anchors are retried every 0.6 s (bricks stream in); an unknown name is warned once
+  (console.warn) and hidden, never thrown from the overlay.
+- **WP5-5 (§3 bands on portrait screens, LR-11).** The band test uses the narrower visible extent, min(H, H x aspect),
+  so the widened portrait Block view (H up to ~54 mm for a 25 mm visible width) keeps its macro labels.
+- **WP5-6 (§5.9 labels in the magnifier).** A label whose band fits the magnifier's H but not the main view's is
+  placed inside the magnifier frame (projected with its camera, `brick:` refs resolved against the magnifier view),
+  within the same chip cap (main first, at most 4 in the inset). `ctx.labels.visible()` returns the main-view chips
+  (LR-5); `visibleAll()` adds the inset's.
+- **WP5-7 (§4.0 tour).** Stop 1's view gives only the default target (0, 0, -2.5): its direction and H come from the
+  stops-clock base view, so LR-11's portrait framing applies (landscape H stays 20). Views without `dir` in the table
+  use the base direction. `playSeconds` 104 (8 s per stop: 2 s flight, 6 s to read; the default 45 s gives 3.5 s per
+  stop and does not fit stop 6's 14 s goosebump loop). `enter` pins the bricks of the cell stops (9, 11, 12) when an
+  anchor resolves; `exit` releases them. A third caveat names the person the block comes from (§1.4) in words.
+- **WP5-8 (data/labels.js "verbatim").** The table columns are kept verbatim (owner column included); WP5 metadata
+  lives beside them: structure-index group, the §2 keys whose values the structure card shows (estimate badge when
+  conf. starts with L, i.e. L or L/M; site note DF / F / G), the card's sources (= the Appendix A ids of those §2 rows
+  plus a few Appendix A ids the research reports name for that structure), a focus H for click-to-focus (`face` labels
+  fly face-on), and `numbers`: the derivation of the three description numbers that are not literal §2 values
+  (`epidermis` "under 1 %" = 0.075 / 10 mm; `mitosis` "3 in 1,000" = mitoticIndex 0.003; `hair-vellus` "under 0.03 mm"
+  = the vellus width threshold; `basement-membrane` "1 pixel" = the §1.2 drawing rule). The superficial fascia shows its
+  value with an estimate badge and no citation (§7.4: no verified source).
+- **WP5-9 (LR-4 SCENARIO_LABELS).** "cut-*" is expanded to the four cut scenarios (each registers clot, scab and
+  epithelial-tongue); `sunburn-cell` lists care-sunscreen (WP6-R2). Rows carry no `sources`: the registering scenario's
+  `sources` apply. check-wp5 asserts that the headless registrations over every variant equal `registeredBy`.
+- **WP5-10 (§5.12 additive markup).** Besides every §5.12 id, index.html carries: `#panel-right` (scenario list,
+  variants, info card, gauges), `#panel-left` (wraps `#layers-panel`), `#sheet` + `#sheet-grip` (desktop:
+  `display: contents`; below 900 px the bottom sheet, peek = timeline + mode tabs), `#toggle-panel-right/left`,
+  `#index-button`, `#help-button` + `#help` (key map), `#info-kicker`, `#info-zones` (zone legend in plain words:
+  wrist-side / elbow-side / thumb-side / little-finger-side), `#info-values`, `#info-summary`, `#info-back`,
+  `#clock-end`, `#microtome-controls` (axis: "Across" = plane x = const, "Along" = plane y = const) + `#microtome-value`,
+  `#hypodermis-value`, `#toggle-magnifier` (opens the inset on the current target at H / 10 via `magnifier:set`),
+  `#toggle-motion` (`setting:set reducedMotion`), `#magnifier-close`, `#magnifier-reopen`, `#magnifier-toggle` (LR-6),
+  `#truescale-badge` (the §3.1 `truescale` row, a UI badge in the scale bar; it opens its card), `#refs-*` and
+  `#index-*` list ids. Presets are a vertical pill stack at the left edge (the right column always holds the info
+  card), a segmented control above the sheet on phones.
+- **WP5-11 (§5.4 gauges, request).** cond-melanoma's AJCC gauge carries `text: 'T2a'` (display text for an ordinal
+  value). The UI shows `text` when present; suggest adding `text?` to the §5.4 gauge shape. Gauge units 'um' render as
+  µm; zone gauges show a colour key matching the info-card zone legend (the zone name is in the tooltip).
+- **WP5-12 (§5.11 pick -> label:select).** A tap maps to a label by capsule kind (ctx.capsules.list, read only), cell
+  kind or follicle part in `structureId`, else by the layer at the hit chosen for the zoom (e.g. SC on the top at
+  block zoom -> "Skin surface", SS at cell zoom -> "Spinous keratinocyte", SAT -> "Subcutaneous fat"). Chip click =
+  `label:select` + `focus:request`; a focus on an `interior` label switches Glass on (`setting:set glass`) unless the
+  microtome is in use. Dots and taps only open the card (no flight); double-tap flight stays WP1's.
+- **WP5-13 (observation for WP1 / lead, not changed).** At 1280 x 800 the default view (§1.5 target z = -2.5, H 20)
+  puts the block's lower front edge at y ~790 px, so the lowest ~50 px of the muscle face sit under the 56 px
+  timeline (translucent panel). Every layer boundary down to the deep fascia stays clear of it.
+- **WP5-14 (§5.4 settings.quality).** The View panel also offers Render quality (Auto / Low / Medium / High,
+  `#quality-controls`), emitting `setting:set quality` with WP1's `ctx.quality.setQuality` values; the brick: resolver
+  currently throws for the §3.3 group refs `brick:eccrine` and `brick:bacteria` (WP4 owner): the overlay warns once and
+  hides those two labels until the resolver accepts them.
+
+## WP4 (2026-12-21): micro / cell scale (src/micro/**, tools/check-wp4.mjs)
+
+Readings where the SPEC is silent or self-contradictory; the code follows them until the lead decides. No §2 constant,
+FIELDS range, enum or PACK row was changed. `node tools/check-wp4.mjs` (Node) and `--browser <build>` assert them.
+
+- **WP4-1 (§5.6 admission radius).** "Bricks whose centre is within R = 0.6 H": at the Cell preset (H 0.025, R 15 um)
+  no 100 um brick centre is ever that close, so nothing would be admitted. Reading: a brick is a candidate when its
+  AABB (column x tissue-coordinate slab, live stack) lies within R of the viewport target; ordering is by that distance
+  (pins first), admission stops at the instance or triangle cap (cells get 60 % of the tier triangle budget, the macro
+  scene keeps the rest).
+- **WP4-2 (§5.4 PACK, CONTRACT request).** Leaves WP4 must read per cell but that have no PACK slot: epi.melanocytes,
+  epi.langerhans, epi.mitosis, epi.lymphoExo, epi.transfer, epi.dendricity, epi.pp64, epi.transitDays, the five
+  dermis.infiltrate.* (only their sum is packed), dermis.fibroActivity, dermis.elastic, dermis.mmp,
+  dermis.mastDegran, sc.desmoRetention, sc.compaction, follicle.pustule, microbes.sEpi, wound.myofib,
+  wound.angiogenesis, vessels.angiogenesis. WP4's own shaders read them from a WP4 texture `uSdmZoneTex`
+  (micro/zonetex.js, 6 texels x 5 zone rows, blended with the CORE masks `sd_zoneWeight`, so the blend equals
+  sd_sampleZones). The section chunks (`sdm_cellMosaic`, `sdm_pathology`) run inside WP2's material and may not
+  declare uniforms, so the MOSAIC uses baseline values for melanocytes / langerhans / mitosis / lymphoExo /
+  fibroActivity (both JS and GLSL twins, `lattice.js mosaicFields`) and the section's infiltrate dots use
+  `@infiltrateSum`. Effect: in scenarios that change those multipliers the cut face shows the baseline kinds of cells
+  while the 3D cells show the live ones. Request: PACK slots (v24.zw + a v25) for at least epi.melanocytes,
+  epi.langerhans, epi.mitosis, epi.lymphoExo.
+- **WP4-3 (acceptance 2, fibroblasts).** cell-histology §10's "~2,750" was derived with papillary dermis 100 um and
+  dermis 1.1 mm. With §2.1 (papillary 150 um, reticular 1.05 mm) and the §2.8 densities (30,000 / 8,000 /mm^3) a
+  0.25 mm^2 column holds 3,225 fibroblasts. The check asserts the §2-derived 3,225 (measured 3,288) and prints the §10
+  number. Corneocytes 3,542, granular 1,529, spinous 3,900, basal 2,972 (+18 mitotic), melanocytes 312, Langerhans 146
+  (all within 10 % of §10). Dermal T cells 2,450, mast 2,038, macrophages 919 (§10: 2,500 / 1,900 / 800).
+- **WP4-4 (undulation factor, derived).** §10 multiplies basal and spinous counts by 1.2 "for rete undulation"; the
+  lattices apply it as projected density: basal row 10,000 x 1.2 + 1,200 melanocyte sites /mm^2 (9.35 um spacing,
+  melanocytes take 1 in 11 sites, 1:10 basal cells), spinous 300 / 1.2 = 250 um^2 per cell per row scaled by
+  (w / 20 um)^2 with w = 18 um (rows 0-1) and 22 um (rows >= 2). Corneocytes: one 38 um face (1,134 um^2) per site;
+  granular: one 25 um face per site.
+- **WP4-5 (§5.6 row structure).** Epidermal cells are stacked in rows whose count is LIVE: SC round(sc.layers), SG
+  round(granularLayers), SS round(local SS thickness / 9 um) (9 = mean of the 10 and 8 um spinous heights, the
+  finalizeState divisor) and SB 1. Using the local thickness (not the zone-wide `epi.spinousLayers`) gives 2-3 rows over
+  papilla tips and 6 in the rete at baseline (cell-histology §1.3 "3-6 over papillae, up to ~8 at rete ridges") and ~3
+  over psoriatic papillae vs ~29 in elongated rete, instead of squashing 15 rows into a 25 um suprapapillary plate.
+  Rows k >= n are hidden by the vertex shader; the mosaic uses the n at the fragment, so cells and the face mosaic can
+  disagree by one row only where round() flips between neighbouring sites.
+- **WP4-6 (§5.6 discrete key vs acceptance 4).** "Cell-count fields quantised to 1/16" in the key would regenerate an
+  epidermal brick 10-20 times during cond-psoriasis (parakeratosis, mitosis, neutroSC, viable thickness), against
+  acceptance 4 (<= 3 x live bricks). Reading: field changes that only decide WHICH cell sits at a lattice site are
+  LIVE visibility rules in the vertex shader (micro/rules.js: melanocyte vs basal, mitotic, Langerhans, T cell, sunburn
+  cell, Munro / Kogoj neutrophils, hyphae, spores, S. epidermidis, S. aureus, collagen / elastic density, pustule,
+  clot, myofibroblasts, infection, elastosis; candidates are generated up to a capacity level); the key holds only
+  capacities and signatures: SC rows {16, 64}, SS rows {8, 32, 64}, SG rows {3, 6}, ceil(melanocytes), log2 levels of
+  lymphoExo and sunburnPerMm, atypia in quarters, pagetoid and the five infiltrates in quarters, presence flags
+  (hyphae, spores, sAureus, pustule, elastosis, scar, myofib), the tumour and wound signatures, and h for fat. Measured:
+  2 key changes per epidermal brick in the psoriasis plaque, 0 for papillary bricks.
+- **WP4-7 (§3.3 anchors).** `brick:eccrine` and `brick:bacteria` are not CELL kinds: the resolver maps them to the
+  nearest of eccrineClear / eccrineDark / myoepithelial and bacteriaCoccus / bacteriaRod.
+- **WP4-8 (eccrine cells, sebocytes).** Placed along the capsules WP2 / WP3 register (`ctx.capsules.list()`, kinds
+  ECCRINE_COIL and SEBACEOUS; baseline coordinates remapped with remapDepth, LR-3) at initMicro (after the builders, §5.2),
+  so they sit inside exactly those tubes and lobules. If a builder registers no such capsule, no gland cells appear.
+- **WP4-9 (capillary loop cells).** RBCs (single file, 1 per 9 um, deformed to the 6 um lumen), endothelium (25 um
+  cells, 2 around) and pericytes (35 %) line WP2's analytic loop (anatomy/glsl/structures.glsl.js `sda_loopFrame`:
+  orientation fract(loopU x 7.31 + 0.137), limbs 7 um either side, apex 5 um below the dermal papilla tip, feet at
+  the superficial plexus), mirrored in `micro/vascular-cells.js capillaryLoopPath`. They are stored in tissue
+  coordinates, so they follow papilla height, but NOT vessels.lumen / loopHeight / tortuosity (those change WP2's tube
+  live). WP2 now exports `loopFrame(i, j, state)` (WP2-10); the WP4 path reproduces its baseline hairpin (same
+  orientation hash, 7 um limbs, apex rule, plexus feet).
+- **WP4-10 (§2.11 colours with no row).** Used in-family substitutes, no new hue: CPD marks (symbolic yellow kinks)
+  `serousCrust`; sunburn-cell eosinophilic cytoplasm `scarImmature` (Living) / H&E cytoplasm; lipid mortar
+  mix(filmCeramide, serousCrust); keratohyalin / mast granules `cellNucleus`; eosinophil granules `serousCrust`;
+  melanin of this II-III strawberry-blonde phenotype mix(melanosomePheo, melanosomeEu, 0.35); the psoriasis
+  tagged cell `uvaPhoton`. Request rows `cpdMark`, `taggedCell`, `lipidLamellae` if the Fable pass wants them distinct.
+- **WP4-11 (§5.6 pins vs the viewed brick).** "Pinned regions are admitted first": the tour alone pins 3 regions, which
+  fill tier 0's cap (1,500) and most of tier 1's, so zooming anywhere else showed no cells at all. Reading: the bricks
+  whose AABB contains a viewport's target (what the user is looking at: 1-3 bricks per viewport) are admitted first,
+  then the pins, then the rest by distance, until the caps. The lead may prefer "pins at most half the cap".
+- **WP4-16 (WP2-11 answer).** `ctx.micro.liveRect(viewportId)` returns the rectangle (mm) of epidermis columns around
+  that viewport's target whose epidermal bricks are all live and faded in (null when none), so WP2 can discard the
+  surface exactly where the corneocytes are guaranteed. WP4 also sets the inventory rows only bricks realise (WP2-12):
+  `ienf` 35,000 (350 /mm^2 x 100 mm^2) and `bacteriaColonies` (layout, 100).
+- **WP4-17 (tier-0 warm-up).** Tier 0 skips the L2 warm-up (§5.2 step 6 allows it): the shared cell program and the film
+  program compile on the first zoom into the cell band (one hitch, the documented exception of WP1 acceptance 7);
+  the particle program is warmed at every tier (scenario changes must not compile). Tier 1 checked: 0 new programs on
+  the first Cell-preset visit.
+- **WP4-12 (cell visibility vs WP2 surface).** Cells are clipped by the 6 shared planes and are opaque (nucleus,
+  melanin cap and CPD marks are ray-cast inside each cell by the fragment shader, so no transparency sorting). They
+  are therefore seen in Glass mode, through the cut-face mosaic (their exact slice) and from above where the skin
+  surface lets them through. render-tech §3.3 says the top surface fades (dithered) to the corneocyte bricks at cell
+  zoom; WP2's surface material does not register an L2 fade yet, so from above the opaque surface hides the
+  corneocytes. Request to WP2 (or the lead): fade the surface patch out with the L2 band weight where bricks are live.
+- **WP4-13 (ctx.micro extras).** Besides pinRegion / stats, ctx.micro offers idle() (used by __skin.idle), pins(),
+  instancesOf(kind), selfTest() (GPU vs JS mosaic, 256 points, RGBA32F), resetStats(), maxGenPerFrame(). stats()
+  carries { bricks, instances, triangles, particles, pools, queue, fading, generated, regenerated, cacheHits, maxGenMs,
+  pins }. `sdm_pathology` must be included AFTER `MOSAIC_GLSL` (it reuses the lattice helpers); `sdm_mosaicShade(m,
+  layer)` is an optional palette shading of a mosaic result.
+- **WP4-14 (particles, §5.8).** Symbolic particles (photons, vapour, steam, micelles, lipids, humectant, lamellar
+  release, hapten, ROS, MMP scissors, histamine, IL-17, ice) are drawn 0.4 % of the viewport's visible height across
+  (x a per-kind factor), i.e. a constant screen size; cells (rbc-flow, platelets, neutrophils, macrophages,
+  keratinocytes, the tagged cell) keep their true size. UV stop depths: UVB 90 % in the epidermis, of those 15 % at
+  the basal layer; UVA 45 % in the papillary / upper reticular dermis (§2.8). The particle pools draw on layer L0 (all
+  bands), clipped by the shared planes.
+- **WP4-15 (films, §5.7).** The SC-zoom film is a translucent sheet at the live `filmTop` (true thickness, pooled)
+  over a 3 H patch around the MAIN target, on layer L2 (dithered L2 fade); the magnifier sees it only where that patch
+  is. Kinds: lather (micro-bubbles sized to the film), humectant (glycerin dots), occlusive (glossy), ceramide,
+  sunscreen (filter particles).
+- **WP5-15 (§5.19 chips vs canvas gestures).** Chips must be >= 44 px on touch, so on a phone they cover much of the
+  block. A gesture that starts on a chip or dot still belongs to the canvas: a drag (> 8 px) or a second finger
+  re-dispatches the pointerdown to the canvas and captures the pointer there (OrbitControls captures only a
+  gesture's first pointer); the wheel over a chip is forwarded too. A double tap on a chip is the §5.19 fly-to (to the
+  point under it at H / 4, through ctx.pick.at + cameraApi.flyTo); a single pointer tap on a chip also emits WP1's
+  `pick` for that point (ctx.pick.emitAt; the chip's own label wins the selection). Tap = info card + focus flight
+  (tap-to-focus); a dot tap opens the card only.
+  (Refinement:) the chip's focus flight starts after the 300 ms double-tap window, the bottom sheet rises 350 ms after
+  a selection unless another touch began, and a chip double tap flies to the point under the FIRST tap at its H / 4.
+
+## WP2 (2026-12-21): macro anatomy (src/anatomy/** except pilo/**, tools/check-wp2.mjs)
+
+`node tools/check-wp2.mjs` (Node, headless ctx) and `--browser <build>` (SwiftShader) pass; readings and requests below.
+
+- **WP2-1 (§5.7 skin colour, LR-13 report).** With STYLE.skin.albedo #B48765 the default-view 200 x 200 px swatch
+  renders sRGB (170, 139, 119), Lab (60.2, 8.8, 15.0): dE76 5.5 from #B79177. Measured with this rig and AgX 1.0:
+  #C08F6B gives dE76 4.3 (Lab 61.9, 9.1, 15.4), #C5946F gives 4.3. Chroma stays ~2 / ~4 units low in a* / b* (AgX
+  desaturation + the cool fill and environment). Suggest STYLE.skin.albedo #C08F6B; check-wp2 reports it as a warning.
+- **WP2-2 (§5.7 cut faces vs the light rig).** In the default view the -x / -y cut faces receive only the fill light
+  (key from +x, high), so pearly reticular dermis rendered mid-grey and layer contrast was too weak to read. The
+  SectionMaterial adds a subsurface "glow" of 0.45 x albedo (design constant in section-material.js; cut tissue is
+  translucent). The Fable pass may prefer a face-oriented fill instead; then lower SECTION_GLOW.
+- **WP2-3 (§5.7 detail patch, tier 0).** Tier 0 uses a 128^2 patch (192^2 at tiers 1-2): 192^2 alone is 73 k of the
+  150 k tier-0 triangles. Patch vertices are twice as dense at the centre (cubic mapping) to compensate.
+- **WP2-4 (§5.7 surface additions, no contract change).** (a) A wound strip mesh, drawn only while state.wound exists,
+  samples the cavity across the path (sine-spaced for U / flat profiles, so the walls get the vertices) and carries
+  0.3 mm rims; the base grid and the patch leave it its footprint. Without it the 39-78 um base grid stair-stepped
+  4 mm laceration walls and could not resolve a 0.19 mm incision. (b) A skirt: boundary-row vertices drop by ~3 vertex
+  spacings, so a triangle's chord over a cusped furrow floor never leaves a gap above the faces' analytic top edge
+  (WP2 acceptance 7). (c) Base grid, patch and strip are three material instances with one program cache key.
+- **WP2-5 (§5.4 pustule colour).** `follicle.pustule` has no PACK slot. The surface shows the pus roof where a
+  follicle-halo zone (`follicle.halo` > 0) has a dome elevation not carried by the dermis above half the 250 um pustule
+  height (WP7-4: half the dome is intra-infundibular pus roofed by SC). Packing `follicle.pustule` in v1.1 would remove
+  the inference.
+- **WP2-6 (§5.4 enum vs lerp at feathers).** `surface.crustKind` switches at w = 0.5 while `crustUm` lerps, so the outer
+  half of a serous-crust feather would read as a dark 'scab' crust. Every §4 non-wound crust is serous; a non-wound
+  crust is drawn only where its kind is serous or a wound exists (wound crusts use the wound fill class).
+- **WP2-7 (§5.3.3 interior geometry under thickening).** Capsules and meshes are baseline (h = 3.5, baseline fields,
+  LR-3). Meshes map their centrelines onto the live stack in the vertex shader (sda_mapToLive: deep by sd_remapDepth;
+  dermis by the fraction of the live dermal thickness, so oedema and dermal elevation carry vessels and glands;
+  epidermis by the fraction of dejMid..zTop); the section shader maps the fragment back (sda_toBaseZ) before the capsule
+  lookup, so faces and meshes agree. Radii never scale except vessel dilation from vessels.lumen / plexusDilation /
+  telangiectasia (physiology, not exaggeration). JS twin: anatomy/tube.js mapToLive (anchors).
+- **WP2-8 (§5.7 Glass-only interior).** Interior meshes (plexuses, pairs, loops, vein, lymphatics, nerves, receptors,
+  glands, DEJ sheet, septa, fasciae, muscle floor) are visible only in Glass mode: elsewhere the opaque faces and
+  surface hide them and the section shader draws their cross-sections. Large networks are 3 x 3 tile meshes; a tile
+  farther than 2.5 H from the rendering viewport's target draws an empty range (decided per camera in onBeforeRender,
+  `visible` never toggled; the draw call still counts in renderer.info).
+- **WP2-9 (§5.7 pick, request to WP1).** In Glass mode the analytic surface / face hit is the translucent shell, so a
+  provider hit inside the block can never be nearer and WP2's capsule provider never wins. Suggest pick.js skip the
+  analytic shell (or pass maxT = Infinity to providers) while ctx.display.glass. probe() reports capsule structures
+  (VEIN0, E000.coil, ...) through ctx.capsules.query as before.
+- **WP2-10 (WP4-9, done).** vessels.js exports `loopFrame(i, j, state)` (JS twin of sda_loopFrame and of the loop path
+  of the instanced loop mesh, incl. lumen / loopHeight / tortuosity) and `loopApex(x, y, state)`.
+- **WP2-11 (WP4-12, not done).** Fading the surface out to the corneocyte bricks at cell zoom (render-tech §3.3) was
+  tried as a dithered discard in the 100 um brick column under the target: at the Cell preset WP4's bricks did not
+  fill that column (furrow walls), leaving holes to the background, so it was reverted. It needs WP4 to publish the
+  footprint it guarantees (e.g. ctx.micro.liveRect(viewport)); WP2 can then discard exactly there.
+- **WP2-12 (§2.10 inventory ownership).** WP2 sets `merkelCells` 30 with the touch dome (§2.10 row "1 (+30 Merkel
+  cells)"); WP4 must not add them again. WP2 does not set `ienf` (bricks only) or `bacteriaColonies` (WP4).
+- **WP2-13 (design constants, not §2 values).** Capillary loop limb half separation 7 um, tortuosity wiggle 8 um / 24 um
+  wavelength; acrosyringium helix radius 10 um and lumen 12 um (§2.4 note); coil generator walk step 20 um; vesicle
+  site lattice 1.6 mm; lymph valve sinus x1.25 over +/- 40 um; perifollicular basket rings every 0.2 mm below 1.6 x
+  the bulge; touch-dome / Ruffini twigs 20 um (low end of dermalFascicleUm); Pacinian long axis along x (not given).
+- **WP2-14 (§4.2.5 SCC envelope).** The section draws the SCC down to 0.018 + depthMm below the surface plane (Brantsch:
+  the exophytic part does not count) and melanoma to 0.018 + depthMm - exoUm/1000 (§4.2.6), matching both engine rules.
+- **WP2-15 (gaps).** Autonomic fibres (§2.6 autonomicFibres) are not drawn as separate geometry. The touch dome's 5 um
+  rise is shading only (sd_layers has no term for it; displacing only the mesh would part it from faces and cells).
+- **WP2-16 (§5.13 boot, tier 0).** WP2's build is ~0.6 s of JS; its meshes and programs add ~5-10 s to the SwiftShader
+  boot (mostly the warm-up and first frames). Whole-app boot measured 15-34 s depending on machine load during this
+  session (other packages' browsers running concurrently).
+
+### WP3 independent review (2026-12-21)
+
+Reviewed in the integrated tree (all packages landed). Fixes applied in src/anatomy/pilo/** and tools/check-wp3.mjs;
+`node tools/check-wp3.mjs` 932 Node checks, `--browser <build>` 959 in total, all passing. No §2 value, contract field or
+palette row changed.
+
+- **WP3-13 (MEDICAL, fixed; supersedes the vellus sentence of WP3-3).** All 10 vellus APMs ended on the ACUTE side of
+  their follicle (0.17-0.19 mm upstream of the orifice, 0.11 mm deep) and ran THROUGH the follicle sheath (up to 37 um),
+  against §2.10 "obtuse-angle side"; telogen vellus muscles hooked under the papilla and crossed the follicle in side
+  view. With the bulge at 450 um along the axis a 0.35 mm strand cannot reach the obtuse side at 0.11 mm depth. Reading:
+  the vellus insertion is searched from 0.11 mm down to at most 0.215 mm below the local surface (still papillary dermis)
+  until the end lies on the obtuse side outside the follicle (distance from the axis plane >= ORS edge + CTS) with the
+  strand clear of follicle and gland. Result: insertions 0.145-0.205 mm deep, every strand passes below its gland (the
+  gland lies between follicle and APM for all 30 units), and the per-follicle dimple solve now gives 25 % shortening for
+  vellus too. New checks: insertion on the obtuse side and no penetration of the follicle, all 30.
+- **WP3-14 (§6.9 consumer gap, fixed).** Follicles and hairs ignored the live layer stack. Every scenario that
+  thickens the epidermis / stratum corneum or raises the surface buried the orifices and hair roots: psoriasis plaque
+  up to 435 um, folliculitis dome 250 um, AK/SCC 1.33 mm, melanoma nodule 1.42 mm, scratch crust 180 um, contact
+  dermatitis 58 um. The folliculitis pustule was not pierced by its hair (the hair left the dome obliquely ~0.5 mm off
+  centre) and the pus column ended under the subcorneal lens. Reading: each follicle follows the live stack at its
+  orifice. Per state change WP3 samples zTop, dej, papBot (without the goosebump papule, which it poses itself) at the
+  orifice for the live and the baseline state, plus the flat 1.275 mm hinge and satBot of core `remapDepth`, into a
+  30 x 3 RGBA32F texture `uSdpStack`; the pose shader lifts rest points piecewise-linearly between those interfaces
+  (canal stretched, deep follicle unmoved) and the hair above the skin rigidly with the surface (JS twin `stackLift` /
+  `posePoint({ stack })` for anchors and picking). The same mapping moves the bulbs in the SAT with the hypodermis slider
+  exactly as core `remapDepth` moves capsules, which closes the WP3-7 gap. The lateral variation of a zone over a
+  follicle's horizontal run is not modelled (orifice value). New checks: every orifice anchor on the live zTop within
+  5 um in all 17 scenarios at t 0 / 0.35 / 0.65 / 1; F01 orifice on the folliculitis dome with its bulb unmoved; F01 bulb
+  at `remapDepth` for h = 2 mm.
+- **WP3-15 (fixed).** The telogen dermal papilla sat below the follicle length (terminal base drawn 0.44 mm deep, not the
+  §2.3 0.40; vellus 0.29, not 0.26). Its lower pole is now at the follicle length; the secondary germ ends above it.
+- **WP3-16 (§1.2 notice, fixed).** `truescale:notice` was active only while the 45 um terminal shaft was under 1 device px.
+  §1.2 says "for any visible hair", so the thinnest hair still present (vellus, 20 um) now decides. The notice text stays
+  as §1.2 gives it.
+- **WP3-17 (design, fixed).** Sebaceous lobules were oblate discs stacked along the axis (a "pancake" look, 8 x 5 facets).
+  They are now rounded, overlapping acini clustered along the duct (semi-axis along the follicle L/(2n) x 1.35, lateral
+  jitter 0.3 W), with 10 x 7 facets for terminal glands. The envelope is unchanged (span 225 um for a 220 um gland,
+  within the check's +/- 15 %).
+- **WP3-18 (budget).** Follicle-shell rings are dropped where the sheath is straight (radius linear to 0.5 um, rings at
+  most 0.12 mm apart, top 0.2 mm kept). L0 at the Block preset is now 31.7 k triangles (was 35.9 k); WP3 is ~74 k at meso
+  zoom (7 calls). The tier-0 150 k triangle failures in `smoke.mjs --quick` (230-300 k per scenario view) are mostly
+  other packages' geometry.
+- **WP3-19 (observations for other owners, not changed).** WP4: the first visit to the Cell preset compiles
+  `sdm-cells|...withDitherFade` lazily, after boot, so it is not in the warm-up. check-wp3 now counts recompiles only
+  after that first visit. WP5 / lead: `hair-bulb` and `hair-papilla` still anchor on F00, whose bulb is outside the block
+  (WP3-5), so those labels never show. Smoke (`--quick`) still fails boot time (27-37 s on this busy machine), WP4's
+  inventory (ienf, bacteriaColonies = 0) and the shared triangle budget. None of these is WP3 code.
+
+### WP5 independent review (2026-12-21)
+
+Reviewed in the integrated tree (all builders landed) with screenshots at the five presets, tour stops 2-13 and seven
+scenario keyframes. Fixes applied in src/ui/labels.js, src/data/labels.js and tools/check-wp5.mjs; `node
+tools/check-wp5.mjs` 2389 Node checks, `--browser <build> --strict-anchors` 2540 passed (1 warning: brick anchors at the
+Block view). No §2 value, §3 column, caption, source or contract field changed.
+
+- **WP5-R1 (§3 anchors of many-instance structures; resolves WP3-5 / WP3-19 for WP5).** A §3 anchor names ONE instance
+  (F00, F01, F06, E000, VP00, LYC0) of a structure the block holds many times. When that instance was off screen, under a
+  panel or outside the block, the label vanished: tour stop 2 (surface, sweat-pore, hair-terminal) and stop 6
+  (arrector-pili, palisade, both on F00 while the view is F01) showed none of their highlights, only an unrelated
+  "Merkel touch dome" chip; the Surface and Layers presets showed no label at all; `hair-bulb` / `hair-papilla` never
+  resolved (F00's bulb is at y = -5.31). Reading (§3 anchor column kept verbatim): the tabled instance is used whenever
+  it is visible; otherwise the overlay labels the nearest visible instance of the same part (`alt` in data/labels.js:
+  follicle parts filtered by role, i.e. `hair-bulb` -> anagen bulbs, `follicle-telogen` / `club-hair` -> telogen clubs,
+  `hair-terminal` / `hair-vellus` -> terminal / vellus shafts; eccrine coil / duct / acro / pore; vessel pairs; lymph
+  collectors). `surface` (a `surf:` point) slides over the skin top like the WP5-3 layer bands, and a layer band whose
+  tabled point lies in the microtome's removed half now slides into the kept half (the Dermis chip vanished with the
+  microtome on). A chip drawn at another instance flies to that instance. The browser anchor check counts a tabled
+  anchor that is null (F00.bulb, F00.papilla) as resolved when its `alt` instances resolve. check-wp5 asserts each `alt` (list, role filter containing the tabled instance,
+  published part, an instance inside the block).
+- **WP5-R2 (§3 `cell` kind occlusion, MEDICAL).** `cell` labels were shown wherever a live instance existed, so the
+  Epidermis and Cell presets put "Basal keratinocyte", "Melanocyte", "Fibroblast" chips on the opaque skin top, 50-300 um
+  above the cells they name. Reading of "visible only while that brick is live": a live cell is labelled only where it
+  is exposed: centre within 15 um of a front-facing open face or the microtome plane (its section is on the face), in the
+  stratum corneum (above `scBot`) seen from above, in air along the line of sight (wound bed), or in Glass; a centre
+  outside the excised block (a fibre crossing a face) is not. A highlighted cell that is not exposed is a ghost chip. When
+  the nearest instance is buried, the overlay asks for the nearest exposed one (resolver queries lifted toward the camera
+  plus the 16 nearest live instances).
+- **WP5-R3 (WP4 resolver cache, request to WP4).** `brick:` lookups are cached in `M.anchorCache` and the cache is cleared
+  only on view or state changes, not when bricks go live. A camera that stops at a cell view therefore keeps the null (or
+  a far instance from the previous view) it got while the bricks were streaming: tour stops 9 and 12 showed no cell label
+  at all. WP5 works around it (a null or a far result, more than 0.5 H from the target, falls back to the nearest
+  instance from `ctx.micro.instancesOf`; frozen pages retry every frame instead of on wall-clock timers). Suggest WP4
+  clears `anchorCache` when a brick is admitted or evicted. WP5-14's "resolver throws for `brick:eccrine` /
+  `brick:bacteria`" no longer applies (WP4 `BRICK_ALIAS`).
+- **WP5-R4 (§5.9 cap with the magnifier).** The chip cap was spent on the main view first, so at tier 0 (cap 6) the
+  scenario's highlighted cell labels in the inset (care-sunscreen `sunscreen-film` / `cpd`, care-wash `micelle`,
+  `lamellar-body`) got 0 chips while generic layer chips filled the main view. Highlighted inset labels now reserve their
+  chips (at most 4) inside the same cap; main-view chips stay > 0 for `labelsVisible` (LR-5).
+- **WP5-R5 (observations, not changed).** (a) §4.0 stop 3 (target d 0.6, H 1.5) puts `deep-plexus` (d 1.25) under the
+  56 px timeline at 1280 x 800, so that highlight has no chip; stop 7 (H 1.0 on the coil at ~1.3 mm) leaves the
+  acrosyringium above the field. Both are the tabled views. (b) WP2: the face-on reticular dermis at stop 3 renders
+  mid-grey rather than the pearly #F1E5DC under the default light. (c) smoke `--quick` on this busy machine: tier-0
+  triangle budget fails for most scenarios (220-320 k, shared geometry), psoriasis / tinea same-t screenshots differ by
+  ~1 % (label timing contributed; frozen pages now resolve labels per frame), and one 30 s screenshot timeout.
+
+### WP2 independent review (2026-12-21)
+
+Reviewed in the integrated tree. Fixes in src/anatomy/** and tools/check-wp2.mjs only; no §2 value, contract field,
+palette row or PACK slot changed. `node tools/check-wp2.mjs` 123/123; `--browser` 144 passed, 2 warnings (WP2-1 colour,
+WP2-9 Glass pick, both unchanged and owned elsewhere).
+
+- **WP2-R1 (§5.7 cut faces, fixed; the largest visible defect).** Every structure cross-section on the four side
+  faces was striped (vessels, the vein, nerves, eccrine coils, follicles, at every zoom; the Block-view vein read as
+  a dotted ring). The faces lie exactly on x, y = +/-5; interpolated fragment positions land a few ulp outside the block
+  on alternate pixel rows and core `sd_capsuleCell` rejects |x|, |y| > 5, so the capsule list was empty on those rows
+  (the JS `probe()` mirror, at exactly -5, never saw it). `sda_capsuleAt` now clamps the lookup point 10 nm inside the
+  footprint. Request to WP1: let `sd_capsuleCell` accept |x|, |y| <= 5 + 1e-4, since any other caller evaluating on a
+  face plane has the same striping. New browser check: the vein's lumen on the -x face is one colour.
+- **WP2-R2 (fixed).** `sda_capsuleAt` returned the FIRST containing capsule of the priority-sorted list, so at polyline
+  joints (vein, coils, plexus edges) two overlapping segments sectioned as a disc plus a crescent. It now keeps scanning
+  the capsules of the same priority and takes the one whose axis is nearest (smallest r / R). The JS mirror
+  (`capsules.query`, WP1) still reports the first containing id; ids differ only where two different structures of
+  equal priority overlap.
+- **WP2-R3 (MEDICAL, fixed; §4.2.5-4.2.6 sections).** Tumour sections were thresholded axis-aligned value noise: the
+  melanoma read as a checkerboard of rectangles (a QR code) at ~50 % coverage, with blue-grey blocks; naevus nests
+  merged into 0.2 mm blotches. Now: rotated two-octave noise (`sda_fbmR`); melanoma = junctional nests hugging the
+  basal layer (pagetoid cells stay WP4's), invasive component in the central 60 % of the lesion radius (design; the rim
+  is the in situ radial phase) reaching the engine depth at the centre; a thin invasion is nests and single cells
+  thinning with depth, a tumorigenic one (from ~1 mm, design) a solid expansile nodule; cut-face pigment tan / dark brown
+  / black with pink amelanotic areas (the §2.11 blue-grey is the Tyndall colour of deep melanin seen through skin,
+  kept for the surface only). Naevus nests ~0.06 mm discrete clusters with stroma between; SCC nests / tongues ~0.15 mm.
+  Vessels, nerves and lymphatics stay visible inside a tumour (encased), adnexa fade with its coverage (the vein was
+  shredded by per-pixel nest coverage before).
+- **WP2-R4 (fixed).** A non-wound crust painted full crust colour at any thickness > 0: folliculitis 48 h (crustUm
+  0.04 um) and contact dermatitis 72 h (0.11 um) showed yellow crust flecks a day or more before any crust. Crust
+  opacity now ramps with its true thickness (0.5 -> 8 um).
+- **WP2-R5 (fixed).** Aliasing on the faces at macro zoom: clot fibrin (10 um), granulation (40 um), scar collagen
+  streaks (6 um), atypia mottling (10 um) and the 1.1 um corneocyte lamellae (chevron moire at H 0.4) now fade to their
+  mean once a pixel approaches the feature size.
+- **WP2-R6 (fixed).** Surface relief: the baked slope map averaged point slopes inside each texel, so a 20 um secondary
+  furrow cancelled itself and drew as dotted dashes; the bake now stores the texel-averaged (box-filtered) gradient.
+  Below 12 um per pixel (Surface preset) the base grid and wound strip cross-fade to the analytic gradient (the patch
+  already was), removing the texel staircases along the primary furrows; pores keep their baked funnel.
+- **WP2-R7 (MEDICAL, fixed, partly).** A mature scar has lost the skin markings; `dermis.scar` now flattens the
+  microrelief shading (x 0.15). The geometric relief still comes from `sd_layers` (WP1), which ignores
+  `surface.reliefDepth` / scar: request a relief factor there so the faces' top edge and the cells agree.
+- **WP2-R8 (§6.9 surface domes, shading only; request).** `surface.vesiclesPerCm2` was colour only. The dome now
+  shades by its slope (height / diameter 0.125, design; 0.19 mm for the 1.5 mm vesicles of §4.2.2). `sd_layers` has no
+  vesicle term, so the surface is not displaced (same as the touch-dome rise, WP2-15); a contract term (or the
+  scenario writing a 'dome' elevation per vesicle) is needed to raise them in geometry, faces and cells alike.
+- **WP2-R9 (§5.13 budget).** Tier-0 wound strip 48 x 160 -> 40 x 128 vertices (15 k -> 10 k triangles per pass).
+  Measured contributions (both passes, tier 0): laceration day 5 with magnifier WP2 ~118 k, WP3 168 k, particles 10 k;
+  Surface preset WP2 33 k, WP3 84 k. The 150 k tier-0 triangle budget cannot be met by WP2 alone in magnified scenario
+  views; the lead must split it.
+- **WP2-R10 (observations for other owners, not changed).** (a) WP4: corneocyte plates keep a +/- 1 deg tilt and do
+  not follow the furrow walls (epidermis-cells.js), so at the Epidermis preset (target at a furrow node) plates stick
+  out of the furrow walls and at the Cell preset the camera sits inside one plate (the whole view is one grey plane).
+  (b) `vessels.angiogenesis` / `wound.angiogenesis` have no PACK slot (WP4-2), so the §6.9 "WP2 loops" angiogenesis
+  cannot be shown. (c) The Layers / Epidermis / Cell presets frame the top surface from above (WP1b-8), so no preset
+  below Block shows a cut face, which is where WP2's layers are taught; aiming them at the -y face would. (d) The
+  ?debug=core helper meshes z-fight with the -y face in face-on views (debug only).
+- **WP2-R11 (fixed).** The microtome cuts the surface grid anywhere, and the coarse grid's chord over a furrow cusp left
+  background notches along the cap's exact top edge (black triangles in the H&E microtome view). Vertices within ~1.5
+  spacings of the microtome plane now drop by 0.09 mm (deeper than the 78 um furrow nodes), as the block-edge skirt does.
+- **WP2-R12 (§5.13 frame time, measured, open).** Tier-0 frame time is dominated by WP2's skin-surface fragment shader
+  in zoned scenario views, not by triangles: cut-laceration 0 s, main view without magnifier ~0.6 s/frame, of which the
+  base grid ~0.35 s and the wound strip ~0.2 s (Block preset, one zone: ~0.13 s total); the magnifier doubles it, which is
+  what times out smoke's 30 s screenshot. The per-fragment `sd_sampleZones` (25 texel fetches per active zone) is the
+  likely cost; the grids now take the wound half width from a vertex varying and skip the fill-class work beyond the
+  cavity, which did not measurably change it. A per-vertex ZoneF subset in varyings (colour fields only) is the next step.
+- **WP2-R13 (open).** Seen with the WP4 cells hidden at the Cell preset: looking along a furrow, the line of sight can
+  pass under the base grid's chord just beyond the detail patch rim, showing a sliver of background. A dip of the base
+  grid around the patch would show as a groove ring at H ~ 1 mm, so it was not added. check-wp2's Cell relief check now
+  also measures 60 um beside the furrow node, since WP4's plates occlude the preset target itself (warning, WP2-R10a).
+- **WP2-R14 (design).** Vesicle sites jitter 0.6 of their 1.6 mm cell (was 0.1, a visible lattice); dome slope is a
+  paraboloid (finite rim slope). Vesicles still end on the zone's outer feather where `vesiclesPerCm2` reaches 0.
+
+### WP4 independent review (2026-12-21)
+
+Reviewed in the integrated tree with screenshots at the five presets, -y face views at H 0.05-0.5, Glass and surface-hidden
+3D views, and keyframes of care-wash, care-sunscreen, cond-psoriasis, cond-tinea, cond-folliculitis, cond-melanoma and
+cut-laceration. Fixes in src/micro/** and tools/check-wp4.mjs only; no §2 value, FIELDS range, PACK slot or palette row
+changed. `node tools/check-wp4.mjs` 47/47.
+
+- **WP4-R1 (fixed; resolves WP2-R10a).** Corneocyte plates (38 um) and granular cells (25 um) were rigid horizontal slabs at
+  their row centre, so on furrow walls and across furrow V floors their faces stood out of the skin: at the Epidermis
+  preset (target on a furrow node) shards of plates poked through WP2's surface, and at the Cell preset the whole field
+  was one pale plate in front of the surface. Now (a) every vertex of an SC / SG plate is draped onto the live row
+  surface at its own xy, its normal follows the secant slope over the plate radius; (b) a plate face is flat between its
+  rim vertices, so over concave relief it still chords upward, even from rows several um deep: where a plate bends
+  (`vBend`) the fragment shader cuts it at the live `zTop` (+ the scenario's edge-curl / flake lift, so `sc.edgeCurl` and
+  `sc.flakes` still lift scales); (c) the two outer SC rows have no shingle tilt (a 1 deg tilt lifts a 38 um rim 0.3 um,
+  above the 0.04 um margin under `zTop`). The cell fragment shader now includes ZONES/LAYERS. Cell centres (JS twin,
+  picking, anchors, mosaic parity) are unchanged. With WP2's surface opaque, the Cell preset now shows the skin top; the
+  corneocytes are seen on the cut faces (mosaic) and in Glass. WP2 can still fade its surface inside
+  `ctx.micro.liveRect()` (WP4-16, not consumed yet) to show the top corneocytes from above.
+- **WP4-R2 (fixed; §6.9 "tell, not show", care-sunscreen).** UV photons ignored the film: the scenario's caption "SPF 30 lets
+  through 1 in 30 burning photons; thin film lets through more" and its comment "the film's 1/SPF transmission is WP4's job"
+  had no picture. Photons now stop in the sunscreen film with probability 1 - 1/SPF (UVB; SPF is erythemally weighted)
+  from the live packed `surface.film.spf`, so the label-dose and real-world halves show the 3x difference. UVA is
+  attenuated by 1 / max(1, SPF / 3) (design reading: the broad-spectrum convention UVA-PF >= SPF/3, which has no Appendix A
+  source; the lead may prefer UVA unattenuated or a cited UVA-PF).
+- **WP4-R3 (fixed).** Odd symbolic particles were spread over the magnifier's window but drawn by the main camera too: in
+  care-sunscreen's main view a dense column of 36 um "photons" fell onto the inset's 0.1 mm target. Each particle kind now
+  has a twin InstancedMesh on layer MAGNIFIER (same attributes, same program; uniform `uPMag`) that alone draws the inset's
+  share; the main pool draws only the main window's share.
+- **WP4-R4 (fixed, MEDICAL; tumour.ulcer was unconsumed).** WP2's section replaces the epidermis by crust / serum inside
+  0.6 x ulcer x radius of an ulcerated tumour (cond-melanoma month 36, T4b; cond-ak-scc), but WP4 kept drawing intact
+  keratinocytes and corneocytes there. Cells whose centre lies above the DEJ inside that disc are now hidden (GLSL
+  `sdm_ulcered`, zone-level values exactly as WP2; JS twin `pathology.js ulcered` for picking and anchors).
+- **WP4-R5 (fixed; §2.10 exact counts).** Merkel cells came out as 35 (density estimate x dome area) while the inventory row
+  (WP2) says 30. MERKEL_FRAC is now the threshold that admits exactly `merkelPerDome` basal sites of the touch dome
+  (computed once from the lattice; the GLSL mosaic uses the same constant). check-wp4 asserts 30.
+- **WP4-R6 (fixed).** Melanin caps, melanocyte granules and CPD marks in the section were axis-aligned hash cubes, i.e. 5-10 px
+  squares on a grid at H 0.05 (a checkerboard over every basal nucleus). They are now jittered round granules of varied size
+  (melanosome clusters ~0.4-0.6 um), fading to their mean density once a pixel approaches the granule. CPD marks are
+  proportional to `epi.cpd` (0.9 x cpd of the nuclear granule sites; was 0.35 x cpd, ~1 mark per nucleus at the 0.13 of
+  care-sunscreen's label-dose half), so the 3x damage ratio of the two halves reads in the nuclei (3D and section).
+- **WP4-R7 (fixed).** The JS twin of the collagen visibility rule lacked the `dermis.mmp` factor of the vertex shader (pick and
+  anchors could name a bundle the GPU had hidden).
+- **WP4-R8 (fixed; smoke "0 recompiles on scenario change").** At tier 0 the film mesh joined the scene on the first film
+  scenario, so care-wash / care-sunscreen compiled `sdm-film` at scenario change (smoke warning 27 -> 28). The film mesh is
+  now in the scene from boot at every tier (warm-up compiles it) and draws an empty range without a film. The remaining
+  tier-0 lazy compile is the shared cell program on the first zoom into the cell band (WP4-17).
+- **WP4-R9 (observations, open).** (a) The capillary-loop cells still do not follow `vessels.lumen` / `loopHeight` /
+  `tortuosity` (WP4-9): sunburn (LR-15, lumen 1.39) dilates WP2's tube but not the endothelial ring. (b) Smoke `--quick`:
+  every failure is the shared tier-0 150 k triangle budget (222-300 k per scenario view; WP2 + WP3 alone exceed it, WP2-R9);
+  WP4's cells may take up to 60 % of the tier triangle cap (WP4-1), so a lead split of the tier-0 budget should include
+  WP4's share. (c) Viewed with WP2's surface hidden, plates draped over a deep furrow node stretch along the steep walls
+  (a 38 um plate cannot follow a 45 um deep, 50 um wide V); hidden in the normal view by the surface guard.
+
+## INTEGRATION (2026-12-21): integration pass over all eight work packages (integration engineer)
+
+Build, `parity.mjs` (+ `--gl`), every `check-wp*.mjs`, `smoke.mjs` (full, `--quick`, `--touch`) and a user walk (boot at
+the thumbnail conditions, the 13 tour stops, 4+ timeline positions and every variant of the 16 other scenarios, plus
+tier-1 and top-down close-ups of each lesson). Cross-package fixes below; no §2 value, FIELDS range, PACK slot, palette
+row or count changed.
+
+- **INT-0 (tools; checks red after WP5 landed).** WP5's anatomy tour now pins three brick regions in `enter()` (its cell
+  stops need live cells). parity / check-wp6 / -wp7 / -wp8 asserted `pins().length === 0` after switching TO the tour,
+  so 33 checks failed on the tour's own pins. The leak assertions now ignore pins whose id is `anatomy-tour` (the
+  scenario being entered); leaks of the scenario being left are still caught.
+- **INT-1 (§5.13 reading; tools/smoke.mjs, core/renderer.js, context.js, testapi.js).** The tier-0 150 k triangle
+  budget is read **per render pass** (main view; the magnifier inset re-renders the same scene and gets the same
+  allowance). §5.15 summed both passes into `stats().triangles`, which made every magnified scenario fail at tier 0
+  (222-313 k) although each pass alone fits once INT-2 removed the hidden follicle interiors. `stats()` now also
+  returns `trianglesMain` / `trianglesMag` (renderer records the main pass); `triangles` stays the sum; draw calls are
+  still checked summed. LEAD: confirm, or split the 150 k between the passes.
+- **INT-2 (WP3 pilo/index.js; budget).** `pilo-inner`, `pilo-inner-t`, `pilo-palisade` (~52 k triangles per pass at
+  tier 0) lie under the opaque skin and behind the analytic faces / microtome cap, which section the follicles
+  themselves: hiding them changed 0 pixels in psoriasis, folliculitis (microtome), melanoma (microtome), laceration,
+  incision and the five presets (16 px at the Surface preset came from `pilo-shell`, which stays). They now draw an
+  empty range unless Glass is on (programs stay compiled; no recompiles on toggling Glass).
+- **INT-3 (WP1 quality.js; determinism).** The one-way render-scale governor kept stepping down while frozen, so two
+  screenshots of the same (scenario, t) differed in resolution (smoke: cond-folliculitis 805 kB vs 703 kB). It no
+  longer counts frames while `ctx.frozen` (test screenshot mode only).
+- **INT-4 (WP1 camera.js).** Choosing a NEW scenario now always flies to its view (auto-camera on): within 5 s of any
+  camera input (a preset click, an orbit) the flight was skipped and e.g. a wound scenario opened at the Cell preset
+  inside the wound. A variant change of the same scenario keeps the 5 s user hold.
+- **INT-5 (withdrawn).** A surface skip for cameras below the surface outside the block was tried and reverted: the
+  face's top edge has furrow notches through which the top surface IS visible (background showed through).
+- **INT-6 (WP2 surface.js; §6.9 sc.* "surface at SC zoom").** The Layers / Epidermis / Cell presets and tour stop 11
+  showed a plain brown plane under the corneocyte labels (WP4's top plates are behind WP2's opaque surface, WP4-R1).
+  Below 3 um/px the skin surface now draws the outlines of the outermost corneocytes from WP4's own SC lattice
+  (`sdm_cellMosaic` sliced 0.3 um under zTop: true 38 um plates, same cells as the cut-face mosaic), fading out under
+  films and crusts, in wounds and pore funnels. Shading only; no geometry.
+- **INT-7 (WP2 surface.js; WP2-R13).** The detail patch is at least 0.4 mm wide (was 3 H): at the Cell preset a 75 um
+  patch ended inside the next furrow and the line of sight passed under the 78 um base-grid chord (background wedge).
+  Tier-0 patch spacing stays <= 3.2 um.
+- **INT-8 (WP1 camera.js; tour stop 10).** `brick:melanocyte` resolves only once bricks near it are live, and they go
+  live only when the camera is near: stop 10 kept stop 9's pose (or the Block view when scrubbed to directly). The
+  stops camera now (a) searches a `brick:` target from the PREVIOUS stop's resolved target (deterministic, not from
+  wherever the camera is), (b) meanwhile frames the previous stop's target at the new stop's H / dir, and (c) retries
+  per frame (240 frames max; `isBusy()` true meanwhile, so `idle()` waits for it).
+- **INT-9 (WP2 skin-light.glsl.js; tinea).** Fine scale (kind 0) over an inflamed base now covers by
+  `0.7 x (1 - 0.55 x erythema)`: the tinea ring's active edge (erythema 0.55, scale 0.5) read as a barely visible
+  whitish band; dry, uninflamed scale (winter, wash) is unchanged.
+- **INT-10 (WP8 cut-shared.js + the four cut scenarios; §4 "magnifier where the lesson is cellular").** Keyframe meta
+  applies from the last keyframe only (§5.10 rule 3), and the cut scenarios set `magnifier` / `view` on a few
+  keyframes, so the cell inset disappeared for most of each timeline (e.g. incision 8 s - 24 h and 36 h - 365 d).
+  `carryForward()` carries view and magnifier forward exactly as WP7's `fillForward` does. check-wp8 901/901.
+- **INT-11 (tools/smoke.mjs).** Screenshot timeout 180 s (Playwright default 30 s): under SwiftShader a zoned wound view
+  (cut-laceration, all variants) renders at ~1-1.3 s per frame and a screenshot waits for several frames, so the full
+  matrix died at cut-laceration `hypertrophic` late in the run (also seen by WP2). The frame cost itself is WP2-R12
+  (open).
+- **INT-12 (WP5 ui/labels.js).** A §3.4 scenario label (`SCENARIO_LABELS`: clot, scab, scar, sunburn cell, ...) now gets
+  a chip or dot only while the scenario highlights it (or the user selected it): registered at enter() for the whole
+  timeline, "Scar" labelled the fresh clot of the incision at 5 h whenever the keyframe's highlights were off screen
+  and every visible label competed for a chip. §3.1-3.3 labels are unchanged. check-wp5 2389/2389.
+- **INT-13 (WP4 micro/epidermis-cells.js; bug).** `genTongue` called `writer.add(kind, ax, hx, ...)` without the `ay`
+  axis argument, so every brick containing wound EPITHELIUM threw `Cannot read properties of undefined (reading '0')`
+  in the frame hook and the migrating epithelial tongue (incision 24-36 h, laceration, graze, scratch) never appeared
+  at cell scale. Now `ay = [0.5 - u, 1, 0]` (in-plane, orthogonal to the crawl direction). Argument counts of every
+  other writer call were checked.
+- **INT-14 (tools/check-wp4.mjs).** Acceptance 5 compared `surface.film.dryUm` with a fully WET film (`wet` 1), where
+  `@filmUm` = wetUm and dryUm cannot matter; it now uses a dry film for that leaf.
+- **INT-15 (WP2 skin-light.glsl.js; graze).** Wound CRUST and DESICCATED fill tops painted their full scab colour at
+  any thickness: the dry half of cut-care-compare was a solid dark scab 29 min after the injury (crust 0.08 um,
+  desiccation 0.02 um; §4.3.4 has clotted dots and serum at 10 min and the 0.15 mm crust at 24 h). Their opacity now
+  follows the true thickness (crust `crustUm x crust` 0.5 -> 8 um, desiccation `depthLossUm` 0.5 -> 10 um) over the
+  bed colour (clot where `wound.clot` > 0, raw papillary dermis otherwise), as WP2-R4 does for non-wound crust.
+- **INT-16 (WP5 ui/style.css; §5.19 mobile).** At 390 x 844 the true-scale notice ("Hair drawn at least 1 px wide")
+  sat on top of the touch-sized scale bar, and a magnifier side toggle (care-sunscreen "Label dose / Real-world
+  dose", care-wash, twenty-summers) overflowed the 156 px inset and covered its picture and close button. Below 900 px
+  the notice now sits above the preset bar, the toggle row hangs below the magnifier frame (wrapping, right
+  aligned), and the docked magnifier starts below the scale bar's row (the scale bar, up to ~250 px wide, covered the
+  inset's left part and its `x N` badge).
+- **INT-open (for the lead; not fixed).** (a) MEDICAL, core wound model: `woundFillAt` / `sd_woundFill` lays the
+  EPITHELIUM sheet on the cavity BED, so a sutured laceration at 3 d shows (and `CUT.front` labels) "migrating
+  epidermis" 3.8 mm deep in the superficial fascia; a closed deep wound re-epithelialises at the surface under the
+  clot/crust. Needs a WP1 JS + GLSL change with parity. (b) WP2-R12 frame cost: zoned wound views render at ~1-1.3 s
+  per frame under SwiftShader (Block preset ~0.1 s). (c) §5.13 JS bundle 386 kB gz (> 350 kB). (d) Tier 0 still
+  compiles the shared cell program on the first zoom into the cell band (WP4-17, documented exception): 27 -> 28
+  programs. (e) Weak macro signals: tinea ring (erythema 0.55 + fine scale) and sunscreen no-reapply Z2 (erythema
+  0.29 at 48 h) read faintly at H 9-12; the AK patch at year 2 is subtle. (f) WP2-1 skin colour dE 5.5 and WP2-9 Glass
+  pick remain (check-wp2 warnings). (g) Magnifier scale-bar label can overflow the 156 px mobile inset ("200 um"
+  wraps outside the frame).

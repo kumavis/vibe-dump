@@ -48,6 +48,10 @@ function testState() {
   z3.fields.surface.extraElevUm = 150
   z3.fields.surface.elevDermal = 0.6
   z3.fields.hair.apm = 1
+  // LR-1 subepidermal blister cleft (cryo blister) and LR-2 regeneration raising the wound floor
+  const z4 = addZone(s, { id: 'Z4', mask: { kind: 'disc', c: [-2.6, -2.4], r: 1.5 }, feather: 0.4, profile: 'dome' })
+  Object.assign(z4.fields.surface, { extraElevUm: 300, elevDermal: 0.2, elevBlister: 0.7 })
+  z4.fields.wound.regen = 0.4
   return finalizeState(s)
 }
 
@@ -69,7 +73,7 @@ void main() {
   int i = int(gl_FragCoord.x);
   vec4 P = texelFetch(uPoints, ivec2(i, 0), 0);
   vec3 p = P.xyz;
-  if (uMode == 1) { gl_FragColor = vec4(sd_surfaceHeight(p.xy), sd_follicleBumps(p.xy), 0.0, 0.0); return; }
+  if (uMode == 1) { gl_FragColor = vec4(sd_surfaceHeight(p.xy), sd_follicleBumps(p.xy), sd_layers(p.xy, sd_sampleZones(p.xy)).dermTop, 0.0); return; }
   ZoneF f = sd_sampleZones(p.xy);
   if (uMode == 7) { gl_FragColor = f.v[uSlot]; return; }
   LayerStack s = sd_layers(p.xy, f);
@@ -114,7 +118,7 @@ export function runSelfTest(renderer) {
     }
     const st = layerStackF(x, y, sampleTissue(state, x, y), state)
     const z = st.zTop + 0.02 - g() * (i % 3 === 0 ? 9 : 1.4)
-    const layer = 2 + (i % 11)
+    const layer = 2 + (i % 12) // SC .. BLISTER
     pts.set([x, y, z, layer], i * 4)
     list.push([x, y, z, layer])
   }
@@ -175,6 +179,7 @@ export function runSelfTest(renderer) {
       ks.forEach((k, c) => note('sd_layers', Math.abs(q(m, c) - st[k]))),
     )
     note('sd_layers', Math.abs(q(5, 0) - st.dfBot))
+    note('sd_layers', Math.abs(q(1, 2) - st.dermTop))
     note('sd_woundCavity', Math.abs(q(5, 2) - woundCavity(x, y, z, state)))
     note('sd_tissueToWorld', Math.abs(q(6, 2) - tissueToWorld([x, y, S_TEX], layer, f, state)[2]))
     sampleZonesPacked(packedF32, x, y, zf)

@@ -55,6 +55,10 @@ export function cpdAt(z, sec, swim) {
   return c
 }
 
+// §4.1.3 +18 h peak: erythema 0.7 with lumen 1.6 and plexusDilation 1.5 (vessel coupling, LR-15)
+const VESSEL_PEAK = Object.freeze({ erythema: 0.7, lumen: 1.6, plexusDilation: 1.5 })
+const r4 = (v) => Math.round(v * 1e4) / 1e4
+
 // Responses at +24 h after the last exposure (§4.1.4 table), scaled onto the §4.1.3 time courses.
 const AT24 = {
   reapply: { Z1: { erythema: 0, sunburn: 0 }, Z2: { erythema: 0.05, sunburn: 1 } },
@@ -80,6 +84,12 @@ function update(state, sec, env, variants) {
       'surface.erythema': dtEnd > 0 ? AT24[swim][z].erythema * erythemaShape(dtEnd) : 0,
       'epi.sunburnPerMm': dtEnd > 0 ? AT24[swim][z].sunburn * sunburnShape(dtEnd) : 0,
     })
+    // LEAD RESOLUTION LR-15 (SPEC-ERRATA WP6-R7): redness IS dilated vessels, so pink skin may not keep baseline
+    // lumens. Coupled at the §4.1.3 peak pairing (erythema 0.7 <-> lumen 1.6, plexusDilation 1.5): Z2 no-reapply
+    // erythema 0.45 -> lumen 1.39, plexus 1.32; reapply 0.05 -> 1.04 / 1.04; no redness -> baseline 1.
+    const ery = zone.fields.surface.erythema
+    zone.fields.vessels.lumen = r4(1 + (VESSEL_PEAK.lumen - 1) * (ery / VESSEL_PEAK.erythema))
+    zone.fields.vessels.plexusDilation = r4(1 + (VESSEL_PEAK.plexusDilation - 1) * (ery / VESSEL_PEAK.erythema))
     const zz = z === 'Z1' ? 0 : 1
     for (const [i, [a, b]] of windowsOf(swim).entries()) {
       // incident photons are the same on both halves (same sun); the film's 1/SPF transmission is WP4's job

@@ -99,7 +99,9 @@ function watch(page, label) {
 }
 
 const shot = async (page, name) => {
-  const buf = await page.screenshot({ path: join(outDir, `${name}.png`) })
+  // SwiftShader: a zoned wound view (cut-laceration) renders at ~1 s / frame, and a screenshot waits for several
+  // frames, so Playwright's default 30 s can expire late in a long run (SPEC-ERRATA INT-11)
+  const buf = await page.screenshot({ path: join(outDir, `${name}.png`), timeout: 180000 })
   return buf.length
 }
 const settle = (page) => page.evaluate(() => window.__skin.settle())
@@ -122,7 +124,7 @@ async function boot(page, label) {
 }
 
 async function checkView(page, label, name) {
-  const v = await ev(page, () => ({ info: window.__skin.viewInfo(), hostH: document.getElementById('canvas-host').getBoundingClientRect().height }))
+  const v = await ev(page, () => ({ info: window.__skin.viewInfo(), hostH: document.getElementById('canvas-host').getBoundingClientRect().height, hostW: document.getElementById('canvas-host').getBoundingClientRect().width }))
   const i = v.info
   const nearOk = i.near <= Math.max(0.001, 0.5 * i.dBlock) * 1.06 + 1e-9 && i.near <= 0.2 * i.d * 1.06 + 1e-9
   check(!i.inside && nearOk, `${label}: camera outside tissue, near-plane rule (${name})`, `H ${i.H.toPrecision(3)} d ${i.d.toPrecision(3)} near ${i.near.toPrecision(3)} dBlock ${i.dBlock.toPrecision(3)}`)
@@ -135,7 +137,11 @@ async function presets(page, label, names = Object.keys(PRESET_H)) {
     await settle(page)
     const v = await checkView(page, label, `preset ${name}`)
     const H = v.info.H
-    check(Math.abs(H - PRESET_H[name]) <= 0.05 * PRESET_H[name], `${label}: preset ${name} H within 5 % of ${PRESET_H[name]} mm`, H.toPrecision(4))
+    // LEAD RESOLUTION LR-11: on a portrait canvas the Block preset keeps >= 25 mm of visible width
+    const aspect = v.hostW / v.hostH
+    const hMax = 2 * 60 * Math.tan((17.5 * Math.PI) / 180) // orbit max distance 60 mm (§5.7)
+    const want = name === 'block' && aspect < 1 ? Math.min(hMax, Math.max(PRESET_H.block, 25 / aspect)) : PRESET_H[name]
+    check(Math.abs(H - want) <= 0.05 * want, `${label}: preset ${name} H within 5 % of ${want.toPrecision(4)} mm`, H.toPrecision(4))
     const mm = H / v.hostH
     check(Math.abs(v.info.mmPerPx - mm) <= 0.01 * mm, `${label}: view mmPerPx correct to 1 % (${name})`, v.info.mmPerPx.toExponential(3))
     await shot(page, `${label}-01-preset-${name}`)
@@ -145,7 +151,11 @@ async function presets(page, label, names = Object.keys(PRESET_H)) {
 async function budget(page, label, where, kind) {
   const s = await ev(page, () => window.__skin.stats())
   const b = BUDGET[s.tier]
-  check(s.drawCalls <= b[kind] && s.triangles <= b.tris, `${label}: stats within tier ${s.tier} budget (${where})`, `${s.drawCalls} draws, ${s.triangles} tris, ${s.frameMs} ms`)
+  // SPEC-ERRATA INT-1: the §5.13 triangle budget is per render pass (main view; the magnifier inset re-renders the
+  // scene and gets the same allowance); draw calls stay summed over both passes (§5.15)
+  const main = s.trianglesMain ?? s.triangles
+  const mag = s.trianglesMag ?? 0
+  check(s.drawCalls <= b[kind] && main <= b.tris && mag <= b.tris, `${label}: stats within tier ${s.tier} budget (${where})`, `${s.drawCalls} draws, ${main} + ${mag} tris (main + magnifier), ${s.frameMs} ms`)
   return s
 }
 

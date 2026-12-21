@@ -1,7 +1,8 @@
 // src/core/contract.js — shared enums and tables (SPEC §5). Pure data, Node-importable (§5.1).
 // Contract changes go through SPEC errata + a CONTRACT_VERSION bump (§5.18 step 2).
 
-export const CONTRACT_VERSION = 2 // 2: SPEC-ERRATA WP1a-1/2, RV-2, RV-9 (surface.elevDermal; ZoneF v20-v23; uStateTex 27 x 6)
+export const CONTRACT_VERSION = 3 // 2: SPEC-ERRATA WP1a-1/2, RV-2, RV-9 (surface.elevDermal; ZoneF v20-v23; uStateTex 27 x 6)
+// 3: LEAD RESOLUTIONS LR-1/LR-2 (surface.elevBlister + LAYER.BLISTER; wound.regen; ZoneF v24 at texel 27; uStateTex 28 x 6)
 
 /** §1.5: all placement and cell content are pure functions of this seed (uint32). */
 export const GLOBAL_SEED = 20261221
@@ -18,8 +19,10 @@ export const SCENARIO_IDS = Object.freeze([
 
 const enumOf = (names) => Object.freeze(Object.fromEntries(names.map((n, i) => [n, i])))
 
-/** §5.3.3 layer classes; the integer values are shared with GLSL `sd_layerAt`. */
-export const LAYER_NAMES = Object.freeze(['AIR', 'FILM', 'SC', 'SG', 'SS', 'SB', 'PAPILLARY', 'RETICULAR', 'SAT', 'SF', 'DAT', 'DF', 'MUSCLE'])
+/** §5.3.3 layer classes; the integer values are shared with GLSL `sd_layerAt`. BLISTER (appended, LEAD RESOLUTION
+ * LR-1) is the serous cleft of a subepidermal blister between the dermis (stack.dermTop) and the lifted epidermis
+ * (stack.dej); it is empty (zero thickness) wherever surface.elevBlister is 0. */
+export const LAYER_NAMES = Object.freeze(['AIR', 'FILM', 'SC', 'SG', 'SS', 'SB', 'PAPILLARY', 'RETICULAR', 'SAT', 'SF', 'DAT', 'DF', 'MUSCLE', 'BLISTER'])
 export const LAYER = enumOf(LAYER_NAMES)
 
 /** §5.3.4 wound fill classes; the integer values are shared with GLSL `sd_woundFill`. */
@@ -277,6 +280,7 @@ export const FIELDS = Object.freeze([
   row('surface.pallor', 0, 1, 0, ['WP2']),
   row('surface.extraElevUm', 0, 2000, 0, ['WP1', 'WP2']),
   row('surface.elevDermal', 0, 1, 0, ['WP1', 'WP2', 'WP4']), // SPEC-ERRATA RV-2: share of extraElevUm carried by the dermis
+  row('surface.elevBlister', 0, 1, 0, ['WP1', 'WP2', 'WP4']), // LR-1: share of extraElevUm that is a subepidermal fluid cleft
   row('surface.gloss', 0, 1, 0, ['WP2']),
   enumRow('surface.film.kind', 'none', W24),
   row('surface.film.wetUm', 0, 50, 0, ['WP1', 'WP2', 'WP4']),
@@ -343,6 +347,7 @@ export const FIELDS = Object.freeze([
   boolRow('wound.sutured', false, ['scenario']),
   row('wound.tensile', 0, 1, 1, ['scenario']),
   row('wound.islandMm', 0, 5, 0, ['WP1']),
+  row('wound.regen', 0, 1, 0, ['WP1', 'WP2', 'WP4']), // LR-2: fraction of the cavity depth restored by non-scarring regeneration
 ])
 
 export const FIELDS_BY_PATH = Object.freeze(Object.fromEntries(FIELDS.map((f) => [f.path, f])))

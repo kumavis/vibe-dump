@@ -20,7 +20,7 @@ export function defaultFields() {
               verticalStreaks: 0 },
     vessels: { lumen: 1, loopHeight: 1, tortuosity: 0, plexusDilation: 1, leak: 0, perfusion: 1,
                angiogenesis: 0, telangiectasia: 0, auspitz: 0 },
-    surface: { erythema: 0, pallor: 0, extraElevUm: 0, elevDermal: 0 /* SPEC-ERRATA RV-2 */, gloss: 0,
+    surface: { erythema: 0, pallor: 0, extraElevUm: 0, elevDermal: 0 /* SPEC-ERRATA RV-2 */, elevBlister: 0 /* LR-1 */, gloss: 0,
                film: { kind: 'none', wetUm: 0, dryUm: 0, wet: 0, spf: 0, pooling: 0 },
                scale: 0, scaleKind: 'fine', crustUm: 0, crustKind: 'scab',
                fissures: 0, reliefDepth: 1, vesiclesPerCm2: 0, vesicleMm: 1.5,
@@ -33,13 +33,13 @@ export function defaultFields() {
     wound: { gape: 0, bleed: 0, clot: 0, retract: 0, crust: 0, crustUm: 0, reepi: 0, plane: 'moist',
              depthLossUm: 0, granulation: 0, contraction: 0, angiogenesis: 0, collagen: 0, typeIII: 0.12,
              myofib: 0, maturity: 0, infection: 0, sutured: false, tensile: 1,
-             islandMm: 0 },
+             islandMm: 0, regen: 0 /* LR-2 */ },
   }
 }
 
 /** TissueFields leaves added by SPEC errata (absent from the frozen §5.4 literal; tools/parity.mjs compares the rest
  * with the SPEC text verbatim). */
-export const ERRATA_LEAVES = Object.freeze({ 'surface.elevDermal': 'RV-2' })
+export const ERRATA_LEAVES = Object.freeze({ 'surface.elevDermal': 'RV-2', 'surface.elevBlister': 'LR-1', 'wound.regen': 'LR-2' })
 
 function compileLeaf(f) {
   const keys = f.path.split('.')

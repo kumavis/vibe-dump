@@ -24,11 +24,19 @@ export const DEFAULT_SETTINGS = Object.freeze({
   hypodermisMm: 3.5, palette: 'living', glass: false, microtome: null, showRare: false, quality: 'auto', reducedMotion: false,
 })
 
-/** baselineState(settings) — exactly the §5.4 defaults; settings are copied (read-only for scenarios). */
+/** Only the §5.4 settings keys enter the state (LEAD RESOLUTION LR-9): UI-only settings such as `autoCamera` live in
+ * ctx.settings and never reach state.settings, hashes or determinism checks. */
+function stateSettings(settings) {
+  const out = {}
+  for (const k of Object.keys(DEFAULT_SETTINGS)) out[k] = settings && settings[k] !== undefined ? cloneJson(settings[k]) : DEFAULT_SETTINGS[k]
+  return out
+}
+
+/** baselineState(settings) — exactly the §5.4 defaults; the §5.4 settings keys are copied (read-only for scenarios). */
 export function baselineState(settings = {}) {
   return {
     version: 1,
-    settings: { ...DEFAULT_SETTINGS, ...cloneJson(settings) },
+    settings: stateSettings(settings),
     clock: { t: 0, sec: 0, label: '' },
     zones: [{ id: 'Z0', mask: { kind: 'all' }, fields: defaultFields() }],
     wound: null,

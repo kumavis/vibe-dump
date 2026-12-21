@@ -4,7 +4,7 @@
 
 export const UNIFORMS_GLSL = /* glsl */ `
 // ---- skin-deep shared uniforms (core/glsl/uniforms.glsl.js) ----
-uniform highp sampler2D uStateTex;    // 27 x 6 RGBA32F TissueState pack (core/pack.js STATE_TEX_W)
+uniform highp sampler2D uStateTex;    // 28 x 6 RGBA32F TissueState pack (core/pack.js STATE_TEX_W)
 uniform highp sampler2D uLayoutTex;   // 108 x 3 RGBA32F follicle orifices / eccrine pores / follicle axes
 uniform highp sampler2D uCapsuleTex;  // capsule records (core/capsules.js)
 uniform highp sampler2D uCapsuleGrid; // 32 x 32 x 6 depth-binned capsule lists

@@ -140,7 +140,7 @@ export function installTestApi(ctx) {
       const s = ctx.loop.stats()
       const m = ctx.micro?.stats?.() ?? {}
       return {
-        drawCalls: s.drawCalls, triangles: s.triangles, instances: m.instances ?? 0, particles: m.particles ?? 0,
+        drawCalls: s.drawCalls, triangles: s.triangles, trianglesMain: s.trianglesMain, trianglesMag: s.trianglesMag, instances: m.instances ?? 0, particles: m.particles ?? 0,
         labelsVisible: labelsVisible().length, fps: Math.round(s.fps * 10) / 10, tier: ctx.tier,
         frameMs: Math.round(s.frameMs * 10) / 10, programs: s.programs, renderScale: ctx.quality.renderScale,
       }

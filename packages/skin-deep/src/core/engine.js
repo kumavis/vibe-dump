@@ -279,12 +279,15 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
     const s = evaluateScenario(cur.def, cur.variants, cur.t, { env: ENV, settings: settingsObj })
     cur.sec = s.clock.sec
     const dirty = diffState(state, s)
+    // ctx.display and ctx.state are resolved BEFORE pose, so pose sees this evaluation's overrides (LEAD RESOLUTION
+    // LR-10, from WP7-R3)
+    if (ctx) {
+      ctx.state = s
+      resolveDisplay(ctx, s)
+    }
     if (browserCtx()) cur.def.pose?.(scope?.ctx ?? ctx, s, cur.sec, cur.variants)
     state = DEV ? deepFreeze(s) : s
-    if (ctx) {
-      ctx.state = state
-      resolveDisplay(ctx, state)
-    }
+    if (ctx) ctx.state = state
     emit(EVENTS.STATE_CHANGED, { state, dirty })
     emit(EVENTS.TIME_CHANGED, { t: cur.t, sec: cur.sec, label: s.clock.label, playing: cur.playing })
     if (s.keyframeIndex !== lastKf) {

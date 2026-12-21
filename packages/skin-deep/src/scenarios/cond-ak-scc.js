@@ -11,7 +11,7 @@ import { DAY, MIN, YEAR } from '../core/timeline-math.js'
 import { PARTICLE } from '../core/contract.js'
 import {
   applyTracks, trackValue, addZoneFrom, setPigment, fillForward, relLabel, gauge, registerLabels, releaseAll,
-  pinTargets, showLabels, makeFaceDepthLines, microtomeOf, pointBelow, getPath, SC_UM, VIABLE_UM,
+  pinTargets, showLabels, makeFaceDepthLines, microtomeOf, pointBelow, getPath, lineWarmup, SC_UM, VIABLE_UM,
 } from './cond-shared.js'
 import { setPath } from '../core/fields.js'
 
@@ -62,6 +62,8 @@ const RADIUS = [[2 * Y, 2.5], [7 * Y, 4]] // 5 mm patch -> 8 mm plaque
 const HEAL = [[FREEZE + 1 * D, 0], [FREEZE + 21 * D, 1]]
 const PALLOR = [[FREEZE - 1, 0], [FREEZE, 1], [FREEZE + FREEZE_SEC, 1], [FREEZE + THAW_SEC, 0]]
 const BLISTER = [[FREEZE + THAW_SEC, 0], [FREEZE + 1 * D, 400], [FREEZE + 21 * D, 0]] // 5 mm blister, split at the DEJ
+// The blister is a subepidermal serous cleft: the whole elevation is the fluid gap between the dermis and the lifted
+// epidermis (surface.elevBlister 1, LEAD RESOLUTION LR-1 resolving SPEC-ERRATA WP7-R5); the dermis stays in place.
 const ERYTHEMA_Z1 = [[FREEZE, 0.35], [FREEZE + 1 * D, 0.6], [FREEZE + 21 * D, 0]]
 const ERYTHEMA_Z2 = [[FREEZE, 0], [FREEZE + 1 * D, 0.6], [FREEZE + 21 * D, 0]]
 const HYPOPIGMENT = [[FREEZE + 1 * D, 0], [FREEZE + 21 * D, 0.2]]
@@ -129,6 +131,9 @@ export default {
     'Sun damage looks different on darker skin, which is also much less prone to these cancers.',
   ],
 
+  /** Boot warm-up (LEAD RESOLUTION LR-14): the 2 mm face line's shared material. */
+  warmup: () => lineWarmup([['#FFFFFF', true]]),
+
   enter(ctx, variants) {
     handles = registerLabels(ctx, [
       { id: 'solar-elastosis', anchor: 'face:-y:x=-3.5:d=0.25', kind: 'face' },
@@ -184,6 +189,8 @@ export default {
       f.surface.pallor = trackValue(PALLOR, sec)
       f.surface.erythema = trackValue(ERYTHEMA_Z1, sec)
       f.surface.extraElevUm = trackValue(BLISTER, sec)
+      f.surface.elevDermal = 0
+      f.surface.elevBlister = 1
       setPigment(f, 'hypopigment', trackValue(HYPOPIGMENT, sec))
     }
     if (cryo && sec <= FREEZE) f.surface.pallor = trackValue(PALLOR, sec)

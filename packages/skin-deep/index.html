@@ -3,66 +3,186 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="A true-to-scale 1 cm block of forearm skin: zoom from the whole block to single cells and watch skin care, conditions and cuts change the tissue." />
     <title>Skin Deep</title>
     <link rel="stylesheet" href="./src/ui/style.css" />
   </head>
   <body>
-    <!-- SCAFFOLD STUB (WP5 owns this markup): every DOM id of SPEC §5.12 with minimal markup. -->
-    <div id="app">
-      <div id="canvas-host" role="img" aria-label="Skin Deep: a true-scale block of forearm skin"></div>
-      <div id="boot">Loading the skin block…</div>
+    <!-- WP5 owns this markup (SPEC §5.12). Every id of §5.12 is here; other packages only use these ids. -->
+    <div id="app" class="panels-collapsed">
+      <div id="canvas-host" role="img" tabindex="0" aria-label="True-scale 1 cm block of forearm skin"></div>
+
+
+
+
+
+
       <header id="topbar">
-        <nav id="mode-tabs">
-          <button data-mode="anatomy">Anatomy</button>
-          <button data-mode="care">Skin care</button>
-          <button data-mode="conditions">Conditions</button>
-          <button data-mode="cuts">Cuts</button>
-        </nav>
-        <button id="refs-button" type="button">Sources</button>
+        <h1 class="brand">Skin Deep</h1>
+        <div class="top-actions">
+          <button id="toggle-panel-right" class="tb" type="button" aria-controls="panel-right" aria-expanded="false">Scenarios</button>
+          <button id="toggle-panel-left" class="tb" type="button" aria-controls="panel-left" aria-expanded="false">View</button>
+          <button id="index-button" class="tb" type="button" aria-controls="structure-index" title="Structure index (I)">Index</button>
+          <button id="refs-button" class="tb" type="button" aria-controls="refs-panel">Sources</button>
+          <button id="help-button" class="tb tb-icon" type="button" aria-controls="help" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+        </div>
       </header>
-      <aside id="scenario-list"></aside>
-      <div id="variant-controls"></div>
-      <section id="info-card">
-        <h2 id="info-title"></h2>
-        <p id="info-caption"></p>
-        <div id="info-more"></div>
-        <div id="info-caveats"></div>
-        <div id="info-sources"></div>
-      </section>
-      <div id="timeline">
-        <button id="play" type="button">Play</button>
-        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scenario time" />
-        <span id="clock"></span>
-        <div id="ticks"></div>
-        <div id="phase-bands"></div>
+
+      <div id="sheet" data-state="peek">
+        <button id="sheet-grip" type="button" aria-controls="sheet" aria-expanded="false" aria-label="Expand panel"><span aria-hidden="true"></span></button>
+
+        <nav id="mode-tabs" role="tablist" aria-label="Mode">
+          <button type="button" role="tab" data-mode="anatomy" aria-selected="true">Anatomy</button>
+          <button type="button" role="tab" data-mode="care" aria-selected="false" tabindex="-1">Skin care</button>
+          <button type="button" role="tab" data-mode="conditions" aria-selected="false" tabindex="-1">Conditions</button>
+          <button type="button" role="tab" data-mode="cuts" aria-selected="false" tabindex="-1">Cuts</button>
+        </nav>
+
+        <aside id="panel-right" aria-label="Scenario">
+          <div class="panel-scenarios">
+            <h2 class="panel-head">Scenarios</h2>
+            <div id="scenario-list" role="list"></div>
+            <div id="variant-controls"></div>
+          </div>
+          <section id="info-card" aria-labelledby="info-title" data-mode="scenario">
+            <p id="info-kicker" class="kicker"></p>
+            <h2 id="info-title"></h2>
+            <p id="info-caption"></p>
+            <div id="info-zones" hidden></div>
+            <details id="info-more">
+              <summary id="info-summary">About this scenario</summary>
+              <div id="info-values"></div>
+              <ul id="info-caveats"></ul>
+              <div id="info-sources"></div>
+            </details>
+            <button id="info-back" type="button" hidden>Back to scenario</button>
+          </section>
+          <div id="gauges" role="group" hidden></div>
+        </aside>
+
+        <div id="timeline" role="group" aria-label="Timeline">
+          <button id="play" type="button" aria-label="Play" aria-pressed="false"><span class="icon" aria-hidden="true"></span></button>
+          <div class="track">
+            <div id="phase-bands" aria-hidden="true" hidden></div>
+            <input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Scenario time" />
+            <div id="ticks"></div>
+          </div>
+          <div class="clock-wrap"><span id="clock" aria-live="off"></span><span id="clock-end"></span></div>
+        </div>
+
+        <aside id="panel-left" aria-label="View settings">
+          <div id="layers-panel">
+            <h2 class="panel-head">View</h2>
+            <div class="row">
+              <button id="toggle-glass" class="toggle" type="button" aria-pressed="false" title="See follicles, glands, vessels and nerves inside (G)">Glass</button>
+              <span class="override" data-for="glass" hidden>set by scenario</span>
+            </div>
+            <div class="row">
+              <button id="toggle-microtome" class="toggle" type="button" aria-pressed="false" title="Cut a section through the block">Microtome</button>
+              <span class="override" data-for="microtome" hidden>set by scenario</span>
+            </div>
+            <div class="row sub" id="microtome-controls">
+              <div class="seg" role="group" aria-label="Cut direction">
+                <button type="button" data-axis="x" aria-pressed="true" title="Cut across the arm (plane at fixed x)">Across</button>
+                <button type="button" data-axis="y" aria-pressed="false" title="Cut along the arm (plane at fixed y)">Along</button>
+              </div>
+              <input id="microtome-slider" type="range" min="-5" max="5" step="0.01" value="0" aria-label="Microtome position (mm)" />
+              <output id="microtome-value" for="microtome-slider">0.00 mm</output>
+            </div>
+            <div class="row">
+              <button id="toggle-palette" class="toggle" type="button" aria-pressed="false" title="Living colours or H&amp;E teaching stain (H)">H&amp;E colours</button>
+              <span class="override" data-for="palette" hidden>set by scenario</span>
+            </div>
+            <div class="row slider-row">
+              <label for="hypodermis-slider">Fat thickness</label>
+              <input id="hypodermis-slider" type="range" min="2" max="8" step="0.1" value="3.5" aria-describedby="hypodermis-note" />
+              <output id="hypodermis-value" for="hypodermis-slider">3.5 mm</output>
+              <p id="hypodermis-note" class="note">Varies most between people; this person: 3.5 mm.</p>
+            </div>
+            <div class="row">
+              <button id="toggle-rare" class="toggle" type="button" aria-pressed="false" title="Show the one Pacinian corpuscle (rare under forearm skin)">Rare structures</button>
+            </div>
+            <div class="row">
+              <button id="toggle-autocam" class="toggle" type="button" aria-pressed="true" title="Let scenarios move the camera">Auto camera</button>
+            </div>
+            <div class="row">
+              <button id="toggle-magnifier" class="toggle" type="button" aria-pressed="false" title="Open a magnifier on what you are looking at">Magnifier</button>
+            </div>
+            <div class="row">
+              <button id="toggle-motion" class="toggle" type="button" aria-pressed="false" title="Cut camera flights and animation">Reduce motion</button>
+            </div>
+            <div class="row slider-row">
+              <span class="row-label" id="quality-label">Render quality</span>
+              <div class="seg" id="quality-controls" role="group" aria-labelledby="quality-label">
+                <button type="button" data-quality="auto" aria-pressed="true">Auto</button>
+                <button type="button" data-quality="low" aria-pressed="false">Low</button>
+                <button type="button" data-quality="medium" aria-pressed="false">Medium</button>
+                <button type="button" data-quality="high" aria-pressed="false">High</button>
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
-      <div id="gauges"></div>
-      <div id="scalebar"><div id="scalebar-bar"></div><span id="scalebar-label"></span><span id="fov"></span></div>
+
+      <div id="presets" role="group" aria-label="Zoom presets">
+        <button type="button" data-preset="block" title="Whole block, 20 mm field (key 1)">Block</button>
+        <button type="button" data-preset="surface" title="Skin surface, 3.2 mm field (key 2)">Surface</button>
+        <button type="button" data-preset="layers" title="Skin layers, 0.75 mm field (key 3)">Layers</button>
+        <button type="button" data-preset="epidermis" title="Epidermis, 0.16 mm field (key 4)">Epidermis</button>
+        <button type="button" data-preset="cell" title="Single cells, 0.025 mm field (key 5)">Cell</button>
+      </div>
+
+      <div id="scalebar" role="group" aria-label="Scale bar" tabindex="0" title="Scale at the focus point. Tap or hover for true-size references.">
+        <div class="sb-row"><div id="scalebar-bar"></div><span id="scalebar-label"></span></div>
+        <div class="sb-row sb-sub"><span id="fov"></span><button id="truescale-badge" class="truescale-badge" type="button" title="Everything in this block is drawn at its real size. Zoom in to find the smaller structures.">True scale</button></div>
+      </div>
+
+      <div id="magnifier" tabindex="0" role="group" aria-label="Magnifier: the same true-scale model seen closer. Arrow keys move the frame." hidden>
+        <div id="magnifier-view"></div>
+        <span id="magnifier-badge"></span>
+        <div id="magnifier-scalebar" class="scalebar-mini" aria-hidden="true"></div>
+        <div id="magnifier-toggle" role="group" aria-label="Magnifier shows" hidden></div>
+        <button id="magnifier-close" type="button" aria-label="Close magnifier" title="Close magnifier">&times;</button>
+      </div>
+      <button id="magnifier-reopen" type="button" hidden>Show magnifier</button>
+
+      <div id="notice-truescale" role="status" hidden></div>
+
       <div id="labels"></div>
-      <svg id="leaders"></svg>
-      <div id="presets">
-        <button data-preset="block">Block</button>
-        <button data-preset="surface">Surface</button>
-        <button data-preset="layers">Layers</button>
-        <button data-preset="epidermis">Epidermis</button>
-        <button data-preset="cell">Cell</button>
-      </div>
-      <div id="layers-panel">
-        <button id="toggle-glass" type="button">Glass</button>
-        <button id="toggle-microtome" type="button">Microtome</button>
-        <input id="microtome-slider" type="range" min="-5" max="5" step="0.01" value="0" aria-label="Microtome position" />
-        <button id="toggle-palette" type="button">H&amp;E colours</button>
-        <input id="hypodermis-slider" type="range" min="2" max="8" step="0.1" value="3.5" aria-label="Fat thickness (mm)" />
-        <button id="toggle-rare" type="button">Rare structures</button>
-        <button id="toggle-autocam" type="button" aria-pressed="true">Auto camera</button>
-      </div>
-      <div id="magnifier"><div id="magnifier-view"></div><span id="magnifier-badge"></span><div id="magnifier-scalebar"></div></div>
-      <div id="notice-truescale" hidden></div>
-      <section id="refs-panel" hidden></section>
-      <section id="structure-index" hidden></section>
-      <div id="live" aria-live="polite"></div>
-      <template id="estimate-badge"><span class="estimate">estimate</span></template>
-      <div id="gl-lost" hidden><p>Restoring the 3D view…</p><button id="gl-lost-reload" type="button">Reload</button></div>
+      <svg id="leaders" aria-hidden="true" focusable="false"></svg>
+
+      <section id="refs-panel" class="dialog" role="dialog" aria-labelledby="refs-title" hidden>
+        <header class="dialog-head"><h2 id="refs-title" tabindex="-1">Sources</h2><button class="dialog-close" type="button" data-close="refs-panel" aria-label="Close sources">&times;</button></header>
+        <div class="dialog-body">
+          <p id="refs-note" class="note"></p>
+          <h3>Sources for this view</h3>
+          <ol id="refs-view" class="refs"></ol>
+          <h3 id="refs-labels-head">For the labelled structures</h3>
+          <ol id="refs-labels" class="refs"></ol>
+          <h3>All sources</h3>
+          <ol id="refs-all" class="refs"></ol>
+        </div>
+      </section>
+
+      <section id="structure-index" class="dialog" role="dialog" aria-labelledby="index-title" hidden>
+        <header class="dialog-head"><h2 id="index-title" tabindex="-1">Structures</h2><button class="dialog-close" type="button" data-close="structure-index" aria-label="Close structure index">&times;</button></header>
+        <div class="dialog-body">
+          <input id="index-filter" type="search" placeholder="Find a structure" aria-label="Find a structure" autocomplete="off" />
+          <div id="index-list" role="navigation" aria-label="Structures by tissue"></div>
+        </div>
+      </section>
+
+      <section id="help" class="dialog" role="dialog" aria-labelledby="help-title" hidden>
+        <header class="dialog-head"><h2 id="help-title" tabindex="-1">Keys</h2><button class="dialog-close" type="button" data-close="help" aria-label="Close keyboard shortcuts">&times;</button></header>
+        <div class="dialog-body"><dl id="help-keys" class="keys"></dl><p class="note">Touch: one finger turns, two fingers zoom and pan, double-tap flies to a point, tap a structure for its card.</p></div>
+      </section>
+
+      <div id="live" class="sr-only" aria-live="polite"></div>
+      <template id="estimate-badge"><span class="estimate" title="Low-confidence value (estimate)">estimate</span></template>
+
+      <div id="gl-lost" role="alert" hidden><p>Restoring the 3D view&hellip;</p><button id="gl-lost-reload" type="button" hidden>Reload</button></div>
+      <div id="boot" role="status"><div class="boot-box"><div class="boot-cube" aria-hidden="true"></div><p>Loading a 1 cm block of skin&hellip;</p></div></div>
     </div>
     <script type="module" src="./src/main.js"></script>
   </body>

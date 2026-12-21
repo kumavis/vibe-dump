@@ -1,0 +1,463 @@
+// src/micro/glsl/cells.glsl.js — WP4. Vertex + fragment shader of the instanced cell pools (SPEC §5.6).
+// The vertex shader maps each instance from tissue coordinates through the LIVE layer stack (sd_layers on the
+// zone-blended fields at the instance's xy), applies the live visibility rules (micro/rules.js) and the continuous
+// per-cell looks (row height, spongiosis, swelling, edge curl, fibroblast activity, dendricity). The fragment shader
+// shades a near-transparent living cell as an opaque surface with its nucleus, melanin cap and granules ray-cast
+// inside it (sub-cell detail fades in with the L3 band, H < 0.08 mm), so no transparency sorting is needed.
+
+import { CELL, CELL_NAMES } from '../../core/contract.js'
+import { ZONEF_MACROS, MASK_TEXEL, META_TEXEL, PACK, slotTexel } from '../../core/pack.js'
+import { ZONE_MASK } from '../../core/contract.js'
+import { glf } from '../../core/glsl/hash.glsl.js'
+import { RULE, MODE } from '../rules.js'
+import { MICRO_MACROS as MM } from '../zonetex.js'
+import { PATH, PATH_SEEDS } from '../pathology.js'
+import { LATTICE_CONST as C } from '../lattice.js'
+import { lin, linHe, linHex, v3, mixc } from '../colors.js'
+import { HE } from '../../data/palette.js'
+import { STYLE } from '../../data/style.js'
+import { glu } from '../../core/glsl/hash.glsl.js'
+
+const M = ZONEF_MACROS
+const texCh = (path) => {
+  const r = PACK.find((q) => q[0] === path)
+  return { texel: slotTexel(r[1]), ch: 'xyzw'[r[2]] }
+}
+const TK = texCh('tumour.kind')
+const TR = texCh('tumour.radiusMm')
+const TU = texCh('tumour.ulcer')
+
+/** Living albedo per CELL kind (palette rows only, §2.11; mixes stay inside the named hue families). */
+function livingColour(name) {
+  const cyto = lin('cellCytoplasm')
+  const epi = lin('viableEpidermis')
+  switch (name) {
+    case 'corneocyte': return lin('stratumCorneum')
+    case 'granular': return mixc(cyto, epi, 0.7)
+    case 'spinous': return mixc(cyto, epi, 0.75)
+    case 'basal': case 'mitotic': return mixc(epi, lin('basalMelaninBand'), 0.12) // the tan sits in the basal layer (cell §8)
+    case 'melanocyte': return mixc(epi, lin('basalMelaninBand'), 0.45)
+    case 'langerhans': case 'merkel': case 'ddc': case 'monocyte': case 'macrophage': return cyto
+    case 'tcell': case 'lymphocyte': return mixc(cyto, lin('cellNucleus'), 0.45)
+    case 'ienf': return lin('nerve')
+    case 'fibroblast': return mixc(cyto, lin('collagenBundle'), 0.4)
+    case 'myofibroblast': return mixc(cyto, lin('arrectorPili'), 0.6)
+    case 'collagen': return lin('collagenBundle')
+    case 'elastic': case 'oxytalan': return lin('elasticFibre')
+    case 'mast': return mixc(cyto, lin('cellNucleus'), 0.25)
+    case 'endothelial': return mixc(cyto, lin('capillary'), 0.35)
+    case 'pericyte': return lin('arrectorPili')
+    case 'rbc': return lin('rbc')
+    case 'platelet': return mixc(cyto, lin('rbc'), 0.15)
+    case 'neutrophil': return lin('neutrophilLiving')
+    case 'eosinophil': return mixc(lin('neutrophilLiving'), lin('serousCrust'), 0.35)
+    case 'adipocyte': return lin('subcutaneousFat')
+    case 'eccrineClear': return mixc(lin('sweatCoil'), cyto, 0.5)
+    case 'eccrineDark': return lin('sweatCoil')
+    case 'myoepithelial': return lin('arrectorPili')
+    case 'sebocyte': return lin('sebaceousGland')
+    case 'bacteriaCoccus': case 'bacteriaRod': return mixc(lin('hyphae'), lin('cellNucleus'), 0.25)
+    case 'hypha': case 'spore': return lin('hyphae')
+    case 'fibrin': return lin('fibrinBase')
+    case 'atypicalKeratinocyte': return mixc(epi, lin('cellNucleus'), 0.3)
+    case 'naevusCell': return lin('naevus')
+    case 'melanomaCell': return lin(['melanomaColours', 1])
+    case 'sunburnCell': return lin('scarImmature')
+    default: return cyto
+  }
+}
+/** H&E teaching colours per kind (§2.11 H&E row; melanin stays brown in H&E, as on real slides). */
+function heColour(name) {
+  const cyt = linHe('cytoplasm')
+  switch (name) {
+    case 'corneocyte': return linHe('stratumCorneum')
+    case 'rbc': return linHe('rbc')
+    case 'adipocyte': return linHe('fat')
+    case 'tcell': case 'lymphocyte': case 'neutrophil': case 'eosinophil': return mixc(cyt, linHe('nuclei'), 0.35)
+    case 'naevusCell': case 'melanocyte': return mixc(cyt, lin('naevus'), 0.5)
+    case 'melanomaCell': return mixc(linHe('nuclei'), lin(['melanomaColours', 1]), 0.5)
+    case 'hypha': case 'spore': case 'bacteriaCoccus': case 'bacteriaRod': return mixc(linHe('nuclei'), [1, 1, 1], 0.4)
+    case 'elastic': case 'oxytalan': return linHe('elastosis')
+    case 'sunburnCell': return mixc(cyt, linHex(HE.stratumCorneum), 0.5)
+    case 'pericyte': case 'myoepithelial': case 'myofibroblast': return linHe('muscle')
+    default: return cyt
+  }
+}
+const table = (fn) => `vec3[${CELL_NAMES.length}](${CELL_NAMES.map((n) => v3(fn(n))).join(', ')})`
+
+const KEY = STYLE.lights.key
+const FILL = STYLE.lights.fill
+const nrm = (d) => {
+  const l = Math.hypot(...d)
+  return d.map((v) => v / l)
+}
+const MEL = v3(mixc(lin('melanosomePheo'), lin('melanosomeEu'), 0.35)) // II-III strawberry-blonde phenotype (§1.4)
+
+export const CELL_PARS = /* glsl */ `
+uniform highp sampler2D uSdmZoneTex;
+uniform float uSdmClock;
+`
+
+export const CELL_VS_MAIN = /* glsl */ `
+attribute vec4 aT;
+attribute vec4 aT2;
+attribute vec4 aD;
+attribute vec4 aE;
+attribute float aArm;
+varying vec3 vLocal;
+varying vec3 vViewL;
+varying vec3 vN;
+varying vec4 vK;     // kind, u2, id, fade
+varying vec4 vLook;  // melanin weight, cpd, show nucleus, L3 weight
+varying vec4 vLook2; // nucleus rxy, nucleus rz (local), ipd, row k
+varying vec4 vLook3; // swelling/curl, nmf, desmo factor, lipidIntegrity
+varying vec4 vW;     // world position, allowed lift above zTop (mm; curl / flakes) for the surface guard
+varying float vBend; // > 0 where a draped plate bends (its flat faces may chord above the skin): surface guard on
+varying float vZc;   // zTop - relief height at this vertex: the guard rebuilds zTop from the relief alone per fragment
+
+// candidate on a square lattice (pathology.js cand2)
+void sdm_cCand2(uint seed, float A, int i, int j, out vec2 c, out float u) {
+  uvec3 h = sd_pcg3d(uvec3(uint(i), uint(j), seed));
+  c = vec2((float(i) + 0.5 + 0.6 * (float(h.x >> 8u) * SDM_U24 - 0.5)) * A, (float(j) + 0.5 + 0.6 * (float(h.y >> 8u) * SDM_U24 - 0.5)) * A);
+  u = float(h.z >> 8u) * SDM_U24;
+}
+bool sdm_inVesicle(vec3 p, ZoneF f, LayerStack s) {
+  float vp = min(1.0, ${M['epi.microvesiclesPerMm2']}(f) * ${glf(PATH.VES_A * PATH.VES_A)});
+  float r = 0.5e-3 * ${M['epi.microvesicleUm']}(f);
+  if (!(vp > 0.0) || !(r > 0.0)) return false;
+  float rz = min(r, 0.42 * (s.scBot - s.dej));
+  float zc = 0.5 * (s.scBot + s.dej);
+  int i0 = int(floor(p.x / ${glf(PATH.VES_A)}));
+  int j0 = int(floor(p.y / ${glf(PATH.VES_A)}));
+  for (int dj = -1; dj <= 1; dj++)
+    for (int di = -1; di <= 1; di++) {
+      vec2 c; float u;
+      sdm_cCand2(${glu(PATH_SEEDS.VES)}, ${glf(PATH.VES_A)}, i0 + di, j0 + dj, c, u);
+      if (u >= vp) continue;
+      vec3 e = vec3((p.xy - c) / r, (p.z - zc) / rz);
+      if (dot(e, e) < 1.0) return true;
+    }
+  return false;
+}
+
+// ulcerated tumour (WP2 section rule, pathology.js ulcered): the epidermis inside 0.6 x ulcer x radius is lost
+bool sdm_ulcered(vec2 xy) {
+  for (int z = 1; z < 5; z++) {
+    if (sd_stateTexel(z, ${META_TEXEL}).z < 0.5) continue;
+    if (sd_stateTexel(z, ${TK.texel}).${TK.ch} < 0.5) continue;
+    float ulcer = sd_stateTexel(z, ${TU.texel}).${TU.ch};
+    float rad = sd_stateTexel(z, ${TR.texel}).${TR.ch};
+    vec4 m0 = sd_stateTexel(z, ${MASK_TEXEL});
+    int mk = int(m0.x + 0.5);
+    if (ulcer <= 0.5 || rad <= 0.0 || (mk != ${ZONE_MASK.disc} && mk != ${ZONE_MASK.blob})) continue;
+    if (length(xy - m0.yz) / rad < 0.6 * ulcer) return true;
+  }
+  return false;
+}
+
+void main() {
+  int mode = int(aT.w + 0.5);
+  int kind = int(aD.x + 0.5);
+  int rule = int(aD.z + 0.5);
+  float u1 = aD.y;
+  float u2 = aE.x;
+  vec2 xy = aT.xy;
+  ZoneF f = sd_sampleZones(xy);
+  SdmMicro m = sdm_micro(xy);
+  LayerStack s = sd_layers(xy, f);
+  bool hide = false;
+  mat3 Bm = mat3(instanceMatrix);
+  vec3 pos = position;
+  vec3 world;
+  vec3 nrm = normal;
+  int k = 0; int n = 1;
+  float melW = 0.0;
+  float rowH = 0.0;
+  float sdmLift = 0.0; // scenario-driven lift of a corneocyte above the live surface (edge curl, flakes)
+  float bend = 0.0;
+  float cz = 0.0; // instance centre z (ulcer rule, same point as the JS twin)
+  vZc = 0.0;
+  if (mode >= ${MODE.SEG}) {
+    // fibre segment between two tissue points (both follow the live stack)
+    vec3 A = sd_tissueToWorld(vec3(aT.xy, clamp(aT.z, 0.0, 1.0)), mode - ${MODE.SEG}, f);
+    vec3 B = sd_tissueToWorld(vec3(aT2.xy, clamp(aT2.z, 0.0, 1.0)), int(aT2.w + 0.5), sd_sampleZones(aT2.xy));
+    vec3 d = B - A;
+    float len = max(1e-6, length(d));
+    vec3 ey = d / len;
+    vec3 ex = normalize(cross(ey, abs(ey.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 ez = cross(ex, ey);
+    float r = length(instanceMatrix[0].xyz);
+    // collagen III (fine, wavy reticulin-like fibres; early scar): thinner fibres as its fraction rises
+    if (kind == ${CELL.collagen}) r *= 1.0 - 0.6 * clamp(max(${M['dermis.collagenIII']}(f), ${M['wound.typeIII']}(f)) - 0.12, 0.0, 0.8);
+    world = A + ey * (pos.y * len) + (ex * pos.x + ez * pos.z) * r;
+    cz = A.z;
+    Bm = mat3(ex * r, ey * len, ez * r);
+    nrm = ex * normal.x + ez * normal.z;
+  } else {
+    int layer = mode;
+    float sv = aT.z;
+    if (mode >= ${MODE.ROW}) {
+      layer = mode - ${MODE.ROW};
+      k = int(aT.z + 0.5);
+      n = sdm_rowCount(layer, f, s);
+      if (k >= n) hide = true;
+      sv = sdm_rowS(layer, k, n);
+      vec2 sp = sd_layerSpan(layer, s);
+      rowH = (sp.x - sp.y) / float(max(1, n));
+      if (instanceMatrix[3].w < 1.5) Bm[2] *= rowH; // w = 2: hz already in mm (round cells in a row)
+      if (layer == SD_LAYER_SB) melW = 1.0;
+      else if (layer == SD_LAYER_SS) melW = k == 0 ? 0.7 : (k == 1 ? 0.45 : (k == 2 ? 0.18 : 0.07));
+      else if (layer == SD_LAYER_SG) melW = 0.04;
+    }
+    vec2 span = sd_layerSpan(layer, s);
+    vec3 centre = vec3(xy, span.x + (span.y - span.x) * clamp(sv, 0.02, 0.98));
+    // continuous per-cell looks
+    float sp = ${M['epi.spongiosis']}(f);
+    if (layer == SD_LAYER_SS || layer == SD_LAYER_SB || layer == SD_LAYER_SG) { Bm[0] *= 1.0 - 0.2 * sp; Bm[1] *= 1.0 - 0.2 * sp; }
+    if (kind == ${CELL.corneocyte}) {
+      float sw = ${M['sc.swelling']}(f);
+      // swelling thickens each plate; compaction closes the lipid gaps (compact orthokeratosis)
+      Bm[2] *= clamp(sw, 0.6, 1.3) * (1.0 + 0.07 * ${MM['sc.compaction']}(m));
+      float wTop = max(0.0, 1.0 - float(k) / 5.0);
+      float curl = ${M['sc.edgeCurl']}(f) * wTop;
+      float r2 = dot(pos.xy, pos.xy);
+      pos.z += curl * r2 * 9.0;
+      sdmLift = curl * r2 * 9.0 * length(Bm[2]);
+      // shedding failure: clumps of the top layers lift together where flakes are (cells fail to shed singly)
+      float fl = ${M['sc.flakes']}(f);
+      if (fl > 0.0 && k < 4) {
+        float patchv = smoothstep(0.1, 0.6, 0.5 + 0.5 * sd_valueNoise2(xy / 0.12, 0x0a21u));
+        centre.z += fl * patchv * float(4 - k) * 0.0012;
+        sdmLift += fl * patchv * float(4 - k) * 0.0012;
+      }
+    }
+    if (kind == ${CELL.fibroblast} || kind == ${CELL.myofibroblast}) {
+      float act = clamp(${MM['dermis.fibroActivity']}(m) - 1.0, 0.0, 1.0);
+      float col = clamp(${M['dermis.fibroCollapse']}(f), 0.0, 1.0);
+      float L = (${glf(C.FR[0])} + ${glf(C.FA[0] - C.FR[0])} * act) * (1.0 - 0.45 * col) / ${glf(C.FR[0])};
+      float W = (${glf(C.FR[1])} + ${glf(C.FA[1] - C.FR[1])} * act) * (1.0 + 0.2 * col) / ${glf(C.FR[1])};
+      Bm[0] *= L; Bm[1] *= W; Bm[2] *= W;
+    }
+    if (kind == ${CELL.melanocyte}) pos *= aArm > 0.0 ? 1.0 + (${MM['epi.dendricity']}(m) - 1.0) * aArm : 0.75; // body 9 um, dendrites x dendricity
+    vec3 off = Bm * pos + instanceMatrix[3].xyz;
+    cz = centre.z + instanceMatrix[3].z;
+    world = centre + off;
+    nrm = transpose(inverse(Bm)) * nrm;
+    if (mode >= ${MODE.ROW} && (kind == ${CELL.corneocyte} || kind == ${CELL.granular})) {
+      // thin plates (38 x 1.05 um corneocytes, 25 x 3 um granular cells) lie IN their stratum: each vertex is draped
+      // onto the live row surface at its own xy (furrow walls, papilla domes), so a plate never pokes out of the skin
+      // or across a furrow; the plate's normal follows the row surface's secant slope over the plate radius.
+      float sc = clamp(sv, 0.02, 0.98);
+      float zDelta = centre.z - (span.x + (span.y - span.x) * sc); // flakes lift
+      vec2 vxy = xy + off.xy;
+      LayerStack s2 = sd_layers(vxy, f);
+      vec2 sp2 = sd_layerSpan(layer, s2);
+      vZc = s2.zTop - sd_surfaceHeight(vxy);
+      float hzs = instanceMatrix[3].w < 1.5 ? (sp2.x - sp2.y) / max(1e-7, span.x - span.y) : 1.0;
+      world = vec3(vxy, sp2.x + (sp2.y - sp2.x) * sc + zDelta + off.z * hzs);
+      float e = max(0.002, 0.5 * length(Bm[0].xy));
+      vec2 spx = sd_layerSpan(layer, sd_layers(xy + vec2(e, 0.0), f));
+      vec2 spy = sd_layerSpan(layer, sd_layers(xy + vec2(0.0, e), f));
+      float z0 = span.x + (span.y - span.x) * sc;
+      vec2 g = vec2(spx.x + (spx.y - spx.x) * sc - z0, spy.x + (spy.y - spy.x) * sc - z0) / e;
+      // how far this vertex's drape departs from the plate's mean plane (furrow walls, V floors, papilla domes)
+      bend = abs(world.z - (centre.z + dot(g, off.xy) + off.z * hzs));
+      nrm = vec3(nrm.xy - g * nrm.z, nrm.z);
+      Bm = mat3(vec3(1.0, 0.0, g.x), vec3(0.0, 1.0, g.y), vec3(0.0, 0.0, 1.0)) * Bm; // local frame for the ray casts
+    }
+  }
+  // ---- live visibility rules (micro/rules.js) ----
+  float melP = min(0.5, ${glf(C.MEL_FRAC)} * ${MM['epi.melanocytes']}(m));
+  float mitP = min(0.5, ${glf(C.MITOTIC_INDEX)} * ${MM['epi.mitosis']}(m));
+  float lcP = k < ${C.LC_ROWS} ? min(0.5, ${glf(C.LC_FRAC)} * ${MM['epi.langerhans']}(m)) : 0.0;
+  float tP = k <= 1 ? min(0.5, (${glf(C.EPI_TCELLS_PER_MM2)} + ${MM['epi.lymphoExo']}(m)) * ${glf(C.TCELL_FRAC_PER_MM2)}) : 0.0;
+  float sbP = sdm_sunburnProb(${M['epi.sunburnPerMm']}(f), k, n);
+  if (rule == ${RULE.MELANOCYTE}) hide = hide || u1 >= melP;
+  else if (rule == ${RULE.BASAL}) hide = hide || u1 < melP || u2 < mitP || sdm_inVesicle(world, f, s);
+  else if (rule == ${RULE.MITOTIC}) hide = hide || u1 < melP || u2 >= mitP;
+  else if (rule == ${RULE.SPINOUS}) hide = hide || u1 < lcP + tP || u2 < sbP || sdm_inVesicle(world, f, s);
+  else if (rule == ${RULE.LANGERHANS}) hide = hide || u1 >= lcP;
+  else if (rule == ${RULE.TCELL_EPI}) hide = hide || u1 < lcP || u1 >= lcP + tP;
+  else if (rule == ${RULE.SUNBURN}) hide = hide || u1 < lcP + tP || u2 >= sbP;
+  else if (rule == ${RULE.MUNRO}) hide = hide || u1 >= min(1.0, ${M['epi.neutroSC']}(f) * ${glf(PATH.MUNRO_A * PATH.MUNRO_A)});
+  else if (rule == ${RULE.KOGOJ}) hide = hide || u1 >= min(1.0, ${M['epi.kogoj']}(f));
+  else if (rule >= ${RULE.INFILTRATE} && rule < ${RULE.INFILTRATE + 5}) {
+    int idx = rule - ${RULE.INFILTRATE};
+    float fi = idx == 0 ? ${MM['dermis.infiltrate.lymph']}(m) : (idx == 1 ? ${MM['dermis.infiltrate.neut']}(m) : (idx == 2 ? ${MM['dermis.infiltrate.eos']}(m) : (idx == 3 ? ${MM['dermis.infiltrate.macro']}(m) : ${MM['dermis.infiltrate.melanophage']}(m))));
+    hide = hide || u1 >= fi;
+  }
+  else if (rule == ${RULE.HYPHA}) hide = hide || u1 >= min(1.0, ${M['microbes.hyphae']}(f) * ${glf(PATH.HYPHA_P)});
+  else if (rule == ${RULE.SPORE}) hide = hide || u1 >= 0.5 * ${M['microbes.spores']}(f);
+  else if (rule == ${RULE.GRANULAR}) hide = hide || sdm_inVesicle(world, f, s);
+  else if (rule == ${RULE.S_EPI}) hide = hide || u1 >= ${MM['microbes.sEpi']}(m) / 5.0;
+  else if (rule == ${RULE.S_AUREUS}) hide = hide || u1 >= ${M['microbes.sAureus']}(f);
+  else if (rule == ${RULE.COLLAGEN}) hide = hide || u1 >= 0.7 * ${M['dermis.collagen']}(f) * (1.0 - 0.6 * clamp(${MM['dermis.mmp']}(m), 0.0, 1.0)); // MMPs cut bundles
+  else if (rule == ${RULE.ELASTIC}) hide = hide || u1 >= 0.65 * ${MM['dermis.elastic']}(m);
+  else if (rule == ${RULE.PUSTULE}) hide = hide || u1 >= ${MM['follicle.pustule']}(m);
+  else if (rule == ${RULE.CLOT}) hide = hide || u1 >= ${M['wound.clot']}(f);
+  else if (rule == ${RULE.BLEED}) hide = hide || u1 >= max(${M['wound.bleed']}(f), ${M['wound.clot']}(f));
+  else if (rule == ${RULE.MYOFIB}) hide = hide || u1 >= ${MM['wound.myofib']}(m);
+  else if (rule == ${RULE.ANGIO}) hide = hide || u1 >= max(${MM['wound.angiogenesis']}(m), ${MM['vessels.angiogenesis']}(m));
+  else if (rule == ${RULE.INFECTION}) hide = hide || u1 >= ${M['wound.infection']}(f);
+  else if (rule == ${RULE.ELASTOSIS}) hide = hide || u1 >= ${M['dermis.elastosis']}(f);
+  if (!hide && cz > s.dej && sdm_ulcered(xy)) hide = true;
+  if (hide) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); vK = vec4(0.0); return; }
+
+  vec4 mv = viewMatrix * vec4(world, 1.0);
+  gl_Position = projectionMatrix * mv;
+  vec4 mvPosition = mv;
+  #include <clipping_planes_vertex>
+  vLocal = pos;
+  vec3 viewW = normalize(cameraPosition - world);
+  vViewL = inverse(Bm) * viewW;
+  vN = normalize(nrm);
+  float fade = clamp((uSdmClock - aD.w) / 0.25, 0.0, 1.0);
+  vK = vec4(float(kind), u2, aE.y, fade);
+  float l3 = 1.0 - smoothstep(0.08, 0.128, uViewH);
+  bool para = kind == ${CELL.corneocyte} && u2 < ${M['sc.parakeratosis']}(f);
+  vLook = vec4(melW * ${M['epi.melanin']}(f) * ${MM['epi.transfer']}(m), min(1.0, ${M['epi.cpd']}(f) + ${MM['epi.pp64']}(m)), (kind != ${CELL.corneocyte} || para) ? 1.0 : 0.0, l3);
+  vLook2 = vec4(aE.z, aE.w, kind == ${CELL.corneocyte} ? ${MM['sc.compaction']}(m) : ${M['epi.ipd']}(f), float(k));
+  vW = vec4(world, sdmLift);
+  vBend = bend > 1e-4 ? 1.0 : 0.0;
+  vLook3 = vec4(${M['sc.edgeCurl']}(f), kind == ${CELL.mast} ? ${MM['dermis.mastDegran']}(m) : (kind == ${CELL.granular} ? clamp(${MM['epi.transitDays']}(m) / 40.0, 0.1, 1.5) : ${M['sc.nmf']}(f)), ${MM['sc.desmoRetention']}(m), ${M['sc.lipidIntegrity']}(f));
+}
+`
+
+export const CELL_FS_MAIN = /* glsl */ `
+varying vec3 vLocal;
+varying vec3 vViewL;
+varying vec3 vN;
+varying vec4 vK;
+varying vec4 vLook;
+varying vec4 vLook2;
+varying vec4 vLook3;
+varying vec4 vW;
+varying float vBend;
+varying float vZc;
+const vec3 SDM_LIV[${CELL_NAMES.length}] = ${table(livingColour)};
+const vec3 SDM_HEC[${CELL_NAMES.length}] = ${table(heColour)};
+
+float sdm_fh(vec3 q, uint salt) {
+  ivec3 i = ivec3(floor(q));
+  return sd_hash01(uvec3(uint(i.x), uint(i.y), uint(i.z) ^ salt));
+}
+// ray (o, d) vs ellipsoid (c, r): entry/exit t, or (-1, -1)
+vec2 sdm_rayEll(vec3 o, vec3 d, vec3 c, vec3 r) {
+  vec3 oo = (o - c) / r;
+  vec3 dd = d / r;
+  float a = dot(dd, dd);
+  float b = dot(oo, dd);
+  float cc = dot(oo, oo) - 1.0;
+  float disc = b * b - a * cc;
+  if (disc < 0.0) return vec2(-1.0);
+  float sq = sqrt(disc);
+  return vec2((-b - sq) / a, (-b + sq) / a);
+}
+
+void main() {
+  #include <clipping_planes_fragment>
+  if (vK.w < 1.0 && vK.w < sd_bayer4(gl_FragCoord.xy + vec2(1.0, 3.0))) discard;
+  int kind = int(vK.x + 0.5);
+  // surface guard: a draped 38 um corneocyte (25 um granular cell) is flat between its rim vertices, so over a furrow
+  // (concave relief) its faces would chord ABOVE the skin, even from rows several um deep; wherever a plate bends
+  // (vBend), it is cut exactly at the live zTop (+ any scenario curl / flake lift)
+  if ((kind == ${CELL.corneocyte} || kind == ${CELL.granular}) && vBend > 0.0) {
+    // zTop = relief + a term that varies only with the zone fields and the 1 mm goosebump papules (constant across a
+    // plate, interpolated from the vertices): no per-fragment zone sampling
+    float zt = sd_surfaceHeight(vW.xy) + vZc;
+    if (vW.z > zt + max(0.0, vW.w) + 2e-5) discard;
+  }
+  bool he = uPalette == 1;
+  vec3 base = he ? SDM_HEC[kind] : SDM_LIV[kind];
+  vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+  vec3 lp = vLocal;
+  float l3 = vLook.w;
+  float spec = 0.0;
+  if (kind == ${CELL.corneocyte}) {
+    // dry, curling cells whiten (scale); lipid mortar (ochre) coats the faces, patchy when lipidIntegrity falls;
+    // corneodesmosome rivets near the rims, fewer in the top layers; NMF sparkle
+    base = mix(base, ${v3(lin('stratumCorneumDry'))}, clamp(vLook3.x, 0.0, 1.0) * 0.8);
+    // NMF holds water in the corneocytes: well hydrated (NMF high) they are translucent and look darker, NMF-poor dry
+    // cells scatter more and look whiter; compaction makes them denser
+    float nmf = clamp(vLook3.y, 0.0, 1.5);
+    base = mix(base, ${v3(lin('stratumCorneumDry'))}, 0.6 * clamp(1.0 - nmf, 0.0, 1.0));
+    base *= (1.0 - 0.3 * clamp(nmf - 1.0, 0.0, 0.5)) * (1.0 - 0.12 * vLook2.z);
+    float face = smoothstep(0.75, 0.95, abs(lp.z));
+    float rr = length(lp.xy);
+    float patchy = smoothstep(0.35, 0.65, (0.5 + 0.5 * sd_valueNoise2(lp.xy * 3.0 + vK.z * 37.0, 0x0a22u)) * 0.6 + 0.4 * vLook3.w);
+    float lip = vLook3.w * patchy;
+    base = mix(base, he ? ${v3(linHe('stratumCorneum'))} * 0.9 : ${v3(mixc(lin('filmCeramide'), lin('serousCrust'), 0.35))}, 0.45 * face * lip);
+    // where the lipid mortar is lost, the plate rims stand bare and open: dark gaps
+    base *= 1.0 - 0.45 * (1.0 - vLook3.w) * smoothstep(0.72, 0.95, rr) * (1.0 - vLook2.z);
+    float topRows = vLook2.w < 3.0 ? ${glf(0.2)} : 1.0;
+    float dens = clamp(topRows + max(0.0, vLook3.z) * 0.8 - max(0.0, -vLook3.z) * 0.6, 0.05, 1.0);
+    vec2 cell = floor(lp.xy * 9.0);
+    float riv = step(1.0 - 0.35 * dens, sdm_fh(vec3(cell, 2.0), 52u)) * smoothstep(0.55, 0.85, rr);
+    float rd = length(fract(lp.xy * 9.0) - 0.5);
+    base = mix(base, he ? ${v3(linHe('nuclei'))} : ${v3(lin('cellNucleus'))}, 0.6 * face * riv * (1.0 - smoothstep(0.18, 0.3, rd)) * max(l3, 0.4));
+    // NMF sparkle: tiny round glints (density follows sc.nmf)
+    vec2 gq = lp.xy * 22.0;
+    float gd = length(fract(gq) - 0.5);
+    spec = 0.5 * face * step(1.0 - 0.012 * clamp(vLook3.y, 0.0, 1.5), sdm_fh(vec3(floor(gq), 3.0), 53u)) * (1.0 - smoothstep(0.12, 0.2, gd));
+  } else if (kind == ${CELL.granular} || kind == ${CELL.mast} || kind == ${CELL.eosinophil} || kind == ${CELL.melanocyte} || kind == ${CELL.macrophage}) {
+    // keratohyalin granules / mast-cell and eosinophil granules / melanin granules (phagocytosed in melanophages)
+    float gth = kind == ${CELL.granular} ? 1.0 - 0.2 * vLook3.y : 0.62; // keratohyalin needs time: fast transit, fewer granules
+    float g = step(gth, sdm_fh(lp * (kind == ${CELL.granular} ? 7.0 : 11.0), 54u));
+    vec3 gc = kind == ${CELL.granular} ? (he ? ${v3(linHe('nuclei'))} : ${v3(lin('cellNucleus'))} * 0.8) :
+              (kind == ${CELL.eosinophil} ? ${v3(lin('serousCrust'))} : (kind == ${CELL.mast} ? (he ? ${v3(linHe('nuclei'))} : ${v3(lin('cellNucleus'))}) : ${MEL}));
+    float amt = kind == ${CELL.macrophage} ? (vK.y > 1.5 ? 0.6 : 0.0) : 0.55; // melanophage: phagocytosed melanin
+    if (kind == ${CELL.mast}) amt *= 1.0 - 0.7 * vLook3.y; // degranulation (vLook3.y carries mastDegran for mast cells)
+    base = mix(base, gc, amt * g * max(l3, 0.35));
+  } else if (kind == ${CELL.mitotic}) {
+    // metaphase: rounded, refractile cell with a dark chromosome plate across its middle (visible without L3)
+    float plate = 1.0 - smoothstep(0.18, 0.28, abs(lp.z));
+    base = mix(base * 1.08, he ? ${v3(linHe('nuclei'))} : ${v3(lin('cellNucleus'))} * 0.5, 0.75 * plate * (1.0 - smoothstep(0.55, 0.75, length(lp.xy))));
+  } else if (kind == ${CELL.adipocyte}) {
+    spec = 0.25 * pow(max(0.0, dot(reflect(-normalize(vViewL), N), N)), 8.0);
+  }
+  // lighting: wrap key + fill + hemispheric ambient + rim (cells are translucent: soft terminator)
+  vec3 Lk = vec3(${nrm(KEY.dir).map(glf).join(', ')});
+  vec3 Lf = vec3(${nrm(FILL.dir).map(glf).join(', ')});
+  float wk = clamp((dot(N, Lk) + 0.5) / 1.5, 0.0, 1.0);
+  float wf = clamp((dot(N, Lf) + 0.5) / 1.5, 0.0, 1.0);
+  float amb = 0.38 + 0.12 * N.z;
+  vec3 col = base * (amb + 0.62 * wk + 0.18 * wf);
+  col += spec * vec3(1.0);
+  // ---- sub-cell detail (L3): nucleus, melanin cap, CPD marks, ray-cast inside the cell ----
+  if (l3 > 0.0 && vLook.z > 0.5 && vLook2.x > 0.0) {
+    vec3 d = -normalize(vViewL);
+    vec3 nc = kind == ${CELL.adipocyte} ? vec3(vK.y, 0.0, 0.0) : vec3(0.0); // adipocyte: crescent nucleus at the rim
+    vec3 nr = vec3(vLook2.x, vLook2.x, vLook2.y);
+    if (kind == ${CELL.adipocyte}) nr = vec3(vLook2.y, vLook2.x, vLook2.x);
+    vec2 tn = sdm_rayEll(lp, d, nc, nr);
+    if (vLook.x > 0.0) {
+      // supranuclear melanin cap ("parasol"), melanosome clusters as speckle (cell-histology §2.1)
+      vec3 cr = vec3(nr.x * 1.5, nr.y * 1.5, nr.z + 0.25);
+      vec2 tc = sdm_rayEll(lp, d, nc + vec3(0.0, 0.0, 0.35 * nr.z), cr);
+      if (tc.y > 0.0) {
+        vec3 hp = lp + d * max(0.0, tc.x);
+        float above = smoothstep(0.1, 0.5, (hp.z - nc.z) / max(1e-3, nr.z));
+        float speck = step(0.35, sdm_fh(hp * 16.0, 55u));
+        vec3 melc = mix(${MEL}, ${v3(lin('melanosomeEu'))} * 0.7, 0.85 * vLook2.z); // IPD: oxidised, darker grey-brown
+        col = mix(col, melc * (amb + 0.5 * wk), clamp(0.7 * vLook.x, 0.0, 0.92) * above * speck * l3);
+      }
+    }
+    if (tn.y > 0.0) {
+      float th = clamp((tn.y - max(0.0, tn.x)) * 0.8, 0.0, 1.0);
+      bool dark = kind == ${CELL.atypicalKeratinocyte} || kind == ${CELL.sunburnCell} || kind == ${CELL.mitotic};
+      vec3 ncol = he ? ${v3(linHe('nuclei'))} : ${v3(lin('cellNucleus'))} * (dark ? 0.55 : 0.85);
+      float na = (he ? 0.92 : ${glf(0.62)}) * th;
+      col = mix(col, ncol * (amb + 0.5 * wk), na * l3);
+      if (vLook.y > 0.0) {
+        // CPD marks: symbolic yellow kinks in the nucleus (SPEC §3.4)
+        vec3 hp = lp + d * max(0.0, tn.x);
+        float kpd = step(1.0 - 0.9 * min(1.0, vLook.y), sdm_fh((hp - nc) / nr * 3.0, 56u)); // proportional to epi.cpd
+        col = mix(col, ${v3(lin('serousCrust'))}, 0.9 * kpd * l3);
+      }
+    }
+  }
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`

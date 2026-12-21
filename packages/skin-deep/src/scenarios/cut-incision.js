@@ -7,8 +7,7 @@
 import {
   MIN, HOUR, DAY, DIRECTION_VARIANT, isAlong, cutPath, cutFaceRef, cutFaceDir, view, applyTracks,
   derivedZone, woundBandMask, scarBandMask, raise, track, r4, REPAIR, tensileGauge, emitter, pushActive, PK, phase,
-  registerLabels, removeAll, publishCutAnchors, cutFollicles,
-} from './cut-shared.js'
+  registerLabels, removeAll, publishCutAnchors, cutFollicles, carryForward } from './cut-shared.js'
 import { clamp } from '../core/timeline-math.js'
 import { getLayout } from '../core/layout.js'
 import { closestOnPath } from '../core/wound.js'
@@ -159,7 +158,7 @@ export default {
   clock: { kind: 'log', spanSec: 365 * DAY, tauSec: 10 },
   playSeconds: 45,
   variants: [DIRECTION_VARIANT],
-  keyframes,
+  keyframes: (variants) => carryForward(keyframes(variants)),
   /** Timeline phase bands (SPEC-ERRATA WP8-1; overlapping, wounds §4). */
   phases: () => [
     phase('haemostasis', 0, T.m10),

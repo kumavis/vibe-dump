@@ -4,7 +4,7 @@
 
 import { WOUND_FILL, WOUND_PROFILE_NAMES } from '../contract.js'
 import { ROW5 } from '../pack.js'
-import { EPITHELIUM_SHEET_MM } from '../wound.js'
+import { EPITHELIUM_SHEET_MM, MIN_CAVITY_MM } from '../wound.js'
 import { glf } from './hash.glsl.js'
 
 const F = WOUND_FILL
@@ -20,6 +20,7 @@ export const WOUND_GLSL = /* glsl */ `
 #define SD_FILL_EPITHELIUM ${F.EPITHELIUM}
 #define SD_FILL_SCAR ${F.SCAR}
 #define SD_EPI_SHEET_MM ${glf(EPITHELIUM_SHEET_MM)}
+#define SD_MIN_CAVITY_MM ${glf(MIN_CAVITY_MM)}
 
 struct SdWound { vec2 a; vec2 b; float depth; float width; float gape; int profile; bool present; };
 
@@ -57,17 +58,22 @@ float sd_profileShape(int profile, float s) {
   if (profile == ${WOUND_PROFILE_NAMES.indexOf('U')}) return sqrt(max(0.0, 1.0 - c * c));
   return 1.0;
 }
+// open cavity depth at the path (wound.js cavityDepth, LR-2): regeneration raises the floor
+float sd_cavityDepth(SdWound w, ZoneF fPath) { return w.depth * (1.0 - clamp(ZF_WOUND_REGEN(fPath), 0.0, 1.0)); }
 float sd_woundHalfW(SdWound w, ZoneF fPath, float d) {
   float gape = ZF_WOUND_GAPE(fPath) * w.gape;
-  return 0.5 * (w.width + gape) * (1.0 - ZF_WOUND_CONTRACTION(fPath)) * sd_profileShape(w.profile, d / w.depth);
+  float depth = sd_cavityDepth(w, fPath);
+  if (!(depth > SD_MIN_CAVITY_MM)) return 0.0;
+  return 0.5 * (w.width + gape) * (1.0 - ZF_WOUND_CONTRACTION(fPath)) * sd_profileShape(w.profile, d / depth);
 }
 float sd_woundFloorDepth(SdWound w, ZoneF fPath, float u) {
   float hw0 = sd_woundHalfW(w, fPath, 0.0);
   if (!(u < hw0)) return -1.0;
+  float depth = sd_cavityDepth(w, fPath);
   float q = u / hw0;
-  if (w.profile == ${WOUND_PROFILE_NAMES.indexOf('V')}) return w.depth * (1.0 - q);
-  if (w.profile == ${WOUND_PROFILE_NAMES.indexOf('U')}) return w.depth * sqrt(max(0.0, 1.0 - q * q));
-  return w.depth;
+  if (w.profile == ${WOUND_PROFILE_NAMES.indexOf('V')}) return depth * (1.0 - q);
+  if (w.profile == ${WOUND_PROFILE_NAMES.indexOf('U')}) return depth * sqrt(max(0.0, 1.0 - q * q));
+  return depth;
 }
 
 // signed distance given the local zTop (wound.js woundCavityTop); < 0 inside the open cavity
@@ -76,8 +82,10 @@ float sd_woundCavityTop(vec3 p, float zTop, ZoneF fPath) {
   if (!w.present) return 1e9;
   float u = sd_woundClosest(p.xy, w).z;
   float d = zTop - p.z;
-  float hw = sd_woundHalfW(w, fPath, clamp(d, 0.0, w.depth));
-  return max(max(u - hw, -d), d - w.depth);
+  float depth = sd_cavityDepth(w, fPath);
+  if (!(depth > SD_MIN_CAVITY_MM)) return max(max(u, -d), d);
+  float hw = sd_woundHalfW(w, fPath, clamp(d, 0.0, depth));
+  return max(max(u - hw, -d), d - depth);
 }
 float sd_woundCavity(vec3 p, ZoneF fPath) {
   SdWound w = sd_wound();
@@ -113,7 +121,7 @@ int sd_woundFill(vec3 p, ZoneF f) {
   LayerStack s = sd_layers(p.xy, f);
   float zTop = s.zTop;
   float floorZ = zTop - dF;
-  float granTopZ = zTop - (1.0 - ZF_WOUND_GRANULATION(f)) * w.depth;
+  float granTopZ = zTop - (1.0 - ZF_WOUND_GRANULATION(f)) * sd_cavityDepth(w, fPath);
   bool scar = ZF_WOUND_COLLAGEN(f) > 0.0 && ZF_WOUND_MATURITY(f) >= 0.5;
   float bedZ = scar ? zTop : max(floorZ, min(zTop, granTopZ));
   float clotTopZ = bedZ + (zTop - bedZ) * ZF_WOUND_CLOT(f) * (1.0 - 0.5 * ZF_WOUND_RETRACT(f));

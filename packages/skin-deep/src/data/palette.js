@@ -70,6 +70,9 @@ export const LIVING = Object.freeze({
   filmCeramide: { hex: '#F1E2C6', alpha: [0.25, 0.5], note: 'film.ceramide', conf: '', src: 'design' },
   filmSunscreen: { hex: '#FAFAF5', alpha: [0.25, 0.5], note: 'film.sunscreen', conf: '', src: 'design' },
   filmLather: { hex: '#FFFFFF', alpha: [0.25, 0.5], note: 'film.lather', conf: '', src: 'design' },
+  // LEAD RESOLUTIONS (SPEC-ERRATA LR-12, from WP8-6): scenario props with no §2.11 row
+  suture: { hex: '#1F2A44', note: 'blue-black 4-0 monofilament (nylon/polypropylene dyed thread)', conf: 'M', src: 'design (WP8-6)' },
+  gauze: { hex: '#F7F5F0', note: 'white cotton gauze (pressure ghost)', conf: 'M', src: 'design (WP8-6)' },
 })
 
 /** H&E teaching palette (`palette = 'he'`, §2.11). The UI must label it "H&E stain colours (not living colours)". */
@@ -82,6 +85,7 @@ export const HE = Object.freeze({
   fat: '#F7F0F4', // empty adipocytes
   elastosis: '#9AA6C8', // blue-grey
   muscle: '#D86A9A',
+  serum: '#F6D3E2', // pale eosinophilic blister / oedema fluid (LR-1 BLISTER layer; design)
 })
 
 export const HE_LABEL = 'H&E stain colours (not living colours)'

@@ -122,7 +122,9 @@ export function createQuality(ctx) {
         }
         ignoreUntil = 0
       }
-      if (typeof document !== 'undefined' && document.hidden) {
+      // frozen (test screenshots, §5.15): the picture must depend on (scenario, t, view) only, never on how slow
+      // the previous frames were, so the one-way governor does not step while frozen (SPEC-ERRATA INT-3)
+      if (ctx?.frozen || (typeof document !== 'undefined' && document.hidden)) {
         slow = 0
         return false
       }

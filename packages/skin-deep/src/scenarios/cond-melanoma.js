@@ -12,6 +12,7 @@ import { YEAR, MONTH } from '../core/timeline-math.js'
 import {
   applyTracks, trackValue, addZoneFrom, setPigment, fillForward, monthLabel, ageLabel, gauge, registerLabels,
   releaseAll, pinTargets, showLabels, makeSegments, makeFaceDepthLines, microtomeOf, pointBelow, ajccT, ajccOrdinal,
+  lineWarmup,
 } from './cond-shared.js'
 
 const Y = YEAR
@@ -91,6 +92,9 @@ export default {
     'Breslow is measured from the granular layer over the lesion (or the ulcer base), so a raised nodule counts.',
     'Tumour and naevus cells are a representative subsample at true size; moles look darker on darker skin.',
   ],
+
+  /** Boot warm-up (LEAD RESOLUTION LR-14): the x-ray probe and the face lines (shared line materials). */
+  warmup: () => lineWarmup([['#FFFFFF', false], ['#FFFFFF', true]]),
 
   enter(ctx, variants) {
     const melanoma = variants.lesion !== 'naevus'

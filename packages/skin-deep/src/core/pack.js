@@ -1,13 +1,15 @@
 // src/core/pack.js — the PACK table (SPEC §5.4 "State packing"): single source for the JS packer and the
 // generated GLSL ZoneF accessors. Hand-written GLSL offsets are a QC failure; everything below is generated.
 //
-// uStateTex: RGBA32F, STATE_TEX_W (27) x 6 texels, NEAREST, read with texelFetch.
+// uStateTex: RGBA32F, STATE_TEX_W (28) x 6 texels, NEAREST, read with texelFetch.
 //   rows 0-4: zones Z0..Z4. Texels 0-19 field slots v0..v19, 20-21 mask (m0, m1), 22 (feather, profileIndex,
 //   active, 0), 23 field slot v20 (SPEC-ERRATA WP1a-1: surface.film.pooling, wound.gape, wound.crustUm,
 //   follicle.halo, which the GLSL layer/wound twins and the surface shader need and the v1.0 table left out),
 //   24-26 field slots v21-v23 (SPEC-ERRATA RV-2: dermal share of the elevation '@elevDermUm'; RV-9: the leaves
 //   that §5.6 / §5.7 / §6.9 say GPU shaders read per fragment or per cell but the v1.0 table left out).
-//   The texture is therefore 27 x 6 (STATE_TEX_W); consumers never hard-code the width or the slot count.
+//   27 field slot v24 (LEAD RESOLUTIONS LR-1 '@elevBlisterUm', the subepidermal-blister share of the elevation;
+//   LR-2 wound.regen; two spare channels).
+//   The texture is therefore 28 x 6 (STATE_TEX_W); consumers never hard-code the width or the slot count.
 //   row 5: 0-7 pigment spots (cx, cy, r, kindIndex + amount * 0.5); 8 wound (ax, ay, bx, by); 9 wound (depthMm,
 //   widthMm, gapeMm, profileIndex); 10 wound (kindIndex, present, 0, 0); 11 reserved; 12 settings
 //   (hypodermisMm, paletteIndex, glass, showRare); 13 microtome (axisIndex, pos, enabled, 0);
@@ -19,10 +21,10 @@
 import { ENUMS, ZONE_MASK, ZONE_PROFILE_NAMES, WOUND_KIND_NAMES, WOUND_PROFILE_NAMES, PALETTE_NAMES, MICROTOME_AXIS_NAMES, MAX_ZONES } from './contract.js'
 import { getPath } from './fields.js'
 
-export const STATE_TEX_W = 27
+export const STATE_TEX_W = 28
 export const STATE_TEX_H = 6
 export const STATE_TEX_FLOATS = STATE_TEX_W * STATE_TEX_H * 4
-export const ZONEF_SLOTS = 24 // v0..v19, v20..v23 at texels 23..26
+export const ZONEF_SLOTS = 25 // v0..v19, v20..v24 at texels 23..27
 export const ZONEF_FLOATS = ZONEF_SLOTS * 4
 export const MASK_TEXEL = 20
 export const META_TEXEL = 22
@@ -31,7 +33,7 @@ export const ROW5 = Object.freeze({ SPOTS: 0, WOUND_A: 8, WOUND_B: 9, WOUND_C: 1
 export const LAYOUT_TEX_W = 108
 export const LAYOUT_TEX_H = 3
 
-/** Texel index of a ZoneF slot (v0..v19 -> 0..19, v20..v23 -> 23..26). */
+/** Texel index of a ZoneF slot (v0..v19 -> 0..19, v20..v24 -> 23..27). */
 export const slotTexel = (slot) => (slot < 20 ? slot : slot + 3)
 export const texelSlot = (texel) => (texel < 20 ? texel : texel >= 23 && texel < STATE_TEX_W ? texel - 3 : -1)
 
@@ -63,9 +65,10 @@ export const PACK = Object.freeze([
   ['@elevDermUm', 24, 0, 'elev'], ['sc.swelling', 24, 1, 'num'], ['sc.edgeCurl', 24, 2, 'num'], ['surface.film.wet', 24, 3, 'num'],
   ['sc.layers', 25, 0, 'num'], ['sc.lipidIntegrity', 25, 1, 'num'], ['sc.nmf', 25, 2, 'num'], ['surface.reliefDepth', 25, 3, 'num'],
   ['vessels.leak', 26, 0, 'num'], ['dermis.collagenIII', 26, 1, 'num'], ['dermis.fibroCollapse', 26, 2, 'num'], ['surface.pigment.mottling', 26, 3, 'num'],
+  ['@elevBlisterUm', 27, 0, 'elev'], ['wound.regen', 27, 1, 'num'],
 ].map((r) => Object.freeze(r)))
-/** ZoneF channels with no PACK row (always 0). */
-export const ZONEF_SPARE = 0
+/** ZoneF channels with no PACK row (always 0): v24.z, v24.w. */
+export const ZONEF_SPARE = 2
 
 const DERIVED_PACK = {
   // §5.3.3 mix(dryUm, wetUm, wet); a sampled TissueFields carries the zone-blended value (zones.js sampleTissue)
@@ -73,6 +76,9 @@ const DERIVED_PACK = {
   // SPEC-ERRATA RV-2: the part of extraElevUm (um) that raises the dermis instead of the stratum corneum. A sampled
   // TissueFields carries the zone-blended value as a non-enumerable `elevDermUm` (zones.js), like filmUm.
   '@elevDermUm': (f) => (typeof f.elevDermUm === 'number' ? f.elevDermUm : f.surface.extraElevUm * f.surface.elevDermal),
+  // LEAD RESOLUTION LR-1: the part of extraElevUm (um) that is a subepidermal fluid cleft (blister); sampled
+  // TissueFields carry the zone-blended value as a non-enumerable `elevBlisterUm` (zones.js).
+  '@elevBlisterUm': (f) => (typeof f.elevBlisterUm === 'number' ? f.elevBlisterUm : f.surface.extraElevUm * f.surface.elevBlister),
   '@infiltrateSum': (f) => {
     const i = f.dermis.infiltrate
     return i.lymph + i.neut + i.eos + i.macro + i.melanophage // §5.4: plain sum 0-5
@@ -172,7 +178,7 @@ export function unionSpots(state) {
 }
 
 /**
- * packStateCore(state, out, follicleBump) -> Float32Array(24 * 6 * 4). `follicleBump` is the 30-entry
+ * packStateCore(state, out, follicleBump) -> Float32Array(STATE_TEX_FLOATS). `follicleBump` is the 30-entry
  * per-follicle goosebump amplitude (core/bumps.js follicleApm); state.js `packState` supplies it.
  */
 export function packStateCore(state, out = new Float32Array(STATE_TEX_FLOATS), follicleBump = null) {

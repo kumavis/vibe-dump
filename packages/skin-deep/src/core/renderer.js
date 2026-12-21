@@ -172,6 +172,8 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
   }
 
   // ---- viewports -----------------------------------------------------------------------------
+  // per-pass split of renderer.info (SPEC-ERRATA INT-1: the §5.13 triangle budget is read per pass)
+  const passStats = { mainCalls: 0, mainTriangles: 0 }
   function render() {
     if (lost) return
     const vps = ctx.viewports
@@ -186,6 +188,8 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
       renderer.shadowMap.needsUpdate = true // the magnifier pass reuses the main pass's shadow map
     }
     renderer.render(scene, main.camera)
+    passStats.mainCalls = renderer.info.render.calls
+    passStats.mainTriangles = renderer.info.render.triangles
     const mag = vps.magnifier
     if (mag.active && mag.rect) {
       const r = mag.rect
@@ -393,6 +397,7 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
     get size() {
       return { w: cssW, h: cssH, pixelRatio: pr }
     },
+    passStats,
     get lost() {
       return lost
     },

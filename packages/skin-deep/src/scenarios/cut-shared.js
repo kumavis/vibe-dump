@@ -67,6 +67,19 @@ export function view(target, dir, H) {
 }
 
 /** Default whole-block view (§1.5). */
+/** Keyframe meta applies only from the last keyframe (§5.10 rule 3): a keyframe without `magnifier` / `view` clears
+ * them, so the cell inset vanished between the keyframes that set it (INTEGRATION, SPEC-ERRATA INT-10). Carry both
+ * forward unless a keyframe sets them (explicit null clears), as cond-shared's fillForward does for WP7. */
+export function carryForward(kfs) {
+  let prev = {}
+  return kfs.map((k) => {
+    const o = { ...k }
+    for (const key of ['view', 'magnifier']) if (o[key] === undefined && prev[key] !== undefined) o[key] = prev[key]
+    prev = o
+    return o
+  })
+}
+
 export const BLOCK_VIEW = Object.freeze({ target: [0, 0, -2.5], dir: unit([-0.62, -0.55, 0.56]), H: 20 })
 
 // ---------------------------------------------------------------------------------------------
@@ -349,12 +362,11 @@ export function bladeTransected(layout, wound) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Props colours: §2.11 has no row for suture thread or gauze; SPEC-ERRATA WP8-6 requests them. The proposed
-// values are used until the lead adds palette rows of these names.
+// Props colours: palette rows `suture` / `gauze` (data/palette.js, LEAD RESOLUTION LR-12 adopting SPEC-ERRATA WP8-6).
 
 export const PROP_COLOURS = Object.freeze({
-  suture: P.suture ?? '#1F2A44', // blue-black monofilament (proposed, WP8-6)
-  gauze: P.gauze ?? '#F7F5F0', // white cotton gauze (proposed, WP8-6)
+  suture: P.suture, // #1F2A44 blue-black 4-0 monofilament
+  gauze: P.gauze, // #F7F5F0 white cotton gauze
 })
 
 /** Word count of a caption (§4: <= 18 words). */

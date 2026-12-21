@@ -7,6 +7,8 @@ import { LAYER } from '../contract.js'
 import { RELIEF, PAPILLA } from '../relief.js'
 import { ROW5 } from '../pack.js'
 import { glf, glu } from './hash.glsl.js'
+import { GRID_N, CAPSULE_TEX_W, CAPSULE_TEXELS, DEPTH_BINS } from '../capsules.js'
+import { deepBoundaries } from '../layers.js'
 
 const R = RELIEF
 const famPrimary = R.primary
@@ -31,6 +33,7 @@ const famSecondary = R.secondary
 const L = LAYER
 const SAT = val('satMm')
 const DAT = val('datMm')
+const BASE_DEEP = deepBoundaries(val('hypodermisMm')) // dermBot, satBot, sfBot, datBot, dfBot, bottom at h = 3.5
 
 export const LAYERS_GLSL = /* glsl */ `
 // ---- skin-deep layer stack (core/glsl/layers.glsl.js) ----
@@ -69,10 +72,12 @@ export const LAYERS_GLSL = /* glsl */ `
 #define SD_LAYER_DAT ${L.DAT}
 #define SD_LAYER_DF ${L.DF}
 #define SD_LAYER_MUSCLE ${L.MUSCLE}
+#define SD_LAYER_BLISTER ${L.BLISTER}
 
 struct LayerStack {
   float zTop; float filmTop; float scBot; float sgBot; float sbTop; float dej; float dejMid;
   float papBot; float dermBot; float satBot; float sfBot; float datBot; float dfBot;
+  float dermTop; // top of the papillary dermis; == dej unless a subepidermal blister cleft lifts the epidermis (LR-1)
 };
 
 float sd_furrowProfile(float d, float hw) {
@@ -140,8 +145,13 @@ LayerStack sd_layers(vec2 xy, ZoneF f) {
   float elevDerm = min(max(0.0, ZF_ELEV_DERM_UM(f)), elev);
   float lift = (elevDerm + sd_follicleBumps(xy)) / 1000.0;
   s.papBot = s.dermBot + ret + lift * ret / (ret + pap);
-  s.dejMid = s.papBot + pap + lift * pap / (ret + pap);
-  s.dej = s.dejMid + sd_dejOffsetUm(xy, f) / 1000.0;
+  // subepidermal blister cleft (LR-1): the epidermis lifts off the dermis by the cleft height
+  float elevBlis = min(max(0.0, ZF_ELEV_BLISTER_UM(f)), elev - elevDerm);
+  float blis = elevBlis / 1000.0;
+  float dejMidDerm = s.papBot + pap + lift * pap / (ret + pap);
+  s.dermTop = dejMidDerm + sd_dejOffsetUm(xy, f) / 1000.0;
+  s.dejMid = dejMidDerm + blis;
+  s.dej = s.dermTop + blis;
   s.scBot = s.dejMid + ZF_EPI_VIABLE_UM(f) / 1000.0;
   float hb = SD_BASAL_UM / 1000.0;
   float hg = (ZF_EPI_GRANULAR_LAYERS(f) * SD_GRANULAR_UM) / 1000.0;
@@ -153,7 +163,7 @@ LayerStack sd_layers(vec2 xy, ZoneF f) {
   }
   s.sgBot = s.scBot - hg;
   s.sbTop = min(s.dej + hb, s.sgBot);
-  s.zTop = s.scBot + ZF_SC_THICKNESS_UM(f) / 1000.0 + (elev - elevDerm) / 1000.0;
+  s.zTop = s.scBot + ZF_SC_THICKNESS_UM(f) / 1000.0 + (elev - elevDerm - elevBlis) / 1000.0;
   float reliefNorm = clamp(-raw / SD_D1_MM, 0.0, 1.0);
   float filmLocal = max(0.0, ZF_FILM_UM(f) * (1.0 + ZF_SURFACE_FILM_POOLING(f) * (reliefNorm - 0.5) * 2.0));
   s.filmTop = s.zTop + filmLocal / 1000.0;
@@ -174,6 +184,7 @@ int sd_layerAt(vec3 p, LayerStack s) {
   if (z > s.sgBot) return SD_LAYER_SG;
   if (z > s.sbTop) return SD_LAYER_SS;
   if (z > s.dej) return SD_LAYER_SB;
+  if (z > s.dermTop) return SD_LAYER_BLISTER;
   if (z > s.papBot) return SD_LAYER_PAPILLARY;
   if (z > s.dermBot) return SD_LAYER_RETICULAR;
   if (z > s.satBot) return SD_LAYER_SAT;
@@ -181,5 +192,82 @@ int sd_layerAt(vec3 p, LayerStack s) {
   if (z > s.datBot) return SD_LAYER_DAT;
   if (z > s.dfBot) return SD_LAYER_DF;
   return SD_LAYER_MUSCLE;
+}
+
+// ---- hypodermis slider helpers (layers.js remapDepth; capsules.js, LEAD RESOLUTION LR-3) ----
+float sd_hypodermisMm() { return texelFetch(uStateTex, ivec2(${ROW5.SETTINGS}, 5), 0).x; }
+// depth (mm below the surface plane) of deep boundary k (0 dermBot .. 5 bottom) at hypodermis h
+float sd_deepBoundary(int k, float h) {
+  float sat = SD_SAT_FRAC * (h - SD_SF_MM);
+  float dat = SD_DAT_FRAC * (h - SD_SF_MM);
+  if (k == 0) return SD_SKIN_TOTAL_MM;
+  if (k == 1) return SD_SKIN_TOTAL_MM + sat;
+  if (k == 2) return SD_SKIN_TOTAL_MM + sat + SD_SF_MM;
+  if (k == 3) return SD_SKIN_TOTAL_MM + sat + SD_SF_MM + dat;
+  if (k == 4) return SD_SKIN_TOTAL_MM + sat + SD_SF_MM + dat + SD_DF_MM;
+  return SD_BLOCK_DEPTH_MM;
+}
+// a baseline (h = 3.5) z below dermBot keeps its fractional position inside its layer at hypodermis h
+float sd_remapDepth(float zBaseline, float h) {
+  const float B[6] = float[6](${BASE_DEEP.map(glf).join(', ')});
+  float d = -zBaseline;
+  if (d <= B[0]) return zBaseline;
+  for (int k = 0; k < 5; k++) {
+    if (d <= B[k + 1]) {
+      float t = (d - B[k]) / (B[k + 1] - B[k]);
+      float n0 = sd_deepBoundary(k, h);
+      return -(n0 + t * (sd_deepBoundary(k + 1, h) - n0));
+    }
+  }
+  return zBaseline;
+}
+
+// ---- capsule grid lookup (core/capsules.js; capsule coordinates are baseline, remapped here) ----
+#define SD_CAPSULE_GRID_N ${GRID_N}
+#define SD_CAPSULE_TEX_W ${CAPSULE_TEX_W}
+#define SD_CAPSULE_TEXELS ${CAPSULE_TEXELS}
+#define SD_CAPSULE_BINS ${DEPTH_BINS}
+// depth bin (capsules.js depthBin) of a depth in mm below the surface plane, at hypodermis h
+int sd_capsuleBin(float depthMm, float h) {
+  if (depthMm < ${glf(DERIVED.papillaryReticularMm)}) return 0;
+  if (depthMm < ${glf((DERIVED.papillaryReticularMm + DERIVED.skinTotalMm) / 2)}) return 1;
+  if (depthMm < SD_SKIN_TOTAL_MM) return 2;
+  if (depthMm < sd_deepBoundary(1, h)) return 3;
+  if (depthMm < sd_deepBoundary(4, h)) return 4;
+  return 5;
+}
+// capsule list slots per grid cell (tier's tap count)
+int sd_capsuleTaps() { return textureSize(uCapsuleGrid, 0).x / SD_CAPSULE_GRID_N * 4; }
+// (ix, iy, bin) of the grid cell holding p (ix = -1 outside the block footprint)
+ivec3 sd_capsuleCell(vec3 p, float h) {
+  if (abs(p.x) > 5.0 || abs(p.y) > 5.0) return ivec3(-1);
+  float cell = 10.0 / float(SD_CAPSULE_GRID_N);
+  int ix = min(SD_CAPSULE_GRID_N - 1, int(floor((p.x + 5.0) / cell)));
+  int iy = min(SD_CAPSULE_GRID_N - 1, int(floor((p.y + 5.0) / cell)));
+  return ivec3(ix, iy, sd_capsuleBin(max(0.0, -p.z), h));
+}
+// k-th capsule index (priority order) of a cell, -1 = end of list
+int sd_capsuleListIndex(ivec3 c, int k) {
+  if (c.x < 0) return -1;
+  vec4 t = texelFetch(uCapsuleGrid, ivec2(c.x * (sd_capsuleTaps() / 4) + k / 4, c.z * SD_CAPSULE_GRID_N + c.y), 0);
+  return int(floor(t[k - 4 * (k / 4)] + 0.5));
+}
+// capsule i with its endpoint z remapped to hypodermis h; meta = (kindIndex, idIndex, priority, 0)
+void sd_capsuleFetch(int i, float h, out vec3 a, out float ra, out vec3 b, out float rb, out vec4 meta) {
+  int t = i * SD_CAPSULE_TEXELS;
+  vec4 ta = texelFetch(uCapsuleTex, ivec2(t % SD_CAPSULE_TEX_W, t / SD_CAPSULE_TEX_W), 0);
+  vec4 tb = texelFetch(uCapsuleTex, ivec2((t + 1) % SD_CAPSULE_TEX_W, (t + 1) / SD_CAPSULE_TEX_W), 0);
+  meta = texelFetch(uCapsuleTex, ivec2((t + 2) % SD_CAPSULE_TEX_W, (t + 2) / SD_CAPSULE_TEX_W), 0);
+  a = vec3(ta.xy, sd_remapDepth(ta.z, h));
+  b = vec3(tb.xy, sd_remapDepth(tb.z, h));
+  ra = ta.w;
+  rb = tb.w;
+}
+// signed distance to a tapered capsule (capsules.js segSdf)
+float sd_capsuleSdf(vec3 p, vec3 a, float ra, vec3 b, float rb) {
+  vec3 d = b - a;
+  float l2 = dot(d, d);
+  float t = l2 > 0.0 ? clamp(dot(p - a, d) / l2, 0.0, 1.0) : 0.0;
+  return length(p - a - t * d) - (ra + (rb - ra) * t);
 }
 `

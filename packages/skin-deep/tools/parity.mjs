@@ -313,6 +313,15 @@ function stressStates() {
     s.zones[0].fields.hair.apm = 1
     out.push(['dermal elevation (scar ridge, partial wheal) + goosebumps, h = 6', S.finalizeState(s)])
   }
+  {
+    const s = st()
+    const z = S.addZone(s, { id: 'Z1', mask: { kind: 'blob', c: [0.8, -1.2], r: 3.5, irregularity: 0.15, seed: 3 }, feather: 0.4, profile: 'dome' })
+    Object.assign(z.fields.surface, { extraElevUm: 400, elevBlister: 1 }) // cryo blister (§4.2.5 +1 d, LR-1)
+    Object.assign(z.fields.epi, { viableUm: 110, atypia: 0.8 })
+    const z2 = S.addZone(s, { id: 'Z2', mask: { kind: 'disc', c: [-3, 3], r: 1.2 }, feather: 0.3, profile: 'dome' })
+    Object.assign(z2.fields.surface, { extraElevUm: 300, elevDermal: 0.5, elevBlister: 0.8 }) // over-full shares: clamped
+    out.push(['subepidermal blister (LR-1)', S.finalizeState(s)])
+  }
   for (const [kind, profile, depthMm, widthMm, gapeMm, a, b] of [
     ['abrasion-line', 'flat', 0.035, 0.6, 0, [-5.5, 2], [5.5, 2]],
     ['incision', 'V', 0.35, 0.04, 0.15, [-5.5, 0.53], [5.5, 0.53]],
@@ -326,7 +335,7 @@ function stressStates() {
     const z = S.addZone(s, { id: 'Z1', mask: { kind: 'woundBand', extraMm: 1 }, feather: 0.3 })
     Object.assign(z.fields.wound, heal)
     Object.assign(z.fields.surface, { erythema: 0.5, extraElevUm: 100 })
-    Object.assign(z.fields.wound, { gape: 0.5, plane: 'dry', depthLossUm: 40, islandMm: 0.3, reepi: 0.5, contraction: 0.3 })
+    Object.assign(z.fields.wound, { gape: 0.5, plane: 'dry', depthLossUm: 40, islandMm: 0.3, reepi: 0.5, contraction: 0.3, regen: 0.4 })
     out.push([`wound ${kind}`, S.finalizeState(s)])
   }
   return out
@@ -375,7 +384,7 @@ section('layer stack invariants (10,000 seeded points per distinct state)')
       for (let k = 0; k < ORDER.length - 1; k++) if (!(s[ORDER[k]] > s[ORDER[k + 1]])) desc = false
       const A = (f.dej.halfAmpUm * (1 - f.dej.flatten)) / 1000
       const dejIn = s.dej >= s.dejMid - A - 1e-12 && s.dej <= s.dejMid + A + 1e-12
-      const strata = s.scBot >= s.sgBot && s.sgBot >= s.sbTop && s.sbTop >= s.dej && s.filmTop >= s.zTop
+      const strata = s.scBot >= s.sgBot && s.sgBot >= s.sbTop && s.sbTop >= s.dej && s.filmTop >= s.zTop && s.dej >= s.dermTop && s.dermTop > s.papBot
       // §5.3.3 rule: deep interfaces are FIXED; thickening above dermBot only raises the surface
       const deep = layers.deepBoundaries(state.settings.hypodermisMm)
       const fixed = near(s.dermBot, relief.surfaceHeight(x, y) - deep[0], 1e-12) && near(s.satBot, -deep[1], 1e-12) && near(s.sfBot, -deep[2], 1e-12) && near(s.datBot, -deep[3], 1e-12) && near(s.dfBot, -deep[4], 1e-12)
@@ -471,6 +480,28 @@ section('layer stack invariants (10,000 seeded points per distinct state)')
     const p0 = layers.layerStack(F1[0], F1[1], BASE)
     ok(near((pg.zTop - p0.zTop) * 1000, val('goosebumpPapuleMm')[1] * 1000, 1e-6), 'goosebump papule 0.15 mm high at the orifice')
     ok(near(pg.zTop - pg.scBot, p0.zTop - p0.scBot, 1e-12) && near(pg.scBot - pg.dejMid, p0.scBot - p0.dejMid, 1e-12), 'goosebump papule does not thicken SC or epidermis')
+    // LR-1 subepidermal blister: the cleft carries the elevation; dermis, SC and viable epidermis keep their thickness
+    const mkB = () => {
+      const st = S.baselineState()
+      const z = S.addZone(st, { id: 'Z1', mask: { kind: 'disc', c: [0, 0], r: 2.5 }, feather: 0.4, profile: 'dome' })
+      Object.assign(z.fields.surface, { extraElevUm: 400, elevBlister: 1 })
+      return S.finalizeState(st)
+    }
+    const bl = mkB()
+    const sb = layers.layerStack(0, 0, bl)
+    ok(near(sb.zTop - b0.zTop, 0.4, 1e-9), 'blister raises the surface by extraElevUm (400 um)')
+    ok(near((sb.dej - sb.dermTop) * 1000, 400, 1e-6) && near(sb.dermTop - sb.papBot, b0.dej - b0.papBot, 1e-12), 'blister cleft 400 um at the centre; the dermis (papillae included) stays put')
+    ok(near((sb.zTop - sb.scBot) * 1000, 18, 1e-9) && near((sb.scBot - sb.dejMid) * 1000, 57, 1e-9), 'blister roof keeps SC 18 um and viable 57 um')
+    ok(layers.layerAt(0, 0, 0.5 * (sb.dej + sb.dermTop), bl).layer === LAYER.BLISTER, 'a point in the cleft is BLISTER')
+    ok(layers.layerAt(0, 0, sb.dermTop - 0.01, bl).layer === LAYER.PAPILLARY && layers.layerAt(0, 0, sb.dej + 0.005, bl).layer === LAYER.SB, 'papillary dermis below the cleft, basal layer above it')
+    const sbE = layers.layerStack(2.9, 0, bl)
+    ok(near(sbE.dej, sbE.dermTop, 1e-12), 'no cleft outside the blister (dermTop == dej)')
+    let gap = Infinity
+    for (let i = 0; i < 2000; i++) {
+      const s0 = layers.layerStack(rnd(-5, 5), rnd(-5, 5), BASE)
+      gap = Math.min(gap, s0.dej === s0.dermTop ? Infinity : 0)
+    }
+    ok(gap === Infinity, 'baseline has no blister cleft anywhere')
   }
   ok(Math.abs(sumH / 10000) < 0.002, 'mean surface relief ~ 0 (analytic mean subtracted)', `${((sumH / 10000) * 1000).toFixed(3)} um`)
   ok(relief.SECONDARY_MASK_MEAN > 0.55 && relief.SECONDARY_MASK_MEAN < 0.65, 'secondary furrow mask covers ~60 %', relief.SECONDARY_MASK_MEAN.toFixed(3))
@@ -587,7 +618,8 @@ section('sampleZonesPacked == sampleTissue (1e-6, relative) and PACK coverage')
   const texels = new Set(pack.PACK.map(([, t, c]) => `${t}.${c}`))
   ok(texels.size === pack.PACK.length, 'PACK has no duplicate (texel, channel)')
   ok(pack.PACK.length === pack.ZONEF_SLOTS * 4 - pack.ZONEF_SPARE, `PACK fills all ${pack.ZONEF_SLOTS} ZoneF slots except ${pack.ZONEF_SPARE} spare channels`)
-  ok(pack.STATE_TEX_W === 27 && pack.slotTexel(20) === 23 && pack.slotTexel(23) === 26 && pack.texelSlot(26) === 23 && pack.texelSlot(22) === -1 && pack.texelSlot(27) === -1, 'ZoneF slots v20..v23 at texels 23..26 (errata WP1a-1, RV-2, RV-9)')
+  ok(pack.STATE_TEX_W === 28 && pack.slotTexel(20) === 23 && pack.slotTexel(24) === 27 && pack.texelSlot(27) === 24 && pack.texelSlot(22) === -1 && pack.texelSlot(28) === -1, 'ZoneF slots v20..v24 at texels 23..27 (errata WP1a-1, RV-2, RV-9, LR-1/LR-2)')
+  for (const path of ['@elevBlisterUm', 'wound.regen']) ok(pack.PACK.some(([q]) => q === path), `LR leaf ${path} is packed (v24)`)
   // RV-9: leaves the SPEC says GPU consumers read per fragment / per cell must be packed
   for (const path of ['sc.swelling', 'sc.edgeCurl', 'surface.film.wet', 'sc.layers', 'surface.reliefDepth', 'vessels.leak', 'dermis.collagenIII', 'dermis.fibroCollapse', 'surface.pigment.mottling', 'epi.melanin', 'surface.film.kind'])
     ok(pack.PACK.some(([q]) => q === path), `GPU-read leaf ${path} is packed (§5.6 / §5.7 / §6.9)`)
@@ -657,6 +689,27 @@ section('wound SDF and fill')
   {
     const c = wound.woundColumn(0.2, -1.5, STRESS.find(([n]) => n === 'wound laceration')[1])
     ok(c.inFootprint && c.floorZ < c.granTopZ && c.granTopZ <= c.clotTopZ + 1e-12 && c.clotTopZ <= c.zTop, 'laceration column fills granulation < clot < surface')
+  }
+  // LR-2 wound.regen: the floor rises (depth x (1 - regen)); regen 1 leaves no cavity and no fill classes
+  {
+    const mk = (regen) => {
+      const s = S.baselineState()
+      s.wound = { kind: 'abrasion-patch', a: [-5.5, -1], b: [5.5, -1], depthMm: 0.1, widthMm: 4, gapeMm: 0, profile: 'flat' }
+      Object.assign(s.zones[0].fields.wound, { reepi: 1, regen })
+      return S.finalizeState(s)
+    }
+    const c0 = wound.woundColumn(0.3, -1, mk(0))
+    const c5 = wound.woundColumn(0.3, -1, mk(0.5))
+    ok(near(c0.zTop - c0.floorZ, 0.1, 1e-9) && near(c5.zTop - c5.floorZ, 0.05, 1e-9), 'regen 0.5 halves the graze cavity depth (0.10 -> 0.05 mm)')
+    const s1 = mk(1)
+    const st1 = layers.layerStack(0.3, -1, s1)
+    let any = false
+    for (let d = 0; d <= 0.12; d += 0.002) {
+      if (wound.woundFillAt(0.3, -1, st1.zTop - d, s1) !== WOUND_FILL.NONE) any = true
+      if (wound.woundCavity(0.3, -1, st1.zTop - d, s1) < 0) any = true
+    }
+    ok(!any, 'regen 1: no open cavity, no fill classes (normal layer stack)')
+    ok(layers.layerAt(0.3, -1, st1.zTop - 0.009, s1).layer === LAYER.SC, 'regen 1: the healed graze shows stratum corneum at the surface')
   }
   pass('symmetry, interior and fill ordering')
 }
@@ -955,7 +1008,7 @@ section('engine: evaluate all 17 scenarios (Node, headless ctx)')
     leakThrown = true
   }
   ok(leakThrown && engine.leaks.length === 1, 'exit() leaks (labels/pins) are detected')
-  ok(ctx.labels.list().length === 0 && ctx.micro.pins().length === 0, 'leaked handles are released after detection')
+  ok(ctx.labels.list().length === 0 && ctx.micro.pins().filter((p) => p.id !== 'anatomy-tour').length === 0, 'leaked handles are released after detection')
   // a prop left in ctx.scenarioLayer is detected AND detached, so the next scenario starts empty (rule 5)
   const leakyProp = {
     id: 'test-leaky-prop', mode: 'anatomy', title: 'leaky prop', priority: 'P2', clock: { kind: 'linear', spanSec: 10 }, keyframes: [], sources: [], caveats: [],
@@ -1043,6 +1096,13 @@ section('anchors, capsules, inventory, bus')
   const packed = caps.pack()
   ok(packed.capsuleTex.image.width === 1024 && packed.capsuleGrid.image.height === 32 * 6, 'capsule textures packed')
   ok(caps.query(0, 0, -1.0) === 'E999.duct' && caps.query(0.5, 0, -0.24) === 'plexus' && caps.query(3, 3, -1) === null, 'capsule JS query mirror')
+  // LR-3: capsules stay at baseline coordinates; lookup remaps endpoint z to the current h, radius unchanged
+  caps.add({ a: [2, -3, -2.6], b: [2, 3, -2.6], ra: 0.6, kind: 'VEIN', id: 'VEIN.test', priority: 7 })
+  caps.pack({ h: 8 })
+  const zv8 = layers.remapDepth(-2.6, 8)
+  ok(caps.query(2, 0, zv8, 8) === 'VEIN.test' && caps.query(2, 0, zv8 + 0.59, 8) === 'VEIN.test' && caps.query(2, 0, zv8 + 0.61, 8) === null, 'capsule follows remapDepth at h = 8 with its true radius (0.6 mm)')
+  const zv2 = layers.remapDepth(-2.6, 2)
+  ok(caps.query(2, 0, zv2 - 0.59, 2) === 'VEIN.test' && caps.query(2, 0, zv2 - 0.61, 2) === null, 'capsule follows remapDepth at h = 2 with its true radius')
   const inv = createInventory()
   inv.add('eccrineGlands', 108)
   ok(inv.get('eccrineGlands') === 108 && inv.all().eccrineGlands === 108, 'inventory add/get')
@@ -1171,7 +1231,9 @@ async function glParity() {
   const z3 = S.addZone(s, { id: 'Z3', mask: { kind: 'follicles', ids: ['F01', 'F05', 'F12'], r: 1.2 }, feather: 0.3, profile: 'dome' })
   z3.fields.surface.extraElevUm = 150
   z3.fields.surface.elevDermal = 0.6 // SPEC-ERRATA RV-2: part of the dome lifts the dermis
+  z3.fields.surface.elevBlister = 0.3 // LR-1: and part of it is a subepidermal cleft
   z3.fields.hair.apm = 1
+  z1.fields.wound.regen = 0.3 // LR-2: floor raised on the x < 0.5 half of the wound
   S.finalizeState(s)
   const state = s
   const packed = Array.from(S.packState(state))
@@ -1209,7 +1271,9 @@ async function glParity() {
         z = k === 0 ? c.bedZ - 0.5 * (c.bedZ - c.desiccatedBotZ) : k === 1 ? 0.5 * (c.floorZ + c.zTop) : k === 2 ? c.bedZ + 0.015 : c.floorZ + 0.5 * Math.max(0, c.granTopZ - c.floorZ)
       }
     }
-    pts.push([x, y, z, 2 + (i % 11)])
+    // aim some points into the LR-1 blister cleft (thin, so random depths rarely hit it)
+    if (!wz && i % 4 === 1 && st.dej - st.dermTop > 2e-4) z = 0.5 * (st.dej + st.dermTop)
+    pts.push([x, y, z, 2 + (i % 12)]) // SC .. BLISTER
   }
   const sTex = 0.37 // tissue s used for sd_tissueToWorld
 
@@ -1248,6 +1312,7 @@ void main() {
   else if (uMode == 4) outColor = vec4(s.dermBot, s.satBot, s.sfBot, s.datBot);
   else if (uMode == 5) outColor = vec4(s.dfBot, float(sd_layerAt(p, s)), sd_woundCavity(p, sd_woundPathFields(p.xy)), float(sd_woundFill(p, f)));
   else if (uMode == 6) outColor = vec4(sd_tissueToWorld(vec3(p.xy, ${GL.glf(sTex)}), int(P.w + 0.5), f), 0.0);
+  else if (uMode == 8) outColor = vec4(s.dermTop, sd_remapDepth(p.z, 6.5), float(sd_capsuleBin(max(0.0, -p.z), 6.5)), sd_remapDepth(p.z, 2.0));
 }
 `
   // optional: WP4 chunks compile against ZoneF too
@@ -1344,7 +1409,7 @@ void main() {
         const hashPts = new Array(N * 4).fill(0)
         hashIn.forEach((h, i) => hashPts.splice(i * 4, 4, h[0], h[1], h[2], 0))
         out.hash = run(P.prog, 0, 0, hashPts).slice(0, hashIn.length * 4)
-        for (const m of [1, 2, 3, 4, 5, 6]) out['m' + m] = run(P.prog, m, 0, flat)
+        for (const m of [1, 2, 3, 4, 5, 6, 8]) out['m' + m] = run(P.prog, m, 0, flat)
         out.slots = []
         for (let k = 0; k < nSlots; k++) out.slots.push(run(P.prog, 7, k, flat))
         if (P2.prog) out.m99 = run(P2.prog, 99, 0, flat).slice(0, 4)
@@ -1370,6 +1435,8 @@ void main() {
     const note = (k, e) => (worst[k] = Math.max(worst[k] ?? 0, e))
     let classMismatch = 0
     let classSkipped = 0
+    let binMismatch = 0
+    const capsMod = await import(src('core/capsules.js'))
     const zf = new Float32Array(pack.ZONEF_FLOATS)
     const packedF32 = S.packState(state)
     const slotWorst = {}
@@ -1387,8 +1454,11 @@ void main() {
       const keys = [[2, ['zTop', 'filmTop', 'scBot', 'sgBot']], [3, ['sbTop', 'dej', 'dejMid', 'papBot']], [4, ['dermBot', 'satBot', 'sfBot', 'datBot']]]
       for (const [m, ks] of keys) ks.forEach((k, c) => note(`sd_layers.${k}`, Math.abs(q(m, c) - st[k])))
       note('sd_layers.dfBot', Math.abs(q(5, 0) - st.dfBot))
+      note('sd_layers.dermTop', Math.abs(q(8, 0) - st.dermTop))
+      note('sd_remapDepth', Math.max(Math.abs(q(8, 1) - layers.remapDepth(z, 6.5)), Math.abs(q(8, 3) - layers.remapDepth(z, 2))))
+      if (q(8, 2) !== capsMod.depthBin(Math.max(0, -z), 6.5)) binMismatch++
       // classes: compare unless the point is within 2e-5 mm of an interface (float32 boundary ties)
-      const bounds = ['filmTop', 'zTop', 'scBot', 'sgBot', 'sbTop', 'dej', 'papBot', 'dermBot', 'satBot', 'sfBot', 'datBot', 'dfBot'].map((k) => st[k])
+      const bounds = ['filmTop', 'zTop', 'scBot', 'sgBot', 'sbTop', 'dej', 'dermTop', 'papBot', 'dermBot', 'satBot', 'sfBot', 'datBot', 'dfBot'].map((k) => st[k])
       const nearB = bounds.some((b) => Math.abs(z - b) < 2e-5)
       if (q(5, 1) !== layers.layerFromStack(z, st)) {
         if (nearB) classSkipped++
@@ -1429,9 +1499,12 @@ void main() {
     console.log(`  worst sd_sampleZones slot: ${slotWorst.path} (${slotWorst.e?.toExponential(2)})`)
     console.log('  worst errors: ' + Object.entries(worst).map(([k, e]) => `${k} ${e.toExponential(1)}`).join(', '))
     if (res.m99) ok(res.m99.every((v) => Number.isFinite(v)), 'WP4 stub chunks return finite neutral values')
+    ok(binMismatch === 0, 'sd_capsuleBin equals capsules.js depthBin at h = 6.5 (LR-3)', `${binMismatch} mismatches`)
+    ok((layerCounts[LAYER.BLISTER] ?? 0) > 0, 'GPU parity sample covers the BLISTER layer (LR-1)')
     for (const cls of ['CAVITY', 'GRANULATION', 'CLOT', 'CRUST', 'DESICCATED', 'EPITHELIUM', 'SCAR'])
       ok((fillCounts[WOUND_FILL[cls]] ?? 0) > 0, `GPU parity sample covers wound fill ${cls}`)
     ok(state.zones.some((z) => z.fields.surface.elevDermal > 0), 'GPU parity state includes a dermal elevation (RV-2)')
+    ok(state.zones.some((z) => z.fields.surface.elevBlister > 0) && state.zones.some((z) => z.fields.wound.regen > 0), 'GPU parity state includes a blister cleft (LR-1) and wound regeneration (LR-2)')
   } finally {
     await browser.close()
   }

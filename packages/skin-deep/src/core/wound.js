@@ -33,26 +33,39 @@ export function profileShape(profile, s) {
   return 1
 }
 
-/** halfW(d) = 0.5 (widthMm + gape) (1 - contraction) shape(d / depthMm), gape = fPath.wound.gape * gapeMm. */
+/** Open cavity depth (mm) at the path (LEAD RESOLUTION LR-2): non-scarring regeneration (`wound.regen`, sampled at
+ * the closest path point like gape) raises the floor; regen 1 = the defect is gone (normal layer stack). */
+export const MIN_CAVITY_MM = 1e-6
+export function cavityDepth(w, fPath) {
+  return w.depthMm * (1 - Math.min(1, Math.max(0, fPath.wound.regen ?? 0)))
+}
+
+/** halfW(d) = 0.5 (widthMm + gape) (1 - contraction) shape(d / depth), gape = fPath.wound.gape * gapeMm,
+ * depth = cavityDepth (w.depthMm while regen is 0). */
 export function halfWidth(w, fPath, d) {
   const gape = fPath.wound.gape * w.gapeMm
-  return 0.5 * (w.widthMm + gape) * (1 - fPath.wound.contraction) * profileShape(w.profile, d / w.depthMm)
+  const depth = cavityDepth(w, fPath)
+  if (!(depth > MIN_CAVITY_MM)) return 0
+  return 0.5 * (w.widthMm + gape) * (1 - fPath.wound.contraction) * profileShape(w.profile, d / depth)
 }
 
 /** Depth below the local surface of the cavity floor at lateral distance u (inverse of the shape), or -1. */
 export function floorDepth(w, fPath, u) {
   const hw0 = halfWidth(w, fPath, 0)
   if (!(u < hw0)) return -1
+  const depth = cavityDepth(w, fPath)
   const q = u / hw0
-  if (w.profile === 'V') return w.depthMm * (1 - q)
-  if (w.profile === 'U') return w.depthMm * Math.sqrt(Math.max(0, 1 - q * q))
-  return w.depthMm
+  if (w.profile === 'V') return depth * (1 - q)
+  if (w.profile === 'U') return depth * Math.sqrt(Math.max(0, 1 - q * q))
+  return depth
 }
 
 /** Signed distance given the local zTop and path fields (the core shared with GLSL `sd_woundCavityTop`). */
 export function woundCavityTop(u, d, w, fPath) {
-  const hw = halfWidth(w, fPath, Math.min(w.depthMm, Math.max(0, d)))
-  return Math.max(u - hw, -d, d - w.depthMm)
+  const depth = cavityDepth(w, fPath)
+  if (!(depth > MIN_CAVITY_MM)) return Math.max(u, -d, d) // fully regenerated: no open cavity anywhere
+  const hw = halfWidth(w, fPath, Math.min(depth, Math.max(0, d)))
+  return Math.max(u - hw, -d, d - depth)
 }
 
 /** woundCavity(x, y, z, state) -> signed distance (mm), < 0 inside the open cavity (§5.3.4). */
@@ -105,7 +118,7 @@ export function woundColumn(x, y, state, f = null, stack = null) {
   const dF = floorDepth(w, fPath, p.u)
   const inFootprint = dF >= 0
   const floorZ = inFootprint ? zTop - dF : zTop
-  const granTopZ = zTop - (1 - f.wound.granulation) * w.depthMm
+  const granTopZ = zTop - (1 - f.wound.granulation) * cavityDepth(w, fPath)
   // scar replaces the cavity once collagen > 0, as a class from maturity 0.5 (SPEC-ERRATA WP1a-6)
   const scar = f.wound.collagen > 0 && f.wound.maturity >= 0.5
   const bedZ = scar ? zTop : Math.max(floorZ, Math.min(zTop, granTopZ))

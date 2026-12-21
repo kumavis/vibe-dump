@@ -146,7 +146,7 @@ export async function createContext(host, { tier = 1 } = {}) {
   let raf = 0
   // float loop state in a typed array: mutable doubles held in closure slots are boxed (a heap number per write)
   const F = new Float64Array(4) // [last rAF timestamp, animT, fps EMA, last frame ms]
-  const lastStats = { drawCalls: 0, triangles: 0, programs: 0 }
+  const lastStats = { drawCalls: 0, triangles: 0, trianglesMain: 0, trianglesMag: 0, programs: 0 }
 
   ctx.onFrame = (fn) => {
     if (!hooks.includes(fn)) hooks.push(fn)
@@ -182,6 +182,8 @@ export async function createContext(host, { tier = 1 } = {}) {
     const info = ctx.renderer.info
     lastStats.drawCalls = info.render.calls
     lastStats.triangles = info.render.triangles
+    lastStats.trianglesMain = R.passStats?.mainTriangles ?? info.render.triangles
+    lastStats.trianglesMag = info.render.triangles - lastStats.trianglesMain
     lastStats.programs = info.programs?.length ?? 0
     F[3] = performance.now() - t0
     F[2] = F[2] ? F[2] * 0.9 + (1000 / Math.max(1, dt)) * 0.1 : 1000 / Math.max(1, dt)

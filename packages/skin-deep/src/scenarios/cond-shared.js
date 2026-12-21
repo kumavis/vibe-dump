@@ -241,6 +241,19 @@ export function lineMaterial(hex, depthTest = false) {
   return m
 }
 
+/** Boot warm-up objects (LEAD RESOLUTION LR-14): one LineSegments per shared line material [hex, depthTest] a
+ * scenario uses, so its first entry compiles no program (def.warmup, SPEC-ERRATA WP1b-13). */
+export function lineWarmup(list) {
+  return list.map(([hex, depthTest]) => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new Float32BufferAttribute(new Float32Array(6), 3))
+    const obj = new LineSegments(geo, lineMaterial(hex, depthTest))
+    obj.layers.set(LOD.PROPS)
+    obj.frustumCulled = false
+    return obj
+  })
+}
+
 /** A LineSegments prop with `n` segments on the props layer; set(i, a, b) moves segment i. depthTest false = an
  * x-ray ruler drawn through the tissue (the Breslow probe); true = a mark on a block face. */
 export function makeSegments(n, hex, name, { depthTest = false } = {}) {
@@ -266,8 +279,8 @@ export function makeSegments(n, hex, name, { depthTest = false } = {}) {
   }
 }
 
-/** Effective microtome for `state` (overrides ?? settings, §5.4). Computed here rather than read from
- * ctx.display because the engine resolves ctx.display only after pose() returns (one evaluation late). */
+/** Effective microtome for `state` (overrides ?? settings, §5.4). Equal to ctx.display.microtome since LEAD
+ * RESOLUTION LR-10 (the engine now resolves ctx.display before pose); kept as a pure function of the state. */
 export const microtomeOf = (ctx, state) => state?.overrides?.microtome ?? (ctx?.settings ?? state?.settings)?.microtome ?? null
 
 const HALF = 5 // block half-size (mm, §1.1)

@@ -66,6 +66,13 @@ export function elevDermUm(f) {
   return Math.min(Math.max(0, v), f.surface.extraElevUm)
 }
 
+/** Subepidermal-blister share of the elevation (um), blended like elevDermUm (pack.js '@elevBlisterUm', LEAD
+ * RESOLUTION LR-1); never more than what the dermal share leaves of extraElevUm. */
+export function elevBlisterUm(f) {
+  const v = typeof f.elevBlisterUm === 'number' ? f.elevBlisterUm : f.surface.extraElevUm * f.surface.elevBlister
+  return Math.min(Math.max(0, v), f.surface.extraElevUm - elevDermUm(f))
+}
+
 /**
  * layerStackF(x, y, f, state, out?) — interfaces (world z, descending) for TissueFields `f` sampled at (x, y).
  * Deep interfaces (SAT and below) are flat at their baseline depths; dermBot and everything above follow the
@@ -86,8 +93,16 @@ export function layerStackF(x, y, f, state, out = {}) {
   const elevDerm = elevDermUm(f)
   const dermLift = (elevDerm + bumps) / 1000
   const papBot = dermBot + ret + (dermLift * ret) / (ret + pap)
-  const dejMid = papBot + pap + (dermLift * pap) / (ret + pap)
-  const dej = dejMid + dejOffsetUm(x, y, f) / 1000
+  // LR-1 subepidermal blister: the epidermis (with its rete pattern) lifts off the dermis by the cleft height;
+  // the dermis (papillae included) stays put. dermTop = top of the papillary dermis = floor of the cleft; dej and
+  // dejMid describe the epidermal underside (the cleft roof), so dej stays within dejMid +/- A.
+  const elevBlis = elevBlisterUm(f)
+  const blis = elevBlis / 1000
+  const dejMidDerm = papBot + pap + (dermLift * pap) / (ret + pap)
+  const off = dejOffsetUm(x, y, f) / 1000
+  const dermTop = dejMidDerm + off
+  const dejMid = dejMidDerm + blis
+  const dej = dermTop + blis
   const scBot = dejMid + f.epi.viableUm / 1000
   // strata of the viable epidermis stacked from the DEJ (§5.3.3): basal 12 um, granular 3 um x granularLayers
   let hb = BASAL_UM / 1000
@@ -99,7 +114,7 @@ export function layerStackF(x, y, f, state, out = {}) {
     hg *= k
   }
   // §5.3.3 zTop = scBot + sc + extraElevUm + bumps: the bumps and the dermal share are already below scBot
-  const zTop = scBot + f.sc.thicknessUm / 1000 + (f.surface.extraElevUm - elevDerm) / 1000
+  const zTop = scBot + f.sc.thicknessUm / 1000 + (f.surface.extraElevUm - elevDerm - elevBlis) / 1000
   const film = f.surface.film
   const filmMean = filmMeanUm(f)
   const reliefNorm = Math.min(1, Math.max(0, -raw / RELIEF.D1_MM))
@@ -115,6 +130,7 @@ export function layerStackF(x, y, f, state, out = {}) {
   out.sbTop = Math.min(dej + hb, out.sgBot)
   out.dej = dej
   out.dejMid = dejMid
+  out.dermTop = dermTop
   out.papBot = papBot
   out.dermBot = dermBot
   out.satBot = satBot
@@ -126,8 +142,8 @@ export function layerStackF(x, y, f, state, out = {}) {
   return out
 }
 
-/** layerStack(x, y, state) -> { zTop, filmTop, scBot, sgBot, sbTop, dej, dejMid, papBot, dermBot, satBot, sfBot,
- * datBot, dfBot, zBottom: -10, fields } (§5.3.3). */
+/** layerStack(x, y, state) -> { zTop, filmTop, scBot, sgBot, sbTop, dej, dejMid, dermTop, papBot, dermBot, satBot,
+ * sfBot, datBot, dfBot, zBottom: -10, fields } (§5.3.3; dermTop = dej unless a blister cleft lifts the epidermis). */
 export function layerStack(x, y, state) {
   return layerStackF(x, y, sampleTissue(state, x, y), state)
 }
@@ -140,6 +156,7 @@ export function layerFromStack(z, s) {
   if (z > s.sgBot) return LAYER.SG
   if (z > s.sbTop) return LAYER.SS
   if (z > s.dej) return LAYER.SB
+  if (z > s.dermTop) return LAYER.BLISTER // empty unless surface.elevBlister > 0 (LR-1)
   if (z > s.papBot) return LAYER.PAPILLARY
   if (z > s.dermBot) return LAYER.RETICULAR
   if (z > s.satBot) return LAYER.SAT
@@ -179,6 +196,6 @@ export function layerAt(x, y, z, state, opts = {}) {
   let layer = layerFromStack(z, s)
   const woundFill = state.wound ? woundFillAt(x, y, z, state, f, s) : WOUND_FILL.NONE
   if (woundFill === WOUND_FILL.CAVITY) layer = LAYER.AIR
-  const structureId = opts.capsules?.query ? opts.capsules.query(x, y, z) : null
+  const structureId = opts.capsules?.query ? opts.capsules.query(x, y, z, state?.settings?.hypodermisMm ?? H_DEFAULT) : null
   return { layer, stratumIndex: stratumIndex(layer, z, s), structureId, woundFill }
 }

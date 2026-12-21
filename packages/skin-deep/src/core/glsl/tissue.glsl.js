@@ -12,7 +12,8 @@ vec2 sd_layerSpan(int layer, LayerStack s) {
   if (layer == SD_LAYER_SG) return vec2(s.scBot, s.sgBot);
   if (layer == SD_LAYER_SS) return vec2(s.sgBot, s.sbTop);
   if (layer == SD_LAYER_SB) return vec2(s.sbTop, s.dej);
-  if (layer == SD_LAYER_PAPILLARY) return vec2(s.dej, s.papBot);
+  if (layer == SD_LAYER_PAPILLARY) return vec2(s.dermTop, s.papBot);
+  if (layer == SD_LAYER_BLISTER) return vec2(s.dej, s.dermTop);
   if (layer == SD_LAYER_RETICULAR) return vec2(s.papBot, s.dermBot);
   if (layer == SD_LAYER_SAT) return vec2(s.dermBot, s.satBot);
   if (layer == SD_LAYER_SF) return vec2(s.satBot, s.sfBot);
