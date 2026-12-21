@@ -84,3 +84,16 @@ dialog a{color:var(--gold);text-decoration:none;margin-right:12px;font-size:13px
 @media(max-width:660px){header{align-items:center}.breed{display:none}#layer-menu{top:55px}#layers{padding:0 8px}}
 @media(max-width:435px){#layers span{display:none}#layers{padding:0}}
 @media(max-width:360px){.mark{display:none}strong{font-size:15px}}
+#motion{position:absolute;left:var(--pad);top:calc(var(--pad)*.84 + 55px);z-index:1;border-radius:20px;padding:3px 10px 3px 3px;display:flex;align-items:center;gap:5px;font-size:13px}
+#motion select{color:#eee;font:inherit;border:0;background:transparent;cursor:pointer;min-height:31px}
+#motion select option{background:#242629}
+#play{min-width:31px;height:31px;color:var(--gold);border-radius:50%}
+#play svg{width:16px;height:16px}
+#timeline:not([hidden]){display:flex;align-items:center;gap:8px;margin-left:3px}
+#phase{width:clamp(76px,9vw,129px)}
+#motion #speed{color:var(--gold)}
+@media(max-width:660px){
+  #motion{top:60px}
+  .scale{top:112px}
+}
+@media(max-height:530px){#motion{top:52px}.scale{top:auto}}

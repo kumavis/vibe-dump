@@ -1,3 +1,4 @@
+import {rigShader} from './rig'
 import * as T from 'three'
 import layersURL from './layers.bin?url'
 import shader from './layers.glsl?raw'
@@ -10,13 +11,15 @@ const colours={
 function material(id,plane,textures){
   return new T.ShaderMaterial({
     uniforms:{...textures,plane,id:{value:id},base:{value:new T.Color().setHex(colours[id]||0x894b41,T.LinearSRGBColorSpace)}},
-    vertexShader:`
+    vertexShader:rigShader+`
       attribute float openness;
       varying vec3 P,N;
       varying float light;
       void main(){
-        P=position;N=normal;light=openness;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
+        mat4 joint=skinMatrix();
+        P=position;N=mat3(joint)*normal;light=openness;
+        posed=(joint*vec4(P,1.)).xyz;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(posed,1.);
       }`,fragmentShader:shader,
     side:id===0?T.BackSide:T.FrontSide
   })
@@ -67,8 +70,9 @@ export async function loadLayers(dog,section,plane){
   body.add(lining,bones,organs)
   const cutting=[null,{value:new T.Vector4()},{value:new T.Vector4()}]
   decode(buffer,(id,geometry)=>{
-    const bone=id===2||id===28
-    const mesh=new T.Mesh(geometry,material(id,cutting[bone?1:2],section.textures))
+    const bone=id===2||id===28||id>=32
+    if(id>=32||id===28||id===6)geometry.userData.rigid=id>=32?id-32:1
+    const mesh=new T.Mesh(geometry,material(id>=32?2:id,cutting[bone?1:2],section.textures))
     if(bone)bones.add(mesh)
     else organs.add(mesh)
   })
@@ -81,5 +85,6 @@ export async function loadLayers(dog,section,plane){
       else uniform.value.set(0,0,0,-1)
     }
   }
+  dog.rig.bind(body)
   return body
 }

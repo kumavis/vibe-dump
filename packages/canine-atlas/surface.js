@@ -1,3 +1,4 @@
+import {makeRig,rigShader} from './rig'
 import {upload} from './clipping'
 import * as T from 'three'
 import {nx,ny,nz,mid,step} from './grid'
@@ -25,13 +26,15 @@ export async function loadDog(plane){
   geometry.computeVertexNormals()
   const skin=new T.ShaderMaterial({
     uniforms:{plane,coat:{value:coat}},
-    vertexShader:`
+    vertexShader:rigShader+`
       varying vec3 P,N;
       void main(){
-        P=position; N=normal;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
+        mat4 joint=skinMatrix();
+        P=position; N=mat3(joint)*normal;
+        posed=(joint*vec4(P,1.)).xyz;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(posed,1.);
       }`,
-    fragmentShader:`
+    fragmentShader:`varying vec3 posed;
       varying vec3 P,N;
       uniform vec4 plane;
       uniform sampler2D coat;
@@ -42,9 +45,9 @@ export async function loadDog(plane){
         return fract((h.x+h.y)*h.z);
       }
       void main(){
-        if(dot(vec4(P,1.),plane)>0.)discard;
+        if(dot(vec4(posed,1.),plane)>0.)discard;
         vec3 n=normalize(N);
-        vec3 view=normalize(cameraPosition*vec3(1,-1,1)-P);
+        vec3 view=normalize(cameraPosition*vec3(1,-1,1)-posed);
         float x=P.x,y=P.y,z=abs(P.z);
         // Hair grain uses local coat flow on the flank, limbs and chest.
         float limb=smoothstep(515.,707.,y);
@@ -204,14 +207,17 @@ export async function loadDog(plane){
     strands.setAttribute(attr,new T.BufferAttribute(doubled,3))
   }
   const hair=new T.ShaderMaterial({
-    uniforms:skin.uniforms,defines:{STRANDS:1},
-    vertexShader:`
+    uniforms:{...skin.uniforms,openShell:{value:false}},defines:{STRANDS:1},
+    vertexShader:rigShader+`
+      uniform bool openShell;
       attribute float end;
       varying vec3 P,N;
       void main(){
+        mat4 joint=skinMatrix();
         vec3 n=normal,base=position;
-        vec3 view=normalize(cameraPosition*vec3(1,-1,1)-base);
-        if(abs(dot(n,view))>.58){gl_Position=vec4(2.,2.,2.,1.);return;}
+        vec3 view=normalize(cameraPosition*vec3(1,-1,1)-(joint*vec4(base,1.)).xyz);
+        float facing=dot(mat3(joint)*n,view);
+        if(abs(facing)>.58||(openShell&&facing<0.)){gl_Position=vec4(2.,2.,2.,1.);return;}
         vec3 rng=fract(sin(base.yzx*vec3(12.31,35.1,13.13)+base)*298.67);
         vec3 flow=mix(vec3(1,.32,.06),vec3(.08,1.,.01),smoothstep(420.,650.,base.y));
         if(base.y<270.) flow=vec3(.4,-.8,.0);
@@ -224,8 +230,9 @@ export async function loadDog(plane){
         if(base.x<122.||base.y<228.||base.y>846.)size*=.35;
         vec3 tip=base+size*(n*1.65+(flow-n*dot(flow,n))*6.);
         P=mix(base,tip,end);
-        N=n;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
+        N=mat3(joint)*n;
+        posed=(joint*vec4(P,1.)).xyz;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(posed,1.);
       }`,
     fragmentShader:skin.fragmentShader
   })
@@ -236,7 +243,21 @@ export async function loadDog(plane){
   const visible=new T.BufferAttribute(new Uint32Array(count*2),1).setUsage(T.DynamicDrawUsage)
   strands.setIndex(visible)
   const p=geometry.attributes.position.array,n=geometry.attributes.normal.array
+  const rig=makeRig()
+  rig.bind(mesh)
+  let moving=false
   function groom(camera,open=false){
+    hair.uniforms.openShell.value=open
+    if(rig.uniforms.animated.value){
+      if(!moving){
+        for(let i=0;i<count*2;i++)visible.array[i]=i
+        strands.setDrawRange(0,count*2)
+        upload(visible,count*2)
+      }
+      moving=true
+      return
+    }
+    moving=false
     const {x,y,z,w}=plane.value,eye=camera.position
     let k=0
     for(let i=0,j=0;i<count;i++,j+=3){
@@ -251,7 +272,7 @@ export async function loadDog(plane){
     strands.setDrawRange(0,k)
     upload(visible,k)
   }
-  return {mesh,sdf,groom}
+  return {mesh,sdf,groom,rig}
 }
 
 // Anchor each vibrissa on the actual skin and curve it forward or back.
@@ -287,9 +308,9 @@ function whiskers(geometry,plane){
   g.setAttribute('tone',new T.Float32BufferAttribute(tones,2))
   return new T.LineSegments(g,new T.ShaderMaterial({
     uniforms:{plane},transparent:true,depthWrite:false,
-    vertexShader:`attribute vec2 tone; varying vec2 ink; varying vec3 P;
-      void main(){P=position;ink=tone;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`uniform vec4 plane; varying vec2 ink; varying vec3 P;
-      void main(){if(dot(vec4(P,1.),plane)>0.)discard;gl_FragColor=vec4(vec3(ink.x),ink.y);}`
+    vertexShader:rigShader+`attribute vec2 tone; varying vec2 ink; varying vec3 P;
+      void main(){P=position;posed=(skinMatrix()*vec4(P,1.)).xyz;ink=tone;gl_Position=projectionMatrix*modelViewMatrix*vec4(posed,1.);}`,
+    fragmentShader:`varying vec3 posed;uniform vec4 plane; varying vec2 ink; varying vec3 P;
+      void main(){if(dot(vec4(posed,1.),plane)>0.)discard;gl_FragColor=vec4(vec3(ink.x),ink.y);}`
   }))
 }

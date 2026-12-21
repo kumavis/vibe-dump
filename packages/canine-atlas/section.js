@@ -1,3 +1,5 @@
+import {createCage} from './cage'
+import {weights,deform,rigShader} from './rig'
 import {clipping} from './clipping'
 import * as T from 'three'
 import { anatomy } from './anatomy'
@@ -14,19 +16,29 @@ import tissueShader from './tissue.glsl?raw'
 // Each instance bounds the intersection of a 3D tissue primitive with
 // the chosen plane. Evaluate its field at the actual 3D sample location.
 // Nested structures are composited in anatomical order.
-const vertexShader=`
+const vertexShader=rigShader+`
   attribute vec4 origin,extent,paint,shape;
   uniform vec4 plane;uniform vec3 u,v,centre;uniform float span;
-  varying vec3 P;
+  varying vec3 worldSample;
   flat varying vec4 A,B,C,D;
   void main(){
     A=origin;B=extent;C=paint;D=shape;
     vec3 n=plane.xyz;
     vec3 center=shape.x>0.?mix(origin.xyz,extent.xyz,.5):origin.xyz;
+    bool rigid=animated&&C.b>0.;
+    mat4 bone=mat4(1.);
+    if(animated){
+      bone=rigid?joints[int(C.b)-1]:skinMatrix();
+      center=(bone*vec4(center,1.)).xyz;
+    }
     float d=dot(center,n)+plane.w;
     float r=origin.w;
     vec2 size=vec2(r);
-    if(D.x>0.){
+    if(animated){
+      // Conservative support for primitives spanning several joints.
+      r=r*1.19+11.;
+      size=vec2(r);
+    }else if(D.x>0.){
       vec3 h=(B.xyz-A.xyz)*.5;
       float pad=max(D.x,D.y)+11.;
       r=min(r,abs(dot(h,n))+pad);
@@ -40,8 +52,9 @@ const vertexShader=`
       size=min(size,vec2(length(vec3(rot*u.xy,u.z)*scale),length(vec3(rot*v.xy,v.z)*scale))+12.);
     }
     if(abs(d)>r){gl_Position=vec4(2.,2.,2.,1.);return;}
-    P=center-n*d+u*position.x*size.x+v*position.y*size.y;
-    gl_Position=vec4(2.*vec2(dot(P-centre,u),dot(P-centre,v))/span,0.,1.);
+    worldSample=center-n*d+u*position.x*size.x+v*position.y*size.y;
+    gl_Position=vec4(2.*vec2(dot(worldSample-centre,u),dot(worldSample-centre,v))/span,0.,1.);
+    if(rigid)worldSample=transpose(mat3(bone))*(worldSample-bone[3].xyz);
   }`
 function noiseVolume(){
   const w=64,bytes=new Uint8Array(w**3*4)
@@ -66,7 +79,7 @@ async function volume(url,x,y,z){
   tex.needsUpdate=true
   return tex
 }
-export async function createSection({mesh,sdf},plane){
+export async function createSection({mesh,sdf,rig},plane){
   const group=new T.Group()
   group.scale.y=-1
   const clip=clipping(mesh,plane)
@@ -81,6 +94,12 @@ export async function createSection({mesh,sdf},plane){
     geo.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(arr),4))
   geo.instanceCount=data.origin.length/4
 
+  const centers=new Float32Array(geo.instanceCount*3)
+  for(let i=0;i<geo.instanceCount;i++)for(let k=0;k<3;k++){
+    const j=i*4+k
+    centers[i*3+k]=data.shape[i*4]>0?(data.origin[j]+data.extent[j])*.5:data.origin[j]
+  }
+  geo.setAttribute('binding',new T.InstancedBufferAttribute(weights(centers),4))
   // The section is a material field in plane coordinates. Cache it while
   // orbiting. The final pass shades that field at the screen resolution.
   const [atlas,detail,skull,neural,marrow]=await Promise.all([
@@ -95,7 +114,7 @@ export async function createSection({mesh,sdf},plane){
   }))
   const u=new T.Vector3(),v=new T.Vector3(),centre=new T.Vector3()
   const noiseMap={value:noiseVolume()}
-  const basis={u:{value:u},v:{value:v},centre:{value:centre},span:{value:1320},noiseMap,plane}
+  const basis={...rig.uniforms,restMap:{value:null},u:{value:u},v:{value:v},centre:{value:centre},span:{value:1320},noiseMap,plane}
   group.textures={noiseMap,atlas:{value:atlas}}
   const layers={value:0}
   const compiler=new T.Scene()
@@ -113,13 +132,13 @@ export async function createSection({mesh,sdf},plane){
     uniforms:{...basis,atlas:{value:atlas},detail:{value:detail},field},
     vertexShader:`
       varying vec2 coord;
-      varying vec3 P;
+      varying vec3 samplePosition;
       uniform vec3 u,v,centre;
       uniform float span;
       void main(){
         coord=uv;
-        P=centre+(position.x*u+position.y*v)*span*.5;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
+        samplePosition=centre+(position.x*u+position.y*v)*span*.5;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(samplePosition,1.);
       }`,fragmentShader:tissueShader,
     stencilWrite:true,stencilFunc:T.NotEqualStencilFunc,stencilRef:0,
     side:T.DoubleSide,depthTest:false,depthWrite:false
@@ -144,8 +163,8 @@ export async function createSection({mesh,sdf},plane){
 
   // The material buffer lives in the slice's own coordinates. Keep a
   // border for the relief shader and some extra space for camera motion.
-  function footprint(camera){
-    const whole=new T.Box2(new T.Vector2(-660,-660),new T.Vector2(660,660))
+  function footprint(camera,radius){
+    const whole=new T.Box2(new T.Vector2(-radius,-radius),new T.Vector2(radius,radius))
     if(camera.zoom<=1)return whole
     const view=camera.getWorldDirection(new T.Vector3())
     view.y=-view.y
@@ -161,6 +180,17 @@ export async function createSection({mesh,sdf},plane){
     }
     return box.expandByScalar(6).intersect(whole)
   }
+  const skin=mesh.geometry
+  let poseBuffer,renderCage,previousFrame
+  group.poseSkin=()=>{
+    if(!group.frame){skin.userData.posed=null;return}
+    if(previousFrame===group.frame&&skin.userData.posed)return
+    const p=skin.attributes.position.array
+    poseBuffer??=new Float32Array(p.length)
+    deform(p,skin.attributes.binding.array,poseBuffer,group.frame.joints)
+    skin.userData.posed=poseBuffer
+    skin.userData.changed=true
+  }
   group.compileSlice=(renderer,camera,redraw,cut=0)=>{
     if(layers.value!==cut){
       layers.value=cut
@@ -168,12 +198,13 @@ export async function createSection({mesh,sdf},plane){
       cached.makeEmpty()
     }
     camera.updateMatrixWorld()
-    const moved=!sameSlice(plane.value)
+    const moved=!sameSlice(plane.value)||previousFrame!==group.frame
+    previousFrame=group.frame
     if(moved){
       cached.makeEmpty()
       previous.copy(plane.value)
       n.copy(previous)
-      origin.set(450,477,0)
+      origin.set(450+(group.frame?.dx||0),477,0)
       origin.addScaledVector(n,-n.dot(origin)-previous.w)
       u.set(0,1,0)
       if(Math.abs(n.y)>.93)u.set(0,0,1)
@@ -186,7 +217,9 @@ export async function createSection({mesh,sdf},plane){
     // Only a moving plane gets a preview. A camera-only cache miss
     // renders directly at full resolution, without restarting the timer.
     const target=settled?full:preview
-    const box=footprint(camera).intersect(clip.update(origin,u,v))
+    // Extended hind paws can travel beyond the standing atlas bounds.
+    const radius=group.frame?860:660
+    const box=footprint(camera,radius).intersect(clip.update(origin,u,v))
     if(box.isEmpty()){
       panel.visible=false
       return
@@ -197,13 +230,17 @@ export async function createSection({mesh,sdf},plane){
     if(field.value===target.texture && cached.containsBox(box) &&
         basis.span.value<=required*1.23)return
 
-    const span=Math.min(1320,required*(camera.zoom<=1?1:1.14))
+    const span=Math.min(2*radius,required*(camera.zoom<=1?1:1.14))
     const offset=box.getCenter(new T.Vector2())
-    const limit=(1320-span)/2
+    const limit=radius-span/2
     offset.clampScalar(-limit,limit)
     cached.setFromCenterAndSize(offset,new T.Vector2(span,span)).expandByScalar(1e-6)
     basis.span.value=span
     centre.copy(origin).addScaledVector(u,offset.x).addScaledVector(v,offset.y)
+    if(group.frame){
+      renderCage??=createCage(basis,fields.material.uniforms)
+      basis.restMap.value=renderCage(renderer,camera,target.width,group.frame.joints)
+    }
     renderer.setRenderTarget(target)
     renderer.render(compiler,camera)
     renderer.setRenderTarget(null)

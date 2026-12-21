@@ -11,7 +11,7 @@ export function anatomy(){
   const wall=[8,0xdb8864],air=[7,0x331519],blood=[10,0x630e13],vein=[11,0x46212a]
   // paint.g identifies the whole surface independently of the cut material
   // (for example, the wall and lumen belong to the same vessel).
-  let layer=0,system=0,outer=0
+  let layer=0,system=0,outer=0,rigid=-1
   function loft(material,name){
     layer++
     const rows=stations[name]
@@ -30,7 +30,7 @@ export function anatomy(){
     const surface=outer || (system===2 ? (kind===24?24:2)
       : system===1 ? (kind===1||kind===3||kind===10||kind===11?0:kind)
       : [24,25].includes(kind)?kind:0)
-    data.paint.push((hex>>16)/255,surface,(hex&255)/255,kind)
+    data.paint.push((hex>>16)/255,surface,rigid+1,kind)
   }
   let compartment=true
   function egg(material,x,y,z,l,h,w,angle=0){
@@ -277,6 +277,9 @@ export function anatomy(){
   sweep(cart,7.1,canal)
   sweep([24,0xe6a874],4.8,canal)
   sweep(bone,[10,8,6,4],[[766,407,0],[798,395,0],[834,398,0],[856,438,0]])
+  // paint.b is one plus the rigid joint index. Zero uses blended
+  // weights for the vertebral column and soft tissues.
+  rigid=0
   // Costal arches, cartilages and sternum
   thorax.forEach(([x,y],i)=>{
     const width=89+27*Math.sin(i*.233),h=212-i*1.6,xf=x+1.2*i
@@ -292,18 +295,25 @@ export function anatomy(){
   // Appendicular skeleton
   both(s=>{
     const path=(r,...points)=>sweep(bone,r,points.map(([x,y,z])=>[x,y,s*z]))
+    const side=s>0?0:1
+    rigid=16+side
     egg(bone,344,420,131*s,102,32,6,-54)
     path([6,10,5],[299,481,132],[339,439,138],[389,353,131])
     path([12,15,16],[290,496,114],[302,481,127],[318,452,131])
+    rigid=3+side*3
     path([12,7,8,13],[290,493,111],[299,520,112],[341,578,111],[367,610,109])
     egg(bone,294,502,s*111,18,15,18)
+    rigid=4+side*3
     path([9,7,6,11],[359,618,111],[348,681,112],[345,749,112],[350,785,112])
     path([11,6,4],[385,597,108],[371,653,108],[361,783,108])
+    rigid=2
     egg(bone,754,462,56*s,78,29,10,32)
     path([10,14,12],[727,399,12],[709,403,34],[700,422,46])
     path([13,10,15,10],[694,419,41],[730,452,51],[763,487,55],[812,504,35])
     path(8,[815,508,38],[784,519,0])
+    rigid=9+side*3
     path([14,10,9,16],[765,482,65],[775,496,91],[743,562,96],[729,601,95])
+    rigid=10+side*3
     path([15,9,7,10],[731,616,94],[758,643,96],[803,701,99],[833,742,102])
     path(4,[747,615,104],[805,689,112],[839,742,110])
     egg(bone,711,599,96*s,6,11,8)
@@ -312,17 +322,20 @@ export function anatomy(){
     for(let digit=0;digit<4;digit++){
       const dz=(digit-1.5)*19
       for(const rear of [0,1]){
+        rigid=(rear?11:5)+side*3
         const x=rear?843:346,z=rear?102:110,y=rear?764:796
         const toe=dz*(rear?.92:1),spread=rear?.39:.52
         egg(bone,x+5,y,(z+dz*spread)*s,11,9,6)
         const tx=x-40+Math.abs(dz)*.39+(rear?3:0)
         path([5,3.7,5.3],[x+6,y+7,z+dz*spread],[x+5,(y+851)*.5,z+dz*(spread+.08)],[x,855,z+toe*.72])
+        if(rear)rigid=18+side
         path([4.8,4,5],[x-4,860,z+toe*.74],[x-14,860,z+toe*.91],[tx+8,865,z+toe])
         path([4.5,4.5,3],[tx+6,867,z+toe],[tx,873,z+toe],[tx-12,881,z+toe])
       }
     }
   })
   system=0
+  rigid=-1
   // Brachycephalic head, oral and nasal passages
   egg(air,116,292,0,61,10,49,2)
   egg(air,151,324,0,76,11,49,7)
@@ -352,6 +365,7 @@ export function anatomy(){
   sweep([24,0],[7,6,5],[[213,279,0],[237,285,0],canal[0]])
   // One high-priority scan volume. Empty samples retain the underlying
   // soft tissues, oral structures, external ear and nasal passages.
+  rigid=1
   egg([28,0],156,277.5,0,132,112.5,102)
   data.origin[data.origin.length-1]=204
   return data

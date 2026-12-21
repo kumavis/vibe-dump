@@ -8,6 +8,8 @@ Choose a section and move **Position** to sweep through the dog. The percentage 
 
 **Layers → Sagittal cutaway** opens half the skin and keeps the bones and organs intact. Set each layer to **Cut**, **Whole** or **Off**. The same plane controls all cut layers. Whole skin covers the internal structures. **Cut all layers** restores the solid tissue section and **Exterior** restores the original view.
 
+**Motion** lets you walk, sit, sniff, scratch, run or jump while changing the section. Drag the timeline to pause on a pose. See [motion references, rig and limitations](./MOTION.md).
+
 ## Scope and accuracy
 
 This is a composite teaching illustration for gross spatial orientation. One French bulldog skull CT supplies mineralized tissue. A separate population MRI template supplies brain tissue. The remaining anatomy, posture, degree of organ filling and markings are estimates. The model has no whole-body scan registration or veterinary review. Do not use it for diagnosis, procedures or precise anatomical measurements.

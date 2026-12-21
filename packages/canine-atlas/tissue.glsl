@@ -4,7 +4,9 @@ uniform sampler2D atlas,detail,field;
 uniform vec4 plane;
 uniform vec3 u,v;
 uniform float span;
-varying vec3 P;
+varying vec3 samplePosition;
+uniform sampler2D restMap;
+uniform bool animated;
 varying vec2 coord;
 vec4 noiseAt(vec3 p){return texture(noiseMap,p/64.)-.5;}
 vec3 tile(vec2 q,vec2 index){
@@ -33,6 +35,8 @@ float depression(int k,float d){
   return height*(1.-exp(-d*.37))-.23*exp(-d*.97);
 }
 void main(){
+  vec3 P=samplePosition;
+  if(animated)P=texture(restMap,coord).xyz+vec3(450.,460.,0.);
   vec4 a=texture(field,coord);
   // Interpolate within the current material, never across the lumen.
   vec2 size=vec2(textureSize(field,0)),px=coord*size-.5;
@@ -231,7 +235,7 @@ void main(){
   float NdotH=max(0.,dot(normal,halfDir));
   float denom=1.+(alpha*alpha-1.)*NdotH*NdotH;
   float coat=wetF*alpha*alpha/(3.14159*denom*denom+.0002);
-  float footprint=max(length(dFdx(P)),length(dFdy(P)));
+  float footprint=max(length(dFdx(samplePosition)),length(dFdy(samplePosition)));
   reflection=mix(.62*reflection+.22*min(coat,.92),.09*sheen,smoothstep(1.1,4.,footprint)*.79);
   if(k==1||k==6||k==3||k==8||k==12){
     float vessel=lattice(P*.113+m.xyz*.105)*smoothstep(.04,.31,b.y);

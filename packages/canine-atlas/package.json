@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "sculpt": "node tools/sculpt.mjs", "test": "node tools/measure.mjs && node tools/clipping.mjs", "standalone": "npm run build && node tools/standalone.mjs" },
+  "scripts": { "dev": "vite", "build": "vite build", "sculpt": "node tools/sculpt.mjs", "test": "node tools/measure.mjs && node tools/clipping.mjs && node tools/motion.mjs", "standalone": "npm run build && node tools/standalone.mjs" },
   "dependencies": { "three": "^0.160.0" },
   "gallery": {
     "title": "Canine Atlas",

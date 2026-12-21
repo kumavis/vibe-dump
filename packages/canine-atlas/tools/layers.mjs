@@ -119,7 +119,7 @@ for(const labels of layers){
       const base=x+size*(y+j+size*(k+z)),target=1+w*(j+1+h*(k+1))
       for(let i=0;i<w-2;i++)if(labels[base+i]===id)f[target+i]=0
     }
-    extract(id,f,w,h,d,spacing,[x-1,y-1,z-1-half].map(v=>v*spacing),id===2?4:6)
+    extract(id,f,w,h,d,spacing,[x-1,y-1,z-1-half].map(v=>v*spacing),id===2||id>=32?4:6)
   }
 }
 function scan(name){return gunzipSync(readFileSync(new URL('../'+name+'.bin',import.meta.url)))}

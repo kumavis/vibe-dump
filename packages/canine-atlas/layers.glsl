@@ -4,14 +4,14 @@ uniform sampler2D atlas;
 uniform vec4 plane;
 uniform vec3 base;
 uniform int id;
-varying vec3 P,N;
+varying vec3 P,N,posed;
 varying float light;
 vec3 noiseAt(vec3 p){return texture(noiseMap,p/64.).xyz-.5;}
 vec3 tissue(vec2 p,vec2 tile){
   return texture2D(atlas,.5*tile+.015+.47*abs(fract(p*.5)*2.-1.)).rgb;
 }
 void main(){
-  float depth=-dot(vec4(P,1.),plane);
+  float depth=-dot(vec4(posed,1.),plane);
   if(depth<0.)discard;
   bool wall=id==0,bone=id==2||id==28;
   vec3 n=normalize(N)*(wall?-1.:1.);

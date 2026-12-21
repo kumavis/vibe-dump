@@ -6,7 +6,9 @@ uniform sampler2D profiles;
 uniform vec3 offset,dimensions;
 uniform float pitch;
 uniform int layers;
-varying vec3 P;
+varying vec3 worldSample;
+uniform bool animated;
+uniform sampler2D restMap;
 flat varying vec4 A,B,C,D;
 vec4 noiseAt(vec3 p){return texture(noiseMap,p/64.)-.5;}
 float norm2(vec2 p,float e){
@@ -24,6 +26,15 @@ float loft(int index, vec3 p, float exponent, out vec2 q){
   return (1.-norm2(q,exponent))*min(h.y,h.w);
 }
 void main(){
+  vec3 P=worldSample;
+  if(animated&&C.b==0.){
+    vec4 local=texelFetch(restMap,ivec2(gl_FragCoord.xy),0);
+    P=local.xyz+vec3(450.,460.,0.);
+    if(local.w==0.){
+      if(C.w!=0.||(layers!=0&&(layers&4)==0))discard;
+      gl_FragDepth=.999;gl_FragColor=vec4(26./255.,0.,0.,0.);return;
+    }
+  }
   int kind=int(C.w+.5);
   // In isolated layer views retain only the requested caps. The scan
   // contains both mineral and neural tissue, resolved per sample below.
@@ -236,7 +247,7 @@ void main(){
   #ifdef BAKE
     // Separate the surfaces along the lobar fissures of the lung.
     if(kind==4&&sd<1.1)discard;
-    if(C.w!=23.)kind=int(C.g);
+    if(C.w!=23.)kind=C.b>0.?31+int(C.b):int(C.g);
   #endif
   gl_FragColor=vec4(float(kind)/255.,clamp(sd/28.,0.,1.),amount,fract(angle/3.141593));
 }

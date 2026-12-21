@@ -2,6 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { loadDog } from './surface'
 import { createSection } from './section'
+import { clips,pose } from './motion'
 import { loadLayers } from './layers'
 import { unitsPerCm } from './grid'
 const $=selector=>document.querySelector(selector)
@@ -92,16 +93,55 @@ function warmLayers(){
   })
 }
 
+const clip=$('#clip'),play=$('#play'),scrub=$('#phase'),speed=$('#speed')
+let phase=0,playing=false,then=0,lastPose=null
+for(const name of Object.keys(clips))clip.add(new Option(name,name))
+function playback(on){
+  playing=on
+  then=performance.now()
+  play.setAttribute('aria-label',on?'Pause':'Play')
+  play.querySelector('path').setAttribute('d',on?'M6 4h4v16H6zm8 0h4v16h-4z':'M7 4v16l13-8Z')
+  invalidate()
+}
+function selectMotion(name){
+  clip.value=name
+  phase=0
+  $('#timeline').hidden=!clips[name]
+  resize()
+  playback(!!clips[name])
+}
+clip.onchange=()=>selectMotion(clip.value)
+play.onclick=()=>clips[clip.value]?playback(!playing):selectMotion('Walk')
+scrub.oninput=()=>{phase=scrub.value/1000;playback(false)}
+document.addEventListener('visibilitychange',()=>{then=performance.now()})
+function animate(){
+  const now=performance.now()
+  if(playing){
+    phase=(phase+(now-then)*Number(speed.value)/(clips[clip.value]*1000))%1
+    then=now
+    invalidate()
+  }
+  scrub.value=Math.round(phase*1000)
+  const key=clip.value+phase
+  if(key===lastPose)return
+  lastPose=key
+  const frame=clips[clip.value]?pose(clip.value,phase):null
+  dog.rig.set(frame)
+  section.frame=frame
+  shadow.position.x=560+(frame?.dx||0)
+  shadow.material.uniforms.strength.value=1-.88*(frame?.height||0)
+}
+
 const shadow=new T.Mesh(new T.PlaneGeometry(1500,900),new T.ShaderMaterial({
-  transparent:true,depthWrite:false,
+  transparent:true,depthWrite:false,uniforms:{strength:{value:1}},
   vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 p;
+  fragmentShader:`uniform float strength;varying vec2 p;
     void main(){
       vec2 a=vec2(abs(p.x-25.)-248.,abs(p.y)-106.);
       float f=exp(-dot(a/vec2(52.,34.),a/vec2(52.,34.)));
       float g=exp(-dot(a/vec2(96.,73.),a/vec2(96.,73.)));
       vec2 q=p/vec2(403.,185.);
-      gl_FragColor=vec4(.011,.012,.016,.65*f+.35*g+.46*exp(-dot(q,q)*1.65));
+      gl_FragColor=vec4(.011,.012,.016,strength*(.65*f+.35*g+.46*exp(-dot(q,q)*1.65)));
     }`
 }))
 shadow.rotation.x=-Math.PI/2
@@ -116,6 +156,7 @@ function draw(){
   $('.scale div').style.width=scale*cm+'px'
   $('.scale span').textContent=scale+' cm'
   if(section){
+    animate()
     const filled=states.every(s=>s==='Cut')
     const open=!filled&&states[0]!=='Whole'
     if(open&&!layers){warmLayers();return}
@@ -130,7 +171,10 @@ function draw(){
       // Anatomical +y points down. Use the exact orthographic view axis,
       // independent of pan, zoom, and the manual sliders' angular steps.
       view.y=-view.y
-      if(mode===CAMERA&&!normal.equals(view))projectBounds(view)
+      section.poseSkin()
+      if(section.frame||section.wasMoving||mode===CAMERA&&!normal.equals(view))
+        projectBounds(mode===CAMERA?view:normal)
+      section.wasMoving=!!section.frame
       const flip=normal.dot(view)<0?-1:1
       const d=+depth.value/1000
       const dist=section.bounds.min*(1-d)+section.bounds.max*d
@@ -152,6 +196,7 @@ function resize(){
   renderer.setSize(innerWidth,innerHeight)
   const reserved=innerHeight<530?65:mode===OBLIQUE?203:mode?158:106
   span=Math.max((mode===3?600:950)*innerHeight/Math.max(180,innerHeight-reserved),(mode===2?650:1030)*innerHeight/innerWidth)
+  if(clips[clip.value])span=Math.max(span*(clip.value==='Jump'?1.27:1.08),(clip.value==='Jump'?1540:1230)*innerHeight/innerWidth)
   // Offset the orthographic frustum so orbiting keeps the centre of the
   // model above the controls even when turning to the opposite side.
   const shift=span*(mode===OBLIQUE ? .10 : mode ? .064 : .038)
@@ -173,7 +218,7 @@ function home(dir){
 }
 function projectBounds({x,y,z}){
   normal.set(x,y,z)
-  const verts=dog.mesh.geometry.attributes.position.array
+  const verts=dog.mesh.geometry.userData.posed||dog.mesh.geometry.attributes.position.array
   let min=Infinity,max=-Infinity
   for(let i=0;i<verts.length;i+=3){
     const v=verts[i]*x+verts[i+1]*y+verts[i+2]*z
@@ -221,7 +266,7 @@ buttons.forEach((b,i)=>b.onclick=()=>choose(i))
 yaw.oninput=tilt.oninput=()=>setPlaneBounds()
 depth.oninput=()=>{$('output').value=Math.round(depth.value/10)+'%';invalidate()}
 $('#align').onclick=align
-$('#reset').onclick=()=>choose(0)
+$('#reset').onclick=()=>{selectMotion('Stand');choose(0)}
 $('#expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 if(!document.fullscreenEnabled)$('#expand').style.display='none'
 $('#info').onclick=()=>$('dialog').showModal()
@@ -233,7 +278,7 @@ for(const [id,ratio] of [['plus',1.25],['minus',.8]]){
     invalidate()
   }
 }
-addEventListener('keydown',e=>{if(e.key==='r')choose(0)})
+addEventListener('keydown',e=>{if(e.key==='r')$('#reset').click()})
 renderer.domElement.ondblclick=e=>{
   const ray=new T.Raycaster()
   ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera)
