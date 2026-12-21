@@ -1,51 +1,11 @@
+import {makeRig,rigShader} from './rig'
 import {upload} from './clipping'
 import * as T from 'three'
 import {nx,ny,nz,mid,step} from './grid'
 import fieldURL from './skin.bin?url'
 import coatURL from './coat.png'
 
-// Surface nets: a vertex at the mean isosurface crossing of each mixed
-// cell. Each sign-changing edge connects its four incident cells.
-function surface(f){
-  const stride=[1,nx,nx*ny], lookup=new Int32Array(nx*ny*2)
-  const offsets=[0,1,nx,nx+1,nx*ny,nx*ny+1,nx*ny+nx,nx*ny+nx+1]
-  const corners=new Float32Array(8), positions=[], indices=[]
-  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++){
-    let index=nx*(j+ny*k),v=nx*(j+ny*(k%2))
-    stride[2]=(k%2?1:-1)*nx*ny
-    for(let i=0;i<nx-1;i++,index++,v++){
-      let mask=0
-      for(let m=0;m<8;m++){
-        corners[m]=f[index+offsets[m]]-127.5
-        if(corners[m]<0)mask|=1<<m
-      }
-      if(mask===0||mask===255)continue
-      let x=0,y=0,z=0,n=0
-      for(let m=0;m<7;m++)for(let b=1;b<=4;b*=2){
-        if(m&b||corners[m]*corners[m+b]>=0)continue
-        const t=corners[m]/(corners[m]-corners[m+b])
-        x+=b===1?t:m&1
-        y+=b===2?t:(m>>1)&1
-        z+=b===4?t:(m>>2)&1
-        n++
-      }
-      const a=lookup[v]=positions.length/3
-      positions.push((i+x/n)*step,(j+y/n)*step,(k-mid+z/n)*step)
-      for(let axis=0;axis<3;axis++){
-        if(corners[0]*corners[1<<axis]>=0)continue
-        const p=stride[(axis+1)%3],q=stride[(axis+2)%3]
-        const b=lookup[v-p],c=lookup[v-p-q],d=lookup[v-q]
-        if(mask&1)indices.push(a,b,c,a,c,d)
-        else indices.push(a,d,c,a,c,b)
-      }
-    }
-  }
-  const geo=new T.BufferGeometry()
-  geo.setIndex(indices)
-  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
-  geo.computeVertexNormals()
-  return geo
-}
+import {surface} from './nets.js'
 
 export async function loadDog(plane){
   const [buffer,coat]=await Promise.all([
@@ -59,16 +19,22 @@ export async function loadDog(plane){
   sdf.needsUpdate=true
   coat.flipY=false
   coat.anisotropy=8
-  const geometry=surface(f)
+  const {positions,indices}=surface(f,nx,ny,nz,step,mid)
+  const geometry=new T.BufferGeometry()
+  geometry.setIndex(indices)
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  geometry.computeVertexNormals()
   const skin=new T.ShaderMaterial({
     uniforms:{plane,coat:{value:coat}},
-    vertexShader:`
+    vertexShader:rigShader+`
       varying vec3 P,N;
       void main(){
-        P=position; N=normal;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
+        mat4 joint=skinMatrix();
+        P=position; N=mat3(joint)*normal;
+        posed=(joint*vec4(P,1.)).xyz;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(posed,1.);
       }`,
-    fragmentShader:`
+    fragmentShader:`varying vec3 posed;
       varying vec3 P,N;
       uniform vec4 plane;
       uniform sampler2D coat;
@@ -79,9 +45,9 @@ export async function loadDog(plane){
         return fract((h.x+h.y)*h.z);
       }
       void main(){
-        if(dot(vec4(P,1.),plane)>0.)discard;
+        if(dot(vec4(posed,1.),plane)>0.)discard;
         vec3 n=normalize(N);
-        vec3 view=normalize(cameraPosition*vec3(1,-1,1)-P);
+        vec3 view=normalize(cameraPosition*vec3(1,-1,1)-posed);
         float x=P.x,y=P.y,z=abs(P.z);
         // Hair grain uses local coat flow on the flank, limbs and chest.
         float limb=smoothstep(515.,707.,y);
@@ -241,14 +207,17 @@ export async function loadDog(plane){
     strands.setAttribute(attr,new T.BufferAttribute(doubled,3))
   }
   const hair=new T.ShaderMaterial({
-    uniforms:skin.uniforms,defines:{STRANDS:1},
-    vertexShader:`
+    uniforms:{...skin.uniforms,openShell:{value:false}},defines:{STRANDS:1},
+    vertexShader:rigShader+`
+      uniform bool openShell;
       attribute float end;
       varying vec3 P,N;
       void main(){
+        mat4 joint=skinMatrix();
         vec3 n=normal,base=position;
-        vec3 view=normalize(cameraPosition*vec3(1,-1,1)-base);
-        if(abs(dot(n,view))>.58){gl_Position=vec4(2.,2.,2.,1.);return;}
+        vec3 view=normalize(cameraPosition*vec3(1,-1,1)-(joint*vec4(base,1.)).xyz);
+        float facing=dot(mat3(joint)*n,view);
+        if(abs(facing)>.58||(openShell&&facing<0.)){gl_Position=vec4(2.,2.,2.,1.);return;}
         vec3 rng=fract(sin(base.yzx*vec3(12.31,35.1,13.13)+base)*298.67);
         vec3 flow=mix(vec3(1,.32,.06),vec3(.08,1.,.01),smoothstep(420.,650.,base.y));
         if(base.y<270.) flow=vec3(.4,-.8,.0);
@@ -261,8 +230,9 @@ export async function loadDog(plane){
         if(base.x<122.||base.y<228.||base.y>846.)size*=.35;
         vec3 tip=base+size*(n*1.65+(flow-n*dot(flow,n))*6.);
         P=mix(base,tip,end);
-        N=n;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(P,1.);
+        N=mat3(joint)*n;
+        posed=(joint*vec4(P,1.)).xyz;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(posed,1.);
       }`,
     fragmentShader:skin.fragmentShader
   })
@@ -273,7 +243,21 @@ export async function loadDog(plane){
   const visible=new T.BufferAttribute(new Uint32Array(count*2),1).setUsage(T.DynamicDrawUsage)
   strands.setIndex(visible)
   const p=geometry.attributes.position.array,n=geometry.attributes.normal.array
-  function groom(camera){
+  const rig=makeRig()
+  rig.bind(mesh)
+  let moving=false
+  function groom(camera,open=false){
+    hair.uniforms.openShell.value=open
+    if(rig.uniforms.animated.value){
+      if(!moving){
+        for(let i=0;i<count*2;i++)visible.array[i]=i
+        strands.setDrawRange(0,count*2)
+        upload(visible,count*2)
+      }
+      moving=true
+      return
+    }
+    moving=false
     const {x,y,z,w}=plane.value,eye=camera.position
     let k=0
     for(let i=0,j=0;i<count;i++,j+=3){
@@ -281,14 +265,14 @@ export async function loadDog(plane){
       if(a*x+b*y+c*z+w>11)continue
       const dx=eye.x-a,dy=-eye.y-b,dz=eye.z-c
       const dot=dx*n[j]+dy*n[j+1]+dz*n[j+2]
-      if(dot*dot>.34*(dx*dx+dy*dy+dz*dz))continue
+      if((open&&dot<0)||dot*dot>.34*(dx*dx+dy*dy+dz*dz))continue
       visible.array[k++]=2*i
       visible.array[k++]=2*i+1
     }
     strands.setDrawRange(0,k)
     upload(visible,k)
   }
-  return {mesh,sdf,groom}
+  return {mesh,sdf,groom,rig}
 }
 
 // Anchor each vibrissa on the actual skin and curve it forward or back.
@@ -324,9 +308,9 @@ function whiskers(geometry,plane){
   g.setAttribute('tone',new T.Float32BufferAttribute(tones,2))
   return new T.LineSegments(g,new T.ShaderMaterial({
     uniforms:{plane},transparent:true,depthWrite:false,
-    vertexShader:`attribute vec2 tone; varying vec2 ink; varying vec3 P;
-      void main(){P=position;ink=tone;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`uniform vec4 plane; varying vec2 ink; varying vec3 P;
-      void main(){if(dot(vec4(P,1.),plane)>0.)discard;gl_FragColor=vec4(vec3(ink.x),ink.y);}`
+    vertexShader:rigShader+`attribute vec2 tone; varying vec2 ink; varying vec3 P;
+      void main(){P=position;posed=(skinMatrix()*vec4(P,1.)).xyz;ink=tone;gl_Position=projectionMatrix*modelViewMatrix*vec4(posed,1.);}`,
+    fragmentShader:`varying vec3 posed;uniform vec4 plane; varying vec2 ink; varying vec3 P;
+      void main(){if(dot(vec4(posed,1.),plane)>0.)discard;gl_FragColor=vec4(vec3(ink.x),ink.y);}`
   }))
 }

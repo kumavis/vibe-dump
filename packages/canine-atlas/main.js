@@ -2,6 +2,8 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { loadDog } from './surface'
 import { createSection } from './section'
+import { clips,pose } from './motion'
+import { loadLayers } from './layers'
 import { unitsPerCm } from './grid'
 const $=selector=>document.querySelector(selector)
 document.querySelectorAll('button svg').forEach(svg=>svg.setAttribute('viewBox','0 0 24 24'))
@@ -21,17 +23,125 @@ const center=new V(450,-477,0)
 const OBLIQUE=4,CAMERA=5
 let mode=0,dog,section,span,queued=false
 const normal=new V(0,0,1)
+let layers,loading,states=['Whole','Whole','Whole']
+const menu=$('#layer-menu')
+function showMenu(open){
+  menu.hidden=!open
+  $('#layers').setAttribute('aria-expanded',open)
+}
+$('#layers').onclick=()=>showMenu(menu.hidden)
+addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#layer-menu,#layers'))showMenu(false)
+})
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!menu.hidden){showMenu(false);$('#layers').focus()}
+})
+const rows=['Skin','Bones','Organs'].map((name,i)=>{
+  const row=document.createElement('div')
+  row.setAttribute('role','group')
+  row.setAttribute('aria-label',name)
+  row.textContent=name
+  $('#layer-rows').append(row)
+  return ['Cut','Whole','Off'].map(state=>{
+    const b=document.createElement('button')
+    row.append(b)
+    b.textContent=state
+    b.onclick=()=>{
+      states[i]=state
+      if(!mode&&state==='Cut')choose(1)
+      else syncLayers()
+    }
+    return b
+  })
+})
+function syncLayers(){
+  rows.forEach((buttons,i)=>buttons.forEach(b=>{
+    b.setAttribute('aria-pressed',states[i]===b.textContent)
+    b.disabled=b.textContent==='Off'&&states.every((v,j)=>j===i||v==='Off')
+  }))
+  $('#layers').classList.toggle('active',states.some(s=>s!==(mode?'Cut':'Whole')))
+  invalidate()
+}
+$('#cutaway').onclick=()=>{
+  states=['Cut','Whole','Whole']
+  choose(1)
+  home(new V(-.42,.13,1))
+  showMenu(false)
+}
+$('#all-cut').onclick=()=>{
+  states.fill('Cut')
+  if(!mode)choose(1)
+  else syncLayers()
+  showMenu(false)
+}
+function warmLayers(){
+  if(loading)return
+  const status=$('#load')
+  status.textContent='Preparing layers…'
+  status.classList.add('busy')
+  loading=loadLayers(dog,section,plane).then(model=>{
+    layers=model
+    scene.add(layers)
+    status.classList.remove('busy')
+    invalidate()
+  }).catch(err=>{
+    console.error(err)
+    loading=null
+    choose(0)
+    status.textContent='Layers unavailable. Select again to retry.'
+    setTimeout(()=>status.classList.remove('busy'),3000)
+  })
+}
+
+const clip=$('#clip'),play=$('#play'),scrub=$('#phase'),speed=$('#speed')
+let phase=0,playing=false,then=0,lastPose=null
+for(const name of Object.keys(clips))clip.add(new Option(name,name))
+function playback(on){
+  playing=on
+  then=performance.now()
+  play.setAttribute('aria-label',on?'Pause':'Play')
+  play.querySelector('path').setAttribute('d',on?'M6 4h4v16H6zm8 0h4v16h-4z':'M7 4v16l13-8Z')
+  invalidate()
+}
+function selectMotion(name){
+  clip.value=name
+  phase=0
+  $('#timeline').hidden=!clips[name]
+  resize()
+  playback(!!clips[name])
+}
+clip.onchange=()=>selectMotion(clip.value)
+play.onclick=()=>clips[clip.value]?playback(!playing):selectMotion('Walk')
+scrub.oninput=()=>{phase=scrub.value/1000;playback(false)}
+document.addEventListener('visibilitychange',()=>{then=performance.now()})
+function animate(){
+  const now=performance.now()
+  if(playing){
+    phase=(phase+(now-then)*Number(speed.value)/(clips[clip.value]*1000))%1
+    then=now
+    invalidate()
+  }
+  scrub.value=Math.round(phase*1000)
+  const key=clip.value+phase
+  if(key===lastPose)return
+  lastPose=key
+  const frame=clips[clip.value]?pose(clip.value,phase):null
+  dog.rig.set(frame)
+  section.frame=frame
+  shadow.position.x=560+(frame?.dx||0)
+  shadow.material.uniforms.strength.value=1-.88*(frame?.height||0)
+}
 
 const shadow=new T.Mesh(new T.PlaneGeometry(1500,900),new T.ShaderMaterial({
-  transparent:true,depthWrite:false,
+  transparent:true,depthWrite:false,uniforms:{strength:{value:1}},
   vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 p;
+  fragmentShader:`uniform float strength;varying vec2 p;
     void main(){
       vec2 a=vec2(abs(p.x-25.)-248.,abs(p.y)-106.);
       float f=exp(-dot(a/vec2(52.,34.),a/vec2(52.,34.)));
       float g=exp(-dot(a/vec2(96.,73.),a/vec2(96.,73.)));
       vec2 q=p/vec2(403.,185.);
-      gl_FragColor=vec4(.011,.012,.016,.65*f+.35*g+.46*exp(-dot(q,q)*1.65));
+      gl_FragColor=vec4(.011,.012,.016,strength*(.65*f+.35*g+.46*exp(-dot(q,q)*1.65)));
     }`
 }))
 shadow.rotation.x=-Math.PI/2
@@ -46,19 +156,35 @@ function draw(){
   $('.scale div').style.width=scale*cm+'px'
   $('.scale span').textContent=scale+' cm'
   if(section){
-    section.visible=!!mode
+    animate()
+    const filled=states.every(s=>s==='Cut')
+    const open=!filled&&states[0]!=='Whole'
+    if(open&&!layers){warmLayers();return}
+    if(layers)layers.visible=open
+    dog.mesh.visible=states[0]!=='Off'
+    shadow.visible=shadow.visible&&dog.mesh.visible
+    // Zero selects the conventional solid section. Each other bit
+    // requests the cap of one independently clipped surface.
+    const cut=(states[1]==='Cut'?1:0)|(states[2]==='Cut'?2:0)|(states[0]==='Cut'?4:0)
+    section.visible=filled||open&&cut!==0
     if(mode){
       // Anatomical +y points down. Use the exact orthographic view axis,
       // independent of pan, zoom, and the manual sliders' angular steps.
       view.y=-view.y
-      if(mode===CAMERA&&!normal.equals(view))projectBounds(view)
+      section.poseSkin()
+      if(section.frame||section.wasMoving||mode===CAMERA&&!normal.equals(view))
+        projectBounds(mode===CAMERA?view:normal)
+      section.wasMoving=!!section.frame
       const flip=normal.dot(view)<0?-1:1
       const d=+depth.value/1000
       const dist=section.bounds.min*(1-d)+section.bounds.max*d
       plane.value.set(normal.x,normal.y,normal.z,-dist).multiplyScalar(flip)
-      section.compileSlice(renderer,camera,invalidate)
+      if(section.visible)section.compileSlice(renderer,camera,invalidate,filled?0:cut)
+      else section.exterior()
+      if(!open&&!filled)plane.value.set(0,0,0,-1)
     }else{plane.value.set(0,0,0,-1);section.exterior()}
-    dog.groom(camera)
+    if(open)layers.update(states)
+    if(dog.mesh.visible)dog.groom(camera,open)
   }
   renderer.render(scene,camera)
 }
@@ -70,6 +196,7 @@ function resize(){
   renderer.setSize(innerWidth,innerHeight)
   const reserved=innerHeight<530?65:mode===OBLIQUE?203:mode?158:106
   span=Math.max((mode===3?600:950)*innerHeight/Math.max(180,innerHeight-reserved),(mode===2?650:1030)*innerHeight/innerWidth)
+  if(clips[clip.value])span=Math.max(span*(clip.value==='Jump'?1.27:1.08),(clip.value==='Jump'?1540:1230)*innerHeight/innerWidth)
   // Offset the orthographic frustum so orbiting keeps the centre of the
   // model above the controls even when turning to the opposite side.
   const shift=span*(mode===OBLIQUE ? .10 : mode ? .064 : .038)
@@ -91,7 +218,7 @@ function home(dir){
 }
 function projectBounds({x,y,z}){
   normal.set(x,y,z)
-  const verts=dog.mesh.geometry.attributes.position.array
+  const verts=dog.mesh.geometry.userData.posed||dog.mesh.geometry.attributes.position.array
   let min=Infinity,max=-Infinity
   for(let i=0;i<verts.length;i+=3){
     const v=verts[i]*x+verts[i+1]*y+verts[i+2]*z
@@ -115,7 +242,11 @@ function align(){
 }
 function choose(i){
   const keepPosition=(i===CAMERA&&mode!==0)||(i===OBLIQUE&&mode===CAMERA)
+  if(!i)states.fill('Whole')
+  else if(states.every(s=>s==='Whole'))states.fill('Cut')
+  else if(states[0]==='Whole')states[0]='Cut'
   mode=i
+  syncLayers()
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
   $('#adjust').hidden=!i
   $('#angles').hidden=i!==OBLIQUE
@@ -135,7 +266,7 @@ buttons.forEach((b,i)=>b.onclick=()=>choose(i))
 yaw.oninput=tilt.oninput=()=>setPlaneBounds()
 depth.oninput=()=>{$('output').value=Math.round(depth.value/10)+'%';invalidate()}
 $('#align').onclick=align
-$('#reset').onclick=()=>choose(0)
+$('#reset').onclick=()=>{selectMotion('Stand');choose(0)}
 $('#expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 if(!document.fullscreenEnabled)$('#expand').style.display='none'
 $('#info').onclick=()=>$('dialog').showModal()
@@ -147,7 +278,7 @@ for(const [id,ratio] of [['plus',1.25],['minus',.8]]){
     invalidate()
   }
 }
-addEventListener('keydown',e=>{if(e.key==='r')choose(0)})
+addEventListener('keydown',e=>{if(e.key==='r')$('#reset').click()})
 renderer.domElement.ondblclick=e=>{
   const ray=new T.Raycaster()
   ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera)

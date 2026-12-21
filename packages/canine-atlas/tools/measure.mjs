@@ -35,8 +35,25 @@ for(let i=0;i<data.origin.length;i+=4){
 const kidneys=eggs.filter(e=>e.rx===47&&e.kind===14)
 assert.equal(kidneys.length,2)
 assert(kidneys.find(e=>e.z<0).x<kidneys.find(e=>e.z>0).x)
-const renal=cm(2*kidneys[0].rx)
-assert(renal>=4.8&&renal<=6.4)
+// Measure the fitted surfaces, independently of the shader's support bounds.
+const viscera=gunzipSync(readFileSync(new URL('../viscera.bin',import.meta.url)))
+assert.equal(viscera.length,288*168*168*4)
+const bounds=Array.from({length:6},()=>[Infinity,-Infinity])
+for(let i=0;i<viscera.length;i++){
+  if(viscera[i]<128)continue
+  const x=(i>>2)%288,y=Math.floor(i/1152)%168,z=Math.floor(i/(1152*168))
+  assert(x&&x<287&&y&&y<167&&z&&z<167)
+  const channel=i%4
+  const id=channel===2&&x>144?(z<84?4:5):channel
+  bounds[id][0]=Math.min(bounds[id][0],264+1.5*x)
+  bounds[id][1]=Math.max(bounds[id][1],264+1.5*x)
+}
+const lengths=bounds.map(([lo,hi])=>cm(hi-lo+1.5))
+assert(lengths.every(length=>length>3))
+const renal=lengths.slice(4)
+assert(renal.every(length=>length>=4.8&&length<=6.4))
+assert(bounds[4][0]<bounds[5][0])
+assert(bounds[2][1]<bounds[4][0])
 const spine=eggs.filter(e=>e.kind===22&&e.rx===8.5)
 assert.equal(spine.length,13)
 const profiles=profileData()
@@ -57,7 +74,7 @@ for(const [i,name] of profileNames.entries()){
   }
 }
 const rows=stations.pericardium
-const heartX=(rows[0][0]+rows.at(-1)[0])/2
+const heartX=(bounds[2][0]+bounds[2][1])/2
 assert(heartX>spine[2].x&&heartX<spine[6].x)
 const [t,b,r,l]=sampleProfile(rows,heartX)
 assert(r+l>0)
@@ -66,7 +83,7 @@ assert(t>a&&b<=z)
 console.log({heightCm:height,gridSpacingMm:10*step/unitsPerCm,
   enclosedLitres:cells*(step/unitsPerCm)**3/1000,
   renalLengthCm:renal,thoracicBodies:spine.length,
-  cardiacCraniocaudalExtentCm:cm(rows.at(-1)[0]-rows[0][0]),
+  cardiacCraniocaudalExtentCm:lengths[2],
   contours:profileNames.length,primitives:data.origin.length/4})
 
 // Check the compressed data and tissue continuity across adjacent planes.

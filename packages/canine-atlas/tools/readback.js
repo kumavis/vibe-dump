@@ -1,5 +1,6 @@
 // Development-only. Use an orthographic camera in the same frame as
 // the probes in scans.py and read the actual material ID attachment.
+import {pose} from '../motion.js'
 import * as T from 'three'
 import {loadDog} from '../surface.js'
 import {createSection} from '../section.js'
@@ -19,8 +20,19 @@ export async function prepare(){
   camera.updateProjectionMatrix()
   const point=arr=>new T.Vector3(...arr)
   const world=v=>new T.Vector3(v.x,-v.y,v.z)
-  return async({center,normal,u,v,name})=>{
+  return async({center,normal,u,v,name,phase,materials})=>{
     const o=point(center),n=point(normal)
+    const frame=phase==null?null:pose('Run',phase)
+    dog.rig.set(frame)
+    slice.frame=frame
+    slice.poseSkin()
+    if(frame){
+      o.applyMatrix4(frame.joints[0])
+      n.transformDirection(frame.joints[0])
+      u=point(u).transformDirection(frame.joints[0]).toArray()
+      v=point(v).transformDirection(frame.joints[0]).toArray()
+      normal=n.toArray()
+    }
     camera.position.copy(world(o)).addScaledVector(world(n),2500)
     camera.up.copy(world(point(v))).negate()
     camera.lookAt(world(o))
@@ -35,14 +47,21 @@ export async function prepare(){
     const render=renderer.domElement.toDataURL()
     const {centre,span}=panel.material.uniforms
     const delta=o.sub(centre.value)
-    const offsetX=delta.dot(point(u)),offsetY=delta.dot(point(v))
+    const U=panel.material.uniforms.u.value,V=panel.material.uniforms.v.value
+    const offsetX=delta.dot(U),offsetY=delta.dot(V)
+    const ux=point(u).dot(U),uy=point(u).dot(V),vx=point(v).dot(U),vy=point(v).dot(V)
     const pixel=x=>Math.floor(rt.width*(.5+x/span.value))
     const labels=new Uint8Array(600*600)
     for(let j=0;j<600;j++)for(let i=0;i<600;i++){
-      const x=pixel(offsetX+(i-299.5)*.5),y=pixel(offsetY+(j-299.5)*.5)
+      const a=(i-299.5)*.5,b=(j-299.5)*.5
+      const x=pixel(offsetX+a*ux+b*vx),y=pixel(offsetY+a*uy+b*vy)
       if(x<0||y<0||x>=rt.width||y>=rt.height)continue
       const k=4*(x+rt.width*y)
-      if(name==='Thorax'){
+      if(materials){
+        // Reserve 32 for intracardiac blood (vascular tubes use the same red IDs).
+        labels[i+j*600]=(data[k]===10||data[k]===11)&&data[k+2]>234?32:data[k]
+      }
+      else if(name==='Thorax'){
         labels[i+j*600]=Number(data[k]===9||data[k]===31||((data[k]===10||data[k]===11)&&data[k+2]>234))
       }else labels[i+j*600]=data[k]===28?1:data[k]===6?(data[k+2]>185?3:2):0
     }

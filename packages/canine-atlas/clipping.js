@@ -6,7 +6,7 @@ import * as T from 'three'
 // without sorting contours or triangulating each limb separately.
 export function clipping(mesh,plane){
   const skin=mesh.geometry
-  const positions=skin.attributes.position.array
+  let positions=skin.attributes.position.array
   const count=positions.length/3
   const faces=skin.index.array
   const kept=new T.BufferAttribute(new Uint32Array(faces.length),1).setUsage(T.DynamicDrawUsage)
@@ -16,7 +16,8 @@ export function clipping(mesh,plane){
     side:T.DoubleSide,colorWrite:false,depthWrite:false,depthTest:false,
     stencilWrite:true,stencilFunc:T.AlwaysStencilFunc,stencilZPass:T.InvertStencilOp
   }))
-  mask.renderOrder=1
+  // Both the shell interior and the section cap need this stencil.
+  mask.renderOrder=-1
   mask.frustumCulled=false
   let buffer=new Float32Array(8192*9)
   function install(){
@@ -32,7 +33,10 @@ export function clipping(mesh,plane){
   const last=new T.Vector4()
   const box=new T.Box2()
   function update(origin,u,v){
-    if(last.equals(plane.value))return box
+    const current=skin.userData.posed||skin.attributes.position.array
+    if(last.equals(plane.value)&&current===positions&&!skin.userData.changed)return box
+    positions=current
+    skin.userData.changed=false
     last.copy(plane.value)
     const {x,y,z,w}=last
     for(let i=0,j=0;i<count;i++,j+=3){
