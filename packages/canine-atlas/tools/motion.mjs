@@ -43,15 +43,19 @@ const landing=paws(pose('Jump',.64).joints)
 assert(landing[0].y>860&&landing[2].y<795)
 console.log('Bind pose, 20 joint transforms, gait contacts, jump clearance and landing passed')
 
-// The ventral midline and lateral lung must not follow the forearm.
-const chest=new Float32Array([335,641,0,380,664,0,415,655,-15,390,501,88,390,501,-88])
+// The anterior chest wall must cover the sternum even when the head
+// tilts up in a sit. The lateral lung must not follow the forearm.
+const chest=new Float32Array([
+  210,580,0,220,600,0,243,620,0,272,640,0,
+  335,641,0,380,664,0,415,655,-15,390,501,88,390,501,-88
+])
 const bind=weights(chest),moving=new Float32Array(chest.length)
-for(let i=0;i<120;i++){
-  const {joints}=pose('Run',i/120)
+for(const name of Object.keys(clips))for(let i=0;i<120;i++){
+  const {joints}=pose(name,i/120)
   deform(chest,bind,moving,joints)
   for(let j=0;j<chest.length;j+=3){
     const reference=new Vector3().fromArray(chest,j).applyMatrix4(joints[0])
-    assert(reference.distanceTo(new Vector3().fromArray(moving,j))<.01,'Chest dragged by limb')
+    assert(reference.distanceTo(new Vector3().fromArray(moving,j))<.01,name+' displaced chest landmark '+j/3)
   }
 }
-console.log('Thorax landmarks stable through 120 running poses')
+console.log('Chest wall and lung landmarks stable through all clips')

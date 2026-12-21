@@ -16,7 +16,8 @@ export function clipping(mesh,plane){
     side:T.DoubleSide,colorWrite:false,depthWrite:false,depthTest:false,
     stencilWrite:true,stencilFunc:T.AlwaysStencilFunc,stencilZPass:T.InvertStencilOp
   }))
-  mask.renderOrder=1
+  // Both the shell interior and the section cap need this stencil.
+  mask.renderOrder=-1
   mask.frustumCulled=false
   let buffer=new Float32Array(8192*9)
   function install(){

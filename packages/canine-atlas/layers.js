@@ -66,23 +66,39 @@ export async function loadLayers(dog,section,plane){
   const body=new T.Group()
   body.scale.y=-1
   const bones=new T.Group(),organs=new T.Group()
+  // On the retained side only show anatomy through the opening. An
+  // articulated bone crossing the coat elsewhere must stay hidden.
+  // Whole layers also draw the exposed side, sharing the same buffers.
+  const exposedBones=new T.Group(),exposedOrgans=new T.Group()
+  const inverse={value:new T.Vector4()}
   const lining=new T.Mesh(dog.mesh.geometry,material(0,plane,section.textures))
-  body.add(lining,bones,organs)
+  body.add(lining,bones,organs,exposedBones,exposedOrgans)
   const cutting=[null,{value:new T.Vector4()},{value:new T.Vector4()}]
   decode(buffer,(id,geometry)=>{
     const bone=id===2||id===28||id>=32
     if(id>=32||id===28||id===6)geometry.userData.rigid=id>=32?id-32:1
-    const mesh=new T.Mesh(geometry,material(id>=32?2:id,cutting[bone?1:2],section.textures))
-    if(bone)bones.add(mesh)
-    else organs.add(mesh)
+    const kind=id>=32?2:id
+    const inside=material(kind,cutting[bone?1:2],section.textures)
+    inside.stencilFunc=T.NotEqualStencilFunc
+    inside.stencilRef=0
+    const exposed=material(kind,inverse,section.textures)
+    const group=bone?bones:organs,other=bone?exposedBones:exposedOrgans
+    group.add(new T.Mesh(geometry,inside))
+    other.add(new T.Mesh(geometry,exposed))
   })
   body.update=([skin,skeleton,viscera])=>{
-    lining.visible=skin==='Cut'
-    bones.visible=skeleton!=='Off'
-    organs.visible=viscera!=='Off'
-    for(const [uniform,state] of [[cutting[1],skeleton],[cutting[2],viscera]]){
-      if(state==='Cut')uniform.value.copy(plane.value)
+    const shell=skin==='Cut'
+    lining.visible=shell
+    inverse.value.copy(plane.value).multiplyScalar(-1)
+    for(const [group,other,uniform,state] of [
+      [bones,exposedBones,cutting[1],skeleton],
+      [organs,exposedOrgans,cutting[2],viscera]
+    ]){
+      group.visible=state!=='Off'
+      other.visible=shell&&state==='Whole'
+      if(shell||state==='Cut')uniform.value.copy(plane.value)
       else uniform.value.set(0,0,0,-1)
+      for(const mesh of group.children)mesh.material.stencilWrite=shell
     }
   }
   dog.rig.bind(body)

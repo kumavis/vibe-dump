@@ -29,7 +29,10 @@ export function weights(p){
     const lower=fade(578,640,y),paw=rear?fade(722,783,y):fade(761,815,y)
     const blade=rear?0:fade(99,133,z)*fade(433,370,x)*fade(312,390,y)*(1-fade(461,539,y))
     const skull=fade(304,223,x+.52*(y-284))
-    const neck=fade(363,259,x+.25*(y-350))*(1-fade(259,320,x)*fade(360,455,y))
+    // Blend the throat into the chest before reaching the sternum.
+    // Otherwise lifting the head folds the skin behind the first sternebra.
+    const throat=1-fade(375,565,y)
+    const neck=throat*fade(363,259,x+.25*(y-350))*(1-fade(259,320,x)*fade(360,455,y))
     const back=fade(470,686,x)
     const tissue=(1-limb)*(1-blade)
     const trunk=tissue*(1-skull)*(1-neck)
