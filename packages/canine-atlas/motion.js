@@ -32,7 +32,9 @@ function solve(a,b,c,A,C,rear,lateral){
   d.normalize()
   C.copy(A).addScaledVector(d,len)
   const along=(l*l-r*r+len*len)/(2*len)
-  const pole=point(d.y,-d.x,lateral).normalize()
+  const pole=point(d.y,-d.x,lateral)
+  // Lateral elbow clearance must not change either segment's length.
+  pole.addScaledVector(d,-pole.dot(d)).normalize()
   return A.clone().addScaledVector(d,along).addScaledVector(pole,(rear?-1:1)*Math.sqrt(Math.max(0,l*l-along*along)))
 }
 // Linear stance on the moving ground, with matched velocity at toe-off
@@ -148,7 +150,17 @@ export function pose(name,phase){
       joints[16+i]=parent
     }
     const A=transform(parent,a)
-    const B=solve(a,b,c,A,C,rear,-s*(rear?.125:.025)-(i===2?scratch*1.2:0))
+    let lateral=-s*(rear?.125:.025)-(i===2?scratch*1.2:0)
+    if(!rear){
+      // Estimate the elbow in rib coordinates. As it tucks alongside
+      // the wide chest, the arm must swing around the ribs to recover.
+      const probe=solve(a,b,c,A,C.clone(),false,0).applyMatrix4(world.clone().invert())
+      const tuck=smooth(300,435,probe.x)*smooth(631,510,probe.y)
+      lateral+=s*tuck*.63
+      parent.elements[14]+=s*tuck*19
+      A.z+=s*tuck*19
+    }
+    const B=solve(a,b,c,A,C,rear,lateral)
     joints[index]=segment(a,b,A,B)
     joints[index+1]=segment(b,c,B,C)
     joints[index+2]=pivot(c,pitch,C.x-c.x,C.y-c.y,C.z-c.z)

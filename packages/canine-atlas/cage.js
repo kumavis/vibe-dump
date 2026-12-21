@@ -48,7 +48,12 @@ export function createCage(basis,skin){
       varying vec3 rest;
       void main(){
         // At a fold prefer the sample deeper inside the dog.
-        gl_FragDepth=texture(skin,(rest/pitch+offset)/dimensions).r;
+        float depth=texture(skin,(rest/pitch+offset)/dimensions).r;
+        // Keep the chest wall continuous when a swinging forearm
+        // and the rib cage both cover a sample in the posed lattice.
+        float chest=smoothstep(275.,340.,rest.x)*(1.-smoothstep(510.,550.,rest.x))
+          *(1.-smoothstep(580.,635.,rest.y))*(1.-smoothstep(94.,115.,abs(rest.z)));
+        gl_FragDepth=depth*.7+.3*(1.-chest);
         gl_FragColor=vec4(rest-vec3(450.,460.,0.),1.);
       }`
   }))

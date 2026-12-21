@@ -5,6 +5,7 @@ import * as T from 'three'
 import { anatomy } from './anatomy'
 import { nx,ny,nz,mid,step } from './grid'
 import { profileData,profileNames } from './contours'
+import visceraURL from './viscera.bin?url'
 import skullURL from './skull.bin?url'
 import marrowURL from './marrow.bin?url'
 import neuralURL from './neural.bin?url'
@@ -69,12 +70,12 @@ function noiseVolume(){
   tex.needsUpdate=true
   return tex
 }
-async function volume(url,x,y,z){
+async function volume(url,x,y,z,channels=1){
   const res=await fetch(url)
   const bytes=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  if(bytes.byteLength!==x*y*z)throw Error('Unexpected scan dimensions')
+  if(bytes.byteLength!==x*y*z*channels)throw Error('Unexpected scan dimensions')
   const tex=new T.Data3DTexture(new Uint8Array(bytes),x,y,z)
-  tex.format=T.RedFormat
+  tex.format=channels===4?T.RGBAFormat:T.RedFormat
   tex.magFilter=tex.minFilter=T.LinearFilter
   tex.needsUpdate=true
   return tex
@@ -102,9 +103,10 @@ export async function createSection({mesh,sdf,rig},plane){
   geo.setAttribute('binding',new T.InstancedBufferAttribute(weights(centers),4))
   // The section is a material field in plane coordinates. Cache it while
   // orbiting. The final pass shades that field at the screen resolution.
-  const [atlas,detail,skull,neural,marrow]=await Promise.all([
+  const [atlas,detail,skull,neural,marrow,viscera]=await Promise.all([
     ...[materialURL,detailURL].map(url=>new T.TextureLoader().loadAsync(url)),
-    volume(skullURL,352,300,272),volume(neuralURL,176,160,144),volume(marrowURL,264,225,204)
+    volume(skullURL,352,300,272),volume(neuralURL,176,160,144),volume(marrowURL,264,225,204),
+    volume(visceraURL,288,168,168,4)
   ])
   atlas.flipY=detail.flipY=false
   const profiles=new T.DataTexture(profileData(),1024,2*profileNames.length,T.RGBAFormat,T.FloatType)
@@ -119,7 +121,7 @@ export async function createSection({mesh,sdf,rig},plane){
   const layers={value:0}
   const compiler=new T.Scene()
   const fields=new T.Mesh(geo,new T.ShaderMaterial({
-    uniforms:{...basis,layers,marrow:{value:marrow},skull:{value:skull},neural:{value:neural},skin:{value:sdf},profiles:{value:profiles},
+    uniforms:{...basis,layers,viscera:{value:viscera},marrow:{value:marrow},skull:{value:skull},neural:{value:neural},skin:{value:sdf},profiles:{value:profiles},
       offset:{value:new T.Vector3(.5,.5,mid+.5)},
       dimensions:{value:new T.Vector3(nx,ny,nz)},pitch:{value:step}},
     vertexShader,fragmentShader:fieldShader,side:T.DoubleSide

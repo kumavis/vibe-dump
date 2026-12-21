@@ -42,3 +42,16 @@ assert(airborne.every(p=>p.y<730))
 const landing=paws(pose('Jump',.64).joints)
 assert(landing[0].y>860&&landing[2].y<795)
 console.log('Bind pose, 20 joint transforms, gait contacts, jump clearance and landing passed')
+
+// The ventral midline and lateral lung must not follow the forearm.
+const chest=new Float32Array([335,641,0,380,664,0,415,655,-15,390,501,88,390,501,-88])
+const bind=weights(chest),moving=new Float32Array(chest.length)
+for(let i=0;i<120;i++){
+  const {joints}=pose('Run',i/120)
+  deform(chest,bind,moving,joints)
+  for(let j=0;j<chest.length;j+=3){
+    const reference=new Vector3().fromArray(chest,j).applyMatrix4(joints[0])
+    assert(reference.distanceTo(new Vector3().fromArray(moving,j))<.01,'Chest dragged by limb')
+  }
+}
+console.log('Thorax landmarks stable through 120 running poses')

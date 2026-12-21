@@ -16,13 +16,20 @@ export function weights(p){
     const j=3+side*3+(rear?6:0)
     // Distal limbs are wholly articulated. Feather the upper limbs into
     // the trunk at the axilla and groin, preserving the midline ribs.
+    // The forelegs sit on either side of a deep brisket. Even below
+    // the elbow the midline is chest wall, never part of the forearm.
+    // Narrow the protected rib envelope toward the inlet and sternum.
+    const width=70+31*fade(282,400,x)-16*fade(556,649,y)
+    const upper=fade(440,547,y)*fade(width,width+43,z)*fade(468,382,x)
+    const axilla=fade(42,104,z)
+    const distal=fade(652-56*axilla,711-42*axilla,y)*fade(465,410,x)*fade(30,68,z)
     const limb=rear?
       fade(433,540,y)*fade(17,79,z)*fade(670,731,x)+fade(566,682,y)*fade(601,708,x)*(1-fade(17,79,z)*fade(670,731,x)):
-      fade(445,553,y)*fade(75,124,z)*fade(477,383,x)+fade(610,683,y)*fade(517,400,x)*(1-fade(75,124,z)*fade(477,383,x))
+      upper+(1-upper)*distal
     const lower=fade(578,640,y),paw=rear?fade(722,783,y):fade(761,815,y)
     const blade=rear?0:fade(99,133,z)*fade(433,370,x)*fade(312,390,y)*(1-fade(461,539,y))
     const skull=fade(304,223,x+.52*(y-284))
-    const neck=fade(363,259,x+.25*(y-350))
+    const neck=fade(363,259,x+.25*(y-350))*(1-fade(259,320,x)*fade(360,455,y))
     const back=fade(470,686,x)
     const tissue=(1-limb)*(1-blade)
     const trunk=tissue*(1-skull)*(1-neck)
