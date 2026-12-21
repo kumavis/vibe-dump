@@ -1,0 +1,17 @@
+{
+  "name": "@vibe-dump/canine-atlas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build", "sculpt": "node tools/sculpt.mjs", "test": "node tools/measure.mjs && node tools/clipping.mjs", "standalone": "npm run build && node tools/standalone.mjs" },
+  "dependencies": { "three": "^0.160.0" },
+  "gallery": {
+    "title": "Canine Atlas",
+    "description": "Explore a pied French bulldog in 3D and cut through the anatomy at any angle.",
+    "tags": ["simulation", "tool"],
+    "status": "done",
+    "models": ["GPT-6"],
+    "thinking": "unknown",
+    "thumbnail": { "waitFor": "body.ready" }
+  }
+}

@@ -1,0 +1,171 @@
+import * as T from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { loadDog } from './surface'
+import { createSection } from './section'
+import { unitsPerCm } from './grid'
+const $=selector=>document.querySelector(selector)
+document.querySelectorAll('button svg').forEach(svg=>svg.setAttribute('viewBox','0 0 24 24'))
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true,stencil:true})
+const scene=new T.Scene()
+document.body.prepend(renderer.domElement)
+const V=T.Vector3, camera=new T.OrthographicCamera(-1,1,1,-1,1,7000)
+const controls=new OrbitControls(camera,renderer.domElement)
+controls.minZoom=.55
+controls.maxZoom=12
+controls.zoomToCursor=true
+controls.enableDamping=false
+const plane={value:new T.Vector4(0,0,0,-1)}
+const buttons=[...document.querySelectorAll('nav button')]
+const depth=$('#depth'),yaw=$('#yaw'),tilt=$('#tilt')
+const center=new V(450,-477,0)
+const OBLIQUE=4,CAMERA=5
+let mode=0,dog,section,span,queued=false
+const normal=new V(0,0,1)
+
+const shadow=new T.Mesh(new T.PlaneGeometry(1500,900),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,
+  vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 p;
+    void main(){
+      vec2 a=vec2(abs(p.x-25.)-248.,abs(p.y)-106.);
+      float f=exp(-dot(a/vec2(52.,34.),a/vec2(52.,34.)));
+      float g=exp(-dot(a/vec2(96.,73.),a/vec2(96.,73.)));
+      vec2 q=p/vec2(403.,185.);
+      gl_FragColor=vec4(.011,.012,.016,.65*f+.35*g+.46*exp(-dot(q,q)*1.65));
+    }`
+}))
+shadow.rotation.x=-Math.PI/2
+shadow.position.set(560,-899,0)
+scene.add(shadow)
+function draw(){
+  queued=false
+  const view=camera.position.clone().sub(controls.target).normalize()
+  shadow.visible=!mode&&view.y>.005
+  const cm=innerHeight*unitsPerCm*camera.zoom/span
+  const scale=[.5,1,2,5,10,20].filter(n=>cm*n<Math.min(123,innerWidth*.19)).pop()||.5
+  $('.scale div').style.width=scale*cm+'px'
+  $('.scale span').textContent=scale+' cm'
+  if(section){
+    section.visible=!!mode
+    if(mode){
+      // Anatomical +y points down. Use the exact orthographic view axis,
+      // independent of pan, zoom, and the manual sliders' angular steps.
+      view.y=-view.y
+      if(mode===CAMERA&&!normal.equals(view))projectBounds(view)
+      const flip=normal.dot(view)<0?-1:1
+      const d=+depth.value/1000
+      const dist=section.bounds.min*(1-d)+section.bounds.max*d
+      plane.value.set(normal.x,normal.y,normal.z,-dist).multiplyScalar(flip)
+      section.compileSlice(renderer,camera,invalidate)
+    }else{plane.value.set(0,0,0,-1);section.exterior()}
+    dog.groom(camera)
+  }
+  renderer.render(scene,camera)
+}
+function invalidate(){
+  if(!queued){queued=true;requestAnimationFrame(draw)}
+}
+function resize(){
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+  renderer.setSize(innerWidth,innerHeight)
+  const reserved=innerHeight<530?65:mode===OBLIQUE?203:mode?158:106
+  span=Math.max((mode===3?600:950)*innerHeight/Math.max(180,innerHeight-reserved),(mode===2?650:1030)*innerHeight/innerWidth)
+  // Offset the orthographic frustum so orbiting keeps the centre of the
+  // model above the controls even when turning to the opposite side.
+  const shift=span*(mode===OBLIQUE ? .10 : mode ? .064 : .038)
+  camera.top=span/2-shift
+  camera.bottom=-span/2-shift
+  camera.right=span*innerWidth/innerHeight/2
+  camera.left=-camera.right
+  camera.updateProjectionMatrix()
+  invalidate()
+}
+function home(dir){
+  controls.target.copy(center)
+  camera.position.copy(center).addScaledVector(dir.normalize(),2500)
+  camera.zoom=1
+  camera.updateProjectionMatrix()
+  controls.update()
+
+  invalidate()
+}
+function projectBounds({x,y,z}){
+  normal.set(x,y,z)
+  const verts=dog.mesh.geometry.attributes.position.array
+  let min=Infinity,max=-Infinity
+  for(let i=0;i<verts.length;i+=3){
+    const v=verts[i]*x+verts[i+1]*y+verts[i+2]*z
+    min=Math.min(v,min);max=Math.max(v,max)
+  }
+  section.bounds={min,max}
+}
+function setPlaneBounds(direction){
+  if(!section)return
+  const a=yaw.value*Math.PI/180,b=tilt.value*Math.PI/180
+  projectBounds(direction??new V(Math.sin(a)*Math.cos(b),-Math.sin(b),Math.cos(a)*Math.cos(b)))
+  yaw.title=Number(yaw.value).toFixed(1)+'°'
+  tilt.title=Number(tilt.value).toFixed(1)+'°'
+  invalidate()
+}
+function align(){
+  const dir=camera.position.clone().sub(controls.target).normalize()
+  yaw.value=Math.atan2(dir.x,dir.z)*180/Math.PI
+  tilt.value=Math.asin(dir.y)*180/Math.PI
+  setPlaneBounds(dir.setY(-dir.y))
+}
+function choose(i){
+  const keepPosition=(i===CAMERA&&mode!==0)||(i===OBLIQUE&&mode===CAMERA)
+  mode=i
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+  $('#adjust').hidden=!i
+  $('#angles').hidden=i!==OBLIQUE
+  resize()
+  if(i===OBLIQUE){
+    align()
+  }else if(i!==CAMERA){
+    yaw.value=i===2?-90:0
+    tilt.value=i===3?90:0
+    home([new V(-.81,.14,1),new V(-.16,.075,1),new V(-1,.04,.12),new V(0,1,.17)][i])
+    setPlaneBounds()
+  }
+  if(!keepPosition)depth.value=i===2?570:500
+  depth.oninput()
+}
+buttons.forEach((b,i)=>b.onclick=()=>choose(i))
+yaw.oninput=tilt.oninput=()=>setPlaneBounds()
+depth.oninput=()=>{$('output').value=Math.round(depth.value/10)+'%';invalidate()}
+$('#align').onclick=align
+$('#reset').onclick=()=>choose(0)
+$('#expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+if(!document.fullscreenEnabled)$('#expand').style.display='none'
+$('#info').onclick=()=>$('dialog').showModal()
+$('#close').onclick=()=>$('dialog').close()
+for(const [id,ratio] of [['plus',1.25],['minus',.8]]){
+  $('#'+id).onclick=()=>{
+    camera.zoom=T.MathUtils.clamp(camera.zoom*ratio,controls.minZoom,controls.maxZoom)
+    camera.updateProjectionMatrix()
+    invalidate()
+  }
+}
+addEventListener('keydown',e=>{if(e.key==='r')choose(0)})
+renderer.domElement.ondblclick=e=>{
+  const ray=new T.Raycaster()
+  ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera)
+  const delta=ray.ray.origin.sub(camera.position).add(new V(0,(camera.top+camera.bottom)*-.5/camera.zoom,0).applyQuaternion(camera.quaternion))
+  camera.position.add(delta);controls.target.add(delta)
+  controls.update()
+}
+addEventListener('resize',resize)
+controls.addEventListener('change',invalidate)
+choose(0)
+loadDog(plane).then(async model=>{
+  dog=model
+  section=await createSection(dog,plane)
+  scene.add(dog.mesh,section)
+  setPlaneBounds()
+  draw()
+  document.body.classList.add('ready')
+}).catch(err=>{
+  console.error(err)
+  $('#load').textContent='Unable to load model. Reload to retry.'
+})
