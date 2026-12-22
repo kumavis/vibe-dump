@@ -220,6 +220,19 @@ const inBlock = (q) => (q && Math.abs(q[0]) <= 5 && Math.abs(q[1]) <= 5 ? q : nu
 function poseIn(i, p, opts) {
   return inBlock(pose(i, p, opts))
 }
+/** (LM) A round structure (radius r) that the microtome cuts although its centre lies a little on the removed side
+ * is anchored at its slice (the centre projected onto the cut, just on the kept side), so its label pins the disc the
+ * face draws instead of falling back to a buried instance elsewhere (tour stop 5: F15's papilla, 22 um past the cut). */
+function onCut(q, r) {
+  const mt = S.ctx?.display?.microtome
+  if (!q || !mt) return q
+  const ax = mt.axis === 'y' ? 1 : 0
+  const d = mt.pos - q[ax]
+  if (d <= 0 || d >= 0.9 * r) return q
+  const out = [...q]
+  out[ax] = mt.pos + 1e-5
+  return out
+}
 
 function publishAnchors(ctx) {
   const off = []
@@ -237,9 +250,9 @@ function publishAnchors(ctx) {
     set('mid', at(m.len / 2))
     set('base', at(m.len))
     set('bulb', () => (m.phase !== 'anagen' || hidden(i) ? null : poseIn(i, m.axis(m.tBulb))))
-    set('papilla', () => (hidden(i) ? null : poseIn(i, m.axis(m.tPap))))
-    set('club', () => (m.phase === 'anagen' || hidden(i) ? null : poseIn(i, m.axis(m.tClub))))
-    set('germ', () => (m.phase !== 'telogen' || hidden(i) ? null : poseIn(i, m.axis((m.tGermTop + m.tGermBot) / 2))))
+    set('papilla', () => (hidden(i) ? null : onCut(poseIn(i, m.axis(m.tPap)), m.phase === 'anagen' ? m.papW / 2 : m.dpR)))
+    set('club', () => (m.phase === 'anagen' || hidden(i) ? null : onCut(poseIn(i, m.axis(m.tClub)), m.clubR)))
+    set('germ', () => (m.phase !== 'telogen' || hidden(i) ? null : onCut(poseIn(i, m.axis((m.tGermTop + m.tGermBot) / 2)), m.germR)))
     set('cord', () => (m.phase !== 'catagen' || hidden(i) ? null : poseIn(i, m.axis((m.tCordTop + m.tCordBot) / 2))))
     set('sebaceous', () => (hidden(i) ? null : poseIn(i, g.centre)))
     set('duct', () => (hidden(i) ? null : poseIn(i, v3.lerp(g.duct[0], g.duct[1], 0.5))))

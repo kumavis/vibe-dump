@@ -1,13 +1,17 @@
 // src/scenarios/anatomy-tour.js — WP5. The anatomy tour (SPEC §4.0): 13 stops on a `stops` clock. Inside each stop the
 // camera flies during the first 25 % (WP1 poses it as a pure function of sec, so scrubbing backward flies back, §5.10
 // rule 4) and then holds. Each stop's keyframe carries the view, the highlighted labels and the caption of the §4.0
-// table verbatim; the Glass stops request `overrides: { glass: true }`. Stop 6 sets `hair.apmAmbient = 1` (WP3 loops
-// the goosebump pulse on wall-clock animT while the stop holds) and `hair.apm = 1`, so frozen screenshots are
-// deterministic. update() is pure (§5.10 rule 1): it reads only sec. No scenario labels (the tour uses §3.1-§3.3).
+// table verbatim; the Glass stops request `overrides: { glass: true }`. Stop 6 plays the goosebump pulse as
+// `hair.apm` = f(sec) within the stop (LM: relaxed at its start, erect from mid-stop, so frozen screenshots are
+// deterministic). update() is pure (§5.10 rule 1): it reads only sec. No scenario labels (the tour uses §3.1-§3.3).
 // Node-importable: no window/document/WebGL at module level (§5.1).
 
 import { getLayout } from '../core/layout.js'
-import { follicleModel } from '../anatomy/pilo/follicle.js'
+import { follicleModel, v3 } from '../anatomy/pilo/follicle.js'
+import { sebaceousModel } from '../anatomy/pilo/sebaceous.js'
+import { apmModel } from '../anatomy/pilo/arrector.js'
+import { pulse } from '../core/timeline-math.js'
+import { val } from '../data/anatomy.js'
 
 /** Side-on to the follicles' lay plane (layDir ~ (0.93, 0.36)), from the radial (-y) side, a little above. */
 const SIDE_ON = [0.34, -0.92, 0.2]
@@ -48,6 +52,61 @@ function restingSection() {
 }
 const RESTING = restingSection()
 
+/**
+ * Stop 6's view (LM): the arrector pili, the follicle axis and the bulge lie in one plane (the strand turns
+ * APM_SIDE_DEG off the vertical lay plane, so the plane is tilted about the axis; PCA residual ~5 um), but no
+ * axis-aligned microtome plane holds more than ~1/3 of the 0.6 mm strand (FF-H2), and the section faces draw the
+ * follicle capsules at rest, so a section can show neither the whole course nor the movement. The stop therefore
+ * shows the 3D unit through Glass, side-on to that plane: from the seeded layout, the terminal follicle (>= 0.5 mm
+ * inside the side faces, not stop 5's) whose gland lies on the far side of the plane (so the strand passes in front
+ * of it, the gland reading in the angle between muscle and follicle) and whose plane is closest to a y plane. The
+ * microtome removes the tissue up to 10 um in front of the strand, so the vessels and loops of the near half do not
+ * stand in front of it; the camera is level, so the epidermis and the superficial plexus are seen edge-on as bands.
+ * Seeded layout: F16.
+ */
+function goosebumpView() {
+  let best = null
+  for (const f of getLayout().follicles) {
+    if (!f.terminal || f.id === RESTING.id) continue
+    const m = follicleModel(f)
+    if (![m.o, m.axis(m.tBulge)].every((p) => Math.abs(p[0]) < 4.5 && Math.abs(p[1]) < 4.5)) continue
+    const g = sebaceousModel(m)
+    const a = apmModel(m, g)
+    let n = v3.norm(v3.cross(m.a, v3.sub(a.end, a.start)))
+    if (n[1] > 0) n = v3.scale(n, -1) // toward the removed (-y) side, where the camera is
+    const c = v3.scale(v3.add(v3.add(m.o, a.start), a.end), 1 / 3)
+    if (v3.dot(v3.sub(g.centre, c), n) > 0) continue // gland on the camera side: it would hide the strand
+    if (!best || Math.abs(n[1]) > Math.abs(best.n[1])) best = { m, a, n }
+  }
+  const { m, a, n } = best
+  // the strand's nearest point along -y, less 10 um (the follicle's near wall below the bulge is cut open, which Glass shows)
+  const pos = Math.floor((Math.min(...a.pts.map((p, i) => p[1] - a.radii[i])) - 0.01) * 1e3) / 1e3
+  const h = Math.hypot(n[0], n[1])
+  // side-on and level: the horizontal sheets (epidermis, superficial plexus) are seen edge-on as bands
+  const dir = v3.norm([n[0] / h, n[1] / h, 0.03]).map((v) => Math.round(v * 1e3) / 1e3)
+  // centred over the strand's middle (the whole unit, 0.6 mm, fits the 0.9 mm field), which also makes this follicle's
+  // muscle the instance nearest the screen centre, the one the 'arrector-pili' label picks (ui/labels.js bestAlt)
+  // (70 um higher, so the orifice and the skin still show when the papule has lifted them 0.15 mm)
+  const target = v3.add(a.pts[Math.floor(a.pts.length / 2)], [0, 0, 0.07]).map((v) => Math.round(v * 1e3) / 1e3)
+  return { id: m.id, pos, dir, target }
+}
+const GOOSEBUMP = goosebumpView()
+/** §2.3 goosebumpTimingSec; one stop holds 8 s of play (playSeconds), the camera flies over its first 25 % */
+const GB_TIMING = val('goosebumpTimingSec')
+const SEC_PER_STOP = 8
+
+/**
+ * hair.apm during stop 6 (LM), a pure function of sec: relaxed while the camera flies in, then the §4.0 pulse starts
+ * 0.5 s into the hold (rise 1.5 s, hold 3 s, then the first second of the 7 s fall before the next stop). Mid-stop
+ * (the frozen screenshot time) lies on the plateau: apm 1. It drives the follicle rotation, the strand's shortening and
+ * the papule together (WP3 and core read the same field). hair.apmAmbient (a wall-clock loop) is no longer used: it
+ * moved only WP3's meshes, not core's papule, and with apm held at 1 the loop never showed (theta = max(apm, loop)).
+ */
+function goosebumpApm(sec) {
+  const hold = (sec - Math.floor(sec) - 0.25) * SEC_PER_STOP
+  return Math.round(pulse(hold, 0.5, GB_TIMING.rise, GB_TIMING.hold, GB_TIMING.fall) * 1e6) / 1e6
+}
+
 /** Stop views (§4.0 "view" column, amended by the scenario QC: SPEC-ERRATA '## QC'). Stop 1 gives only the default target: its direction and H come from the
  * stops-clock base view (the default view, H 20; LR-11 widens it on portrait screens). */
 const STOPS = [
@@ -68,13 +127,14 @@ const STOPS = [
   // just below the club (restingSection above), seen face-on from the removed side and framed from the surface to the
   // papilla, so the white club, the germ and the papilla ball read in the short sac against the dermis. F08's club
   // centre lay 3 um on the removed side of the old y = -2.18 cut, so its labels fell back to a hidden instance.
-  { label: 'Resting follicle', view: { target: RESTING.target, H: 0.7, dir: CUT_ON }, microtome: { axis: 'y', pos: RESTING.pos }, highlights: ['follicle-telogen', 'club-hair'],
+  // LM: + the 'Follicle dermal papilla' pin on the ball under the germ (§3 has no secondary-germ label)
+  { label: 'Resting follicle', view: { target: RESTING.target, H: 0.7, dir: CUT_ON }, microtome: { axis: 'y', pos: RESTING.pos }, highlights: ['follicle-telogen', 'club-hair', 'hair-papilla'],
     caption: 'Most forearm follicles are resting, each holding a white club hair near the surface.' },
-  // the microtome cuts through F01's arrector pili (y = 0.5: between its bulge, 0.45, and the muscle's middle, 0.55) and the camera looks at the cut from the
-  // removed side, so the muscle and the tilted hair are seen in profile, not from above under opaque skin (QC A3).
-  // FF: the strand leaves the lay plane (20 deg flank turn) and rises 0.1 mm in y, so any y plane holds only ~0.15 mm
-  // of it: this one shows its bulge origin on the obtuse side, not its papillary-dermis end (needs an oblique cut)
-  { label: 'Goosebumps', view: { target: 'F01.bulge', H: 1.2, dir: CUT_ON }, microtome: { axis: 'y', pos: 0.5 }, goosebumps: true, highlights: ['arrector-pili', 'palisade'],
+  // (QC A3; LM) the whole arrector pili, from the bulge to the papillary dermis, with the gland in its angle: Glass,
+  // side-on to the plane of strand and follicle axis, the near half removed by the microtome just in front of the unit
+  // (goosebumpView above; seeded layout F16). A y section held only ~1/3 of the strand and drew it at rest (FF-H2).
+  // The muscle shortens, the hair rises and the papule lifts while the stop plays (hair.apm, update below).
+  { label: 'Goosebumps', view: { target: GOOSEBUMP.target, H: 0.9, dir: GOOSEBUMP.dir }, glass: true, microtome: { axis: 'y', pos: GOOSEBUMP.pos }, goosebumps: true, highlights: ['arrector-pili', 'palisade'],
     caption: 'Cold or fear: tiny muscles tilt each hair upright and raise a bump around it.' },
   { label: 'Sweat gland', view: { target: 'E000.coil', H: 1.0 }, glass: true, highlights: ['eccrine-coil', 'eccrine-duct', 'acrosyringium'],
     caption: '108 sweat glands coil at the dermis-fat border; their ducts open straight onto the skin.' },
@@ -86,6 +146,11 @@ const STOPS = [
   // x 1.3470, 0.9 um behind the face; its own Voronoi cell holds the cut, 4.4 um from any neighbour), so the pale clear
   // cell with its dendrite sits among the basal keratinocytes with their melanin caps and a Langerhans cell above it.
   // 'brick:melanocyte' picked whichever melanocyte was nearest the PREVIOUS view's target (not deterministic per stop)
+  // (LM) unchanged view: the face now draws the melanocyte as a rounded clear cell on the basement membrane with a
+  // round nucleus, sparse granules and thin pigmented dendrites up the seams, and the Langerhans cell (site 2.6 um
+  // behind the face, spinous row 0) as one lobulated body with an indented nucleus and pale processes (micro/lattice.js
+  // rowCellAt, glsl/pathology.glsl.js); the old split of that cell was a second Langerhans cell of row 2 where the
+  // local spinous row count changes from 2 to 3 (lcBelow now hides the upper one of a stacked pair)
   { label: 'Pigment', view: { target: PIGMENT_TARGET, H: 0.05, dir: CUT_ON }, highlights: ['melanocyte', 'melanin-cap', 'langerhans'],
     caption: 'Melanocytes hand melanin to keratinocytes, which cap their nuclei against UV.' },
   // the sixteen layers are seen in section on the radial face, face-on (QC UX-10); from above they are one plate
@@ -125,8 +190,7 @@ export default {
     caption: s.caption,
     view: s.view,
     highlights: s.highlights,
-    ...(s.glass ? { overrides: { glass: true } } : {}),
-    ...(s.microtome ? { overrides: { microtome: s.microtome } } : {}),
+    ...(s.glass || s.microtome ? { overrides: { ...(s.glass ? { glass: true } : {}), ...(s.microtome ? { microtome: s.microtome } : {}) } } : {}),
   })),
   sources: ['sandby2003', 'taylor2013', 'otberg2004', 'jonsson2017', 'seago1985', 'braverman2000', 'montagna1974'],
   caveats: [
@@ -149,14 +213,10 @@ export default {
     }
   },
 
-  /** PURE: stop 6 holds the goosebump state (§4.0); everything else is the baseline. */
+  /** PURE: stop 6 plays the goosebump pulse on the stop's own clock (§4.0); everything else is the baseline. */
   update(state, sec) {
     const stop = Math.min(Math.floor(sec), STOPS.length - 1)
-    if (stop === GOOSEBUMP_STOP) {
-      const hair = state.zones[0].fields.hair
-      hair.apmAmbient = 1
-      hair.apm = 1
-    }
+    if (stop === GOOSEBUMP_STOP) state.zones[0].fields.hair.apm = goosebumpApm(sec)
   },
 
   exit() {
@@ -169,3 +229,5 @@ export default {
 export const TOUR_STOPS = STOPS
 /** Stop 5's resting follicle and its section (tools / tests). */
 export const TOUR_RESTING = RESTING
+/** Stop 6's follicle, microtome position, view and hair.apm(sec) (tools / tests). */
+export const TOUR_GOOSEBUMP = Object.freeze({ ...GOOSEBUMP, apmAt: goosebumpApm })

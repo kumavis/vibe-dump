@@ -338,6 +338,17 @@ varying float vSdpHalo;
 `
 
 export const FOLLICLE_FS_COLOR = /* glsl */ `
+#if NUM_CLIPPING_PLANES > 0
+// (LM) a follicle mesh cut by a section plane stops 0.6 um + 1.5 px behind it: the sheath, club and germ surfaces met
+// the opaque face at its own depth and z-fought through it as dotted lines along the sac edges (tour stop 5). The face
+// draws the exact section of the same structures (capsules), so nothing is lost.
+{
+  float sdpPx = max(length(dFdx(vClipPosition)), length(dFdy(vClipPosition)));
+  for (int i = 0; i < UNION_CLIPPING_PLANES; i++) {
+    if (dot(vClipPosition, clippingPlanes[i].xyz) > clippingPlanes[i].w - (0.0006 + 1.5 * sdpPx)) discard;
+  }
+}
+#endif
 #include <color_fragment>
 diffuseColor.rgb = mix(diffuseColor.rgb, vSdpHE, uSdpHE);
 diffuseColor.rgb = mix(diffuseColor.rgb, uSdpErythema, clamp(vSdpHalo, 0.0, 1.0) * 0.45 * (1.0 - uSdpHE));

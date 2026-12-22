@@ -504,6 +504,17 @@ vec3 sda_kindColour(int kind, float rn, float idh, vec3 p, vec3 axis, vec3 bg, f
     // (FF-V3, shading only) the sac was pale on pale against the dermis: the outermost (basal, palisaded) root-sheath
     // cells and the connective-tissue sheath are toned down so the follicle's outline reads; H&E unchanged
     float seam = he ? 0.0 : smoothstep(0.7, 0.86, rn);
+    // (LM, living, shading only) the root sheath a shade deeper (x0.9) so the near-white club it holds, the hair shaft
+    // and the gland read against it; it stays lighter than the papillary dermis
+    if (!he) ors *= 0.9;
+    // (LM) the secondary germ of a resting follicle and the catagen cord (CATAGEN_CORD): small, tightly packed basaloid
+    // cells, so a denser, slightly lilac tone with crowded nuclei (~7 um cells) where the ORS is pale and glycogen-clear
+    if (kind == SDA_K_CATAGEN_CORD) {
+      vec3 cv = sda_voronoi2((p.xz + p.yz) / 0.007, 0xA50Bu);
+      float nuc = (1.0 - smoothstep(0.22, 0.34, cv.x)) * (1.0 - smoothstep(0.3, 0.7, px / 0.007));
+      ors = mix(ors, sda_pal(SDA_L_CELL_NUCLEUS, SDA_H_NUCLEI), he ? 0.3 : 0.26);
+      ors = mix(ors, sda_pal(SDA_L_CELL_NUCLEUS * 0.8, SDA_H_NUCLEI * 0.85), 0.45 * nuc);
+    }
     return mix(ors * (1.0 - 0.14 * seam), sda_pal(SDA_L_COLLAGEN_BUNDLE, SDA_H_COLLAGEN) * (he ? 1.0 : 0.74), smoothstep(0.88, 0.94, rn));
   }
   if (kind == SDA_K_INFUNDIBULUM) {
@@ -514,9 +525,31 @@ vec3 sda_kindColour(int kind, float rn, float idh, vec3 p, vec3 axis, vec3 bg, f
     // matrix with the pigmented cap (anagen)
     return rn < 0.75 ? sda_pal(SDA_L_HAIR_BULB, mix(SDA_H_CYTOPLASM, SDA_H_NUCLEI, 0.55)) : sda_pal(mix(SDA_L_VIABLE_EPIDERMIS, SDA_L_CELL_CYTOPLASM, 0.3), SDA_H_CYTOPLASM);
   }
-  if (kind == SDA_K_HAIR_PAPILLA) return sda_pal(SDA_L_HAIR_PAPILLA, mix(SDA_H_COLLAGEN, SDA_H_NUCLEI, 0.2));
-  // (FF-V3, shading only) the club's keratin gets a toned rim so the pale club reads inside the pale sheath
-  if (kind == SDA_K_CLUB) return sda_pal(SDA_L_HAIR_CLUB, SDA_H_STRATUMCORNEUM) * (he ? 1.0 : 1.0 - 0.28 * smoothstep(0.72, 0.97, rn));
+  if (kind == SDA_K_HAIR_PAPILLA) {
+    // (LM) a compact ball of papilla fibroblasts: their nuclei (~9 um apart) speckle it at meso zoom
+    vec3 cv = sda_voronoi2((p.xz + p.yz) / 0.009, 0xA50Cu);
+    float nuc = (1.0 - smoothstep(0.24, 0.36, cv.x)) * (1.0 - smoothstep(0.3, 0.7, px / 0.009));
+    vec3 pc = sda_pal(SDA_L_HAIR_PAPILLA, mix(SDA_H_COLLAGEN, SDA_H_NUCLEI, 0.2));
+    pc = mix(pc, sda_pal(mix(SDA_L_HAIR_PAPILLA, SDA_L_CELL_NUCLEUS, 0.6) * 0.66, SDA_H_NUCLEI), 0.65 * nuc);
+    // its basement membrane / glassy sheath: a thin collagen rim (~1.5 px, never under 1.5 um)
+    float w = max(1.5 * px, 0.0015) / max(rad, 1e-6);
+    return mix(pc, sda_pal(SDA_L_COLLAGEN_BUNDLE, SDA_H_COLLAGEN) * (he ? 1.0 : 0.74), smoothstep(1.0 - 1.3 * w, 1.0 - 0.3 * w, rn));
+  }
+  if (kind == SDA_K_CLUB) {
+    vec3 cc = sda_pal(SDA_L_HAIR_CLUB, SDA_H_STRATUMCORNEUM);
+    if (he) return cc;
+    // (LM, living, shading of the palette's hairClub only) dead, unpigmented keratin: brighter than the glycogen-pale
+    // sheath around it (it read grey on peach), with fibrils along the hair axis (~2.5 um, as the cortex it ends) and
+    // a crisp 1-2 px trichilemmal-keratin outline instead of FF-V3's broad grey rim
+    vec3 u = normalize(cross(axis, abs(axis.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 v = cross(axis, u);
+    float fib = sd_valueNoise2(vec2(dot(p, u), dot(p, v)) / 0.0025, 0xA50Du);
+    float fv = 1.0 - smoothstep(0.35, 0.8, px / 0.0025);
+    cc *= 1.32 + 0.1 * fv * fib; // > 1 on purpose: the face's tone mapping compresses it to a near-white cream
+    float w = max(1.5 * px, 1e-6) / max(rad, 1e-6);
+    float rim = smoothstep(1.0 - 1.6 * w, 1.0 - 0.4 * w, rn);
+    return mix(cc, sda_pal(SDA_L_HAIR_CLUB * vec3(0.78, 0.74, 0.68), SDA_H_STRATUMCORNEUM), 0.8 * rim);
+  }
   if (kind == SDA_K_SEBACEOUS) {
     float lob = sda_voronoi2((p.xy + p.yz) / 0.015, 0xA504u).y;
     vec3 c = sda_pal(SDA_L_SEBACEOUS_GLAND, mix(SDA_H_FAT, SDA_H_CYTOPLASM, 0.4));

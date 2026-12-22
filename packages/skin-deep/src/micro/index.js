@@ -367,7 +367,7 @@ function cutPlaneAt(T, tol = 0.06) {
 /** (FF) Where the plane slices instance i of a kind block, or null when it does not cut through the body (an
  * ellipsoid at >= ~85 % of its widest slice): ellipsoids by their section centre (A A^T n), fibres by the point where they cross the plane, row
  * cells when their own Voronoi cell of the row lattice holds the projected centre (what the face mosaic draws). */
-function sliceOf(kd, i, plane) {
+function sliceOf(kd, i, plane, kind) {
   const d = kd.data
   const o = i * STRIDE
   const p = instanceWorld(kd, i)
@@ -398,6 +398,27 @@ function sliceOf(kd, i, plane) {
     const nb = lat.nearest2(a, S, q[0], q[1])
     // (instance xy is stored as float32: ~0.5 nm at |y| = 5; sites are >= 9 um apart)
     if (Math.abs(nb.site.x - d[o + OFF.T]) > 1e-5 || Math.abs(nb.site.y - d[o + OFF.T + 1]) > 1e-5 || nb.edge < 1.5) return null
+    // (LM) the face must cut what the label names: a keratinocyte's nucleus near its middle (the pin sat on cytoplasm
+    // of cells whose nucleus lay off the face; the 'DNA damage marker' pin needs a nucleus that carries the marks), a
+    // Langerhans cell's body (the face draws it as its own body, lattice.js rowCellAt)
+    const dk = Math.abs(p[k] - c) / 0.001
+    if (kind === CELL.langerhans) {
+      if (dk > 0.6 * lat.LC_BODY_UM[0]) return null
+      const st = M.ctx.state
+      const f = sampleTissue(st, q[0], q[1])
+      if (lat.lcBelow(row, d[o + OFF.T], d[o + OFF.T + 1], lat.mosaicFields(f))) return null // not drawn on the face
+      q[2] = lat.lcBody(row, layerStackF(q[0], q[1], f, st)).cz // the body's height (lattice.js lcBody)
+    } else {
+      const nu = lat.NUCLEUS[kind]
+      if (nu && dk > 0.55 * nu[0]) return null
+    }
+    return q
+  }
+  // (LM) the melanocyte's instance is a 60 um star: the face draws its 9 um body, so the face must cut that body
+  if (kind === CELL.melanocyte) {
+    if (Math.abs(p[k] - c) / 0.001 > 0.6 * lat.MEL_BODY_UM) return null
+    const q = [...p]
+    q[k] = c
     return q
   }
   // ellipsoid: columns of the instance matrix are its semi-axis vectors (mm); Sigma = A A^T
@@ -457,7 +478,7 @@ function slicedNearest(kind, T, plane) {
     order.sort((a, c) => a[0] - c[0])
     for (const [, i] of order) {
       if (++checks > 1500) break
-      const q = sliceOf(kd, i, plane)
+      const q = sliceOf(kd, i, plane, kind)
       if (!q || structureAt(q)) continue
       const dd = inPlane(q[0], q[1], q[2])
       if (dd < bestD) {

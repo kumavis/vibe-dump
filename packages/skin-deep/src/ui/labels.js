@@ -50,6 +50,26 @@ const RINGS = [1, 2, 3.4]
 function overlaps(a, b, pad) {
   return a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y
 }
+/** Does the segment (x0, y0) - (x1, y1) cross the rectangle r (Liang-Barsky)? A leader runs from its dot to the
+ * nearest point of its chip; LM: neither may it pass under another chip, nor a chip sit on another leader. */
+function segHitsRect(x0, y0, x1, y1, r) {
+  let t0 = 0
+  let t1 = 1
+  const dx = x1 - x0
+  const dy = y1 - y0
+  for (const [pp, q] of [[-dx, x0 - r.x], [dx, r.x + r.w - x0], [-dy, y0 - r.y], [dy, r.y + r.h - y0]]) {
+    if (pp === 0) {
+      if (q < 0) return false
+      continue
+    }
+    const t = q / pp
+    if (pp < 0) t0 = Math.max(t0, t)
+    else t1 = Math.min(t1, t)
+    if (t0 > t1) return false
+  }
+  return true
+}
+const leaderOf = (k, rect) => [k.ax, k.ay, Math.min(Math.max(k.ax, rect.x), rect.x + rect.w), Math.min(Math.max(k.ay, rect.y), rect.y + rect.h)]
 
 /**
  * declutter(cands, { cap, bounds, obstacles, centre, gap, pad }) -> [{ id, placed, x, y, w, h, ax, ay }]
@@ -71,7 +91,9 @@ export function declutter(cands, { cap = 12, ctxCap = Infinity, bounds, obstacle
     if (k.chip && placed.length < cap && (!k.context || nCtx < ctxCap)) {
       const pref = Math.atan2(k.ay - c.y, k.ax - c.x)
       const angles = SLOT_ANGLES.slice().sort((a, b) => angDist(a, pref) - angDist(b, pref) || a - b)
-      outer: for (const ring of RINGS) {
+      // (LM) first pass: also keep the chip off every placed leader and its own leader off every placed chip; the
+      // second pass is the old rule (chips and dots only), so no label loses its chip to this
+      outer: for (const strict of [true, false]) for (const ring of RINGS) {
         const r = (k.gap ?? gap) * ring
         for (const ang of angles) {
           const cx = Math.cos(ang)
@@ -84,6 +106,11 @@ export function declutter(cands, { cap = 12, ctxCap = Infinity, bounds, obstacle
           if (x < bounds.x0 || y < bounds.y0 || x + k.w > bounds.x1 || y + k.h > bounds.y1) continue
           if (placed.some((p) => overlaps(rect, p, pad))) continue
           if (obstacles.some((o) => o.id !== k.id && overlaps(rect, o, 0))) continue
+          if (strict) {
+            const own = leaderOf(k, rect)
+            if (placed.some((p) => segHitsRect(...own, p) || segHitsRect(...p.leader, rect))) continue
+          }
+          rect.leader = leaderOf(k, rect)
           slot = rect
           break outer
         }
@@ -212,6 +239,7 @@ const RETRY_NULL_MS = 600 // anchors that were not resolvable (bricks not stream
 // mosaic slice, so a centre within about one cell of the face), in the stratum corneum seen from above, in
 // air along the line of sight (a wound bed), or in Glass. A basal cell 70 um under an opaque surface is not labelled.
 const CELL_NEAR_MM = 0.015
+const CUT_BODY_MM = { melanocyte: 0.004 } // the face cuts the 9 um body (micro/lattice.js MEL_BODY_UM); see SPEC-ERRATA LM-Q3 for Langerhans cells
 const CELL_SC_SLACK_MM = 0.001
 const DOT_RIM = 5.5 // px: a leader starts at the rim of its anchor dot (8 px dot + 1.5 px ring), not under it
 const ALT_TESTS = 8 // nearest-instance fallback: visibility tests on the instances nearest the screen centre
@@ -604,7 +632,10 @@ export function createLabels(ctx) {
     if (typeof ref === 'string' && ref.startsWith('brick:')) {
       const T = view?.target
       const dist = (q) => (T ? Math.hypot(q[0] - T[0], q[1] - T[1], q[2] - T[2]) : 0)
-      if (!p || dist(p) > Math.max(0.02, 0.5 * (view?.H ?? 1))) {
+      // (LM) 0.9 H, about the half-diagonal of the field (was 0.5 H): on the sun +3 h cell view the resolver's
+      // face-cut melanocyte, 41 um to the side of the target at H 0.08, was dropped for a live one 7.5 um behind the
+      // face, which the section does not draw (its pin stood on plain basal cells)
+      if (!p || dist(p) > Math.max(0.02, 0.9 * (view?.H ?? 1))) {
         const q = nearestLive(ref.slice(6), view)
         if (q && (!p || dist(q) < dist(p))) p = q
       }
@@ -687,12 +718,24 @@ export function createLabels(ctx) {
     const cy = offY + r.y + r.h / 2
     const mt = display?.microtome ?? null
     const cands = []
+    // (LM) through Glass every instance behind the target shows too, and one far behind it can project nearer the
+    // centre than the one the view is aimed at (tour stop 6 at rest: F18's palisade, 4.2 mm behind F16's, took the
+    // 'Lanceolate nerve endings' pin, which then jumped to F16 as the hair rose). In Glass an instance's distance
+    // from the target's depth plane counts a quarter of its on-screen distance.
+    const T = vp.target
+    let fwd = null
+    if (display?.glass && Array.isArray(T) && vp.mmPerPx > 0) {
+      const f = [T[0] - camPos.x, T[1] - camPos.y, T[2] - camPos.z]
+      const len = Math.hypot(f[0], f[1], f[2])
+      if (len > 0) fwd = f.map((v) => v / len)
+    }
     for (const ref of altRefs(e)) {
       const p = resolveRef(ref)
       if (!p || removed(p, mt)) continue
       const s = project(p, vp.camera, r, offX, offY)
       if (!s || (main && underObstacle(s.ax, s.ay))) continue
-      cands.push({ p, ref, ax: s.ax, ay: s.ay, d: Math.hypot(s.ax - cx, s.ay - cy) })
+      const depth = fwd ? Math.abs((p[0] - T[0]) * fwd[0] + (p[1] - T[1]) * fwd[1] + (p[2] - T[2]) * fwd[2]) : 0
+      cands.push({ p, ref, ax: s.ax, ay: s.ay, d: Math.hypot(s.ax - cx, s.ay - cy) + (fwd ? (0.25 * depth) / vp.mmPerPx : 0) })
     }
     cands.sort((a, b) => a.d - b.d)
     let ghost = null
@@ -748,7 +791,7 @@ export function createLabels(ctx) {
             for (const { point: q } of list) near.push([(q[0] - T[0]) ** 2 + (q[1] - T[1]) ** 2 + (q[2] - T[2]) ** 2, q])
           }
           near.sort((a, b) => a[0] - b[0])
-          for (let i = 0; i < Math.min(near.length, 16); i++) pts.push(near[i][1])
+          for (let i = 0; i < Math.min(near.length, CUT_BODY_MM[e.def.anchor.slice(6)] ? 64 : 16); i++) pts.push(near[i][1])
         }
       }
       e.cellAlt ??= {}
@@ -1054,6 +1097,10 @@ export function createLabels(ctx) {
     if (Math.abs(p[0]) > 5.002 || Math.abs(p[1]) > 5.002) return null
     const pl = openPlanes(p, cam, mt, CELL_NEAR_MM)[0]
     if (pl) {
+      // (LM) a melanocyte / Langerhans cell is drawn on the face only where the face cuts its body (WP4 LM-4); one
+      // further behind is hidden by its neighbours' sections, and its pin stood on plain keratinocytes
+      const body = CUT_BODY_MM[typeof e.def.anchor === 'string' ? e.def.anchor.slice(6) : '']
+      if (body && pl.d > body) return null
       const q = [...p]
       q[pl.k] = pl.c
       return siteOk(e, q) ? q : null

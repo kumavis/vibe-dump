@@ -170,7 +170,9 @@ export function follicleModel(f) {
       const tClubT = D.clubDepth / sT
       m.tClub = vellus ? (len * tClubT) / D.telogenLen : tClubT
       m.germR = (DESIGN.germDiameter / 2) * k
-      m.tGermTop = m.tClub + m.clubR * 0.8
+      // (LM) the germ starts at the club's lower pole (the club ellipsoid / section capsule reach 1.5 clubR below its
+      // centre); at 0.8 clubR the sac had already narrowed to the germ around the club's lower half, which poked out
+      m.tGermTop = m.tClub + m.clubR * 1.5
       // the resting papilla is the deepest part: its lower pole at the follicle length (base 0.40 / 0.26 mm, §2.3)
       m.tPap = len - m.dpR
       m.tGermBot = m.tPap - m.dpR * 0.6
@@ -207,7 +209,8 @@ function orsProfile(m, t) {
   if (m.phase === 'telogen') {
     const sacR = m.clubR + 0.012 * m.k
     if (t <= m.tClub) return m.orsR + bulge + (sacR - m.orsR) * smooth(Math.max(0, m.tClub - 0.25), m.tClub, t)
-    if (t <= m.tGermBot) return sacR + (m.germR - sacR) * smooth(m.tClub, m.tGermTop + 0.02, t)
+    // the sac holds the whole club (its lower half included) and narrows to the germ below the club's pole
+    if (t <= m.tGermBot) return sacR + (m.germR - sacR) * smooth(m.tClub + m.clubR, m.tGermTop + 0.02 * m.k, t)
     // the condensed papilla below the germ
     const d = t - m.tPap
     return Math.max(m.germR * smooth(m.tPap, m.tGermBot, t), Math.sqrt(Math.max(0, m.dpR * m.dpR - d * d)))
@@ -415,6 +418,27 @@ export function samples(t0, t1, step) {
   return Array.from({ length: n + 1 }, (_, i) => t0 + ((t1 - t0) * i) / n)
 }
 
+/**
+ * clubBrush(m) -> [[p0, p1, r0, r1], ...]: the brush of a club hair, keratin fibrils that splay from the club's lower
+ * pole into the epithelial sac that anchors it (hair-pilosebaceous §6 "brush-like root"). Shared by the 3D mesh and the
+ * section capsules: the mesh has 14 around a terminal club (6 vellus), alternately short and long; the section only
+ * the pair in the follicle's lay plane (+-n, which a longitudinal section holds), terminal clubs only, at the shaft's
+ * priority: a club's grid cell must keep room for shaft, papilla, sheath and the plexus within tier 0's 16 taps.
+ */
+export function clubBrush(m, nb = m.vellus ? 6 : 14, phase0 = 0.5) {
+  const cc = m.axis(m.tClub)
+  const out = []
+  for (let j = 0; j < nb; j++) {
+    const ph = ((j + phase0) / nb) * 2 * Math.PI
+    const e = v3.add(v3.scale(m.n, Math.cos(ph)), v3.scale(m.b, Math.sin(ph)))
+    const long = j % 2 // long fibres reach deeper, short ones splay wider; all stay inside the sac (orsProfile)
+    const p0 = v3.mad(v3.mad(cc, m.a, m.clubR * 0.6), e, m.clubR * 0.6)
+    const p1 = v3.mad(v3.mad(cc, m.a, m.clubR * (1.25 + 0.2 * long)), e, m.clubR * (1.0 - 0.1 * long))
+    out.push([p0, p1, m.clubR * 0.2, m.clubR * 0.06])
+  }
+  return out
+}
+
 // ---------------------------------------------------------------------------------------------
 // Follicle meshes
 
@@ -473,15 +497,8 @@ export function addFollicleInner(acc, accT, m) {
     // club hair: white, brush-like root (unpigmented keratin), anchored at bulge level
     const cc = m.axis(m.tClub)
     acc.ellipsoid(cc, m.a, m.n, m.b, m.clubR * 1.5, m.clubR, m.clubR, { seg, rings: 6, fol, col: COL.club, he: COL_HE.club })
-    // brush fibres of the club: short keratin spikes into the sac wall
-    const nb = m.vellus ? 3 : 6
-    for (let j = 0; j < nb; j++) {
-      const ph = ((j + 0.5) / nb) * 2 * Math.PI
-      const e = v3.add(v3.scale(m.n, Math.cos(ph)), v3.scale(m.b, Math.sin(ph)))
-      const p0 = v3.mad(cc, m.a, m.clubR * 0.6)
-      const p1 = v3.mad(v3.mad(cc, m.a, m.clubR * 1.4), e, m.clubR * 0.9)
-      acc.tube([p0, p1], [m.clubR * 0.25, m.clubR * 0.08], { seg: 4, fol, col: COL.club, he: COL_HE.club })
-    }
+    // brush fibres of the club: short keratin spikes into the sac wall (clubBrush; the section draws two of them)
+    for (const [p0, p1, r0, r1] of clubBrush(m)) acc.tube([p0, p1], [r0, r1], { seg: 4, fol, col: COL.club, he: COL_HE.club })
     // dermal papilla (condensed, resting or rising)
     acc.ellipsoid(m.axis(m.tPap), m.a, m.n, m.b, m.dpR, m.dpR, m.dpR, { seg, rings: 6, fol, col: COL.papilla, he: COL_HE.papilla })
     if (m.phase === 'telogen') {
@@ -525,7 +542,10 @@ export function addCanalContents(acc, m) {
 
 export const PRIORITY = Object.freeze({
   // CLUB 10: the white club wins over the brown shaft it ends (QC A16)
-  HAIR_SHAFT: 9, HAIR_PAPILLA: 9, CLUB: 10, BULB: 8, CATAGEN_CORD: 8, SEBACEOUS_DUCT: 8, SEBACEOUS: 7, BULGE: 7,
+  // BULGE 6 (LM, was 7): the bulge is a short wider stretch of the same sheath; ranked above the isthmus / inferior
+  // capsules it sectioned as a separate sphero-cylinder whose CTS ring cut across the follicle (an oval ring around the
+  // club at stop 5 and around the bulge at the old stop 6); at equal priority the nearest axis wins (one outline)
+  HAIR_SHAFT: 9, HAIR_PAPILLA: 9, CLUB: 10, BULB: 8, CATAGEN_CORD: 8, SEBACEOUS_DUCT: 8, SEBACEOUS: 7, BULGE: 6,
   INFUNDIBULUM: 6, ISTHMUS: 6, FOLLICLE: 6, APM: 6, PALISADE: 4,
 })
 
@@ -543,7 +563,7 @@ function clubCaps(cap, m) {
 export function follicleCapsules(m) {
   const out = []
   const R = (t) => shellRadius(m, t)
-  const cap = (kind, t0, t1, r0, r1, sub) => out.push({ a: m.axis(t0), b: m.axis(t1), ra: r0, rb: r1 ?? r0, kind, id: `${m.id}.${sub}`, priority: PRIORITY[kind] })
+  const cap = (kind, t0, t1, r0, r1, sub, pri = PRIORITY[kind]) => out.push({ a: m.axis(t0), b: m.axis(t1), ra: r0, rb: r1 ?? r0, kind, id: `${m.id}.${sub}`, priority: pri })
   cap('INFUNDIBULUM', 0, m.tDuct, R(0), R(m.tDuct), 'infundibulum')
   cap('ISTHMUS', m.tDuct, m.tBulge, R(m.tDuct), R(m.tBulge - 0.03), 'isthmus')
   cap('BULGE', m.tBulge - 0.04, m.tBulge + 0.04, R(m.tBulge), R(m.tBulge), 'bulge')
@@ -553,8 +573,19 @@ export function follicleCapsules(m) {
     cap('BULB', m.tBulb, m.tBulb, m.bulbR + m.cts, m.bulbR + m.cts, 'bulb')
     cap('HAIR_PAPILLA', m.tPap - (m.papH - m.papW) / 2, m.tPap + (m.papH - m.papW) / 2, m.papW / 2, m.papW / 2, 'papilla')
   } else if (m.phase === 'telogen') {
-    cap('FOLLICLE', m.tBulge, m.tGermBot, R(m.tBulge + 0.03), R((m.tClub + m.tGermBot) / 2), 'sac')
+    // (LM) the sac follows the mesh's own profile (shellRadius) in three cones instead of one cone from the bulge to
+    // the germ (which sectioned as a fat cone with no germ): wide around the club, narrowing below its pole into the
+    // secondary germ (CATAGEN_CORD kind: the basaloid epithelial strand below a club, telogen germ or catagen cord),
+    // which caps the papilla ball. Equal priorities: the nearest axis wins, so the chain sections as one outline.
+    // knots where the profile bends: bulge, start of the narrowing below the club, germ top, germ base (three cones:
+    // tier 0 lists only 16 capsules per grid cell and the superficial plexus shares the club's cells)
+    const ts = [m.tBulge, m.tClub + m.clubR, m.tGermTop, m.tGermBot]
+    for (let i = 0; i + 1 < ts.length; i++) {
+      const germ = ts[i] >= m.tGermTop - 1e-9
+      cap(germ ? 'CATAGEN_CORD' : 'FOLLICLE', ts[i], ts[i + 1], R(ts[i]), R(ts[i + 1]), germ ? 'germ' : 'sac', germ ? PRIORITY.FOLLICLE : undefined)
+    }
     clubCaps(cap, m)
+    if (!m.vellus) for (const [p0, p1, r0, r1] of clubBrush(m, 2, 0)) out.push({ a: p0, b: p1, ra: r0, rb: r1, kind: 'CLUB', id: `${m.id}.club`, priority: PRIORITY.HAIR_SHAFT })
     cap('HAIR_PAPILLA', m.tPap, m.tPap, m.dpR, m.dpR, 'papilla')
   } else {
     cap('FOLLICLE', m.tBulge, m.tClub, R(m.tBulge + 0.03), R(m.tClub), 'inferior')

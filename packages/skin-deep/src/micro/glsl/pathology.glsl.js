@@ -13,7 +13,7 @@ import { glf, glu } from '../../core/glsl/hash.glsl.js'
 import { PATH, PATH_SEEDS } from '../pathology.js'
 import { DERMIS_CONST as D } from '../dermis-cells.js'
 import { gl, glHe, v3, lin, linHe, mixc, alphaOf } from '../colors.js'
-import { LATTICE_CONST as LC, ROW_LATTICES, LAT3, MAST_UM, MAC_UM } from '../lattice.js'
+import { LATTICE_CONST as LC, ROW_LATTICES, LAT3, MAST_UM, MAC_UM, LC_BODY_UM, MEL_BODY_UM } from '../lattice.js'
 
 const M = ZONEF_MACROS
 const TUMOUR_TEXEL = slotTexel(PACK.find((r) => r[0] === 'tumour.kind')[1])
@@ -279,6 +279,38 @@ vec4 sdm_resident(vec3 p, LayerStack s, float aa, bool he, float degran, out flo
   return acc;
 }
 
+// (LM) dendrites of one cell on a cut face: ep = in-plane offset (um) of p from the cell centre (x along the face, y up),
+// sn = in-plane normal of the nearest cell border, edge = distance to it (um). N processes at angles spread over
+// [a0, a1] (jittered), each a straight root out of the body (r0 um) that then follows the seams lying along its
+// direction inside a narrow cone, tapering 0.9 -> 0.35 um half-width to its tip (reach x 0.65-1). (core, core + rim).
+vec2 sdm_dendrites(vec2 ep, vec2 sn, float edge, float r0, float reach, float a0, float a1, int N, float seed, float aa) {
+  vec2 o = vec2(0.0);
+  for (int q = 0; q < 5; q++) {
+    if (q >= N) break;
+    float hq = fract(seed * 97.31 + float(q) * 0.6180339);
+    float ph = mix(a0, a1, (float(q) + 0.5) / float(N)) + 0.5 * (hq - 0.5) * (a1 - a0) / float(N);
+    vec2 dir = vec2(cos(ph), sin(ph));
+    float Rq = reach * (0.65 + 0.35 * fract(hq * 7.13));
+    float t = dot(ep, dir);
+    if (t < 0.7 * r0 || t > Rq) continue;
+    float perp = abs(ep.x * dir.y - ep.y * dir.x);
+    float u = clamp((t - r0) / max(1.0, Rq - r0), 0.0, 1.0);
+    float w = max(mix(0.42, 0.2, u), 0.6 * aa);
+    float band = 0.9 + 0.12 * max(0.0, t - r0);
+    float inBand = 1.0 - smoothstep(0.6 * band, band, perp);
+    float follow = 1.0 - smoothstep(0.45, 0.8, abs(dot(sn, dir)));
+    float tipFade = 1.0 - smoothstep(0.5 * Rq, Rq, t);
+    float seamF = follow * inBand * tipFade;
+    // root: a short tapering process out of the body (to ~1.5 um past it)
+    float stub = 1.0 - smoothstep(r0 + 0.3, r0 + 1.6, t);
+    float ws = w * (1.2 - 0.6 * clamp((t - 0.7 * r0) / (0.3 * r0 + 1.6), 0.0, 1.0));
+    float core = max(seamF * (1.0 - smoothstep(0.55 * w, 0.55 * w + aa, edge)), stub * (1.0 - smoothstep(0.55 * ws, 0.55 * ws + aa, perp)));
+    float full = max(seamF * (1.0 - smoothstep(w, w + aa, edge)), stub * (1.0 - smoothstep(ws, ws + aa, perp)));
+    o = max(o, vec2(core, full));
+  }
+  return o;
+}
+
 vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
   vec4 acc = vec4(0.0);
   if (uTier == 0 && uViewH > ${glf(0.5)}) return acc;
@@ -291,10 +323,11 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
   // ---------------- viable epidermis ----------------
   if (layer == SD_LAYER_SB || layer == SD_LAYER_SS || layer == SD_LAYER_SG) {
     SdmRowCell c;
-    if (sdm_rowCell(p, layer, f, s, mmPerPx, c)) {
+    bool cellOk = sdm_rowCell(p, layer, f, s, mmPerPx, c);
+    if (cellOk) {
       vec3 d = vec3(p.xy - c.o.xy, p.z - c.zc) * 1000.0;
       vec2 ax = sdm_nucleusAxes(c.kind, layer, c.k, c.rowH * 1000.0);
-      float nucIn = sdm_ellipsoidMask(d, ax.x, ax.y, aa);
+      float nucIn = sdm_rowNucleus(c, p, layer, aa);
       float melanin = ${M['epi.melanin']}(f);
       float ipd = ${M['epi.ipd']}(f);
       vec3 mel = mix(${MEL_LIVING}, ${MEL_DARK} * 0.7, 0.85 * ipd); // immediate pigment darkening
@@ -311,13 +344,22 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
         acc = sdm_over(acc, mel, capCover * shell * speck);
       }
       bool melc = c.kind == SDM_CELL_MELANOCYTE;
+      // (LM) the two residents are their own bodies on the face (lattice rowCellAt), not keratinocyte tiles. Inside the
+      // outline (kept: the fill fades in over the first 0.6 um) and around the nucleus (drawn by the mosaic):
+      float bodyIn = smoothstep(0.0, 0.6, c.edge) * (1.0 - nucIn);
       if (melc) {
-        // melanocyte: a pale "clear cell" (retracted cytoplasm) among the basal keratinocytes, fine melanin granules
-        acc = sdm_over(acc, he ? vec3(0.97, 0.93, 0.95) : mix(${gl('viableEpidermis')}, vec3(1.0), 0.45), 0.4 * (1.0 - nucIn) * smoothstep(0.3, 1.2, c.edge));
-        if (c.edge > 0.6) {
-          float speck = sdm_granules2(sdm_faceUv(p, d), 0.6, 0.6, 22u, aa, 0.45);
-          acc = sdm_over(acc, mel, 0.8 * min(1.2, melanin) * speck * (1.0 - nucIn)); // (FF-V4) 0.35: the cell that MAKES the pigment showed paler granules than its neighbours' caps
-        }
+        // melanocyte: a rounded pale "clear cell" on the basement membrane; it exports its melanosomes, so its own
+        // cytoplasm holds only a sparse scatter of granules (its neighbours' supranuclear caps are much denser)
+        acc = sdm_over(acc, he ? vec3(0.97, 0.94, 0.95) : mix(${gl('viableEpidermis')}, vec3(1.0), 0.5), 0.62 * bodyIn);
+        float speck = sdm_granules2(sdm_faceUv(p, d) + c.o.id * 61.0, 0.65, 0.16, 22u, aa, 0.08);
+        acc = sdm_over(acc, mel, 0.75 * min(1.2, melanin) * speck * bodyIn);
+        acc = sdm_over(acc, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.75, 0.3 * nucIn); // small dark round nucleus
+      }
+      if (c.kind == SDM_CELL_LANGERHANS) {
+        // Langerhans cell: lobulated pale body (Birbeck granules are below light microscopy), indented nucleus
+        acc = sdm_over(acc, he ? vec3(0.96, 0.94, 0.97) : mix(${gl('viableEpidermis')}, vec3(0.96, 0.96, 1.0), 0.55), 0.75 * bodyIn);
+        acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.8 : ${gl('cellNucleus')} * 0.6, 0.4 * (1.0 - smoothstep(0.15, 0.55 + aa, c.edge))); // its own outline
+        acc = sdm_over(acc, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.8, 0.3 * nucIn);
       }
       float cpd = ${M['epi.cpd']}(f);
       float melCpd = ${MEL_CPD};
@@ -366,31 +408,64 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
         acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.85 : mix(${gl('cellNucleus')}, ${MEL_DARK}, 0.3) * 0.7, 0.85 * kh * (1.0 - nucIn));
       }
     }
-    // basal melanocyte dendrites (QC SC-11): 4 thin pigmented processes from each melanocyte along the basal row,
-    // rising into the lower spinous layer; length ~2 cells x epi.dendricity (packed when core carries it)
-    if ((layer == SD_LAYER_SB || layer == SD_LAYER_SS) && SDM_A_SB / mmPerPx > ${glf(LC.MOSAIC_MIN_PX)} && p.z > s.dej - 0.002 && p.z < s.sbTop + 0.012) {
-      SdmLat Lb = sdm_rowLattice(SD_LAYER_SB, 0);
-      int j0 = int(floor(p.y / (SDM_R3 * Lb.a) - Lb.oy / SDM_R3 + 0.5));
-      int i0 = int(floor(p.x / Lb.a - Lb.ox - 0.5 * float(j0) + 0.5));
-      float dend = clamp(${DENDRICITY}, 0.5, 3.0);
-      float Lden = min(2.4 * Lb.a, 0.018 * dend);
-      float zb = 0.5 * (s.sbTop + s.dej);
+    // (LM) dendrites on the face, threading between the keratinocytes along their seams (the old straight 3D segments
+    // sliced into dark blobs on the melanocyte's own nucleus and smears across its neighbours). Melanocytes: ~4
+    // pigmented processes rising from the basal layer to the mid-spinous layer, reach ~20 um x epi.dendricity (QC SC-11);
+    // Langerhans cells (spinous rows 0-2): ~5 pale processes in all directions, ~16 um. Faded by how far the cell centre
+    // lies from the face. Only outside the residents' own bodies.
+    if (cellOk && c.res == 0) {
+      vec3 nf = sdm_faceNormal(p);
+      vec3 fu = normalize(cross(nf, vec3(0.0, 0.0, 1.0)));
+      vec2 sn = vec2(dot(c.nrm, fu), c.nrm.z);
+      sn = dot(sn, sn) > 1e-6 ? normalize(sn) : vec2(0.0);
       float melanin = ${M['epi.melanin']}(f);
-      vec3 mel = mix(${MEL_LIVING}, ${MEL_DARK} * 0.7, 0.85 * ${M['epi.ipd']}(f));
-      for (int dj = -2; dj <= 2; dj++)
-        for (int di = -2; di <= 2; di++) {
-          SdmSite o = sdm_hexSite(Lb, i0 + di, j0 + dj);
-          if (o.u1 >= min(0.5, ${glf(LC.MEL_FRAC)}) || (sdm_inTouchDome(o.xy) && o.u1 < ${glf(LC.MERKEL_FRAC)})) continue;
-          if (length(p.xy - o.xy) > Lden + 0.002) continue;
-          for (int q = 0; q < 4; q++) {
-            float ang = 6.2832 * (float(q) / 4.0 + o.u3 + 0.13 * sin(float(q) * 7.0 + o.id * 31.0));
-            vec3 a0 = vec3(o.xy, zb);
-            vec3 a1 = vec3(o.xy + vec2(cos(ang), sin(ang)) * Lden * (0.7 + 0.3 * fract(o.id * 13.0 + float(q) * 0.37)), zb + 0.004 + 0.002 * float(q & 1));
-            float dd = sdm_segDist3(p, a0, a1) * 1000.0;
-            float rr = mix(0.7, 0.3, clamp(length(p.xy - o.xy) / max(1e-6, Lden), 0.0, 1.0));
-            acc = sdm_over(acc, mel, (0.55 + 0.35 * min(1.0, melanin)) * (1.0 - smoothstep(rr - aa, rr + aa, dd)));
+      if ((layer == SD_LAYER_SB || layer == SD_LAYER_SS) && p.z < s.sbTop + 0.02) {
+        SdmLat Lb = sdm_rowLattice(SD_LAYER_SB, 0);
+        int j0 = int(floor(p.y / (SDM_R3 * Lb.a) - Lb.oy / SDM_R3 + 0.5));
+        int i0 = int(floor(p.x / Lb.a - Lb.ox - 0.5 * float(j0) + 0.5));
+        float reach = min(2.4 * Lb.a * 1000.0, 20.0 * clamp(${DENDRICITY}, 0.5, 3.0));
+        float rzM = min(${glf(MEL_BODY_UM)}, 0.46 * (s.sbTop - s.dej) * 1000.0);
+        float zb = s.dej + (rzM + 0.3) * 0.001;
+        vec3 mel = mix(${MEL_LIVING}, ${MEL_DARK} * 0.7, 0.85 * ${M['epi.ipd']}(f));
+        for (int dj = -2; dj <= 2; dj++)
+          for (int di = -2; di <= 2; di++) {
+            vec3 xyu = sdm_hexXYU(Lb, i0 + di, j0 + dj);
+            if (sdm_specialOf(SD_LAYER_SB, 0, xyu) != 1) continue;
+            vec3 e = (p - vec3(xyu.xy, zb)) * 1000.0;
+            float dn = dot(e, nf);
+            vec2 ep = vec2(dot(e, fu), e.z);
+            if (abs(dn) > 12.0 || length(ep) > reach + 2.0) continue;
+            SdmSite o = sdm_hexSite(Lb, i0 + di, j0 + dj);
+            vec2 dd = sdm_dendrites(ep, sn, c.edge, ${glf(MEL_BODY_UM)}, reach, 0.75, 2.39, 3, o.id, aa);
+            float fade = exp(-dn * dn / 40.0);
+            acc = sdm_over(acc, he ? ${MEL_LIVING} * 0.8 : mel * 0.8, 0.35 * fade * dd.y);
+            acc = sdm_over(acc, he ? ${MEL_LIVING} : mel, (0.45 + 0.3 * min(1.0, melanin)) * fade * dd.x);
           }
+      }
+      if (layer == SD_LAYER_SB || layer == SD_LAYER_SS || layer == SD_LAYER_SG) {
+        if (s.sgBot - s.sbTop > 1e-6) for (int k = 0; k < ${LC.LC_ROWS}; k++) {
+          vec3 b = sdm_lcBody(k, s);
+          if (abs(p.z - b.x) * 1000.0 > 18.0) continue;
+          SdmLat L = sdm_rowLattice(SD_LAYER_SS, k);
+          int j0 = int(floor(p.y / (SDM_R3 * L.a) - L.oy / SDM_R3 + 0.5));
+          int i0 = int(floor(p.x / L.a - L.ox - 0.5 * float(j0) + 0.5));
+          for (int dj = -1; dj <= 1; dj++)
+            for (int di = -1; di <= 1; di++) {
+              vec3 xyu = sdm_hexXYU(L, i0 + di, j0 + dj);
+              if (sdm_specialOf(SD_LAYER_SS, k, xyu) != 2) continue;
+              vec3 e = (p - vec3(xyu.xy, b.x)) * 1000.0;
+              float dn = dot(e, nf);
+              vec2 ep = vec2(dot(e, fu), e.z);
+              if (abs(dn) > 12.0 || length(ep) > 18.0) continue;
+              SdmSite o = sdm_hexSite(L, i0 + di, j0 + dj);
+              float a0 = 6.2831853 * o.u3;
+              vec2 dd = sdm_dendrites(ep, sn, c.edge, ${glf(LC_BODY_UM[0])}, 16.0, a0, a0 + 6.2831853 * 0.8, 5, o.id, aa);
+              float fade = exp(-dn * dn / 50.0);
+              acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.8 : ${gl('cellNucleus')} * 0.55, 0.4 * fade * dd.y);
+              acc = sdm_over(acc, he ? vec3(0.96, 0.94, 0.97) : mix(${gl('viableEpidermis')}, vec3(0.96, 0.96, 1.0), 0.55), 0.8 * fade * dd.x);
+            }
         }
+      }
     }
     // spongiotic microvesicles (pathology.js inVesicle)
     float vp = min(1.0, ${M['epi.microvesiclesPerMm2']}(f) * ${glf(PATH.VES_A * PATH.VES_A)});

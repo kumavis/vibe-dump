@@ -444,7 +444,8 @@ for (const r of tourRows) {
   ok(kf.sec === k, `stop ${r.k}: keyframe at sec ${k}`)
   ok(kf.caption === r.caption, `stop ${r.k}: caption verbatim`)
   ok(wordCount(kf.caption) <= 18, `stop ${r.k}: caption <= 18 words (${wordCount(kf.caption)})`)
-  ok(eq(kf.highlights, r.highlights), `stop ${r.k}: highlights ${r.highlights.join(', ')}`)
+  // (LM) a QC-amended stop may add pins after the §4.0 highlights (stop 5: the papilla under the club)
+  ok(amended ? eq(kf.highlights.slice(0, r.highlights.length), r.highlights) : eq(kf.highlights, r.highlights), `stop ${r.k}: highlights ${kf.highlights.join(', ')}`)
   // view column: "target[ dir words], H n[, dir (a,b,c) | face-on | side view | glass[ on]]"
   const parts = r.view.split(', ')
   const glass = parts.some((p) => /^glass( on)?$/.test(p)) || /glass/.test(r.changes)
@@ -464,11 +465,13 @@ for (const r of tourRows) {
   else ok(eq(kf.overrides ?? null, glass ? { glass: true } : null), `stop ${r.k}: ${glass ? 'glass on (keyframe override)' : 'no display override'}`)
   for (const t of [(k + 0.5) / 13, k / 13]) {
     const s = eng.evaluate('anatomy-tour', {}, t)
-    ok(s.keyframeIndex === k && s.caption === r.caption && eq(s.highlights, r.highlights), `stop ${r.k} at t = ${t.toFixed(4)}: keyframe ${k} meta applied`)
+    ok(s.keyframeIndex === k && s.caption === r.caption && eq(s.highlights, kf.highlights), `stop ${r.k} at t = ${t.toFixed(4)}: keyframe ${k} meta applied`)
     ok(s.overrides.glass === (kf.overrides?.glass ?? null), `stop ${r.k} at t = ${t.toFixed(4)}: overrides.glass = ${kf.overrides?.glass ?? 'null'}`)
     const hair = s.zones[0].fields.hair
     const gb = r.k === 6
-    ok(hair.apm === (gb ? 1 : 0) && hair.apmAmbient === (gb ? 1 : 0), `stop ${r.k}: hair.apm ${hair.apm}, apmAmbient ${hair.apmAmbient}${gb ? ' (goosebumps, deterministic when frozen)' : ''}`)
+    // (LM) stop 6 plays the goosebump pulse on its own clock: relaxed as the stop starts, erect from mid-stop (frozen shots)
+    const wantApm = gb && t > k / 13 + 1e-9 ? 1 : 0
+    ok(hair.apm === wantApm && hair.apmAmbient === 0, `stop ${r.k}: hair.apm ${hair.apm}, apmAmbient ${hair.apmAmbient}${gb ? ' (goosebumps: 0 at the stop start, 1 mid-stop)' : ''}`)
     ok(s.zones.length === 1 && s.wound === null && s.gauges.length === 0, `stop ${r.k}: no other state change`)
   }
 }

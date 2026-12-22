@@ -374,30 +374,11 @@ export function cellMosaic(x, y, z, layer, fIn, s, mmPerPx, opts = {}) {
   const f = mosaicFields(fIn)
   const aa = aaUm(mmPerPx)
   if (layer === LAYER.SC || layer === LAYER.SG || layer === LAYER.SS || layer === LAYER.SB) {
-    const span = layerSpanZ(layer, s)
-    const T = span[0] - span[1]
-    if (!(T > 1e-7)) return NONE
-    const n = rowCount(layer, f, s)
-    if (n < 1) return NONE
-    const sv = Math.min(1, Math.max(0, (span[0] - z) / T))
-    const k = rowOf(layer, sv, n)
-    const { a, S } = rowLattice(layer, k)
-    if (a / mmPerPx < MOSAIC_MIN_PX) return NONE
-    const best = nearest2(a, S, x, y)
-    const rowH = T / n
-    const sc = rowS(layer, k, n)
-    const zc = span[0] - sc * T
-    const zEdge = (0.5 * rowH - Math.abs(z - zc)) / UM
-    const edge = Math.min(best.edge, zEdge)
-    const nSS = layer === LAYER.SS ? n : Math.max(1, Math.round((s.sgBot - s.sbTop) / SS_ROW_H_MM))
-    const nSG = Math.max(0, Math.round(f.epi.granularLayers))
-    const kind = siteKind(layer, k, nSS, nSG, best.site, f)
+    const c = rowCellAt(x, y, z, layer, f, s, mmPerPx)
+    if (!c) return NONE
     let nuc = 0
-    if (layer !== LAYER.SC || best.site.u3 < f.sc.parakeratosis) {
-      const ax = nucleusAxes(kind, layer, k, rowH / UM)
-      nuc = ellipsoidMask((x - best.site.x) / UM, (y - best.site.y) / UM, (z - zc) / UM, ax[0], ax[1], aa)
-    }
-    return [best.site.id, edge, nuc, kind]
+    if (layer !== LAYER.SC || c.site.u3 < f.sc.parakeratosis) nuc = rowNucleusMask(c, x, y, z, aa)
+    return [c.site.id, c.edge, nuc, c.kind]
   }
   if (layer === LAYER.PAPILLARY || layer === LAYER.RETICULAR) {
     const span = layerSpanZ(layer, s)
@@ -438,6 +419,215 @@ export function cellMosaic(x, y, z, layer, fIn, s, mmPerPx, opts = {}) {
   return NONE
 }
 
+// ---------------------------------------------------------------------------------------------
+// (LM) Row cells on a cut face: polygonal outlines and the two non-keratinocyte residents.
+//
+// Keratinocytes: inside a stratum the boundary between two rows is no longer flat. Each row's cell domes into its
+// neighbours: boundary m (between slot m-1 above and slot m below, in row units counted from the top of the stratum)
+// lies at v = m + A (hAbove - hBelow), h = min(1, d / (HS a)) with d the distance to the cell's own Voronoi border
+// in xy. A cell therefore rises to a crown over its middle and slopes down to its sides, and the staggered rows give
+// polygonal (hexagon-like) outlines in section instead of bricks: spinous cells polygonal, granular cells flat
+// lenses (rows only 3 um), basal cells columnar (one row; its top and bottom are the stratum borders and stay flat,
+// as do the other stratum borders). Design values (cell-histology §1: "polyhedral", "flattening upward").
+// Melanocytes and Langerhans cells: they are not keratinocyte-shaped tiles. Their sites leave the keratinocyte
+// Voronoi (the neighbours close round them) and each is drawn as its own body: the melanocyte a rounded clear cell
+// 9 um across sitting on the basement membrane (melanocyteBodyUm), the Langerhans cell a lobulated 12 um body
+// (langerhansBodyUm) with an indented nucleus. Their dendrites are drawn by sdm_pathology along the seams.
+export const POLY = Object.freeze({ A_SS: 0.25, A_SG: 0.3, HS: 0.3, ZONE: 0.34 })
+export const LC_BODY_UM = Object.freeze([val('langerhansBodyUm') / 2, 4.8]) // [rxy, max rz]
+export const MEL_BODY_UM = val('melanocyteBodyUm') / 2
+/** 1 = melanocyte, 2 = Langerhans cell, -1 = a Langerhans cell hidden by one below (lcBelow: neither drawn nor a
+ * keratinocyte), 0 = keratinocyte (precedence as siteKind). */
+function specialOf(layer, k, o, f) {
+  if (layer === LAYER.SB) {
+    if (inTouchDome(o.x, o.y) && o.u1 < MERKEL_FRAC) return 0
+    return o.u1 < melProb(f) ? 1 : 0
+  }
+  if (layer === LAYER.SS) return o.u1 < lcProb(f, k) ? (lcBelow(k, o.x, o.y, f) ? -1 : 2) : 0
+  return 0
+}
+/** (LM) A Langerhans site of spinous row k >= 1 with another one in a lower LC row closer than LC_STACK_UM (one body
+ * diameter) in xy is not drawn on the face: the bodies keep to the stratum, so in a thin spinous layer they would
+ * overlap (the lower one is drawn). */
+export const LC_STACK_UM = val('langerhansBodyUm')
+export function lcBelow(k, x, y, f) {
+  for (let kb = 0; kb < k; kb++) {
+    const { a, S } = rowLattice(LAYER.SS, kb)
+    const j0 = Math.round(y / (R3 * a) - S.oy / R3)
+    const i0 = Math.round(x / a - S.ox - 0.5 * j0)
+    const p = lcProb(f, kb)
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        const o = hexSite(a, S, i0 + di, j0 + dj)
+        if (o.u1 < p && (o.x - x) ** 2 + (o.y - y) ** 2 < (LC_STACK_UM * UM) ** 2) return true
+      }
+    }
+  }
+  return false
+}
+/** Nearest two keratinocyte sites (melanocytes / Langerhans cells left out) and the nearest melanocyte site. */
+export function rowNearest(layer, k, x, y, f) {
+  const { a, S } = rowLattice(layer, k)
+  const j0 = Math.round(y / (R3 * a) - S.oy / R3)
+  const i0 = Math.round(x / a - S.ox - 0.5 * j0)
+  let n1 = null
+  let n2 = null
+  let sp = null
+  let d1 = Infinity
+  let d2 = Infinity
+  let ds = Infinity
+  let spKind = 0
+  for (let dj = -1; dj <= 1; dj++) {
+    for (let di = -1; di <= 1; di++) {
+      const o = hexSite(a, S, i0 + di, j0 + dj)
+      const d = (o.x - x) ** 2 + (o.y - y) ** 2
+      const sk = specialOf(layer, k, o, f)
+      if (sk === 2 || sk < 0) continue // Langerhans bodies: rowCellAt, independent of the row slots
+      if (sk) {
+        if (d < ds) {
+          ds = d
+          sp = o
+          spKind = sk
+        }
+      } else if (d < d1) {
+        d2 = d1
+        n2 = n1
+        d1 = d
+        n1 = o
+      } else if (d < d2) {
+        d2 = d
+        n2 = o
+      }
+    }
+  }
+  if (!n2) n2 = { x: n1.x + 1, y: n1.y } // (never: 8 residents among 9 sites)
+  const sep = Math.max(1e-9, Math.hypot(n2.x - n1.x, n2.y - n1.y))
+  const edge = Math.min(1000, (d2 - d1) / (2 * sep) / UM)
+  // dome height of the cell over its middle and its xy gradient (per mm)
+  const hs = POLY.HS * a
+  const h = Math.min(1, (edge * UM) / hs)
+  const gs = edge * UM < hs ? 1 / (hs * sep) : 0
+  return { a, n1, n2, edge, h, gx: (n1.x - n2.x) * gs, gy: (n1.y - n2.y) * gs, sp, spKind }
+}
+/** Melanocyte body in the basal row (span = [sbTop, dej]): sits on the basement membrane. */
+function melBody(span, rowH) {
+  const rz = Math.min(MEL_BODY_UM, 0.46 * rowH / UM)
+  return { cz: span[1] + (rz + 0.3) * UM, r: MEL_BODY_UM, rz }
+}
+/** Langerhans body of spinous lattice row k: its height follows the continuous stratum borders (nominal 9 um rows
+ * from sbTop, kept inside the stratum), NOT the live row slots, whose count changes every 10-20 um along a face
+ * (a body tied to them was cut in two where the count changed). */
+export function lcBody(k, s) {
+  const T = s.sgBot - s.sbTop
+  const rz = Math.min(LC_BODY_UM[1], (0.45 * T) / UM)
+  const lo = s.sbTop + (rz + 0.3) * UM
+  const hi = s.sgBot - (rz + 0.3) * UM
+  const z = s.sbTop + (k + 0.5) * SS_ROW_H_MM
+  return { cz: hi < lo ? 0.5 * (s.sbTop + s.sgBot) : Math.min(hi, Math.max(lo, z)), r: LC_BODY_UM[0], rz }
+}
+/** Normalised radius of a body at offset (um): < 1 inside. The Langerhans body is lobulated. */
+function bodyQ(lc, sp, dx, dy, dz, b) {
+  let q = Math.sqrt((dx / b.r) ** 2 + (dy / b.r) ** 2 + (dz / b.rz) ** 2)
+  if (lc) {
+    const az = Math.atan2(dy, dx)
+    const el = Math.atan2(dz * (b.r / b.rz), Math.hypot(dx, dy))
+    q *= 1 + 0.09 * Math.cos(3 * az + 6.2831853 * sp.u3) + 0.06 * Math.cos(2 * el + 5 * az + 6.2831853 * sp.id)
+  }
+  return q
+}
+
+/**
+ * rowCellAt(x, y, z, layer, f, s, mmPerPx) -> null | { site, kind, layer, k, n, zc, rowH, edge, nc: [x, y, z],
+ * resident: 0 | 1 | 2 } : the row cell a point of a cut face lies in (JS twin of GLSL sdm_rowCell). `f` are the mosaic
+ * fields (mosaicFields). zc is the centre of the cell's row; nc the nucleus centre.
+ */
+export function rowCellAt(x, y, z, layer, f, s, mmPerPx) {
+  const span = layerSpanZ(layer, s)
+  const T = span[0] - span[1]
+  if (!(T > 1e-7)) return null
+  const n = rowCount(layer, f, s)
+  if (n < 1) return null
+  const v = Math.min(1, Math.max(0, (span[0] - z) / T)) * n
+  const r = Math.min(n - 1, Math.floor(v))
+  const kOf = (rr) => (layer === LAYER.SS ? n - 1 - rr : rr)
+  if (rowLattice(layer, kOf(r)).a / mmPerPx < MOSAIC_MIN_PX) return null
+  const rowH = T / n
+  let vEdge = Infinity
+  // Langerhans bodies (spinous rows 0-2), before the row slots
+  if (layer === LAYER.SS) {
+    for (let k = 0; k < LC_ROWS; k++) {
+      const b = lcBody(k, s)
+      if (Math.abs(z - b.cz) / UM > b.rz + 0.6) continue
+      const { a, S } = rowLattice(LAYER.SS, k)
+      const j0 = Math.round(y / (R3 * a) - S.oy / R3)
+      const i0 = Math.round(x / a - S.ox - 0.5 * j0)
+      for (let dj = -1; dj <= 1; dj++) {
+        for (let di = -1; di <= 1; di++) {
+          const o = hexSite(a, S, i0 + di, j0 + dj)
+          if (specialOf(LAYER.SS, k, o, f) !== 2) continue
+          const q = bodyQ(true, o, (x - o.x) / UM, (y - o.y) / UM, (z - b.cz) / UM, b)
+          const bm = Math.min(b.r, b.rz)
+          if (q < 1) return { site: o, kind: CELL.langerhans, layer, k, n, zc: b.cz, rowH: SS_ROW_H_MM, edge: (1 - q) * bm, nc: [o.x, o.y, b.cz], resident: 2 }
+          vEdge = Math.min(vEdge, (q - 1) * bm)
+        }
+      }
+    }
+  }
+  const A = n > 1 ? (layer === LAYER.SS ? POLY.A_SS : layer === LAYER.SG ? POLY.A_SG : 0) : 0
+  const own = rowNearest(layer, kOf(r), x, y, f)
+  let rf = r
+  let res = own
+  // vertical distances (row units) to the cell's top and bottom borders; the shared one computed exactly below
+  const interior = (m) => m > 0 && m < n
+  const approx = (m) => (interior(m) ? Math.max(0, Math.abs(v - m) - A) : Math.abs(v - m))
+  const frac = v - r
+  const m = frac < 0.5 ? r : r + 1
+  let exact = -1
+  if (A > 0 && interior(m) && Math.abs(v - m) < POLY.ZONE) {
+    const other = m === r ? r - 1 : r + 1
+    const oth = rowNearest(layer, kOf(other), x, y, f)
+    const up = m === r ? oth : own
+    const lo = m === r ? own : oth
+    const vb = m + A * (up.h - lo.h)
+    if (other < r ? v < vb : v > vb) {
+      rf = other
+      res = oth
+    }
+    const gx = A * (up.gx - lo.gx) * rowH
+    const gy = A * (up.gy - lo.gy) * rowH
+    vEdge = Math.min(vEdge, (Math.abs(v - vb) * rowH) / UM / Math.sqrt(1 + gx * gx + gy * gy))
+    exact = m
+  }
+  for (const mm of [rf, rf + 1]) if (mm !== exact) vEdge = Math.min(vEdge, (approx(mm) * rowH) / UM)
+  const k = kOf(rf)
+  const zc = span[0] - ((rf + 0.5) / n) * T
+  if (res.sp) {
+    // melanocyte (basal row)
+    const b = melBody(span, rowH)
+    const q = bodyQ(false, res.sp, (x - res.sp.x) / UM, (y - res.sp.y) / UM, (z - b.cz) / UM, b)
+    const bm = Math.min(b.r, b.rz)
+    if (q < 1) return { site: res.sp, kind: CELL.melanocyte, layer, k, n, zc, rowH, edge: (1 - q) * bm, nc: [res.sp.x, res.sp.y, b.cz], resident: 1 }
+    vEdge = Math.min(vEdge, (q - 1) * bm)
+  }
+  const nSS = layer === LAYER.SS ? n : Math.max(1, Math.round((s.sgBot - s.sbTop) / SS_ROW_H_MM))
+  const nSG = Math.max(0, Math.round(f.epi.granularLayers))
+  const kind = siteKind(layer, k, nSS, nSG, res.n1, f)
+  return { site: res.n1, kind, layer, k, n, zc, rowH, edge: Math.min(res.edge, vEdge), nc: [res.n1.x, res.n1.y, zc], resident: 0 }
+}
+
+/** Nucleus mask of a row cell (JS twin of sdm_rowNucleus): the Langerhans nucleus is indented (reniform). */
+export function rowNucleusMask(c, x, y, z, aa) {
+  const ax = nucleusAxes(c.kind, c.layer, c.k, c.rowH / UM)
+  const dx = (x - c.nc[0]) / UM
+  const dy = (y - c.nc[1]) / UM
+  const dz = (z - c.nc[2]) / UM
+  let m = ellipsoidMask(dx, dy, dz, ax[0], ax[1], aa)
+  if (c.kind === CELL.langerhans && m > 0) {
+    const t = 6.2831853 * c.site.id
+    m *= 1 - ellipsoidMask(dx - 2.6 * Math.cos(t), dy - 2.6 * Math.sin(t), dz, 1.6, 4, aa)
+  }
+  return m
+}
 /** The mosaic runs inside WP2's section shader, which sees only the packed ZoneF (core/pack.js PACK). epi.melanocytes,
  * epi.langerhans, epi.mitosis and epi.lymphoExo have no PACK slot (SPEC-ERRATA WP4-2), so the mosaic (both twins)
  * uses their baseline values; the 3D cells read them live from WP4's own zone texture. */

@@ -2180,3 +2180,178 @@ Cell-scale anatomy (src/micro/**, tour stops 10 / 12, core/testapi.js preset). S
   idle machine 24.4-30.6 s for this build and for the identical FF-V build, i.e. borderline, not an FF regression). No
   console / page errors or non-127.0.0.1 requests; program count constant after warm-up (tier 0 29 -> 29, tier 2 30).
 - **Open (FF-G).** Bundle size and the tier-0 boot limit are not met; both need work outside a release gate.
+
+## LM
+
+Epidermal cells on the cut face (src/micro/lattice.js + glsl/lattice.glsl.js twins, glsl/pathology.glsl.js,
+micro/index.js anchor resolver, the stop 10 comment in scenarios/anatomy-tour.js). Before / after shots under the
+session scratchpad `lm/{before,a1..a5}` (a5 = final: tour stops 9-11, Epidermis / Cell presets by their UI buttons,
+cond-psoriasis t 0.9 and care-sun-unprotected +3 h cell views at face -y x 0.5).
+
+- **LM-1 (Langerhans cell).** The "two offset pale half-discs" on stop 10 were two different Langerhans cells: the
+  section draws rows by the LIVE spinous row count, which changes every 10-20 um along a face (here the thickness
+  crosses 13.5 um = 1.5 rows exactly at x 1.347: 2 rows on one side, 3 on the other), so a row-0 cell 2.6 um behind
+  the face showed on one side and a row-2 cell on the other, each clipped by its lattice tile. Now (both twins,
+  `rowCellAt` / `sdm_rowCell`) a Langerhans site leaves the keratinocyte Voronoi (its neighbours close round it) and is
+  drawn as its own body: 12 um lobulated ellipsoid (langerhansBodyUm; rz <= 4.8 um), tested BEFORE the row slots, at a
+  height from the continuous stratum borders (nominal 9 um rows from sbTop, kept inside the stratum, `lcBody`), so a
+  row-count change no longer cuts it. Nucleus 7 x 5 um with a 1.6 um notch (indented / reniform). `sdm_pathology`
+  fills the body pale (clear) with its own darker outline and draws ~5 pale processes (16 um reach) that leave the body
+  as short tapering roots and then follow the intercellular seams lying along their direction (seam = the mosaic's
+  cell border, its in-plane normal carried in `SdmRowCell.nrm`), faded by the cell's distance from the face. Rows 0-2
+  stay the Langerhans rows; a site with another Langerhans site of a lower row within one body diameter (12 um) in xy
+  is not drawn on the face (`lcBelow`, both twins): in a thin spinous layer the bodies would overlap. This hides
+  roughly a quarter of the row 1-2 cells on faces only (3D instances and counts unchanged).
+- **LM-2 (melanocyte).** The dark blob on the stop-10 melanocyte's nucleus was the ROOT of the old dendrites: 4 straight
+  3D segments starting at the cell centre (0.7 um radius), sliced by a face 0.9 um from the site; elsewhere the same
+  segments sliced into brown smears across neighbours. Removed. The melanocyte is now its own body (both twins): a
+  9 um rounded cell (melanocyteBodyUm) sitting on the basement membrane (centre dej + rz + 0.3 um) with its round
+  6 um nucleus at the body centre; the space above it belongs to the neighbouring basal keratinocytes. Pale "clear"
+  cytoplasm with a sparse scatter of granules (probability 0.16 vs the supranuclear caps' 0.75: it exports its
+  melanosomes; FF-V4's 0.8 x melanin density is now the caps' job), and 3 thin pigmented dendrites (half width
+  0.42 -> 0.2 um, reach min(22 um, 20 um x epi.dendricity)) rising at 43-137 deg along the seams into the lower /
+  mid spinous layer.
+- **LM-3 (keratinocyte outlines).** Inside a stratum the boundary between two rows is no longer flat: boundary m lies
+  at v = m + A (hAbove - hBelow) (row units), h = min(1, d / (0.3 a)), d = distance to the cell's own Voronoi border
+  in xy; A = 0.25 (spinous), 0.3 (granular), 0 for the single basal row and the corneum. Each cell crowns over its
+  middle and slopes to its sides, so the staggered rows read as polygons (spinous) and flat lenses (granular, 3 um
+  rows); basal cells stay columns (their top / bottom are the stratum borders, which the core layer stack owns and
+  which stay flat, as do the SS/SG and SG/SC borders). Edge distance to a slanted border is divided by
+  sqrt(1 + slope^2). Cost: at most 2 lattice searches per pixel (the two rows of the nearer border). GPU vs JS mosaic
+  parity 256/256 (worst edge 0.0005 um); 3D cell instances unchanged (`cut-face mosaic cells are 3D lattice
+  instances` 296/300).
+- **LM-4 (DNA damage marker pin, sun +3 h).** On a cut face (FF-C3 resolver) a row cell now counts only when the face
+  cuts its NUCLEUS near the middle (|offset| <= 0.55 x nucleus radius: spinous 1.9 um, basal 1.65 um), a Langerhans
+  cell when it cuts its body (<= 3.6 um, pin at the body height) and is drawn there (not `lcBelow`), a melanocyte when
+  it cuts its 9 um body (<= 2.7 um). The 'DNA damage marker' / 'Spinous keratinocyte' pin now sits on a spinous nucleus
+  carrying yellow marks (a5/sun-3h-cell.png); 'Melanin cap' / 'Basal keratinocyte' on a basal nucleus.
+- **Open (LM).** (a) In that sun view the 'Langerhans cell' chip still sits directly above the 'Melanin cap' chip and its
+  leader passes behind it: ui/labels.js `declutter` places chips by pin position only and does not treat other
+  leaders as obstacles (not in WP4's files). (b) Its 'Melanocyte' pin (not highlighted there) lands on a melanocyte
+  7.5 um behind the face although the resolver returns the face-cut one at x 0.4591 (checked in a debug build): the
+  label layer's `bestCell` / `cellExposed` falls through to the nearest live instance and projects it onto the face.
+  (c) Langerhans bodies on faces follow baseline `epi.langerhans` (no pack slot, WP4-2), so the +24 h depletion is
+  3D-only. (d) The row-count changes themselves (keratinocyte rows jogging every 10-20 um along a face) are the
+  pre-existing row model; only the residents were made independent of them. (e) Seam-following dendrites are
+  fragments where a seam runs along them, which is what a 4 um section of a dendritic cell shows, but they do not
+  form continuous paths.
+- **Checks.** parity 123,708/123,708 (`--gl` 123,753/123,753, WP4 chunks compile); check-wp4 Node all PASS (56),
+  `--browser` 66/66 (Cell preset frame 318 ms of the 1,000 ms tier-0 budget, <= 4 generations per frame);
+  check-wp5 2,409 / 0 failed (21 warnings), `--browser` 2,560 / 0 failed (22 warnings, none new from LM);
+  smoke `--quick --only anatomy-tour` 46 passed, 1 failed: "boot under SwiftShader <= 25 s" (30.5 s, the known flaky
+  limit). Program count 30 at tier 2 before and after (no new programs).
+
+Pilosebaceous unit on the cut face, tour stops 5 / 6 (src/anatomy/pilo/{follicle,index}.js, pilo/glsl/hair.glsl.js,
+the pilo kinds of anatomy/glsl/section.glsl.js, the stop 5 / 6 entries of scenarios/anatomy-tour.js; two expectation
+lines in tools/check-wp5.mjs). Shots under the session scratchpad `lm-pilo/{before,after7,after8}` (after8 = final
+stops 5 / 6; after7 = stops 3, 4, 7 and cond-folliculitis t 0.5 / 0.9 against `before`).
+
+- **LM-H1 (stop 6, whole arrector pili).** An axis-aligned plane cannot hold the strand: strand, follicle axis and
+  bulge are coplanar (PCA residual ~5 um) but that plane is tilted 13-32 deg from every y plane (lay direction plus
+  APM_SIDE_DEG), and the best y plane over all terminal follicles holds <= 31 % of the strand's length (x planes 7 %);
+  the section also draws the capsules at rest, so it can never show the muscle shorten. Stop 6 is now Glass + microtome
+  (both overrides; the keyframe mapping used to let `microtome` overwrite `glass`): `goosebumpView()` picks, from the
+  seeded layout, the terminal follicle >= 0.5 mm inside the side faces (not stop 5's) whose gland lies behind the
+  strand's plane and whose plane is nearest a y plane (F16), removes y < 10 um in front of the strand (pos -1.04), and
+  looks side-on to that plane, level (dir (0.39, -0.92, 0.03), so epidermis and superficial plexus are edge-on bands),
+  H 0.9, centred 70 um above the strand's middle (which also makes F16's strand the instance ui/labels.js picks for
+  'Arrector pili muscle'). The shots show the whole strand from the bulge beside the club to its insertion under the
+  epidermis, the gland lobules in the angle between it and the follicle. Not changed: the loops and plexus behind
+  the plane and WP4's epidermal cell bricks above it still crowd the Glass view.
+- **LM-H2 (stop 6, the goosebump actually plays).** `hair.apm = 1` was set for the whole stop next to `apmAmbient = 1`;
+  WP3 rotates by max(apm, loop), so the hairs stood erect throughout and the loop never showed (and the loop moved only
+  WP3's meshes, never core's papule). `hair.apm` is now a pure function of the stop's own clock (`goosebumpApm`):
+  0 while the camera flies (first 25 %, 2 s of the 8 s stop), then the §4.0 pulse from 0.5 s into the hold (rise 1.5 s,
+  hold 3 s, the first 1 s of the 7 s fall): 0 at the stop start, 1 from mid-stop (frozen shots unchanged in kind),
+  0.95 at the stop end. `apmAmbient` is no longer set (the §4.0 "looping every 14 s of wall time while the stop holds"
+  is replaced by the in-stop pulse; a paused stop holds its current apm). Shots u26 (apm 0: hair at 25 deg, strand
+  long and shallow, flat skin), u40 (0.45), u50 and u99: follicle steep, strand short and steep, hairs up, the 0.15 mm
+  papule raising the skin over F16. check-wp5 expectation: apm 0 at the stop start, 1 mid-stop, apmAmbient 0.
+- **LM-H3 (old stop 6 strip).** The long vertical pink strip under F01 in the y = 0.5 section was the connecting
+  arteriole VP02 (x 0.287, y 0.514-0.528, r 22.4 um) cut 14-28 um off its axis: only its muscular wall, no lumen,
+  correct for a tangential cut. Not in the new stop 6.
+- **LM-H4 (telogen sac in section).** One FOLLICLE cone from the bulge to the germ sectioned as a fat cone with no germ,
+  and the BULGE capsule (priority 7 over the sheath's 6) drew its own sphero-cylinder with its CTS ring right across
+  the follicle (the oval ring around the club at stop 5; the ring at the bulge in the old stop 6). Now: BULGE priority
+  6 (all phases; equal priorities take the nearest axis, so the chain sections as one outline); a telogen sac is three
+  cones on the mesh's own profile (bulge -> club + clubR -> germ top -> germ base) and the germ cone is kind
+  CATAGEN_CORD (read as "basaloid epithelial strand below a club": telogen germ or catagen cord; picking still gives
+  'Resting follicle'). Profile: the germ starts at the club's lower pole (tGermTop = tClub + 1.5 clubR, was 0.8) and
+  the sac narrows from tClub + clubR (was tClub), so the club's lower half no longer pokes through the ORS.
+- **LM-H5 (club, germ, papilla on the face; living palette, shading only, H&E unchanged).** Club (CLUB): the
+  palette's hairClub x1.32 (tone mapping makes it a near-white cream), keratin fibrils along the hair axis (2.5 um
+  value noise in the transverse coordinates), a crisp 1.5 px trichilemmal outline instead of FF-V3's broad grey rim.
+  ORS x0.9 so the club reads against it (205,183,167 vs club 216,207,198 at stop 5; was 209,188,172 vs 207,197,187).
+  Brush: the mesh has 14 fibres (vellus 6; were 6 / 3), splaying from the lower pole and kept inside the sac; the
+  section has the two in the lay plane (+-n), terminal clubs only, at priority 9 (tier 0 lists 16 capsules per grid
+  cell and the club shares its cells with the plexus: with all fibres the shaft dropped out, check-wp3 caught it).
+  Germ: ORS mixed 26 % to cellNucleus with crowded ~7 um nuclei. Papilla: its fibroblast nuclei (~9 um) and a thin
+  collagen rim. Stop 5 adds the 'Follicle dermal papilla' pin (`hair-papilla`; §3 has no secondary-germ label);
+  check-wp5 lets a QC-amended stop add pins after its §4.0 highlights.
+- **LM-H6 (pins on a sliced structure).** F15's papilla centre lies 22 um on the removed side of the stop 5 cut, so
+  its label went to another follicle's papilla (a hollow pin in the epidermis). The papilla, club and germ anchors
+  (pilo/index.js `onCut`) now return the centre projected onto the microtome plane when the plane cuts them within
+  0.9 r, so the pin sits on the disc the face draws.
+- **LM-H7 (dotted line along the sac edges).** The follicle meshes (sheath, inner, translucent, palisade) z-fought the
+  face where their surfaces cross the cut. FOLLICLE_FS_COLOR now discards a follicle fragment within 0.6 um + 1.5 px
+  behind any clip plane (as FF-C2 for cells); gone at stop 5. Same programs (counts 39 constant in every run).
+- **Seen unchanged:** tour stops 3, 4, 7 and cond-folliculitis t 0.5 / 0.9 (stop 3's oblique follicle is a shade deeper
+  from the ORS x0.9).
+- **Open (LM-H).** The stop 5 brush shows as one short spike (the plane holds at most the two lay-plane fibres); the
+  club reads as a white rounded club with its shaft tail, but cream on peach is still a modest contrast at 0.7 mm. The
+  stop 6 Glass view is busy (capillary loops, superficial plexus, epidermal cell bricks). At tier 0 the sac / germ
+  cones of ~10 telogen follicles fall out of their crowded grid cells (16 taps; 9 already did before LM).
+- **Checks.** parity 123,708/123,708 (one distinct tour state fewer: stop 6 is now baseline at its start); check-wp2
+  130 (`--browser` 151, warnings boot 27.2 s and skin swatch dE 5.1, as FF-G); check-wp3 1,045 (`--browser` 1,072);
+  check-wp5 2,409 / 21 warnings (`--browser` 2,560 / 22, same list); smoke `--quick --only anatomy-tour` 46 passed,
+  1 failed: "boot under SwiftShader <= 25 s" (28.9 s, the known flaky limit).
+
+Final visual check and regression (LM-Q; ui/labels.js, one line of pilo/palisade.js). Shots under the session
+scratchpad `shots-lm/` (`before/` = the tree as the two engineers left it; top level = final): tour stops 3-12
+(stop 6 at 26 % and 50 %), the five presets by their UI buttons, cond-psoriasis t 0.9 and care-sun-unprotected +3 h
+cell views (face -y, x 0.5), cond-folliculitis t 0.5 / 0.9. All at `?tier=2`.
+
+- **LM-Q1 (Glass: the instance the view is aimed at).** `bestAlt` took the instance nearest the screen centre; through
+  Glass one far behind the target can project nearer (stop 6 at rest: the 'Lanceolate nerve endings' pin stood on
+  F18's palisade, 4.2 mm behind F16, and jumped to F16 as the hair rose; `__skin.pick` at the pin confirmed both).
+  In Glass an instance's distance from the target's depth plane now counts a quarter of its on-screen distance
+  (px via mmPerPx). Stop 6: both pins on F16 at rest and erect. Stop 4: 'Hair bulb' moved from a far follicle's
+  bulb onto the bulb of F03, the follicle the stop frames. Sections (not Glass) unchanged.
+- **LM-Q2 (palisade anchor).** `palisadeModel().centre` was on the +n shell, the arrector pili's side: side-on at stop 6
+  (erect) the pin stood on the muscle strand just above the bulge. Now on the -n (upstream) shell, where the parent
+  axon leaves; the endings themselves are unchanged (isthmus, t 0.27-0.445 along the axis = 0.155-0.255 mm deep).
+- **LM-Q3 (cell pins on a cut face).** (a) `resolve()` dropped the WP4 resolver's face-cut instance for the 3D-nearest
+  live one when it lay > 0.5 H from the target; now 0.9 H (about the half-diagonal). Sun +3 h cell view: 'Melanocyte'
+  sits on the clear cell at x 0.459 (was on plain basal cells 22 um away: LM Open (b)). (b) `cellExposed` projected any
+  live cell within 15 um of a face onto it; a melanocyte now counts only when the face cuts its body (<= 4 um of the
+  9 um cell), and `bestCell` looks at its 64 nearest instances (16 for other kinds). Epidermis preset from boot
+  (-x face): 'Melanocyte' on a drawn melanocyte. Langerhans cells keep the 15 um rule: with a body-cut limit (3.6 and
+  5.5 um tried) the label vanished in the psoriasis and Epidermis views although an LC is drawn on those faces, so the
+  drawn LC's live instance lies > 5.5 um behind the face there (for WP4: the section's LC body vs its 3D instance).
+- **LM-Q4 (leaders).** `declutter` now first looks for a slot whose chip lies on no placed leader and whose own leader
+  crosses no placed chip (Liang-Barsky segment / box), and only then falls back to the old rule (chips and dots), so no
+  label loses its chip. Sun +3 h: the 'Langerhans cell' leader no longer runs behind the 'Melanin cap' chip (LM Open
+  (a)). Stop 9: 'Basal keratinocyte' moved to the right of its pin. check-wp5 declutter assertions unchanged.
+- **Seen (LM-Q), final shots.** Stop 5: an oblique sac in the dermis with a cream club at its base, a lilac germ and
+  the red papilla ball under it: reads as a resting follicle without the chips. Stop 6: club hair, gland lobules and
+  the pink strand from beside the club to under the epidermis; erect at 50 % with the papule raised: the unit is
+  identifiable, in a busy Glass view. Stop 10: one lobulated Langerhans cell with processes above a round clear
+  melanocyte on the basement membrane, caps on the neighbours' nuclei: identifiable. Stops 3, 5, 7, 8, 10, 11, 12, the
+  Block / Layers / Cell presets and cond-folliculitis t 0.5 / 0.9 are pixel-identical to `before/` (no pixel differs by
+  > 24 / 255); stops 4, 6, 9, the Surface / Epidermis presets and the two cell views differ only in chips and pins.
+- **Open (LM-Q).** (a) Stop 5: the sac ends in a straight edge across the follicle at the bulge (under the 'Resting
+  follicle' pin): above it the isthmus is narrower than the cut's offset from the axis, so the face no longer meets
+  it; a real tangential cut would taper. The hair shaft above the club leaves the plane, so the club is not seen
+  continuous with a hair to the surface. (b) Stop 6: the lower half of the frame shows the deep vessels and glands
+  as black silhouettes through Glass, and loops / plexus / epidermal bricks crowd the unit (LM-H Open). The palisade
+  itself is a few faint lines around the neck at the 0.9 mm field. (c) Sun +3 h cell view: a Langerhans cell is drawn at the
+  tip of a rete ridge between basal cells (rows 0-2 of a thin spinous layer put it against the basal row). (d) The
+  Epidermis preset's 'Langerhans cell' pin can still stand on plain keratinocytes (LM-Q3); entered from a tour stop
+  (-y face) it now shows no 'Melanocyte' chip although three melanocytes are drawn (before: a pin on the basement
+  membrane beside plain basal cells), so no live melanocyte lies within 4 um of the face where the section draws one. (e) Epidermis / Cell
+  presets keep the x (or y) the camera had, so their content differs between a fresh boot and a tour stop.
+- **Checks (final tree).** parity 123,708/123,708; `--gl` 123,753/123,753. Node: check-wp2 130 / 0 failed; wp3 1,045 /
+  0; wp4 55/55; wp5 2,409 / 0 (21 warnings); wp6 3,122 / 0; wp7 4,530 / 0; wp8 958 / 0. `--browser`: wp2 151 / 0
+  (2 warnings: boot 26.0 s, skin swatch dE 5.1); wp3 1,072 / 0; wp4 66/66; wp5 2,560 / 0 (22 warnings); wp8 1,093 / 0
+  (wp6 / wp7 have no browser mode). smoke `--quick`, all scenarios: 211 passed, 0 warnings, 0 failed in 875 s (boot
+  24.3 s). Programs 30 at tier 2 in every shot.

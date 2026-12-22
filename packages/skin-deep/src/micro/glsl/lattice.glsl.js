@@ -10,7 +10,7 @@
 import { CELL, GLOBAL_SEED } from '../../core/contract.js'
 import { ZONEF_MACROS } from '../../core/pack.js'
 import { glf, glu } from '../../core/glsl/hash.glsl.js'
-import { ROW_LATTICES, LAT3, LATTICE_CONST as C, NUCLEUS, SALT_MICRO, HASH_K2, touchDome } from '../lattice.js'
+import { ROW_LATTICES, LAT3, LATTICE_CONST as C, NUCLEUS, SALT_MICRO, HASH_K2, touchDome, POLY, LC_BODY_UM, MEL_BODY_UM, LC_STACK_UM } from '../lattice.js'
 
 const M = ZONEF_MACROS
 const td = touchDome()
@@ -205,39 +205,219 @@ int sdm_fatRows(int layer, float h) {
   return max(1, int(floor(T / SDM_A_ADIPO + 0.5)));
 }
 
-// the row cell containing p: site, centre z, row k of n, row height (mm), edge distance (um), kind; false = none
-struct SdmRowCell { SdmSite o; float zc; int k; int n; float rowH; float edge; int kind; };
+// (LM) row cells on a cut face (lattice.js rowCellAt): polygonal keratinocytes (each row's cells dome into the
+// neighbouring rows: boundary m at v = m + A (hAbove - hBelow), h = min(1, d / (HS a))) and the two residents
+// (melanocyte, Langerhans cell) drawn as their own bodies, outside the keratinocyte Voronoi.
+struct SdmRowNear { SdmSite n1; vec2 n2; float edge; float h; vec2 g; SdmSite sp; int spKind; float a; };
+// site xy + u1 only (the first hash of sdm_hexSite)
+vec3 sdm_hexXYU(SdmLat L, int i, int j) {
+  uvec3 h = sd_pcg3d(uvec3(uint(i), uint(j), L.seed));
+  float jx = float(h.x >> 8u) * SDM_U24 - 0.5;
+  float jy = float(h.y >> 8u) * SDM_U24 - 0.5;
+  return vec3((float(i) + 0.5 * float(j) + SDM_ROW_JITTER * jx + L.ox) * L.a, (float(j) * SDM_R3 + SDM_ROW_JITTER * jy + L.oy) * L.a, float(h.z >> 8u) * SDM_U24);
+}
+// (LM) a Langerhans site of row k with another one in a lower LC row closer than LC_STACK_UM in xy is not drawn
+bool sdm_lcBelow(int k, vec2 xy) {
+  for (int kb = 0; kb < ${C.LC_ROWS}; kb++) {
+    if (kb >= k) break;
+    SdmLat L = sdm_rowLattice(SD_LAYER_SS, kb);
+    int j0 = int(floor(xy.y / (SDM_R3 * L.a) - L.oy / SDM_R3 + 0.5));
+    int i0 = int(floor(xy.x / L.a - L.ox - 0.5 * float(j0) + 0.5));
+    for (int dj = -1; dj <= 1; dj++)
+      for (int di = -1; di <= 1; di++) {
+        vec3 o = sdm_hexXYU(L, i0 + di, j0 + dj);
+        vec2 e = o.xy - xy;
+        if (o.z < min(0.5, ${glf(C.LC_FRAC)}) && dot(e, e) < ${glf((LC_STACK_UM / 1000) ** 2)}) return true;
+      }
+  }
+  return false;
+}
+// 1 melanocyte, 2 Langerhans cell, -1 a Langerhans cell hidden by one below, 0 keratinocyte (lattice.js specialOf)
+int sdm_specialOf(int layer, int k, vec3 xyu) {
+  if (layer == SD_LAYER_SB) {
+    if (sdm_inTouchDome(xyu.xy) && xyu.z < ${glf(C.MERKEL_FRAC)}) return 0;
+    return xyu.z < min(0.5, ${glf(C.MEL_FRAC)}) ? 1 : 0;
+  }
+  if (layer == SD_LAYER_SS) return (k < ${C.LC_ROWS} && xyu.z < min(0.5, ${glf(C.LC_FRAC)})) ? (sdm_lcBelow(k, xyu.xy) ? -1 : 2) : 0;
+  return 0;
+}
+SdmRowNear sdm_rowNearest(int layer, int k, vec2 p) {
+  SdmLat L = sdm_rowLattice(layer, k);
+  int j0 = int(floor(p.y / (SDM_R3 * L.a) - L.oy / SDM_R3 + 0.5));
+  int i0 = int(floor(p.x / L.a - L.ox - 0.5 * float(j0) + 0.5));
+  ivec2 c1 = ivec2(0); ivec2 cs = ivec2(0);
+  vec2 x1 = vec2(0.0); vec2 x2 = vec2(1e9);
+  float d1 = 1e20; float d2 = 1e20; float ds = 1e20;
+  int spKind = 0;
+  for (int dj = -1; dj <= 1; dj++)
+    for (int di = -1; di <= 1; di++) {
+      vec3 o = sdm_hexXYU(L, i0 + di, j0 + dj);
+      vec2 e = o.xy - p;
+      float d = dot(e, e);
+      int sk = sdm_specialOf(layer, k, o);
+      if (sk == 2 || sk < 0) continue; // Langerhans bodies: sdm_rowCell, independent of the row slots
+      if (sk > 0) {
+        if (d < ds) { ds = d; cs = ivec2(i0 + di, j0 + dj); spKind = sk; }
+      } else if (d < d1) { d2 = d1; x2 = x1; d1 = d; x1 = o.xy; c1 = ivec2(i0 + di, j0 + dj); }
+      else if (d < d2) { d2 = d; x2 = o.xy; }
+    }
+  SdmRowNear r;
+  r.a = L.a;
+  r.n1 = sdm_hexSite(L, c1.x, c1.y);
+  r.n2 = x2;
+  r.spKind = spKind;
+  r.sp = r.n1;
+  if (spKind > 0) r.sp = sdm_hexSite(L, cs.x, cs.y);
+  float sep = max(1e-9, length(x2 - x1));
+  r.edge = min(1000.0, (d2 - d1) / (2.0 * sep) * 1000.0);
+  float hs = ${glf(POLY.HS)} * L.a;
+  r.h = min(1.0, r.edge * 0.001 / hs);
+  r.g = r.edge * 0.001 < hs ? (x1 - x2) / (hs * sep) : vec2(0.0);
+  return r;
+}
+// melanocyte body in the basal row: (centre z mm, rxy um, rz um), on the basement membrane
+vec3 sdm_melBody(vec2 span, float rowH) {
+  float rz = min(${glf(MEL_BODY_UM)}, 0.46 * rowH * 1000.0);
+  return vec3(span.y + (rz + 0.3) * 0.001, ${glf(MEL_BODY_UM)}, rz);
+}
+// Langerhans body of spinous lattice row k (lattice.js lcBody): height from the continuous stratum borders
+vec3 sdm_lcBody(int k, LayerStack s) {
+  float T = s.sgBot - s.sbTop;
+  float rz = min(${glf(LC_BODY_UM[1])}, 0.45 * T * 1000.0);
+  float lo = s.sbTop + (rz + 0.3) * 0.001;
+  float hi = s.sgBot - (rz + 0.3) * 0.001;
+  float z = s.sbTop + (float(k) + 0.5) * SDM_SS_ROW_H_MM;
+  return vec3(hi < lo ? 0.5 * (s.sbTop + s.sgBot) : min(hi, max(lo, z)), ${glf(LC_BODY_UM[0])}, rz);
+}
+float sdm_bodyQ(bool lc, SdmSite sp, vec3 d, vec3 b) {
+  float q = length(vec3(d.xy / b.y, d.z / b.z));
+  if (lc) {
+    float az = atan(d.y, d.x);
+    float el = atan(d.z * (b.y / b.z), length(d.xy));
+    q *= 1.0 + 0.09 * cos(3.0 * az + 6.2831853 * sp.u3) + 0.06 * cos(2.0 * el + 5.0 * az + 6.2831853 * sp.id);
+  }
+  return q;
+}
+
+// the row cell containing p: site, row centre z, row k of n, row height (mm), edge distance (um), kind, nucleus
+// centre nc (mm), resident (0 / 1 melanocyte / 2 Langerhans), nrm = normal of the nearest cell border (pathology's
+// seam-following dendrites); false = none
+struct SdmRowCell { SdmSite o; float zc; int k; int n; float rowH; float edge; int kind; vec3 nc; int res; vec3 nrm; };
 bool sdm_rowCell(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out SdmRowCell c) {
   vec2 span = sdm_spanZ(layer, s);
   float T = span.x - span.y;
   if (!(T > 1e-7)) return false;
   int n = sdm_rowCount(layer, f, s);
   if (n < 1) return false;
-  float sv = clamp((span.x - p.z) / T, 0.0, 1.0);
-  int k = sdm_rowOf(layer, sv, n);
-  SdmLat L = sdm_rowLattice(layer, k);
-  if (L.a / mmPerPx < ${glf(C.MOSAIC_MIN_PX)}) return false;
-  float edge;
-  c.o = sdm_nearest2(L, p.xy, edge);
-  c.rowH = T / float(n);
-  c.zc = span.x - sdm_rowS(layer, k, n) * T;
-  c.edge = min(edge, (0.5 * c.rowH - abs(p.z - c.zc)) * 1000.0);
-  c.k = k;
+  float v = clamp((span.x - p.z) / T, 0.0, 1.0) * float(n);
+  int r = min(n - 1, int(floor(v)));
+  bool ss = layer == SD_LAYER_SS;
+  int kr = ss ? n - 1 - r : r;
+  if (sdm_rowLattice(layer, kr).a / mmPerPx < ${glf(C.MOSAIC_MIN_PX)}) return false;
+  float rowH = T / float(n);
+  float vEdge = 1e9;
+  vec3 nrm = vec3(0.0, 0.0, 1.0);
   c.n = n;
-  int nSS = layer == SD_LAYER_SS ? n : max(1, int(floor((s.sgBot - s.sbTop) / SDM_SS_ROW_H_MM + 0.5)));
+  // Langerhans bodies (spinous rows 0-2), before the row slots
+  if (ss) {
+    for (int k = 0; k < ${C.LC_ROWS}; k++) {
+      vec3 b = sdm_lcBody(k, s);
+      if (abs(p.z - b.x) * 1000.0 > b.z + 0.6) continue;
+      SdmLat L = sdm_rowLattice(SD_LAYER_SS, k);
+      int j0 = int(floor(p.y / (SDM_R3 * L.a) - L.oy / SDM_R3 + 0.5));
+      int i0 = int(floor(p.x / L.a - L.ox - 0.5 * float(j0) + 0.5));
+      for (int dj = -1; dj <= 1; dj++)
+        for (int di = -1; di <= 1; di++) {
+          vec3 xyu = sdm_hexXYU(L, i0 + di, j0 + dj);
+          if (sdm_specialOf(SD_LAYER_SS, k, xyu) != 2) continue;
+          SdmSite o = sdm_hexSite(L, i0 + di, j0 + dj);
+          vec3 d = vec3(p.xy - o.xy, p.z - b.x) * 1000.0;
+          float q = sdm_bodyQ(true, o, d, b);
+          float bm = min(b.y, b.z);
+          vec3 bn = normalize(d / vec3(b.y * b.y, b.y * b.y, b.z * b.z) + 1e-6);
+          if (q < 1.0) {
+            c.o = o; c.kind = SDM_CELL_LANGERHANS; c.k = k; c.zc = b.x; c.rowH = SDM_SS_ROW_H_MM;
+            c.edge = (1.0 - q) * bm; c.nc = vec3(o.xy, b.x); c.res = 2; c.nrm = bn;
+            return true;
+          }
+          float be = (q - 1.0) * bm;
+          if (be < vEdge) { vEdge = be; nrm = bn; }
+        }
+    }
+  }
+  float A = n > 1 ? (ss ? ${glf(POLY.A_SS)} : (layer == SD_LAYER_SG ? ${glf(POLY.A_SG)} : 0.0)) : 0.0;
+  SdmRowNear own = sdm_rowNearest(layer, kr, p.xy);
+  SdmRowNear res = own;
+  int rf = r;
+  float frac = v - float(r);
+  int m = frac < 0.5 ? r : r + 1;
+  int exact = -1;
+  if (A > 0.0 && m > 0 && m < n && abs(v - float(m)) < ${glf(POLY.ZONE)}) {
+    int other = m == r ? r - 1 : r + 1;
+    SdmRowNear oth = sdm_rowNearest(layer, ss ? n - 1 - other : other, p.xy);
+    bool othUp = m == r;
+    float hU = othUp ? oth.h : own.h;
+    float hL = othUp ? own.h : oth.h;
+    vec2 gU = othUp ? oth.g : own.g;
+    vec2 gL = othUp ? own.g : oth.g;
+    float vb = float(m) + A * (hU - hL);
+    if (other < r ? v < vb : v > vb) { rf = other; res = oth; }
+    vec2 g = A * (gU - gL) * rowH;
+    float ve = abs(v - vb) * rowH * 1000.0 / sqrt(1.0 + dot(g, g));
+    if (ve < vEdge) { vEdge = ve; nrm = normalize(vec3(g, 1.0)); }
+    exact = m;
+  }
+  for (int t = 0; t < 2; t++) {
+    int mm = rf + t;
+    if (mm == exact) continue;
+    float dv = abs(v - float(mm));
+    float ap = (mm > 0 && mm < n) ? max(0.0, dv - A) : dv;
+    if (ap * rowH * 1000.0 < vEdge) { vEdge = ap * rowH * 1000.0; nrm = vec3(0.0, 0.0, 1.0); }
+  }
+  c.k = ss ? n - 1 - rf : rf;
+  c.rowH = rowH;
+  c.zc = span.x - (float(rf) + 0.5) / float(n) * T;
+  c.res = 0;
+  if (res.spKind > 0) {
+    // melanocyte (basal row)
+    vec3 b = sdm_melBody(span, rowH);
+    vec3 d = vec3(p.xy - res.sp.xy, p.z - b.x) * 1000.0;
+    float q = sdm_bodyQ(false, res.sp, d, b);
+    float bm = min(b.y, b.z);
+    vec3 bn = normalize(d / vec3(b.y * b.y, b.y * b.y, b.z * b.z) + 1e-6);
+    if (q < 1.0) {
+      c.o = res.sp; c.kind = SDM_CELL_MELANOCYTE; c.edge = (1.0 - q) * bm; c.nc = vec3(res.sp.xy, b.x); c.res = 1; c.nrm = bn;
+      return true;
+    }
+    float be = (q - 1.0) * bm;
+    if (be < vEdge) { vEdge = be; nrm = bn; }
+  }
+  int nSS = ss ? n : max(1, int(floor((s.sgBot - s.sbTop) / SDM_SS_ROW_H_MM + 0.5)));
   int nSG = max(0, int(floor(${M['epi.granularLayers']}(f) + 0.5)));
-  c.kind = sdm_siteKind(layer, k, nSS, nSG, c.o, f, vec4(1.0, 1.0, 1.0, 0.0));
+  c.o = res.n1;
+  c.kind = sdm_siteKind(layer, c.k, nSS, nSG, c.o, f, vec4(1.0, 1.0, 1.0, 0.0));
+  c.edge = min(res.edge, vEdge);
+  c.nc = vec3(c.o.xy, c.zc);
+  c.nrm = res.edge <= vEdge ? vec3(normalize(res.n1.xy - res.n2 + 1e-12), 0.0) : nrm;
   return true;
+}
+// nucleus of a row cell (lattice.js rowNucleusMask): the Langerhans nucleus is indented (reniform)
+float sdm_rowNucleus(SdmRowCell c, vec3 p, int layer, float aa) {
+  vec2 ax = sdm_nucleusAxes(c.kind, layer, c.k, c.rowH * 1000.0);
+  vec3 d = (p - c.nc) * 1000.0;
+  float m = sdm_ellipsoidMask(d, ax.x, ax.y, aa);
+  if (c.kind == SDM_CELL_LANGERHANS && m > 0.0) {
+    float t = 6.2831853 * c.o.id;
+    m *= 1.0 - sdm_ellipsoidMask(d - vec3(2.6 * cos(t), 2.6 * sin(t), 0.0), 1.6, 4.0, aa);
+  }
+  return m;
 }
 
 vec4 sdm_rowMosaic(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx) {
   SdmRowCell c;
   if (!sdm_rowCell(p, layer, f, s, mmPerPx, c)) return vec4(0.0, 1000.0, 0.0, -1.0);
   float nuc = 0.0;
-  if (layer != SD_LAYER_SC || c.o.u3 < ${M['sc.parakeratosis']}(f)) {
-    vec2 ax = sdm_nucleusAxes(c.kind, layer, c.k, c.rowH * 1000.0);
-    nuc = sdm_ellipsoidMask(vec3(p.xy - c.o.xy, p.z - c.zc) * 1000.0, ax.x, ax.y, sdm_aaUm(mmPerPx));
-  }
+  if (layer != SD_LAYER_SC || c.o.u3 < ${M['sc.parakeratosis']}(f)) nuc = sdm_rowNucleus(c, p, layer, sdm_aaUm(mmPerPx));
   return vec4(c.o.id, c.edge, nuc, float(c.kind));
 }
 

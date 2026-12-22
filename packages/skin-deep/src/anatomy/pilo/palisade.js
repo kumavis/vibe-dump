@@ -35,7 +35,9 @@ export function palisadeModel(m) {
   const p0 = v3.mad(m.axis(tf), v3.scale(m.n, -1), shellRadius(m, tf) + 0.003 * m.k)
   const feeder = [p0, v3.add(p0, [-m.lay[0] * 0.05, -m.lay[1] * 0.05, -0.06]), v3.add(p0, [-m.lay[0] * 0.08, -m.lay[1] * 0.08, -0.16])]
   const R = shellRadius(m, (t0 + t1) / 2) + 0.005 * m.k
-  return { endings, rings, feeder, t0, t1, r: R, centre: v3.mad(m.axis((t0 + t1) / 2), m.n, R) }
+  // label anchor: on the palisade's shell on the upstream side (-n, where the parent axon leaves). (LM) it was on the
+  // +n side, the side of the arrector pili: side-on (tour stop 6) the pin stood on the muscle strand just above the bulge
+  return { endings, rings, feeder, t0, t1, r: R, centre: v3.mad(m.axis((t0 + t1) / 2), m.n, -R) }
 }
 
 /** Add all fibres to the palisade accumulator (thin tubes with aLineCenter for the min-coverage rule). */
