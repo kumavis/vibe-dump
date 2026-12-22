@@ -38,7 +38,8 @@ export function buildBlock(ctx, group, { section, glass }) {
   const faces = new Mesh(facesGeometry(), section)
   faces.name = 'block-faces'
   faces.layers.set(LOD.L0)
-  faces.receiveShadow = true
+  // The section is a window through the specimen. Only the natural skin receives shaft shadows.
+  faces.receiveShadow = false
   group.add(faces)
   // caps: one quad per axis, built in place at coordinate 0 facing the removed side (-x / -y), moved to pos
   const gx = new PlaneGeometry(2 * HALF, FACE_TOP - BOTTOM)
@@ -73,7 +74,7 @@ export function buildBlock(ctx, group, { section, glass }) {
   for (const c of [capX, capY]) {
     c.layers.set(LOD.L0)
     c.visible = false
-    c.receiveShadow = true
+    c.receiveShadow = false
     group.add(c)
   }
   ctx.lod.register(glass, null, faces)

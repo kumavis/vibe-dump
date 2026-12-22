@@ -770,7 +770,7 @@ Clock: `{kind: 'stops', count: 13}`: t splits into 13 equal stops; inside each s
 | 3 | face:-y:x=0:d=0.6, H 1.5, face-on | none | epidermis, dermis, sup-plexus, deep-plexus | Epidermis 0.075 mm, dermis 1.2 mm, then fat: most of this block is not skin. |
 | 4 | F00.infundibulum, H 1.0, glass on | glass | follicle-anagen, hair-bulb, sebaceous-gland, arrector-pili, bulge | Only eight of thirty follicles are growing; the five terminal ones reach the fat border. |
 | 5 | F06.club, H 0.6, glass | glass | follicle-telogen, club-hair | Most forearm follicles are resting, each holding a white club hair near the surface. |
-| 6 | F01.orifice, H 1.2, side view | `hair.apm` = pulse(rise 1.5 s, hold 3 s, fall 7 s) starting 0.5 s into the hold, looping every 14 s of wall time while the stop holds; deterministic when frozen (apm = 1) | arrector-pili, palisade | Cold or fear: tiny muscles tilt each hair upright and raise a bump around it. |
+| 6 | F01.orifice, H 1.2, side view | `hair.apm` rises for 1.5 s, holds for 3 s and relaxes for 4 s, starting 0.5 s after arrival. Timing is illustrative. | arrector-pili, palisade | A tiny muscle pulls on the follicle sheath. The hair rises and the skin puckers around it. |
 | 7 | E000.coil, H 1.0, glass | glass | eccrine-coil, eccrine-duct, acrosyringium | 108 sweat glands coil at the dermis-fat border; their ducts open straight onto the skin. |
 | 8 | face:-y:x=1:d=0.5, H 1.5, glass | glass | sup-plexus, deep-plexus, vertical-vessels, capillary-loop, lymphatic, nerve-plexus | Two flat vessel nets, joined by vertical vessels, feed capillary loops just under the epidermis. |
 | 9 | face:-y:x=0.5:d=0.05, H 0.16 | none | basal-cell, spinous-cell, granular-cell, stratum-corneum | Cells are born at the base and flatten as they rise for about 40 days. |
@@ -780,7 +780,7 @@ Clock: `{kind: 'stops', count: 13}`: t splits into 13 equal stops; inside each s
 | 13 | face:-y:x=0:d=5, H 8 | none | hypodermis, superficial-fascia, deep-fascia, muscle, vein, cutaneous-nerve | Fat lobules, two fascial sheets, then muscle fibres running along the arm. |
 
 Caveats: hair-stream direction varies between people; touch dome and Ruffini densities are poorly known.
-Sources: sandby2003, taylor2013, otberg2004, jonsson2017, seago1985, braverman2000, montagna1974.
+Sources: sandby2003, taylor2013, otberg2004, jonsson2017, seago1985, braverman2000, montagna1974, elsevierapm, ezure2022.
 
 ---
 
@@ -2569,6 +2569,8 @@ Vessels, nerves, receptors, adnexa, hair
 | saitoh1970 | Saitoh M, Uzuka M, Sakamoto M. 1970. J Invest Dermatol 54:65-81. | web |
 | vogt2008 | Vogt A et al. 2008. Biology of the hair follicle, in Hair Growth and Disorders. | knowledge |
 | cotsarelis1990 | Cotsarelis G et al. 1990. Cell 61:1329. | knowledge |
+| elsevierapm | Elsevier. Complete Anatomy. Arrector Muscle of Hair. (muscle attachments and goosebumps) | reference | web |
+| ezure2022 | Ezure T, Amano S, Matsuzaki K. 2022. Quantitative characterization of 3D structure of vellus hair arrector pili muscles by micro CT. Skin Res Technol 28:689–694. (abdominal skin) | paper | web |
 | fujiwara2011 | Fujiwara H et al. 2011. Cell 144:577. | knowledge |
 | elliott1999 | Elliott K et al. 1999. J Invest Dermatol. (dermal papilla size vs hair) | knowledge |
 | ito2005 | Ito M et al. 2005. Nat Med 11:1351. (bulge cells in wound healing; mouse) | knowledge |

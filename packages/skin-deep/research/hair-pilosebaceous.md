@@ -107,12 +107,7 @@ Reference skin thickness at this site is about **1.1-1.4 mm of epidermis plus de
 | Goosebump (cutis anserina) papule | 0.5-1.5 mm diameter, 0.1-0.3 mm high | **1 mm wide, 0.15 mm high** | low | Skin around the orifice is pushed up. Where the APM pulls on the papillary dermis, a small dimple forms beside it. |
 | Hair angle change on contraction | from ~25° to 45-70° | **25° → 60° over ~1-3 s** | low | |
 
-**Mechanism to animate.**
-1. The APM shortens by about 20-30 %.
-2. This pulls the bulge toward its upper attachment, rotating the follicle about its orifice so it stands more upright. The bottom swings downstream, so the hair rises.
-3. The orifice skin bulges up.
-4. The APM's upper attachment draws a tiny dimple.
-5. Hold for a few seconds, then relax over 5-10 s.
+**Attachment and movement.** The arrector pili runs between the papillary dermis and the connective tissue sheath around the follicle. Its contraction draws the hair upright and lifts skin around the opening ([Complete Anatomy](https://www.elsevier.com/resources/anatomy/integument/dermis/arrector-muscle-of-hair/16219)). [Ezure et al., 2022](https://pubmed.ncbi.nlm.nih.gov/35726958/) measured the three-dimensional structure of vellus hair muscles in abdominal skin. The study provides structural context only. The animation estimates how the upper follicle flexes while movement decreases with depth. Hair angles, shifts of the bulb, papule height, contraction timing and breeze amplitude have no individual forearm calibration.
 
 ---
 

@@ -562,6 +562,8 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 .dialog-body h3 { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); margin-top: 6px; }
 .refs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-s); line-height: 1.45; }
 .refs li::marker { color: var(--text-faint); }
+.refs a { color: inherit; text-decoration-color: var(--text-dim); text-underline-offset: 3px; }
+.refs .ref:focus { background: var(--button-bg-hover); outline: 1px solid var(--focus); outline-offset: 2px; }
 .ref-tag, .ref-kind { font-size: var(--fs-xxs); padding: 0 5px; border-radius: 4px; border: 1px solid var(--button-border); color: var(--text-dim); white-space: nowrap; }
 .ref-kind { margin-left: 4px; }
 .ref-unverified { color: var(--estimate-bg); border-color: var(--notice-border); }

@@ -109,6 +109,8 @@ export const SOURCES = Object.freeze({
   saitoh1970: { cite: 'Saitoh M, Uzuka M, Sakamoto M. 1970. J Invest Dermatol 54:65-81.', kind: 'paper', verified: 'web', topics: ['Vessels, nerves, receptors, adnexa, hair'] },
   vogt2008: { cite: 'Vogt A et al. 2008. Biology of the hair follicle, in Hair Growth and Disorders.', kind: 'paper', verified: 'knowledge', topics: ['Vessels, nerves, receptors, adnexa, hair'] },
   cotsarelis1990: { cite: 'Cotsarelis G et al. 1990. Cell 61:1329.', kind: 'paper', verified: 'knowledge', topics: ['Vessels, nerves, receptors, adnexa, hair'] },
+  elsevierapm: { cite: 'Elsevier. Complete Anatomy. Arrector Muscle of Hair. (muscle attachments and goosebumps)', kind: 'reference', verified: 'web', topics: ['Vessels, nerves, receptors, adnexa, hair'], url: 'https://www.elsevier.com/resources/anatomy/integument/dermis/arrector-muscle-of-hair/16219' },
+  ezure2022: { cite: 'Ezure T, Amano S, Matsuzaki K. 2022. Quantitative characterization of 3D structure of vellus hair arrector pili muscles by micro CT. Skin Res Technol 28:689–694. (abdominal skin)', kind: 'paper', verified: 'web', topics: ['Vessels, nerves, receptors, adnexa, hair'], url: 'https://pubmed.ncbi.nlm.nih.gov/35726958/' },
   fujiwara2011: { cite: 'Fujiwara H et al. 2011. Cell 144:577.', kind: 'paper', verified: 'knowledge', topics: ['Vessels, nerves, receptors, adnexa, hair'] },
   elliott1999: { cite: 'Elliott K et al. 1999. J Invest Dermatol. (dermal papilla size vs hair)', kind: 'paper', verified: 'knowledge', topics: ['Vessels, nerves, receptors, adnexa, hair'] },
   ito2005: { cite: 'Ito M et al. 2005. Nat Med 11:1351. (bulge cells in wound healing; mouse)', kind: 'paper', verified: 'knowledge', topics: ['Vessels, nerves, receptors, adnexa, hair'] },

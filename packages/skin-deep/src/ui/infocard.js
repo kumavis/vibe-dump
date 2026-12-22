@@ -79,7 +79,7 @@ export function createInfoCard(ctx, { labels, openRefs }) {
     sources.append(h('span', { class: 'src-head', text: 'Sources' }))
     const ul = h('ul', { class: 'src-list' })
     for (const id of list) {
-      ul.append(h('li', {}, h('button', { class: 'src', text: shortCite(id), attrs: { type: 'button', title: SOURCES[id].cite }, on: { click: () => openRefs?.() } })))
+      ul.append(h('li', {}, h('button', { class: 'src', text: shortCite(id), attrs: { type: 'button', title: SOURCES[id].cite }, on: { click: () => openRefs?.(id) } })))
     }
     sources.append(ul)
   }
@@ -137,6 +137,7 @@ export function createInfoCard(ctx, { labels, openRefs }) {
     }
     zones.hidden = true
     clear(caveats)
+    if (d.id === 'arrector-pili') caveats.append(h('li', { text: 'The muscle pulls on the follicle sheath. How far the root moves is an estimate. The imaging study examined abdominal skin.' }))
     if (d.id === 'vein' && ctx.layout?.vein?.mayBeAbsent) caveats.append(h('li', { text: 'Not every square centimetre of forearm has a cutaneous vein; this block has one.' }))
     if (d.kind === 'interior') caveats.append(h('li', { text: 'Inside the block: shown in Glass mode or where a cut face passes through it.' }))
     if (d.band === 'cell') caveats.append(h('li', { text: 'Cells appear only when you zoom in far enough; each is drawn at its true size.' }))

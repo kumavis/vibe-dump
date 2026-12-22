@@ -31,7 +31,7 @@ import { A, val, DERIVED } from '../src/data/anatomy.js'
 import { linearRgb, LIVING } from '../src/data/palette.js'
 import { createEngine } from '../src/core/engine.js'
 import { registerAll } from '../src/scenarios/index.js'
-import { buildPilo, updatePilo, piloDebug } from '../src/anatomy/pilo/index.js'
+import { buildPilo, updatePilo, onFramePilo, piloDebug } from '../src/anatomy/pilo/index.js'
 import { posePoint, THETA_MAX, ambientApm, follicleStates } from '../src/anatomy/pilo/hair-state.js'
 import { hairColours, shaftModel } from '../src/anatomy/pilo/hair-shaft.js'
 import { COL, shellRadius, clubTopT } from '../src/anatomy/pilo/follicle.js'
@@ -406,6 +406,32 @@ const withHair = (fields) => {
 }
 const dirtyAll = { zones: ['Z0'], hair: true, follicle: true, settings: true, overrides: true, any: true }
 const geoBefore = hairGeo.attributes.position.array.slice()
+// Pinned roots, quadratic tip deflection, deterministic rest and idle behaviour.
+{
+  const root = ctx.anchors.get('F01.orifice')
+  const tip = ctx.anchors.get('F01.tip')
+  const frame = { ...ctx, viewports: { main: ctx.cameraApi.getView() }, settings: { reducedMotion: false }, frozen: false }
+  let draws = 0
+  frame.loop = { invalidate: () => draws++ }
+  onFramePilo(frame, 16, 1)
+  const moved = len(sub(ctx.anchors.get('F01.tip'), tip))
+  const half = P.shafts[1].L / 2
+  const halfway = ctx.anchors.get('F01.shaft@' + half)
+  check('4 breeze pins root', len(sub(root, ctx.anchors.get('F01.orifice'))) === 0)
+  check('4 breeze bends tip by <1% of length', moved > 0 && moved < 0.01 * P.shafts[1].L)
+  onFramePilo(frame, 16, 1.016)
+  check('4 breeze redraws are capped', draws === 1)
+  frame.frozen = true
+  onFramePilo(frame, 16, 0)
+  check('4 freeze restores tip and bend', len(sub(tip, ctx.anchors.get('F01.tip'))) === 0 && near(len(sub(halfway, ctx.anchors.get('F01.shaft@' + half))), moved / 4, 1e-6))
+  frame.frozen = false
+  frame.settings.reducedMotion = true
+  onFramePilo(frame, 16, 2)
+  frame.settings.reducedMotion = false
+  frame.viewports.main.H = 0.025
+  onFramePilo(frame, 16, 3)
+  check('4 reduced motion and cell view stay idle', draws === 2 && U.uSdpBreeze.value.every((x) => x === 0))
+}
 const u0 = snap()
 updatePilo(ctx, withHair({ apm: 1 }), dirtyAll)
 const u1 = snap()
@@ -427,6 +453,12 @@ for (const m of P.models) {
   const q3 = posePoint(m.f, sm.pointAt(0.3), THETA_MAX, amp, { rigid: true })
   const ang = Math.atan2(q3[2] - q1[2], Math.hypot(q3[0] - q1[0], q3[1] - q1[1])) * DEG
   maxErr = Math.max(maxErr, Math.abs(ang - val('goosebumpAngleDeg')[1]))
+  const basePoint = m.axis(m.len)
+  const travel = len(sub(basePoint, posePoint(m.f, basePoint, THETA_MAX, amp)))
+  if (m.phase === 'anagen' || m.terminal) {
+    const limit = m.phase === 'anagen' && m.terminal ? 0.01 : 0.12
+    check(`4 ${m.id} deep end moves less than ${limit} mm`, travel < limit, fmt(travel, 5))
+  }
   const o1 = posePoint(m.f, m.o, THETA_MAX, amp, { rigid: true })
   check(`4 ${m.id} papule lifts the orifice 0.15 mm`, near(o1[2] - m.o[2], val('goosebumpPapuleMm')[1], 1e-9))
   const a = P.apms[i]

@@ -35,6 +35,7 @@ const S = {
   cutKey: '',
   stateKey: '',
   anyAmbient: false,
+  breezeTick: -1,
   theta: new Float64Array(SDP_N),
   U: null, // shared uniforms
   hair: null, // { mesh, material, depth }
@@ -131,7 +132,7 @@ function writeUniforms(ctx, animT = 0) {
   const B = S.U.uSdpFolB.value
   const C = S.U.uSdpFolC.value
   const micro = ctx.display?.microtome ?? null
-  const frozen = !!ctx.frozen
+  const frozen = !!ctx.frozen || !!ctx.settings?.reducedMotion
   for (let i = 0; i < S.models.length; i++) {
     const f = S.models[i].f
     const th = thetaOf(fs, i, animT, frozen)
@@ -176,8 +177,7 @@ function writeStack(fs) {
   if (changed) tex.needsUpdate = true
 }
 
-function syncDisplay(ctx) {
-  const d = ctx.display ?? {}
+function syncDisplay(ctx, d = ctx.display ?? {}) {
   const m = d.microtome
   const u = S.U.uSdpMicro.value
   u.set(m ? (m.axis === 'y' ? 1 : 0) : 0, m ? m.pos : 0, m ? 1 : 0, 0)
@@ -215,6 +215,17 @@ function hidden(i) {
 function pose(i, p, opts) {
   const m = S.models[i]
   return posePoint(m.f, p, S.theta[i], S.fs ? S.fs.papule[i] : 0, { ...opts, stack: stackOf(S.fs, i) })
+}
+// Pose the shaft exactly as in HAIR_VERT for anchors and hit testing.
+function poseShaft(i, s) {
+  const shaft = S.shafts[i]
+  const q = pose(i, shaft.pointAt(s), { rigid: s >= 0 })
+  if (s > 0) {
+    const d = S.U.uSdpBreeze.value[i] * (s / shaft.L) ** 2
+    q[0] += d * shaft.f.layDir[1]
+    q[1] -= d * shaft.f.layDir[0]
+  }
+  return q
 }
 /** An interior anchor exists only inside the excised block (§1.1: tissue crossing a face is sectioned there). */
 const inBlock = (q) => (q && Math.abs(q[0]) <= 5 && Math.abs(q[1]) <= 5 ? q : null)
@@ -265,10 +276,10 @@ function publishAnchors(ctx) {
       const s = typeof mm === 'number' ? mm : 0
       const end = S.fs?.cutAtMm[i] ?? sm.L
       if (s > end + 1e-9 || s < -sm.root) return null
-      const q = pose(i, sm.pointAt(s), { rigid: s >= 0 })
+      const q = poseShaft(i, s)
       return s < 0 ? inBlock(q) : q // above the skin a hair may overhang the block (§1.1)
     })
-    set('tip', () => (hidden(i) ? null : pose(i, sm.pointAt(S.fs?.cutAtMm[i] ?? sm.L), { rigid: true })))
+    set('tip', () => (hidden(i) ? null : poseShaft(i, S.fs?.cutAtMm[i] ?? sm.L)))
   })
   return off
 }
@@ -314,7 +325,7 @@ function pickProvider(ctx) {
       const st = shaftStations(sm, S.fs.cutAtMm[i]).filter((s, k, arr) => s >= 0 && (k % 2 === 0 || k === arr.length - 1))
       let prev = null
       for (const s of st) {
-        const p = pose(i, sm.pointAt(s), { rigid: true })
+        const p = poseShaft(i, s)
         if (prev) {
           const h = segRay(o, d, prev, p)
           const tol = Math.max(sm.radiusAt(s), pxTol * mmPerPxAt(h.t))
@@ -376,7 +387,9 @@ export async function buildPilo(ctx) {
   inv.add(INVENTORY.palisades, S.palisades.length)
 
   // ---- shared uniforms ----
+  S.breezeTick = -1
   S.U = {
+    uSdpBreeze: { value: new Float32Array(SDP_N) },
     uSdpFolA: { value: new Float32Array(SDP_N * 4) },
     uSdpFolB: { value: new Float32Array(SDP_N * 4) },
     uSdpFolC: { value: new Float32Array(SDP_N * 4) },
@@ -471,6 +484,7 @@ export async function buildPilo(ctx) {
   S.offAnchors = publishAnchors(ctx)
   S.offPick = ctx.pick?.addProvider?.(pickProvider(ctx)) ?? null
   if (ctx.display) syncDisplay(ctx)
+  ctx.render?.onDisplayPass?.((display) => syncDisplay(ctx, display))
   S.stateKey = stateKeyOf(ctx.state, ctx)
   S.built = true
   setContentsVisible()
@@ -513,6 +527,35 @@ export function onViewPilo(ctx, view) {
   }
 }
 
+// A slow, travelling gust across the patch. The main wave is shared,
+// with shorter ripples shifted by follicle. All periods divide the
+// animation clock's wrap (8400 s). Only redraw at 12 Hz for this effect.
+function updateBreeze(ctx, animT) {
+  const vp = ctx.viewports?.main
+  const H = vp?.H ?? 0
+  const enabled = !ctx.frozen && !ctx.settings?.reducedMotion && H > 1.2 && vp.target[2] > -0.5 * H && vp.dir[2] > 0
+  const tick = enabled ? Math.floor(animT * 12) : -1
+  if (S.breezeTick === tick) return
+  S.breezeTick = tick
+  const t = 2 * Math.PI * tick / 12
+  const gain = enabled ? Math.min(1, (H - 1.2) / 2, vp.dir[2] * 5, 2 + 4 * vp.target[2] / H) : 0
+  const wind = S.U.uSdpBreeze.value
+  const mask = S.U.uSdpFolC.value
+  let changed = false
+  for (let i = 0; i < S.shafts.length; i++) {
+    const sm = S.shafts[i]
+    const o = sm.f.orifice
+    const phase = 0.23 * o[0] - 0.09 * o[1]
+    const previous = wind[i]
+    const exposed = mask[i * 4 + 3] && (S.fs.cutAtMm[i] ?? sm.L) > 0.5
+    wind[i] = gain && exposed ? gain * sm.L * (0.006 * Math.sin(0.25 * t - phase) + 0.002 * Math.sin(0.58 * t - 2 * phase + i)) : 0
+    changed ||= previous !== wind[i]
+  }
+  if (!changed) return
+  ctx.loop?.invalidate()
+  if (ctx.renderer?.shadowMap?.enabled) ctx.renderer.shadowMap.needsUpdate = true
+}
+
 /** hair.apmAmbient: drive the rotation from wall-clock animT (frozen -> apm 1). No allocation. */
 export function onFramePilo(ctx, dtMs, animT) {
   if (!S.built) return
@@ -524,9 +567,10 @@ export function onFramePilo(ctx, dtMs, animT) {
     syncDisplay(ctx)
     writeUniforms(ctx, animT)
   }
+  updateBreeze(ctx, animT)
   if (!S.anyAmbient) return
   const A = S.U.uSdpFolA.value
-  const frozen = !!ctx.frozen
+  const frozen = !!ctx.frozen || !!ctx.settings?.reducedMotion
   for (let i = 0; i < S.models.length; i++) {
     if (!S.fs.ambient[i]) continue
     const th = Math.max(S.fs.apm[i], ambientApm(animT, frozen)) * THETA_MAX

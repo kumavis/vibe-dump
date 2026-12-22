@@ -20,6 +20,9 @@ const DEG = Math.PI / 180
 const [ANGLE_RELAXED, ANGLE_ERECT] = val('goosebumpAngleDeg') // [25, 60]
 /** Follicle rotation about its orifice at apm = 1 (rad): the hair goes from 25 to 60 deg. */
 export const THETA_MAX = (ANGLE_ERECT - ANGLE_RELAXED) * DEG
+// The upper canal flexes with the muscle. Its influence decays below
+// the bulge so the bulb remains embedded in the surrounding tissue.
+export const FLEX_MM = 0.58
 const TIMING = val('goosebumpTimingSec') // { rise 1.5, hold 3, fall 7 }
 /** §4.0 stop 6: the pulse starts 0.5 s into the loop and repeats every 14 s of wall time. */
 export const AMBIENT_START_S = 0.5
@@ -199,7 +202,9 @@ export function posePoint(f, p, theta, papuleAmp, { w = 1, rigid = false, anchor
     const r = [pl[0], pl[1], pl[2] + liftAt(f, pl, papuleAmp, false, oz) * lambda]
     return [r[0] + (q[0] - r[0]) * w, r[1] + (q[1] - r[1]) * w, r[2] + (q[2] - r[2]) * w]
   }
-  const r = rot([pl[0] - o[0], pl[1] - o[1], pl[2] - oz], rotAxis(f), theta)
+  const v = [pl[0] - o[0], pl[1] - o[1], pl[2] - oz]
+  const u2 = rigid ? 0 : ((p[0] - o[0]) ** 2 + (p[1] - o[1]) ** 2 + (p[2] - o[2]) ** 2) / (FLEX_MM * FLEX_MM)
+  const r = rot(v, rotAxis(f), theta / (1 + u2 * u2 * u2))
   const q = [pl[0] + (o[0] + r[0] - pl[0]) * w, pl[1] + (o[1] + r[1] - pl[1]) * w, pl[2] + (oz + r[2] - pl[2]) * w]
   q[2] += liftAt(f, q, papuleAmp, rigid, oz)
   return q

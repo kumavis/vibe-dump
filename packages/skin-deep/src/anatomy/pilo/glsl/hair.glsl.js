@@ -10,7 +10,7 @@
 //   LENS_BEGIN        pustule lens under the stratum corneum roof, shaped by the live layer stack (sd_layers).
 
 import { glf } from '../../../core/glsl/hash.glsl.js'
-import { THETA_MAX, PAPULE_RADIUS_MM, PAPULE_HEIGHT_UM, SKIN_MM, EPI_MM } from '../hair-state.js'
+import { FLEX_MM, THETA_MAX, PAPULE_RADIUS_MM, PAPULE_HEIGHT_UM, SKIN_MM, EPI_MM } from '../hair-state.js'
 import { D } from '../follicle.js'
 
 export const SDP_N = 30
@@ -67,12 +67,18 @@ float sdp_lift(int i, vec3 q, float rigid) {
   float d = sdp_orificeZ(i) - q.z;
   return h * sdp_dome(r) * clamp((SDP_SKIN - d) / (SDP_SKIN - SDP_EPI), 0.0, 1.0);
 }
+// Weight by rest distance so a changing live stack cannot change the bend.
+float sdp_flex(vec3 p, int i, float rigid) {
+  vec3 v = p - uSdpFolA[i].xyz;
+  float u2 = dot(v, v) * ${glf(1 / (FLEX_MM * FLEX_MM))} * (1.0 - rigid);
+  return 1.0 / (1.0 + u2 * u2 * u2);
+}
 vec3 sdp_posePoint(vec3 p, int i, float w, float rigid) {
   vec4 A = uSdpFolA[i];
   vec3 o = vec3(A.xy, sdp_orificeZ(i));
   vec3 pl = sdp_restLive(p, i, rigid);
   vec3 k = vec3(uSdpFolB[i].xy, 0.0);
-  vec3 q = mix(pl, o + sdp_rot(pl - o, k, A.w), w);
+  vec3 q = mix(pl, o + sdp_rot(pl - o, k, A.w * sdp_flex(p, i, rigid)), w);
   q.z += sdp_lift(i, q, rigid);
   return q;
 }
@@ -91,6 +97,7 @@ attribute vec4 aHair;   // s (mm from the orifice along the hair, < 0 inside the
 attribute vec3 aHairB;  // kind (0 terminal, 1 vellus), true radius here (mm, area-equivalent), phi (rad around the shaft)
 attribute float aHairClub; // 1 on the unpigmented club end of a catagen / telogen shaft
 uniform float uSdpViewportPx;
+uniform float uSdpBreeze[SDP_N]; // lateral tip displacement (mm)
 varying float vSdpClub;
 varying vec3 vSdpWorld;
 varying vec3 vSdpNormalV;
@@ -111,7 +118,14 @@ void main() {
   if (uSdpFolB[i].w * uSdpFolC[i].w < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vSdpCoverage = 0.0; return; }
   float rigid = aHair.x >= 0.0 ? 1.0 : 0.0;
   vec3 c = sdp_posePoint(aLineCenter, i, 1.0, rigid);
-  vec3 off = sdp_poseDir(position - aLineCenter, i, 1.0);
+  float flex = sdp_flex(aLineCenter, i, rigid);
+  vec3 off = sdp_poseDir(position - aLineCenter, i, flex);
+  // Cantilever approximation. Both displacement and slope vanish at the
+  // opening, and a cut strand barely moves. JS twin in poseShaft().
+  float u = max(0.0, aHair.z);
+  vec3 wind = vec3(uSdpFolB[i].xy, 0.0) * uSdpBreeze[i];
+  c += wind * (u * u);
+  vec3 tangent = sdp_poseDir(aTangent, i, flex) + wind * (2.0 * u / max(0.001, aHair.x + aHair.w));
   // §1.2 minimum-coverage line rule: a shaft narrower than 1 device px is widened to 1 px about its centreline and
   // keeps only its true coverage (alpha = true width in px), so its on-screen weight equals its true coverage
   vec4 cv = modelViewMatrix * vec4(c, 1.0);
@@ -125,8 +139,8 @@ void main() {
   vSdpWorld = p;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vSdpViewPos = mv.xyz;
-  vSdpNormalV = normalize(normalMatrix * sdp_poseDir(normal, i, 1.0));
-  vSdpTangentV = normalize(normalMatrix * sdp_poseDir(aTangent, i, 1.0));
+  vSdpNormalV = normalize(normalMatrix * sdp_poseDir(normal, i, flex));
+  vSdpTangentV = normalize(normalMatrix * tangent);
   gl_Position = projectionMatrix * mv;
 }
 `
@@ -325,7 +339,8 @@ varying float vSdpHalo;
 export const FOLLICLE_VS_NORMAL = /* glsl */ `
 #include <beginnormal_vertex>
 int sdpI = int(aSdp.x + 0.5);
-objectNormal = sdp_poseDir(objectNormal, sdpI, aSdp.y);
+float sdpTurn = aSdp.y * sdp_flex(aLineCenter, sdpI, 0.0);
+objectNormal = sdp_poseDir(objectNormal, sdpI, sdpTurn);
 `
 
 /** begin_vertex replacement: pose about the orifice, per-follicle contents, hide removed units. After this block
@@ -352,7 +367,7 @@ vec3 sdpCtr = aLineCenter;
   } else {
     sdpCtr = sdp_posePoint(aLineCenter, sdpI, aSdp.y, 0.0);
   }
-  transformed = sdpCtr + sdp_poseDir(transformed - aLineCenter, sdpI, aSdp.y) * sdpScale;
+  transformed = sdpCtr + sdp_poseDir(transformed - aLineCenter, sdpI, sdpTurn) * sdpScale;
   if (sdpScale <= 0.0) transformed = sdpCtr;
 }
 #define aLineCenter sdpCtr

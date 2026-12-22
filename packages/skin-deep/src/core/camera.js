@@ -475,6 +475,16 @@ export function createCameraRig(ctx) {
         const f = Math.max(0, Math.min(1, (eng.current.sec - blend.stop - 0.75) / 0.25))
         to.d *= Math.pow(dOfH(blend.to.exitH) / to.d, f * f * (3 - 2 * f))
       }
+      // A small azimuth change reveals depth without moving the focal
+      // point. Start and end at rest on the authored pose, including seeks.
+      if (!instant && blend.to.swingDeg && blend.alpha === 1) {
+        const start = blend.to.arrival ?? 0.25
+        const f = Math.max(0, Math.min(1, (eng.current.sec - blend.stop - start) / (1 - start)))
+        const yaw = blend.to.swingDeg * Math.PI / 180 * Math.sin(Math.PI * f) ** 2
+        const { x, y } = to.dir
+        to.dir.x = x * Math.cos(yaw) - y * Math.sin(yaw)
+        to.dir.y = x * Math.sin(yaw) + y * Math.cos(yaw)
+      }
       const from = blend.from && blend.alpha < 1 ? fromPose ?? to : to
       endFlight(false)
       setPose(camera, controls, tourPose(from, to, instant ? 1 : blend.alpha, tmpPose))

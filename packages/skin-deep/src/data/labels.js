@@ -161,7 +161,7 @@ const META = {
   bulge: { alt: { from: 'follicles', part: 'bulge' }, group: 'adnexa', focusH: 0.8, values: [['bulgeAlongAxisUm', 'Distance down the follicle']], sources: ['cotsarelis1990', 'ito2005'] },
   infundibulum: { alt: { from: 'follicles', part: 'orifice' }, group: 'adnexa', focusH: 0.8, values: [['infundibulumLengthUm', 'Length'], ['orificeUm', 'Opening']] },
   'sebaceous-gland': { alt: { from: 'follicles', part: 'sebaceous' }, group: 'adnexa', focusH: 0.8, values: [['sebaceousSizeUm', 'Size'], ['forearmSebumRelative', 'Sebum vs forehead']] },
-  'arrector-pili': { alt: { from: 'follicles', part: 'apm' }, group: 'adnexa', focusH: 1, values: [['apmLengthMm', 'Length'], ['apmWidthUm', 'Width (base, top)']], sources: ['fujiwara2011'] },
+  'arrector-pili': { alt: { from: 'follicles', part: 'apm' }, group: 'adnexa', focusH: 1, values: [['apmLengthMm', 'Length'], ['apmWidthUm', 'Width (base, top)']], sources: ['fujiwara2011', 'elsevierapm', 'ezure2022'] },
   palisade: { alt: { from: 'follicles', part: 'palisade' }, group: 'adnexa', focusH: 0.6, values: [['palisadeEndingsPerFollicle', 'Endings per follicle']], sources: ['li2011'] },
   'eccrine-coil': { alt: { from: 'eccrine', part: 'coil' }, group: 'adnexa', focusH: 1, values: [['eccrineDensityPerCm2', 'Glands per cm\u00b2'], ['eccrineCoilDepthMm', 'Coil depth'], ['eccrineCoilDiameterMm', 'Coil diameter']] },
   'eccrine-duct': { alt: { from: 'eccrine', part: 'duct', params: [0.6, 0.9, 0.3] }, group: 'adnexa', focusH: 1, values: [['eccrineDuctOdUm', 'Duct diameter']] },

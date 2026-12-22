@@ -116,13 +116,29 @@ export function evaluateScenario(def, variants, t, { env = makeEnv(), settings =
   const s = baselineState(settings)
   s.clock = { t: tc, sec, label: clock.format(sec) }
   def.update(s, sec, env, vars)
-  applyKeyframeMeta(s, keyframesOf(def, vars), sec)
+  const frames = keyframesOf(def, vars)
+  applyKeyframeMeta(s, frames, sec)
+  if (clock.kind === 'stops' && !settings.reducedMotion && s.keyframeIndex > 0) {
+    // Move the section with the camera. Write the live plane into state so
+    // the clipping planes, packed GPU data, picker and labels always agree.
+    const prev = frames[s.keyframeIndex - 1].overrides?.microtome
+    const next = s.overrides.microtome
+    const phase = (sec - frames[s.keyframeIndex].sec) / (s.view?.arrival ?? 0.25)
+    if (phase < 1 && (prev || next) && (!prev || !next || prev.axis === next.axis)) {
+      const a = prev?.pos ?? -5
+      const b = next?.pos ?? -5
+      // For a new section wait for the pullback before exposing the interior.
+      const t = smoothstep(prev ? 0 : 0.2, next ? 0.85 : 1, phase)
+      const pos = a + (b - a) * t
+      s.overrides.microtome = pos > -5 ? { axis: (prev ?? next).axis, pos } : null
+    }
+  }
   return finalizeState(s)
 }
 
 /**
- * Stops-clock camera (rule 4 exception): pure function of sec. During the first 25 % of stop k the pose blends
- * from stop k-1's view to stop k's view (camera interpolates log d and slerps), then holds.
+ * Stops-clock camera (rule 4 exception). The arrival defaults to a quarter
+ * of the stop. Microscope flights allow extra time for the change of scale.
  * -> { stop, from, to, alpha } (from/to are keyframe `view`s; alpha 0..1, smoothstep eased).
  */
 export function stopsCameraBlend(def, variants, sec) {
@@ -139,7 +155,7 @@ export function stopsCameraBlend(def, variants, sec) {
   const frac = sec - k
   const to = viewAt(k)
   const from = k > 0 ? viewAt(k - 1) : to
-  return { stop: k, from, to, alpha: k > 0 ? smoothstep(0, 0.25, frac) : 1 }
+  return { stop: k, from, to, alpha: k > 0 ? smoothstep(0, to?.arrival ?? 0.25, frac) : 1 }
 }
 
 /** Effective display settings (§5.4 / §5.16): overrides.X ?? settings.X, written into ctx.display in place so

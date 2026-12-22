@@ -27,8 +27,10 @@ function entry(id) {
   const v = verificationOf(id)
   return h(
     'li',
-    { class: 'ref', dataset: { sourceId: id } },
-    h('span', { class: 'ref-cite', text: s.cite }),
+    { class: 'ref', dataset: { sourceId: id }, attrs: { tabindex: -1 } },
+    s.url
+      ? h('a', { class: 'ref-cite', text: s.cite, attrs: { href: s.url, target: '_blank', rel: 'noopener noreferrer' } })
+      : h('span', { class: 'ref-cite', text: s.cite }),
     ' ',
     h('span', { class: `ref-tag ref-${v}`, text: VERIFIED_TEXT[v] ?? s.verified, attrs: { title: `Appendix A: ${s.verified}` } }),
     s.kind && s.kind !== 'paper' ? h('span', { class: 'ref-kind', text: s.kind }) : null,
@@ -76,10 +78,13 @@ export function createReferences(ctx, { labels, dialogs }) {
     if (!panel.hidden) queueMicrotask(renderView)
   })
 
-  function open() {
+  function open(id = null) {
     renderView()
     renderAll()
-    dialogs.open(panel)
+    const entry = id && SOURCES[id] ? panel.querySelector(`[data-source-id="${id}"]`) : null
+    dialogs.open(panel, entry)
+    if (entry) entry.scrollIntoView({ block: 'center' })
+    else panel.querySelector('.dialog-body').scrollTop = 0
   }
   return { open, close: () => dialogs.close(panel), renderView }
 }

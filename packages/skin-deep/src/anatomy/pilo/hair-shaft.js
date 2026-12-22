@@ -319,7 +319,7 @@ export function createHairMaterials(shared) {
     uHairShade3: { value: new Vector4(H.edgeGlow, H.coreShade, H.shadeFloor, H.diffuse) },
     uSdpTipFade: { value: SHAFT.tipFadeMm },
     uMmPerPx: shared.uMmPerPx,
-    uSdpViewportPx: LINE_UNIFORMS.uSdViewportPx,
+    uSdpBreeze: shared.uSdpBreeze, uSdpViewportPx: LINE_UNIFORMS.uSdViewportPx,
     uSdpMicro: shared.uSdpMicro,
     uSdpFolA: shared.uSdpFolA,
     uSdpFolB: shared.uSdpFolB,
@@ -339,7 +339,7 @@ export function createHairMaterials(shared) {
   const depth = new ShaderMaterial({
     name: 'sdp-hair-depth',
     uniforms: {
-      uSdpViewportPx: LINE_UNIFORMS.uSdViewportPx, uSdpMicro: shared.uSdpMicro,
+      uSdpBreeze: shared.uSdpBreeze, uSdpViewportPx: LINE_UNIFORMS.uSdViewportPx, uSdpMicro: shared.uSdpMicro,
       uSdpFolA: shared.uSdpFolA, uSdpFolB: shared.uSdpFolB, uSdpFolC: shared.uSdpFolC, uSdpStack: shared.uSdpStack,
     },
     vertexShader: HAIR_VERT,

@@ -132,7 +132,7 @@ export function installTestApi(ctx) {
       return new Promise((resolve) => {
         const check = () => {
           flush()
-          if (!ctx.rig.isBusy() && microIdle()) return resolve(true)
+          if (!ctx.rig.isBusy() && !ctx.render.glassFading && microIdle()) return resolve(true)
           if (performance.now() - t0 > IDLE_TIMEOUT_MS) return resolve(false)
           ctx.loop.frames(1).then(check)
         }

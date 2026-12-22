@@ -495,9 +495,10 @@ ok(/hair-stream direction varies/i.test(tour.caveats.join(' ')) && /touch dome a
   e2.setScenario('care-wash')
   ok(e2.leaks.length === 0 && ctx.micro.pins().every((pp) => pp.id !== 'anatomy-tour'), 'tour exit releases its brick pins')
   for (let k = 1; k < 13; k++) {
-    const b1 = stopsCameraBlend(tour, {}, k + 0.1)
-    const b2 = stopsCameraBlend(tour, {}, k + 0.6)
-    ok(b1.stop === k && b1.alpha > 0 && b1.alpha < 1 && b1.from === tour.keyframes[k - 1].view && b1.to === tour.keyframes[k].view && b2.alpha === 1, `stops camera: stop ${k + 1} flies during its first 25 % then holds`)
+    const arrival = tour.keyframes[k].view.arrival ?? 0.25
+    const crossing = stopsCameraBlend(tour, {}, k + arrival / 2)
+    const holding = stopsCameraBlend(tour, {}, k + arrival + 1e-6)
+    ok(crossing.stop === k && Math.abs(crossing.alpha - 0.5) < 1e-8 && crossing.from === tour.keyframes[k - 1].view && crossing.to === tour.keyframes[k].view && holding.alpha === 1, `stops camera: stop ${k + 1} flies for its first ${arrival * 100} % then holds`)
   }
 }
 
@@ -520,7 +521,10 @@ ok(/prefers-reduced-motion/.test(css) && /html\.reduced-motion/.test(css), 'redu
 ok(/@media \(pointer: coarse\)[\s\S]*\.chip \{ min-height: var\(--touch\)/.test(css) && /--touch: 44px/.test(css), 'chips >= 44 px on touch')
 const ticks = tickPositions(tour, {})
 ok(ticks.length === 13 && ticks.every((t, i) => Math.abs(t.t - i / 13) < 1e-12), 'tour timeline: 13 stop ticks')
-ok(Math.abs(tickTarget(tour, {}, ticks[5]) - 5.25 / 13) < 1e-12, 'tick jump on a stop lands after its 25 % flight')
+ok(ticks.every((tick) => {
+  const arrival = tour.keyframes[tick.index].view.arrival ?? 0.25
+  return Math.abs(tickTarget(tour, {}, tick) - (tick.index + arrival) / 13) < 1e-12
+}), 'tick jump on every stop lands after its authored arrival')
 const lac = getScenario('cut-laceration')
 const lacV = combos(lac)[0]
 const tk = tickPositions(lac, lacV)

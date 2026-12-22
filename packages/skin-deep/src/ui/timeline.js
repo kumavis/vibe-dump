@@ -21,10 +21,13 @@ export function tickPositions(def, variants) {
   return kfs.map((kf, index) => ({ t: clock.toT(kf.sec), label: kf.label ?? '', index, sec: kf.sec }))
 }
 
-/** Where a tick jump lands: just past the keyframe (so it applies); for stops, the end of the 25 % flight. */
+/** Tick jumps land just after a keyframe or at the end of a stop's arrival. */
 export function tickTarget(def, variants, tick) {
   const clock = clockOf(def, variants)
-  if (clock.kind === 'stops') return Math.min(1, (tick.sec + 0.25) / clock.spec.count)
+  if (clock.kind === 'stops') {
+    const arrival = keyframesOf(def, variants)[tick.index]?.view?.arrival ?? 0.25
+    return Math.min(1, (tick.sec + arrival) / clock.spec.count)
+  }
   const sec = tick.sec + 1e-6 * Math.max(1, Math.abs(tick.sec))
   return Math.min(1, clock.toT(Math.min(clock.endSec, sec)) + 1e-9)
 }

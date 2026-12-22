@@ -2355,3 +2355,9 @@ cell views (face -y, x 0.5), cond-folliculitis t 0.5 / 0.9. All at `?tier=2`.
   (2 warnings: boot 26.0 s, skin swatch dE 5.1); wp3 1,072 / 0; wp4 66/66; wp5 2,560 / 0 (22 warnings); wp8 1,093 / 0
   (wp6 / wp7 have no browser mode). smoke `--quick`, all scenarios: 211 passed, 0 warnings, 0 failed in 875 s (boot
   24.3 s). Programs 30 at tier 2 in every shot.
+
+## Anatomy tour motion and citation review
+
+- Added `elsevierapm` and `ezure2022` to Appendix A, the Anatomy tour and the arrector pili card. [Elsevier, Complete Anatomy](https://www.elsevier.com/resources/anatomy/integument/dermis/arrector-muscle-of-hair/16219) describes the attachment to the sheath and the raised skin at the opening. [Ezure, Amano and Matsuzaki (2022)](https://pubmed.ncbi.nlm.nih.gov/35726958/) reconstructed the muscles of vellus hairs in abdominal skin. This is evidence about structure at another site. Neither source measures dynamic bulb displacement in the forearm.
+- The tour illustrates a contraction near the follicle opening. Changes in angle, depth-dependent movement, bump size, cycle timing and hair sway are visual estimates. The final relaxation is shortened to fit the stop. The breeze affects only the exposed hair.
+- Sections travel between the authored planes during arrival. Arrival takes 4.5 seconds at stops 9–12 and 3 seconds elsewhere. A small orbit at selected stops shows depth. The reference pose is restored before the next flight. The camera stays still during the goosebump demonstration and on the microscope sections.

@@ -23,6 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { execSync } from 'node:child_process'
 import { inflateSync } from 'node:zlib'
+import { Group, MeshStandardMaterial } from 'three'
 
 import { createHeadlessContext } from '../src/core/headless.js'
 import { EXPECTED_INVENTORY, KIND, LAYER_NAMES } from '../src/core/contract.js'
@@ -36,6 +37,8 @@ import { buildLayout, getLayout } from '../src/core/layout.js'
 import { mulberry32 } from '../src/core/rng.js'
 import { val, DERIVED } from '../src/data/anatomy.js'
 import { registerMacro, macroData } from '../src/anatomy/index.js'
+import { buildBlock } from '../src/anatomy/block.js'
+import { buildSurface } from '../src/anatomy/surface.js'
 import { loopApex, plexusAttachments } from '../src/anatomy/vessels.js'
 import { STRUCTURES_GLSL } from '../src/anatomy/glsl/structures.glsl.js'
 import { SECTION_GLSL } from '../src/anatomy/glsl/section.glsl.js'
@@ -97,6 +100,36 @@ registerMacro(ctxRare)
 ok(ctxRare.inventory.get('pacinian') === 1, 'inventory pacinian = 1 with the rare-structures toggle')
 ok(ctx.anchors.get('PC0') === null && ctxRare.anchors.get('PC0') !== null, 'PC0 anchor only with the rare toggle')
 ok(!('MEISSNER' in KIND) && !('KRAUSE' in KIND), 'no Meissner / Krause structure kind exists (§7.2)')
+
+// ---------------------------------------------------------------------------------------------
+section('Shadow receivers')
+{
+  const group = new Group()
+  const sectionMaterial = new MeshStandardMaterial()
+  const glassMaterial = new MeshStandardMaterial({ transparent: true })
+  const block = buildBlock(ctx, group, { section: sectionMaterial, glass: glassMaterial })
+  // Construction sets mesh flags independently of the GPU slope-map bake.
+  const renderer = { getRenderTarget: () => null, setRenderTarget() {}, render() {} }
+  const surface = buildSurface({ ...ctx, renderer }, group)
+  const cutFaces = [block.faces, ...block.caps]
+  ok(cutFaces.every((mesh) => mesh.receiveShadow === false), 'cut faces and both caps never receive hair shadows at construction')
+
+  for (const glass of [false, true, false]) {
+    for (const axis of ['x', 'y', null]) {
+      const display = { glass, microtome: axis ? { axis, pos: 1 } : null }
+      block.update(display)
+      surface.update(base, display)
+      const mode = `${glass ? 'Glass' : 'opaque'}, ${axis ? `cut ${axis}` : 'no microtome'}`
+      ok(cutFaces.every((mesh) => mesh.receiveShadow === false), `cut faces and both caps do not receive hair shadows in ${mode}`)
+      ok(block.caps[0].visible === (axis === 'x') && block.caps[1].visible === (axis === 'y'), `expected cap active in ${mode}`)
+      if (!glass) {
+        ok([surface.base, surface.patch].every((mesh) => mesh.receiveShadow), `natural skin still receives shadows in ${mode}`)
+      }
+    }
+  }
+  group.traverse((mesh) => mesh.geometry?.dispose())
+  for (const material of [sectionMaterial, glassMaterial, ...surface.materials]) material.dispose()
+}
 
 // ---------------------------------------------------------------------------------------------
 section('3. capsule data (§2.4-2.6)')
