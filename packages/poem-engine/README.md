@@ -38,7 +38,7 @@ Three combs is the least assembly: springs are printed into the combs, and the l
 
 Two further studies:
 
-- **A crank that writes by itself**: [docs/crank.md](docs/crank.md).
+- **A crank that writes by itself** (Crank tab): a four-word machine of 13 parts with print files. At full size the weights and combs exist, the drive does not: [docs/crank.md](docs/crank.md).
 - **More than three combs** (`src/gen/deep.js`, `tools/check-deep.mjs`): five combs work on paper, but save little bed and need four pulls per word. From seven combs on the guide pillars lean too far. Three combs with a better trainer won.
 
 ## What was checked, and how

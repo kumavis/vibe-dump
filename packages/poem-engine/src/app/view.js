@@ -93,6 +93,18 @@ export class View {
   /** one comb: where every bar is, where its spine is, and what lights up */
   slide(k, slide, spine, tone, hot, red) { const { rest, g, idx, w, axis, n, tone: base } = this.combs[k], pos = g.attributes.position.array, col = g.attributes.color.array, C = new THREE.Color(), cs = slide.map((_, i) => { const v = tone(i); return v === 2 ? red.toArray() : v > 0 ? C.copy(base).lerp(hot, v).toArray() : base.toArray() }), bt = base.toArray()
       for (let i = 0; i < n; i++) { const j = idx[i], v = i * 3; pos[v + axis] = rest[v + axis] + slide[j] + (spine - slide[j]) * w[i]; const q = w[i] > 0 ? bt : cs[j]; col[v] = q[0]; col[v + 1] = q[1]; col[v + 2] = q[2] } g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; g.computeBoundingSphere() }
+  /** the crank machine. Bars slide and springs stretch as in the comb machine; discs and levers turn */
+  crankParts(r, D) { this.clear(); this.turn = [.35, -1]; this.combs = {}; this.crankD = D; const { p } = D
+    for (const q of r.parts) { const g = this.geo(q.mesh), mat = this.mat(TINT[q.group], q.id === 'cam disc' ? { transparent: true, opacity: .38 } : {}), o = this.mesh(g, mat), base = new THREE.Matrix4().makeTranslation(...q.at); if (q.id === 'cam disc') o.castShadow = false; o.matrix.copy(base); this.items.push({ p: q, o, base }); if (!'ABDGC'.includes(q.id)) continue
+      const alongX = 'BDG'.includes(q.id), n = q.mesh.p.length / 3, idx = new Int16Array(n), w = new Float32Array(n), start = (alongX ? D.X : D.Y) + 3, count = D.P.count[q.id], row = y => q.id === 'B' ? y / p : q.id === 'D' ? -y / p : -(y - D.rowG(0) - p / 2) / p
+      for (let i = 0; i < n; i++) { const x = q.mesh.p[i * 3], y = q.mesh.p[i * 3 + 1]; idx[i] = clamp(Math.floor(alongX ? row(y) : x / p), 0, count - 1); w[i] = clamp(((alongX ? x : y) - start) / (D.spring - .2)) }
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); mat.vertexColors = true; const tone = mat.color.clone(); mat.color.set('#fff'); this.combs[q.id] = { rest: q.mesh.p.slice(), g, idx, w, axis: alongX ? 0 : 1, n, tone } }
+    this.shadows = true; this.fit() }
+  crankLive(sim, noise) { const D = this.crankD, a = sim.angle * Math.PI / 180, white = new THREE.Color('#fff'), M = THREE.Matrix4, T = (x, y, z = 0) => new M().makeTranslation(x, y, z); this.dirty = this.shadows = true
+    for (const k of 'ABDGC') this.slide(k, [...sim.pos[k]], sim.spine[k], i => sim.pos[k][i] > sim.L.mid ? k === 'A' ? 1 : k === 'C' ? 1 : .55 : 0, k === 'A' ? ON : white)
+    for (const q of this.items) { const id = q.p.id, m = q.o.matrix; if (id === 'L') m.copy(q.base).premultiply(T(sim.pos.L[0], 0)); else if (id === 'cam disc') m.copy(q.base).multiply(new M().makeRotationZ(a)); else if (id === 'knob') m.copy(q.base).premultiply(T(-D.xc, -D.yc)).premultiply(new M().makeRotationZ(a)).premultiply(T(D.xc, D.yc)); else if (id === 'noise disc') m.copy(q.base).multiply(new M().makeRotationZ(noise))
+      else if (id.startsWith('lever')) { const k = id.at(-1), [x, y] = D.lever[k].pivot; m.copy(q.base).premultiply(T(-x, -y)).premultiply(new M().makeRotationZ(D.tilt(k, sim.drive[k]) - D.tilt(k, 0))).premultiply(T(x, y)) } } }
+
   /** the comb machine as the physics has it: c is a Combs, see ../physics.js */
   lockLive(c) { const { m } = this, off = c.wrong(), red = new THREE.Color('#D8321F'); this.dirty = this.shadows = true
     for (const q of this.items) if (q.p.key != null) { q.o.visible = c.words[q.slot] === q.p.key && c.card > -5.9; if (q.o.visible) q.o.matrix.copy(M4(m.seats[q.slot])).premultiply(new THREE.Matrix4().makeTranslation(0, c.card - 2.6, 0)) } else q.o.matrix.copy(q.base)

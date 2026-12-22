@@ -3,7 +3,8 @@ import Module from 'manifold-3d'
 import wasm from 'manifold-3d/manifold.wasm?url'
 import { design, cell, bought } from './gen/design.js'
 import { laid, estimate, plates, sizeOf, pack } from './gen/print.js'
-import { keySeat } from './gen/parts.js'
+import { keySeat, toolkit } from './gen/parts.js'
+import { crankParts, TINY } from './gen/crank-kit.js'
 const ready = Module({ locateFile: () => wasm }).then(K => (K.setup(), K))
 let keep = {} // solids of the last things built, for the download
 const meshOf = (s, bag) => { const m = s.getMesh(), k = m.numProp, n = m.vertProperties.length / k, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) p[i * 3 + j] = m.vertProperties[i * k + j]; const t = new Uint32Array(m.triVerts); bag.push(p.buffer, t.buffer); return { p, t } }
@@ -19,6 +20,8 @@ const jobs = {
     const from1 = e01 + gap1, seats = { now: [keySeat(P, D1, 0, model.e[0], 0)], before: [keySeat(P, D1, model.e[0], model.e[1], 1)], rec1: keySeat(P, D1, from1, model.e[2], 0), rec2: keySeat(P, D2, from, model.e[2], 0) }
     return { parts, info, P: strip(P), Q: strip(Q), D1: strip(D1), D2: strip(D2), W1L, W2L, floor1, floor2, goal, finish, table, e01, gap1, from, gap, H, V, seats, stack: Array.from({ length: 16 }, (_, n) => P.column(n)) }
   },
+  crank({ id }, K, bag) { const ps = crankParts(toolkit(K)); keep[id] = { parts: ps, kinds: ['crank'], how: {}, model: TINY }; let grams = 0, hours = 0; const items = []
+    const parts = ps.map(({ solid, ...p }) => { const e = estimate(solid); grams += e.grams; hours += e.hours; items.push({ id: p.id, qty: 1, size: sizeOf(laid(solid, p.lay)) }); return { ...p, mesh: meshOf(solid, bag) } }); return { parts, info: { count: parts.length, grams, hours, plates: plates(items).length } } },
   cell({ id, name }, K, bag) {
     const ps = cell(K, name); keep[id] = { parts: ps, kinds: ['cell'], how: {} }; let grams = 0, count = 0
     const parts = ps.map(p => { const e = p.solid && !p.bought ? estimate(p.solid) : null; if (e) { grams += e.grams * (p.qty || 1); count += p.qty || 1 }
@@ -28,6 +31,6 @@ const jobs = {
       return { ...o, mesh: meshOf(p.solid, bag), at: seq(t => { const m = p.at(t); return typeof m[0] === 'number' ? [m] : m.filter(Boolean) }) } })
     return { parts, info: { grams, count } }
   },
-  async zip({ id, title }, K, bag) { const k = keep[id], b = await pack(k.parts.filter(p => p.solid && !p.bought), { title, kinds: k.kinds, bought: k.kinds[0] === 'cell' ? k.parts.filter(p => p.bought).map(p => p.bought) : k.kinds[0] === 'lock' ? [] : bought(k.kinds, k.how, k.model), model: k.model }); bag.push(b.buffer); return b },
+  async zip({ id, title }, K, bag) { const k = keep[id], b = await pack(k.parts.filter(p => p.solid && !p.bought), { title, kinds: k.kinds, bought: k.kinds[0] === 'cell' ? k.parts.filter(p => p.bought).map(p => p.bought) : k.kinds[0] === 'lock' || k.kinds[0] === 'crank' ? [] : bought(k.kinds, k.how, k.model), model: k.model }); bag.push(b.buffer); return b },
 }
 onmessage = async ({ data: { n, job, args } }) => { const bag = []; try { const r = await jobs[job](args, await ready, bag); postMessage({ n, r }, bag) } catch (e) { postMessage({ n, error: e.message || String(e) }) } }
