@@ -27,7 +27,7 @@
 #define NM (64 * WN)
 typedef unsigned long long U; typedef U B __attribute__((vector_size(8 * WN)));   // one bit for every situation of a voice
 static int G, V, H, e, n, nx, N[GM], code[GM][NM], K3[GM][NM][3], g1[GM], n1; static B L[GM][VM], all[GM], slot[GM][3][VM], X[GM][VM], Y[GM][VM]; static float lw[GM][NM][VM]; static signed char E[VM][12], W1[GM][VM][VM], W2[GM][VM][VM];
-static double cv[GM], tot, STUCK = 3, HINT = .08, LEAST = 1e9, CUBE = .1; static const B Z = {0}; static unsigned long long s0;
+static double cv[GM], tot, STUCK = 3, HINT = .08, LEAST = 1e9, CUBE = .1, MU = 1.6; static const B Z = {0}; static unsigned long long s0;
 static inline double rnd() { s0 ^= s0 << 13; s0 ^= s0 >> 7; s0 ^= s0 << 17; return (s0 >> 11) * (1. / 9007199254740992.); }
 static inline int ri(int k) { return (int)(rnd() * k); }
 static inline int none(B a) {
@@ -75,6 +75,7 @@ int main(int ac, char **av) {
       else if (z < .06 + CUBE) { do g = ri(G); while (g1[g] != w); int k1 = ri(N[g]), k2 = ri(N[g]); for (j = 0; j < 60 && (k1 == k2 || (K3[g][k1][0] != K3[g][k2][0]) + (K3[g][k1][1] != K3[g][k2][1]) > (rnd() < .2)); j++) k2 = ri(N[g]); // a bar that moves in just these two situations and whatever lies between them
         for (i = 0; i < n; i++) { int p1 = X[g][i][k1 >> 6] >> (k1 & 63) & 1, p2 = X[g][i][k2 >> 6] >> (k2 & 63) & 1; A[i][h] = p1 != p2 || rnd() < .3 ? 0 : p1 ? 2 : 1; } }
       else for (j = z < .3 ? 2 : 1; j--;) { i = ri(n); A[i][h] = (A[i][h] + 1 + ri(2)) % 3; }
+      for (i = 0; i < n; i++) max -= T * MU * ((A[i][h] != 0) - (oc[i] != 0)); // open crossings are favoured in the draw, not in the cost: there are so many ways to close them (idea from ../deep.c)
       for (g = 0; g < G; g++) if (g1[g] == w) { sY[g][h] = Y[g][h]; hidden(g, h); } for (g = 0; g < G && now < 1e6; g++) if (g1[g] == w && !none(sY[g][h] ^ Y[g][h])) { now -= sc[g]; now += cv[g] = words(g, 0, max - now); } }
     else { a = a2 = ri(V + 1); if (rnd() < .15) a2 = ri(V + 1); memcpy(oe[0], E[a], 12); memcpy(oe[1], E[a2], 12); if (a != a2) { memcpy(E[a], oe[1], 12); memcpy(E[a2], oe[0], 12); } else E[a][ri(e)] ^= 1; // one bit, or two words trade codes
       for (g = 0; g < G; g++) { dy[g] = 0; memcpy(sY[g], Y[g], sizeof Y[g]); memcpy(sX[g], X[g], sizeof X[g]);
