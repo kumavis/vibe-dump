@@ -1,0 +1,16 @@
+"""Combs against tables of the same number of crossings on four different splits of the books, all test lines pooled.  python3 splits.py <data> <name> <out.json> [--H 20] [--doubles 4]"""
+import argparse
+from lock import *; from baselines import *
+A = argparse.ArgumentParser(); A.add_argument('data'); A.add_argument('name'); A.add_argument('out'); A.add_argument('--H', type=int, default=20); A.add_argument('--e', type=int, default=9); A.add_argument('--doubles', type=int, default=4); A.add_argument('--secs', type=float, default=60); A.add_argument('--seeds', type=int, default=2); A = A.parse_args(); exe = compile_c(); L = collections.defaultdict(list); unit = []; res = []
+for i, n in enumerate([A.name] + [f'{A.name}-s{s}' for s in (1, 2, 3)]):
+    D = Data(A.data, n); V = D.V; none = ([4] * V, [4] * (V + 1)); ev = {p: D.events(D.units[p], *none) for p in D.units}; ru = D.events(D.runs, *none); C = Counts(V, ev['train'], ru, .02, (1, 10, 10, 10)); ks, T = targets(D, C, ev['train'], ru); cr = 2 * A.e * A.H + (V + A.doubles) * A.H; out = dict(split=n, test_lines=len(D.units['test']))
+    def both(f): o = {p: [f(tuple(e[:3])) for e in ev[p]] for p in ('dev', 'test')}; o = {p: [x if isinstance(x, dict) else dict.fromkeys(x, 1) for x in q] for p, q in o.items()}; d = score_offers(o['dev'], ev['dev'], V); return d['ppl'], score_offers(o['test'], ev['test'], V, d['eps'])
+    def put(name, r): out[name] = dict(dev=r[0], test=r[1]['ppl'], cover=r[1]['cover'], size=r[1]['size']); L[name].append(r[1]['L'])
+    least = lambda fs: min((both(f) for f in fs), key=lambda q: q[0]); mach = lambda m: lambda c: offer(m, c, V)
+    put('combs with doubles', least([mach(train(exe, V, ks, T, A.H, A.e, .1, A.secs, seed=s, extra=A.doubles, stop2=True)) for s in range(1, A.seeds + 1)])); put('combs, plain', least([mach(train(exe, V, ks, T, A.H, A.e, .1, A.secs, seed=s)) for s in range(1, A.seeds + 1)]))
+    put('table with doubles', least([doubled_table(V, ks, T, max(cr // (V + A.doubles), V + 1), e, A.doubles) for e in (.05, .1, .2)])); put('table, plain', least([table(V, ks, T, (2 * A.e + V) * A.H // V, e) for e in (.1, .15, .2, .3)])); put('unigram offer', least([lambda c, s=best_set(C.p(0, 0, 0, 1), e): s for e in (.1, .2, .3)]))
+    for o, nm in ((2, 'bigram counts, exact odds'), (3, 'trigram counts, exact odds')): s = score_p([C.p(*e[:3], o) for e in ev['test']], ev['test']); out[nm] = dict(test=s['ppl']); L[nm].append(s['L'])
+    unit.append(ev['test'][:, 5] + 10000 * i); res.append(out); print(n, len(D.units['test']), 'lines |', ' | '.join('%s %.2f%s' % (k, v['test'], ' (%.0f%% of %.1f)' % (100 * v['cover'], v['size']) if 'cover' in v else '') for k, v in out.items() if isinstance(v, dict)), flush=True)
+L = {k: np.concatenate(v) for k, v in L.items()}; unit = np.concatenate(unit); pool = {k: float(np.exp(v.mean())) for k, v in L.items()}; print('pooled', len(np.unique(unit)), 'lines |', ' | '.join('%s %.2f' % q for q in pool.items())); R = {}
+for a, b in (('combs with doubles', 'table with doubles'), ('combs, plain', 'table, plain'), ('combs with doubles', 'combs, plain'), ('combs with doubles', 'bigram counts, exact odds')): R[f'{a} / {b}'] = q = interval(L[a], L[b], unit); print('%s / %s  %.3f [%.3f, %.3f]' % (a, b, *q))
+json.dump(dict(splits=res, pooled=pool, ratios=R), open(A.out, 'w'), indent=1)
