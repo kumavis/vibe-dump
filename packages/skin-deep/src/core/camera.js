@@ -62,6 +62,23 @@ function lerpPose(a, b, t, out) {
   out.d = Math.exp(Math.log(a.d) + (Math.log(b.d) - Math.log(a.d)) * t)
   return out
 }
+// A straight pan between microscope fields can cross hundreds of screen
+// widths. Follow a geodesic in (target, distance) instead: pull back for
+// context, traverse at the wider scale, then approach the new subject.
+// Interpolation stays reversible and reduces to log zoom at a fixed target.
+function tourPose(a, b, t, out) {
+  if (t <= 0) return a
+  if (t >= 1) return b
+  const travel = 2.6 * a.target.distanceTo(b.target)
+  const arc = Math.acosh(1 + (travel ** 2 + (b.d - a.d) ** 2) / (2 * a.d * b.d))
+  if (arc < 1e-5) return lerpPose(a, b, t, out)
+  const left = Math.sinh((1 - t) * arc) / a.d
+  const right = Math.sinh(t * arc) / b.d
+  out.target.copy(a.target).lerp(b.target, right / (left + right))
+  out.d = Math.min(MAX_D, Math.sinh(arc) / (left + right))
+  slerpDir(a.dir, b.dir, t, out.dir)
+  return out
+}
 const clonePose = (p) => ({ target: p.target.clone(), dir: p.dir.clone(), d: p.d })
 
 /**
@@ -176,7 +193,10 @@ export function createCameraRig(ctx) {
     const target = view.target === undefined ? base.target.clone() : resolveTarget(view.target, near)
     if (!target) return null
     const dir = resolveDir(view.dir, view.target, base.dir)
-    const d = Math.min(MAX_D, Math.max(MIN_D, view.H ? dOfH(view.H) : view.d ?? base.d))
+    // Keep a whole anatomical unit in frame on portrait screens. Apply
+    // the same fit to both ends of a flight so adjacent stops join.
+    const H = view.minWidth && camera.aspect < 1 ? Math.max(view.H, view.minWidth / camera.aspect) : view.H
+    const d = Math.min(MAX_D, Math.max(MIN_D, H ? dOfH(H) : view.d ?? base.d))
     return fitBlock({ target, dir, d })
   }
 
@@ -447,19 +467,46 @@ export function createCameraRig(ctx) {
         to = resolveView({ ...blend.to, target: [fromPose.target.x, fromPose.target.y, fromPose.target.z] }, base)
         if (!to) return
       } else stopsRetry = 0
+      // Withdraw from a deep section before restoring the removed tissue.
+      // Otherwise a palette/cut switch can strand the eye inside a vessel.
+      const instant = reducedMotion()
+      if (!instant && fromPose && blend.from?.exitH) fromPose.d = dOfH(blend.from.exitH)
+      if (!instant && blend.to.exitH) {
+        const f = Math.max(0, Math.min(1, (eng.current.sec - blend.stop - 0.75) / 0.25))
+        to.d *= Math.pow(dOfH(blend.to.exitH) / to.d, f * f * (3 - 2 * f))
+      }
       const from = blend.from && blend.alpha < 1 ? fromPose ?? to : to
       endFlight(false)
-      setPose(camera, controls, lerpPose(from, to, blend.alpha, tmpPose))
+      setPose(camera, controls, tourPose(from, to, instant ? 1 : blend.alpha, tmpPose))
       controls.update()
     } catch (e) {
       console.error('[skin-deep] stops camera:', e)
     }
   }
 
-  ctx.bus.on(EVENTS.STATE_CHANGED, () => {
+  let scenarioChanged = false
+  ctx.bus.on(EVENTS.STATE_CHANGED, ({ state, opening }) => {
     const eng = ctx.engine
-    // auto-camera off (#toggle-autocam, §5.12 / §5.10 rule 4) stops every automatic move, the stops pose included
-    if (autoCamera() && eng?.current?.def && eng.stopsBlend()) applyStopsCamera()
+    if (opening) {
+      // Entry/replay is a direct navigation request. Discard a pending
+      // preset flight and flush OrbitControls inertia before the new pose.
+      lastUser = -Infinity
+      stopsSuspendedAt = -1
+      stopsRetry = 0
+      endFlight(false)
+      controls.enableDamping = false
+      controls.update()
+      controls.enableDamping = true
+      if (eng.stopsBlend()) applyStopsCamera()
+      else if (state.view) flyTo(state.view, { ms: 0 }).catch((e) => console.error('[skin-deep] opening view:', e))
+    } else if (autoCamera() && eng?.current?.def) {
+      if (eng.stopsBlend()) applyStopsCamera()
+      else if (scenarioChanged && state.view && !userRecently()) {
+        // A variant change keeps the current time and the manual camera hold.
+        flyTo(state.view).catch((e) => console.error('[skin-deep] variant view:', e))
+      }
+    }
+    scenarioChanged = false
     magDirty = true
   })
   // an explicit time change (scrub, stop tick, [ / ] keys; the test API's setTime) is a request to see that moment:
@@ -473,26 +520,13 @@ export function createCameraRig(ctx) {
   })
   ctx.bus.on(EVENTS.SCENARIO_KEYFRAME, ({ kf }) => {
     const eng = ctx.engine
-    if (!kf?.view || !eng?.current?.playing || eng.stopsBlend()) return
+    if (!kf?.view || !eng?.current?.playing || eng.current.t === 0 || eng.stopsBlend()) return
     if (autoCamera() && !userRecently()) flyTo(kf.view).catch((e) => console.error('[skin-deep] keyframe flight:', e))
   })
-  let lastScenarioId = null
-  ctx.bus.on(EVENTS.SCENARIO_CHANGED, ({ id } = {}) => {
+  ctx.bus.on(EVENTS.SCENARIO_CHANGED, () => {
     lastStop = -1
     stopsSuspendedAt = -1
-    // choosing a NEW scenario is itself a request to see it: fly even right after a camera gesture (a preset click
-    // or an orbit within 5 s used to leave the camera wherever it was, e.g. at the Cell preset inside a wound
-    // scenario; SPEC-ERRATA INT-4). A variant change (same id) keeps the 5 s user hold.
-    const fresh = id !== lastScenarioId
-    lastScenarioId = id
-    if (fresh) lastUser = -Infinity
-    // the state of the new scenario is evaluated right after this event: fly to its view on the next frame
-    queueMicrotask(() => {
-      const eng = ctx.engine
-      const st = eng?.state
-      if (!st || eng.stopsBlend()) return
-      if (st.view && autoCamera() && !userRecently()) flyTo(st.view).catch((e) => console.error('[skin-deep] scenario view:', e))
-    })
+    scenarioChanged = true
   })
   ctx.bus.on(EVENTS.MAGNIFIER_SET, (view) => {
     magView = view ?? null

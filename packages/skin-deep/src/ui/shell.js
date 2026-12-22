@@ -4,7 +4,7 @@
 // chosen preset is lit while the view is still there), the H&E stain notice, the first-visit coach chip, the View
 // panel (Glass, microtome + axis + position,
 // Living / H&E palette, hypodermis 2-8 mm, rare structures, auto camera, magnifier, reduced motion, quality: all
-// `setting:set`; a scenario override shows as "set by scenario"), side panels collapsed by default below 1400 px
+// `setting:set`; a scenario override shows as "set by scenario"), side panels collapsed by default
 // (the thumbnail), the mobile bottom sheet below 900 px (peek: caption strip, timeline, mode tabs; half; full; the
 // View panel is its last section) and the true-scale
 // notice (shown while any `truescale:notice` source is active).
@@ -185,6 +185,8 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     renderList()
     renderVariants()
     app.dataset.activeMode = p.def.mode
+    setText(btnRight, p.def.mode === 'anatomy' ? 'Details' : 'Scenarios')
+    panelRight.scrollTop = 0
     onLayout?.()
   })
 
@@ -297,7 +299,7 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     }
     const mt = d.microtome
     setPressed(mtBtn, !!mt)
-    mtControls.classList.toggle('off', !mt)
+    mtControls.hidden = !mt
     if (mt) {
       if (document.activeElement !== mtSlider) mtSlider.value = String(mt.pos)
       setText(mtValue, `${Number(mt.pos).toFixed(2)} mm`)
@@ -314,6 +316,7 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     for (const b of qualityBtns) setPressed(b, b.dataset.quality === (s.quality ?? 'auto'))
     for (const el of document.querySelectorAll('.override[data-for]')) el.hidden = ov[el.dataset.for] === null || ov[el.dataset.for] === undefined
   }
+  ctx.bus.on(EVENTS.PLAY, () => queueMicrotask(syncToggles))
   ctx.bus.on(EVENTS.SETTING_SET, () => queueMicrotask(syncToggles))
   ctx.bus.on(EVENTS.MAGNIFIER_SET, () => queueMicrotask(syncToggles))
   ctx.bus.on(EVENTS.SCENARIO_CHANGED, () => queueMicrotask(syncToggles))
@@ -346,9 +349,11 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     setText(byId('coach-text'), touch ? 'Drag to turn \u00b7 pinch to zoom \u00b7 tap a label' : 'Drag to turn \u00b7 scroll to zoom \u00b7 click a label')
     ctx.bus.on(EVENTS.READY, () => {
       coach.hidden = false
+      setTimeout(dismissCoach, 6000)
       byId('play').classList.add('pulse')
       onLayout?.()
     })
+    ctx.bus.on(EVENTS.PLAY, dismissCoach)
     byId('coach-close').addEventListener('click', dismissCoach)
     byId('canvas-host').addEventListener('pointerdown', () => setTimeout(dismissCoach, 1500), { once: true })
     ctx.controls?.addEventListener?.('start', () => setTimeout(dismissCoach, 1500))
@@ -356,7 +361,7 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     byId('play').addEventListener('animationend', () => byId('play').classList.remove('pulse'))
   }
 
-  // ---- panels: collapsed by default below 1400 px (thumbnail), toggled from the top bar ------------
+  // ---- panels: collapsed by default, toggled from the top bar ------------
   function setPanel(which, open) {
     const panel = which === 'right' ? panelRight : panelLeft
     const btn = which === 'right' ? btnRight : btnLeft
@@ -369,13 +374,48 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   }
   btnRight.addEventListener('click', () => setPanel('right', !panelRight.classList.contains('open')))
   btnLeft.addEventListener('click', () => setPanel('left', !panelLeft.classList.contains('open')))
-  const wide = window.innerWidth >= 1400
-  setPanel('right', wide)
-  setPanel('left', wide)
+  setPanel('right', false)
+  setPanel('left', false)
+
+  ctx.bus.on(EVENTS.PLAY, () => {
+    if (narrowMq.matches) {
+      setSheet('peek')
+    } else {
+      setPanel('left', false)
+      setPanel('right', false)
+    }
+  })
+
+  // A single, keyboard-accessible disclosure at a time. Close it before
+  // opening a dialog so focus can return to the visible summary.
+  const menus = [...byId('topbar').querySelectorAll('.menu')]
+  for (const menu of menus) {
+    menu.addEventListener('toggle', () => {
+      if (menu.open) for (const other of menus) if (other !== menu) other.open = false
+      onLayout?.()
+    })
+  }
+  document.addEventListener('click', (e) => {
+    for (const menu of menus) {
+      if (!menu.open || menu.querySelector('summary').contains(e.target)) continue
+      if (menu.contains(e.target)) menu.querySelector('summary').focus({ preventScroll: true })
+      menu.open = false
+    }
+  }, true)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return
+    const menu = menus.find((m) => m.open)
+    if (!menu) return
+    menu.open = false
+    menu.querySelector('summary').focus({ preventScroll: true })
+    e.stopPropagation()
+    e.preventDefault()
+  }, true)
 
   // ---- mobile bottom sheet (peek / half / full), drag on the grip, tap cycles ------------------------
   function setSheet(st) {
     sheet.dataset.state = st
+    if (st === 'peek') sheet.scrollTop = 0
     grip.setAttribute('aria-expanded', st === 'peek' ? 'false' : 'true')
     grip.setAttribute('aria-label', st === 'full' ? 'Collapse panel' : 'Expand panel')
     sheet.style.removeProperty('--drag')

@@ -25,7 +25,7 @@ import { followerVsDecl, FOLLICLE_VS_NORMAL, FOLLICLE_VS_BEGIN, FOLLICLE_FS_DECL
 
 const MAIN_RE = /void\s+main\s*\(\s*(?:void)?\s*\)\s*\{/
 const TERMINAL_WIDTH_MM = val('terminalShaftUm') / 1000
-const NOTICE_TEXT = `Hair drawn at least 1 px wide; true width ${TERMINAL_WIDTH_MM} mm`
+const NOTICE_TEXT = `Hair ${TERMINAL_WIDTH_MM} mm · drawn at least 1 px wide`
 
 /** Module state of the one pilosebaceous system (built once per page). */
 const S = {

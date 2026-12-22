@@ -273,7 +273,15 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
     return evaluateScenario(def, variants, t, { env: ENV, settings: settingsObj })
   }
 
-  function evaluateNow() {
+  // A fresh run starts in the authored view, even after a manual section,
+  // stain or Glass inspection. Keyframe overrides are applied on top as usual.
+  function resetInspection() {
+    settingsObj.glass = DEFAULT_SETTINGS.glass
+    settingsObj.microtome = DEFAULT_SETTINGS.microtome
+    settingsObj.palette = DEFAULT_SETTINGS.palette
+  }
+
+  function evaluateNow(opening = false) {
     pending = false
     if (!cur.def) return null
     const s = evaluateScenario(cur.def, cur.variants, cur.t, { env: ENV, settings: settingsObj })
@@ -288,13 +296,13 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
     if (browserCtx()) cur.def.pose?.(scope?.ctx ?? ctx, s, cur.sec, cur.variants)
     state = DEV ? deepFreeze(s) : s
     if (ctx) ctx.state = state
-    emit(EVENTS.STATE_CHANGED, { state, dirty })
+    emit(EVENTS.STATE_CHANGED, { state, dirty, opening })
     emit(EVENTS.TIME_CHANGED, { t: cur.t, sec: cur.sec, label: s.clock.label, playing: cur.playing })
     if (s.keyframeIndex !== lastKf) {
       lastKf = s.keyframeIndex
       if (s.keyframeIndex >= 0) emit(EVENTS.SCENARIO_KEYFRAME, { index: s.keyframeIndex, kf: keyframesOf(cur.def, cur.variants)[s.keyframeIndex] })
     }
-    if (dirty.magnifier) emit(EVENTS.MAGNIFIER_SET, state.magnifier)
+    // STATE_CHANGED carries the suggested inset. The viewer opts in before activating a second camera.
     return state
   }
 
@@ -321,9 +329,10 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
     cur.t = 0
     cur.playing = false
     lastKf = -2
+    resetInspection()
     enterCurrent()
     emit(EVENTS.SCENARIO_CHANGED, { id, def, variants: { ...cur.variants }, clock: clockOf(def, cur.variants).spec })
-    const s = evaluateNow()
+    const s = evaluateNow(true)
     raise(leak)
     return s
   }
@@ -349,8 +358,14 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
   function play(rate = 1) {
     if (!cur.def) return
     cur.rate = rate
-    if (cur.t >= 1) cur.t = 0
+    const opening = !cur.playing && (cur.t <= 0 || cur.t >= 1)
     cur.playing = true
+    if (opening) {
+      cur.t = 0
+      resetInspection()
+      evaluateNow(true) // synchronise display, pose and clock before the first tick
+      return
+    }
     emit(EVENTS.TIME_CHANGED, { t: cur.t, sec: cur.sec, label: state?.clock.label ?? '', playing: true })
   }
 

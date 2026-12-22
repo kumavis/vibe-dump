@@ -1,6 +1,6 @@
 // src/ui/magnifier.js — WP5. The magnifier frame (§1.2 mechanism 3): a picture-in-picture of the SAME true-scale scene
-// rendered by WP1's second camera into the #magnifier-view rect. WP5 owns the frame, the `× N` badge (N = main H /
-// inset H rounded to 1-2-5), the inset's own scale bar, close / re-open, dragging (mouse and touch), the scenario's
+// rendered by WP1's second camera into the #magnifier-view rect. WP5 owns the frame, the `× N` badge (N = main mm/px /
+// inset mm/px), the inset's own scale bar, close / re-open, dragging (mouse and touch), the scenario's
 // side toggle (state.props.magnifierToggle, LEAD RESOLUTION LR-6) and `magnifier:rect` (CSS px relative to
 // #canvas-host, emitted on layout changes only; the renderer never measures the DOM per frame).
 
@@ -8,22 +8,10 @@ import { EVENTS } from '../core/contract.js'
 import { h, byId, clear, setText, setPressed } from './dom.js'
 import { createScaleBar } from './scalebar.js'
 
-/** Magnification badge value: main H / inset H rounded to the nearest 1-2-5 step (in log space). */
-export function magnification(mainH, magH) {
-  if (!(mainH > 0) || !(magH > 0)) return null
-  const r = mainH / magH
-  const e = Math.floor(Math.log10(r))
-  const base = 10 ** e
-  let best = 1
-  let bd = Infinity
-  for (const s of [1, 2, 5, 10]) {
-    const d = Math.abs(Math.log(r / (s * base)))
-    if (d < bd) {
-      bd = d
-      best = s
-    }
-  }
-  return Number((best * base).toPrecision(3))
+/** Linear size on screen. A small inset with a narrower field can still show the tissue at 1× or less. */
+export function magnification(mainPitch, insetPitch) {
+  if (!(mainPitch > 0) || !(insetPitch > 0)) return null
+  return Number((mainPitch / insetPitch).toPrecision(2))
 }
 
 export function createMagnifier(ctx, { announce, onLayout }) {
@@ -44,10 +32,10 @@ export function createMagnifier(ctx, { announce, onLayout }) {
 
   let scenarioView = null // the view the scenario (engine) asked for
   let current = null // the view shown
-  let userClosed = false
-  let userOpened = false
-  let mainH = 0
-  let magH = 0
+  let followScenario = false
+  let resetInset = false
+  let mainPitch = 0
+  let insetPitch = 0
   let drag = null
   let offset = null // user drag offset (px) from the CSS position
   let lastRect = null
@@ -101,7 +89,7 @@ export function createMagnifier(ctx, { announce, onLayout }) {
               click: () => {
                 const opt = ctx.state?.props?.magnifierToggle?.options?.[i]
                 if (!opt) return
-                userClosed = false
+                followScenario = true
                 show(opt.view, { emit: true })
                 announce?.(`Magnifier: ${opt.label}`)
               },
@@ -119,60 +107,60 @@ export function createMagnifier(ctx, { announce, onLayout }) {
 
   // ---- engine / user events ------------------------------------------------------------------
   ctx.bus.on(EVENTS.MAGNIFIER_SET, (v) => {
-    // emitted by the engine when state.magnifier changes, and by this module for user choices
-    if (v === current) return
-    current = v ?? null
-    root.hidden = !current
-    reopen.hidden = !!current || !scenarioView
-    applyOffset()
-    emitRect()
-    renderToggles()
-  })
-  ctx.bus.on(EVENTS.STATE_CHANGED, ({ state, dirty }) => {
-    if (!dirty || dirty.magnifier) {
-      scenarioView = state.magnifier ?? null
-      if (userClosed && scenarioView) {
-        // a keyframe that changes the magnifier re-opens it (LR-6: the user's choice holds until then)
-        userClosed = false
-      }
-      if (!scenarioView && !userOpened) reopen.hidden = true
-    }
-    if (!dirty || dirty.any) renderToggles()
+    // Also support direct requests from the viewer API.
+    if (v !== current) show(v ?? null)
   })
   ctx.bus.on(EVENTS.SCENARIO_CHANGED, () => {
-    userClosed = false
-    userOpened = false
+    resetInset = true
     toggleKey = ''
+  })
+  ctx.bus.on(EVENTS.STATE_CHANGED, ({ state, dirty, opening }) => {
+    if (opening || resetInset || !dirty || dirty.magnifier) {
+      scenarioView = state.magnifier ?? null
+      // Keep an explicit choice across keyframes. A manual inspection of
+      // the main target expires only when the scenario changes.
+      if (opening || resetInset || followScenario) show(followScenario ? scenarioView : null, { emit: true })
+      resetInset = false
+      reopen.hidden = !!current || !scenarioView
+      onLayout?.()
+    }
+    if (current && (!dirty || dirty.any)) renderToggles()
   })
   ctx.bus.on(EVENTS.VIEW_CHANGED, (v) => {
     if (v.viewport === 'magnifier') {
-      magH = v.H
+      insetPitch = v.mmPerPx
       bar.update(v.mmPerPx, v.H)
-    } else mainH = v.H
-    const n = magnification(mainH, magH)
-    setText(badge, n ? `\u00d7${n}` : '')
-    badge.setAttribute('aria-label', n ? `Magnified ${n} times` : '')
+    } else mainPitch = v.mmPerPx
+    if (!current) return
+    const n = magnification(mainPitch, insetPitch)
+    setText(badge, n ? `×${n}` : '')
+    badge.setAttribute('aria-label', n ? `${n} times the main view scale` : '')
   })
 
   close.addEventListener('click', () => {
-    userClosed = true
-    userOpened = false
+    followScenario = false
     show(null, { emit: true })
-    reopen.hidden = !scenarioView
+    if (scenarioView) reopen.focus({ preventScroll: true })
     announce?.('Magnifier closed')
   })
   reopen.addEventListener('click', () => {
-    userClosed = false
+    if (!scenarioView) return
+    followScenario = true
     show(scenarioView, { emit: true })
+    root.focus({ preventScroll: true })
   })
 
-  /** Open the magnifier on what the main camera looks at, ~10x closer (layers panel "Magnifier" button). */
+  /** Use the authored comparison when available, otherwise inspect the current target. */
   function openAtTarget() {
+    if (scenarioView) return reopen.click()
     const v = ctx.cameraApi?.getView?.()
     if (!v) return
-    userOpened = true
-    userClosed = false
-    show({ target: v.target, dir: v.dir, H: Math.max(0.02, v.H / 10) }, { emit: true })
+    followScenario = false
+    // A whole-block orbit target is buried in tissue. Inspect the actual
+    // surface beneath the centre point so the camera stays outside it.
+    const rect = host().getBoundingClientRect()
+    const hit = ctx.pick?.at(rect.left + rect.width / 2, rect.top + rect.height / 2)
+    show({ target: hit?.point ?? v.target, dir: v.dir, H: Math.max(0.02, v.H / 10) }, { emit: true })
   }
 
   // ---- drag the frame (mouse and touch, §5.19) -----------------------------------------------

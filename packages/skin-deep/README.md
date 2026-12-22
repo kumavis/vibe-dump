@@ -2,6 +2,14 @@
 
 Run `npm run dev -w @vibe-dump/skin-deep` from the repository root. The viewer requires WebGL2.
 
+## Tour and controls
+
+The anatomy tour takes 2 minutes 36 seconds. Each of the 13 stops lasts 12 seconds. Longer moves pull back before approaching the next structure. Stops 6 and 12 use the final three seconds to withdraw before closing a cut. Reduced motion skips the flights.
+
+Choosing a scenario or starting playback at the beginning or end restores its first view, including its Glass, section and stain settings. Pausing and resuming keeps the current time. Turning off Auto camera leaves subsequent moves to the viewer.
+
+Use **Zoom** for the five presets and **More** for the structure index, sources and keyboard shortcuts. On phones, expand the bottom sheet for view settings. **Inspect detail** opens a scenario's optional second camera. Its badge compares the on-screen size of tissue at the two focus planes. The separate scale bars remain useful when the inset shows a different part of the specimen at similar magnification.
+
 ## Rendering
 
 The five deep interfaces follow the fat lobules and folds in the fascia. A shared height field keeps the cut planes, picking, labels and Glass meshes aligned while the fat thickness changes. The centre of the dermis stays at its reference depth for the lesion scenario. Fine lobules, muscle fibres and collagen are evaluated on cut faces, so the transparent Glass meshes show a coarser structure.
@@ -20,6 +28,9 @@ From this directory, run the following commands with dependencies installed. Set
 npm run build
 node tools/check-organic.mjs
 node tools/check-fat-grid.mjs
+node tools/check-label-motion.mjs
+node tools/check-tour-views.mjs dist tools/shots/tour
+node tools/check-wp5.mjs --browser dist
 node tools/bench-presets.mjs dist --pan
 node tools/smoke.mjs dist tools/shots --quick --touch
 ```

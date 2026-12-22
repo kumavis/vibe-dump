@@ -7,27 +7,39 @@
     <meta name="description" content="A true-to-scale 1 cm block of forearm skin: zoom from the whole block to single cells and watch skin care, conditions and cuts change the tissue." />
     <title>Skin Deep</title>
     <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="./assets/index-D-VoY_lE.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CthhbrhR.css">
+    <script type="module" crossorigin src="./assets/index-BQ8xE1H1.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-s-qyKXlc.css">
   </head>
   <body>
     <!-- WP5 owns this markup (SPEC §5.12). Every id of §5.12 is here; other packages only use these ids. -->
     <div id="app" class="panels-collapsed">
       <div id="canvas-host" role="img" tabindex="0" aria-label="True-scale 1 cm block of forearm skin"></div>
 
-
-
-
-
-
       <header id="topbar">
-        <h1 class="brand">Skin Deep</h1>
         <div class="top-actions">
-          <button id="toggle-panel-right" class="tb" type="button" aria-controls="panel-right" aria-expanded="false">Scenarios</button>
+          <h1 class="brand">Skin Deep</h1>
+          <details class="menu" id="zoom-menu">
+            <summary class="tb">Zoom</summary>
+            <div id="presets" role="group" aria-label="Zoom presets">
+              <button type="button" data-preset="block" title="Whole block, 20 mm field (key 1)">Block</button>
+              <button type="button" data-preset="surface" title="Skin surface, 3.2 mm field (key 2)">Surface</button>
+              <button type="button" data-preset="layers" title="Skin layers in section on the nearest cut face, 0.75 mm field (key 3)">Layers</button>
+              <button type="button" data-preset="epidermis" title="The epidermis in section on the nearest cut face, 0.16 mm field (key 4)">Epidermis</button>
+              <button type="button" data-preset="cell" title="Single cells of the epidermis on the nearest cut face, 0.025 mm field (key 5)">Cell</button>
+            </div>
+          </details>
           <button id="toggle-panel-left" class="tb" type="button" aria-controls="panel-left" aria-expanded="false">View</button>
-          <button id="index-button" class="tb" type="button" aria-controls="structure-index" title="Structure index (I)">Index</button>
-          <button id="refs-button" class="tb" type="button" aria-controls="refs-panel">Sources</button>
-          <button id="help-button" class="tb tb-icon" type="button" aria-controls="help" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+        </div>
+        <div class="top-actions">
+          <button id="toggle-panel-right" class="tb" type="button" aria-controls="panel-right" aria-expanded="false">Details</button>
+          <details class="menu" id="more-menu">
+            <summary class="tb">More</summary>
+            <div class="menu-list">
+              <button id="index-button" type="button" aria-controls="structure-index" title="Structure index (I)">Structure index</button>
+              <button id="refs-button" type="button" aria-controls="refs-panel">Sources</button>
+              <button id="help-button" type="button" aria-controls="help" title="Keyboard shortcuts (?)">Controls &amp; keys</button>
+            </div>
+          </details>
         </div>
       </header>
 
@@ -55,8 +67,6 @@
             </details>
             <button id="info-back" type="button" hidden>Back to scenario</button>
           </section>
-          <!-- QC UX-5 / UX-6: what the student is looking at comes first (caption, then the gauges, then the variant
-               choices); the scenario list is last, so the gauges are never below the fold at 900 px -->
           <div id="gauges" role="group" hidden></div>
           <div id="variant-controls" class="panel-variants"></div>
           <div class="panel-scenarios">
@@ -129,17 +139,10 @@
         </aside>
       </div>
 
-      <div id="presets" role="group" aria-label="Zoom presets">
-        <button type="button" data-preset="block" title="Whole block, 20 mm field (key 1)">Block</button>
-        <button type="button" data-preset="surface" title="Skin surface, 3.2 mm field (key 2)">Surface</button>
-        <button type="button" data-preset="layers" title="Skin layers in section on the nearest cut face, 0.75 mm field (key 3)">Layers</button>
-        <button type="button" data-preset="epidermis" title="The epidermis in section on the nearest cut face, 0.16 mm field (key 4)">Epidermis</button>
-        <button type="button" data-preset="cell" title="Single cells of the epidermis on the nearest cut face, 0.025 mm field (key 5)">Cell</button>
-      </div>
-
       <div id="scalebar" role="group" aria-label="Scale bar" tabindex="0" title="Scale at the focus point. Tap or hover for true-size references.">
         <div class="sb-row"><div id="scalebar-bar"></div><span id="scalebar-label"></span></div>
         <div class="sb-row sb-sub"><span id="fov"></span><button id="truescale-badge" class="truescale-badge" type="button" title="Everything in this block is drawn at its real size. Zoom in to find the smaller structures.">True scale</button></div>
+        <div id="notice-truescale" role="status" hidden></div>
       </div>
 
       <div id="magnifier" tabindex="0" role="group" aria-label="Magnifier: the same true-scale model seen closer. Arrow keys move the frame." hidden>
@@ -150,10 +153,9 @@
         <div id="magnifier-toggle" role="group" aria-label="Magnifier shows" hidden></div>
         <button id="magnifier-close" type="button" aria-label="Close magnifier" title="Close magnifier">&times;</button>
       </div>
-      <button id="magnifier-reopen" type="button" hidden>Show magnifier</button>
+      <button id="magnifier-reopen" type="button" hidden>Inspect detail</button>
 
       <div id="notices">
-        <div id="notice-truescale" role="status" hidden></div>
         <!-- SPEC §2.11: the H&E palette is labelled as stain colours whenever it is on (QC A9) -->
         <div id="notice-he" role="status" hidden>H&amp;E stain colours (not living colours)</div>
       </div>
@@ -190,8 +192,8 @@
       </section>
 
       <section id="help" class="dialog" role="dialog" aria-labelledby="help-title" hidden>
-        <header class="dialog-head"><h2 id="help-title" tabindex="-1">Keys</h2><button class="dialog-close" type="button" data-close="help" aria-label="Close keyboard shortcuts">&times;</button></header>
-        <div class="dialog-body"><dl id="help-keys" class="keys"></dl><p class="note">Touch: one finger turns, two fingers zoom and pan, double-tap flies to a point, tap a structure for its card.</p></div>
+        <header class="dialog-head"><h2 id="help-title" tabindex="-1">Controls &amp; keys</h2><button class="dialog-close" type="button" data-close="help" aria-label="Close keyboard shortcuts">&times;</button></header>
+        <div class="dialog-body"><p class="note">Drag to rotate, scroll to zoom and select a label for details.</p><dl id="help-keys" class="keys"></dl><p class="note">Touch: one finger turns, two fingers zoom and pan, double-tap flies to a point, tap a structure for its card.</p></div>
       </section>
 
       <div id="live" class="sr-only" aria-live="polite"></div>

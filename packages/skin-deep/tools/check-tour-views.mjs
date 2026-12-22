@@ -1,0 +1,238 @@
+// node tools/check-tour-views.mjs <buildDir> <outDir> [--baseline]
+// CHROMIUM_PATH optionally selects a local Chrome/Chromium executable.
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { chromium } from 'playwright'
+import { serve } from './serve.mjs'
+import { TOUR_STOPS } from '../src/scenarios/anatomy-tour.js'
+
+const [buildDir, outDir, mode] = process.argv.slice(2)
+if (!buildDir || !outDir) throw new Error('Usage: node tools/check-tour-views.mjs <buildDir> <outDir> [--baseline]')
+const baseline = mode === '--baseline'
+const problems = []
+const rows = []
+const check = (test, message) => {
+  if (!test) problems.push(message)
+}
+await mkdir(outDir, { recursive: true })
+
+const server = await serve(buildDir)
+let browser
+try {
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 })
+  page.on('pageerror', error => problems.push(error.message))
+  page.on('console', message => {
+    if (message.type() === 'error') problems.push(message.text())
+  })
+  await page.goto(server.url)
+  await page.waitForFunction(() => window.__skin?.ready, null, { timeout: 90000 })
+  const dismiss = page.locator('#coach-close')
+  if (await dismiss.isVisible()) await dismiss.click()
+
+  const play = page.locator('#play')
+  const ticks = page.locator('#ticks .tick')
+  const viewPanel = page.locator('#toggle-panel-left')
+  check(await viewPanel.getAttribute('aria-expanded') === 'false', 'View panel must start closed')
+  await viewPanel.click()
+  check(await viewPanel.getAttribute('aria-expanded') === 'true', 'View panel did not open')
+  await viewPanel.click()
+  const before = await page.evaluate(async () => {
+    await window.__skin.settle()
+    return window.__skin.getView()
+  })
+
+  for (const mode of ['care', 'conditions', 'cuts']) {
+    await page.locator(`#mode-tabs [data-mode="${mode}"]`).click()
+    await page.evaluate(() => {
+      const skin = window.__skin
+      skin.toggle('autocam', false)
+      skin.toggle('glass', true)
+      skin.toggle('microtome', { axis: 'y', pos: -1 })
+      skin.view({ target: [1, 1, -1], dir: [-0.2, 0.7, 0.7], H: 4 })
+    })
+    await page.locator('#mode-tabs [data-mode="anatomy"]').click()
+    await page.evaluate(async () => {
+      window.__skin.freeze(false)
+      await window.__skin.frame(4)
+    })
+    await play.click()
+    await page.evaluate(() => window.__skin.frame(5))
+    const result = await page.evaluate(async () => {
+      const skin = window.__skin
+      await skin.settle()
+      return {
+        ...skin.current(), view: skin.getView(),
+        glass: document.getElementById('toggle-glass').getAttribute('aria-pressed'),
+        microtome: document.getElementById('toggle-microtome').getAttribute('aria-pressed'),
+      }
+    })
+    rows.push({ mode, result })
+    check(result.id === 'anatomy-tour' && result.t > 0 && result.t < 1 / 13, `From ${mode}: start did not select the first tour stop`)
+    check(Math.abs(result.view.H - before.H) < 0.05, `From ${mode}: tour left the previous zoom (${result.view.H} mm)`)
+    check(Math.hypot(...result.view.target.map((v, i) => v - before.target[i])) < 0.05, `From ${mode}: tour left the previous target`)
+    check(result.glass === 'false' && result.microtome === 'false', `From ${mode}: tour retained Glass or microtome`)
+  }
+
+  if (baseline) {
+    // Set up the old controls so the rest of the baseline can still be measured.
+    await page.evaluate(() => {
+      window.__skin.toggle('autocam', true)
+      window.__skin.toggle('glass', false)
+      window.__skin.toggle('microtome', false)
+      window.__skin.setTime(0)
+    })
+  }
+  for (const t of [0, 1]) {
+    await page.evaluate(async t => {
+      const skin = window.__skin
+      skin.setTime(t)
+      await skin.settle()
+      skin.view({ target: [1, 1, -1], dir: [-0.2, 0.7, 0.7], H: 4 })
+      skin.freeze(false)
+    }, t)
+    await play.click()
+    const result = await page.evaluate(async () => {
+      const skin = window.__skin
+      await skin.frame(5)
+      await skin.settle()
+      return { ...skin.current(), view: skin.getView() }
+    })
+    rows.push({ playFrom: t, result })
+    check(result.t > 0 && result.t < 1 / 13, `Play from t=${t}: did not start the first tour stop`)
+    check(Math.abs(result.view.H - before.H) < 0.05, `Play from t=${t}: retained arbitrary zoom of ${result.view.H} mm`)
+    check(Math.hypot(...result.view.target.map((v, i) => v - before.target[i])) < 0.05, `Play from t=${t}: retained arbitrary target`)
+  }
+
+  await page.evaluate(() => window.__skin.toggle('autocam', true))
+
+  const count = await ticks.count()
+  check(count === 13, `Expected 13 tour stops, got ${count}`)
+  for (let i = 0; i < count; i++) {
+    await ticks.nth(i).evaluate(el => el.click())
+    const result = await page.evaluate(async () => {
+      const skin = window.__skin
+      await skin.settle()
+      const view = skin.getView()
+      const labels = skin.labelsVisible()
+      const pip = !document.getElementById('magnifier').hidden
+      const insetTriangles = skin.stats().trianglesMag
+      const nudge = 0.005 * view.H
+      skin.view({ ...view, target: view.target.map((value, index) => index === 0 ? value + nudge : value) })
+      await skin.frame(5)
+      const nudged = skin.labelsVisible()
+      skin.view(view)
+      await skin.frame(5)
+      const enabled = id => document.getElementById(id).getAttribute('aria-pressed') === 'true'
+      return { view, labels, nudged, pip, insetTriangles, glass: enabled('toggle-glass'), microtome: enabled('toggle-microtome'), ...skin.current() }
+    })
+    rows.push({ stop: i + 1, ...result })
+    check(Math.min(count - 1, Math.floor(result.t * count + 1e-6)) === i, `Stop ${i + 1}: progression landed at t=${result.t}`)
+    const stop = TOUR_STOPS[i]
+    const expectedH = stop.view.H ?? before.H
+    check(result.glass === !!stop.glass && result.microtome === !!stop.microtome, `Stop ${i + 1}: unexpected Glass or microtome setting`)
+    if (expectedH) check(Math.abs(result.view.H / expectedH - 1) < 0.05, `Stop ${i + 1}: expected ${expectedH} mm field, got ${result.view.H}`)
+    check(result.labels.length > 0, `Stop ${i + 1}: no labels at rest`)
+    const kept = result.labels.filter(id => result.nudged.includes(id))
+    check(kept.length >= Math.ceil(result.labels.length * 0.75), `Stop ${i + 1}: small camera movement retained ${kept.length}/${result.labels.length} labels`)
+    check(result.pip === false && result.insetTriangles === 0, `Stop ${i + 1}: anatomy tour opened a PIP`)
+    await page.screenshot({ path: join(outDir, `tour-stop-${String(i + 1).padStart(2, '0')}.jpg`), quality: 92, timeout: 90000 })
+  }
+
+  await page.locator('#mode-tabs [data-mode="care"]').click()
+  await page.evaluate(async () => {
+    window.__skin.setScenario('care-wash')
+    await window.__skin.settle()
+  })
+  const pip = page.locator('#magnifier')
+  const reopen = page.locator('#magnifier-reopen')
+  const pipStart = await pip.isVisible()
+  const reopenStart = await reopen.isVisible()
+  check(!pipStart && reopenStart, 'Care wash: PIP should wait for activation')
+  if (reopenStart) await reopen.click()
+  await page.evaluate(() => window.__skin.frame(5))
+  const pipOpened = await pip.isVisible()
+  check(pipOpened, 'Care wash: user could not open PIP')
+  await page.evaluate(() => window.__skin.freeze(false))
+  await play.click()
+  await page.evaluate(() => window.__skin.frame(10))
+  check(await pip.isVisible(), 'Care wash: open PIP reset during playback')
+  await page.evaluate(async () => {
+    window.__skin.setTime(0.65)
+    await window.__skin.settle()
+  })
+  const pipAfterSeek = await pip.isVisible()
+  check(pipAfterSeek, 'Care wash: open PIP reset after seeking')
+  if (pipAfterSeek) await page.locator('#magnifier-close').click()
+  await page.evaluate(async () => {
+    window.__skin.setTime(0.86)
+    await window.__skin.settle()
+  })
+  const pipAfterClose = await pip.isVisible()
+  check(!pipAfterClose, 'Care wash: closed PIP reopened after seeking')
+  rows.push({ scenario: 'care-wash', pipStart, reopenStart, pipOpened, pipAfterSeek, pipAfterClose })
+
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })
+  phone.on('pageerror', error => problems.push(error.message))
+  phone.on('console', message => {
+    if (message.type() === 'error') problems.push(message.text())
+  })
+  await phone.goto(server.url)
+  await phone.waitForFunction(() => window.__skin?.ready, null, { timeout: 90000 })
+  for (const preset of ['block', 'surface', 'layers', 'epidermis', 'cell']) {
+    if (!baseline) await phone.locator('#zoom-menu summary').tap()
+    await phone.locator(`#presets [data-preset="${preset}"]`).tap()
+    const result = await phone.evaluate(async () => {
+      const skin = window.__skin
+      await skin.settle()
+      const view = skin.getView()
+      const snapshot = () => skin.labelsVisible().flatMap(id => {
+        const el = document.querySelector(`#labels [data-label-id="${CSS.escape(id)}"]`)
+        if (!el) return []
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return [{ id, x, y, width, height }]
+      })
+      const frames = [snapshot()]
+      for (const fraction of [0.004, 0.008, 0.012]) {
+        const target = [view.target[0] + fraction * view.H, view.target[1], view.target[2]]
+        skin.view({ ...view, target })
+        await skin.frame(5)
+        frames.push(snapshot())
+      }
+      return { frames, view }
+    })
+    const collisions = new Set()
+    let maxJumpPx = 0
+    for (const [index, frame] of result.frames.entries()) {
+      for (const [j, a] of frame.entries()) {
+        for (const b of frame.slice(j + 1)) {
+          const across = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)
+          const down = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)
+          if (across > 2 && down > 2) collisions.add(`${a.id} / ${b.id}`)
+        }
+        const previous = result.frames[index - 1]?.find(b => a.id === b.id)
+        if (previous) maxJumpPx = Math.max(maxJumpPx, Math.hypot(a.x - previous.x, a.y - previous.y))
+      }
+    }
+    rows.push({ phonePreset: preset, ...result, collisions: [...collisions], maxJumpPx })
+    check(result.frames.every(frame => frame.length > 0), `Phone ${preset}: no label chips in a sampled frame`)
+    check(collisions.size === 0, `Phone ${preset}: overlapping labels ${[...collisions].join(', ')}`)
+    check(maxJumpPx <= 32, `Phone ${preset}: label jumped ${maxJumpPx.toFixed(1)} px during a 0.4%-of-H camera nudge`)
+    await phone.screenshot({ path: join(outDir, `tour-phone-${preset}.jpg`), quality: 82, timeout: 90000 })
+  }
+
+} catch (error) {
+  problems.push(error.stack ?? error.message)
+} finally {
+  try {
+    await browser?.close()
+  } finally {
+    await server.close()
+  }
+}
+
+await writeFile(join(outDir, 'tour-views.json'), JSON.stringify({ rows, problems }, null, 2))
+console.log(`${rows.length} observations, ${problems.length} findings`)
+for (const problem of problems) console.log(problem)
+if (problems.length && !baseline) process.exitCode = 1

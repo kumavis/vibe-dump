@@ -260,7 +260,7 @@ for (let i = 0; i < 20; i++) {
 ok(scaleLabel(10) === '10 mm' && scaleLabel(0.5) === `500 ${MICRO}m` && scaleLabel(0.001) === `1 ${MICRO}m` && scaleLabel(0.002) === `2 ${MICRO}m`, 'labels 10 mm, 500 µm, 2 µm, 1 µm')
 ok(SCALE_STEPS_MM[0] === 10 && SCALE_STEPS_MM.at(-1) === 0.001 && SCALE_STEPS_MM.length === 13, 'steps run 10 mm ... 1 µm (13 steps)')
 ok(fovText(0.75) === `Field 750 ${MICRO}m` && fovText(20) === 'Field 20 mm', `field readout (${fovText(0.75)}, ${fovText(20)})`)
-for (const [m, mag, n] of [[20, 0.1, 200], [9, 0.18, 50], [20, 2, 10], [1, 0.4, 2], [1.5, 0.3, 5]]) ok(magnification(m, mag) === n, `magnifier badge x${magnification(m, mag)} for H ${m} / ${mag} (1-2-5)`)
+for (const [m, mag, n] of [[20, 0.1, 200], [9, 0.18, 50], [20, 2, 10], [1, 0.4, 2.5], [1.5, 0.3, 5]]) ok(magnification(m, mag) === n, `magnifier badge x${magnification(m, mag)} for pitch ${m} / ${mag}`)
 ok(nearestPreset(PRESETS.layers * 1.05) === 'layers' && nearestPreset(2) === null, 'preset highlight follows H')
 
 // =================================================================================================
@@ -609,7 +609,7 @@ async function browserChecks(buildDir) {
   const strictAnchors = process.argv.includes('--strict-anchors')
   if (shots) mkdirSync(shots, { recursive: true })
   const srv = await serve(buildDir, { port })
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
   const errorsOf = (page, url) => {
     const errors = []
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
@@ -723,17 +723,30 @@ async function browserChecks(buildDir) {
       if (f) seen.push(f)
     }
     const seenIds = new Set(seen.map((s) => s.id))
+    for (const menu of ['more-menu', 'zoom-menu']) {
+      await page.locator('#' + menu + ' summary').focus()
+      await page.keyboard.press('Enter')
+      for (let i = 0; i < 5; i++) {
+        await page.keyboard.press('Tab')
+        seenIds.add(await ev(page, () => document.activeElement.id || document.activeElement.dataset.preset))
+      }
+      await page.keyboard.press('Escape')
+      ok(await ev(page, (id) => !document.getElementById(id).open, menu), 'Esc dismisses ' + menu)
+    }
     for (const want of ['refs-button', 'index-button', 'help-button', 'toggle-panel-right', 'toggle-panel-left', 'anatomy', 'play', 'scrub', 'block', 'layers', 'cell', 'scalebar']) ok(seenIds.has(want), `Tab reaches ${want}`)
     ok(seen.every((s) => s.name.length > 0), `every focusable control has an accessible name${seen.filter((s) => !s.name).map((s) => ` ${s.id}`).join('')}`)
     // open the View panel by keyboard and reach its controls
     await ev(page, () => document.getElementById('toggle-panel-left').focus())
     await page.keyboard.press('Enter')
+    await page.locator('#toggle-microtome').press('Enter')
+    await page.locator('#toggle-panel-left').focus()
     const seen2 = []
     for (let i = 0; i < 80; i++) {
       await page.keyboard.press('Tab')
       seen2.push(await ev(page, () => document.activeElement?.id || ''))
     }
     for (const want of ['toggle-glass', 'toggle-microtome', 'microtome-slider', 'toggle-palette', 'hypodermis-slider', 'toggle-rare', 'toggle-autocam']) ok(seen2.includes(want), `Tab reaches #${want} in the View panel`)
+    await page.locator('#toggle-microtome').press('Enter')
     await ev(page, () => document.getElementById('toggle-panel-left').click())
     // key map
     await ev(page, () => document.activeElement?.blur())
@@ -857,6 +870,9 @@ async function browserChecks(buildDir) {
       window.__skin.setTime(0.5)
     })
     await settle(page)
+    ok(await ev(page, () => !window.__skin.viewInfo().magnifier && !document.getElementById('magnifier-reopen').hidden), 'care-wash offers a close-up without a second camera by default')
+    await page.click('#magnifier-reopen')
+    await settle(page)
     const mg = await ev(page, () => {
       const info = window.__skin.viewInfo()
       const host = document.getElementById('canvas-host').getBoundingClientRect()
@@ -864,7 +880,7 @@ async function browserChecks(buildDir) {
       return {
         shown: !document.getElementById('magnifier').hidden,
         badge: document.getElementById('magnifier-badge').textContent,
-        mainH: info.H,
+        mainPitch: info.mmPerPx,
         mag: info.magnifier,
         rect: { x: Math.round(v.left - host.left), y: Math.round(v.top - host.top), w: Math.round(v.width), h: Math.round(v.height) },
         sb: document.querySelector('#magnifier-scalebar .sb-label')?.textContent,
@@ -874,7 +890,7 @@ async function browserChecks(buildDir) {
     })
     ok(mg.shown && !!mg.mag, 'care-wash: magnifier shown and rendered')
     if (mg.mag) {
-      ok(mg.badge === `\u00d7${magnification(mg.mainH, mg.mag.H)}`, `badge ${mg.badge} = main H / inset H rounded to 1-2-5`)
+      ok(mg.badge === `\u00d7${magnification(mg.mainPitch, mg.mag.H / mg.rect.h)}`, `badge ${mg.badge} = relative size on screen`)
       ok(eq(mg.rect, mg.mag.rect), `magnifier:rect matches #magnifier-view (${JSON.stringify(mg.rect)})`)
     }
     ok(/^\d+ (mm|\u00b5m)$/.test(mg.sb ?? ''), `magnifier has its own scale bar (${mg.sb})`)
@@ -1094,7 +1110,12 @@ async function browserChecks(buildDir) {
       const r = x.getBoundingClientRect()
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
       return top && !x.contains(top) && !top.closest('#labels')
-    }).map((x) => x.dataset.dotId ?? x.dataset.labelId))
+    }).map((x) => {
+      const r = x.getBoundingClientRect()
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      return `${x.dataset.dotId ?? x.dataset.labelId} (${x.className} under ${top.id || top.className} at ${r.x}, ${r.y})`
+    }))
+    if (covered.length && shots) await tp.screenshot({ path: join(shots, 'touch-covered.png') })
     ok(covered.length === 0, `touch: no label dot or chip sits under a panel${covered.length ? ` (${covered.join(', ')})` : ''}`)
     if (dot) {
       await tp.touchscreen.tap(dot.x, dot.y)

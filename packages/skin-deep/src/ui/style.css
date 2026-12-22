@@ -141,7 +141,6 @@
   --overlay: rgba(14, 13, 12, 0.85);
   --timeline-bg: rgba(22, 20, 18, 0.92); /* opaque enough that the block's lower corner does not bleed through */
   --sheet-shadow: 0 -6px 24px rgba(0, 0, 0, 0.4);
-  --presets-bg: rgba(22, 20, 18, 0.7);
   --boot-epidermis: #b79177;
   --boot-dermis: #d9cfc6;
   --boot-fat: #d8b86a;
@@ -204,17 +203,31 @@ kbd { font: 600 var(--fs-s) / 1 var(--font); padding: 4px 6px; border-radius: 5p
 #topbar > * { pointer-events: auto; }
 /* the brand sits on the same plate as the top-bar buttons: invisible on the dark backdrop, legible over pale tissue */
 .brand { margin-left: -6px; padding: 3px 12px; border-radius: 999px; background: var(--chip-bg); font-size: var(--fs-l); font-weight: 600; letter-spacing: 0.02em; }
-.top-actions { display: flex; gap: 6px; }
+.top-actions { display: flex; align-items: center; gap: 6px; }
 .tb { padding: 4px 12px; font-size: var(--fs-s); border-radius: 999px; background: var(--chip-bg); border-color: var(--chip-border); color: var(--text); }
 .tb:hover { background: var(--panel-solid); border-color: var(--text-faint); }
 .tb[aria-expanded='true'] { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--chip-bg); border-color: var(--accent); }
-.tb-icon { width: 30px; padding: 4px 0; text-align: center; font-weight: 700; }
+.menu { position: relative; }
+.menu summary { display: flex; align-items: center; gap: 9px; cursor: pointer; list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary::after { content: ''; width: 5px; height: 5px; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: translateY(-1px) rotate(45deg); }
+.menu[open] summary::after { transform: translateY(1px) rotate(225deg); }
+.menu-list, #presets {
+  position: absolute; right: 0; top: calc(100% + 6px); min-width: 158px; display: grid; gap: 2px; padding: 5px;
+  background: var(--panel-solid); border: 1px solid var(--panel-border); border-radius: var(--radius); box-shadow: var(--panel-shadow);
+}
+#presets { left: 0; right: auto; min-width: 132px; }
+.menu-list button, #presets button { border: 0; border-radius: var(--radius-s); padding: 8px 11px; background: transparent; color: var(--text); text-align: left; white-space: nowrap; }
+.menu-list button:hover, #presets button:hover { background: var(--button-bg-hover); }
+#presets button[aria-pressed='true'] { color: var(--chip-hl-fg); background: var(--chip-hl-bg); }
+@media (pointer: coarse) {
+  .menu-list button, .menu summary, .top-actions > .tb { min-height: var(--touch); }
+}
 
 #sheet { display: contents; }
 #sheet-grip { display: none; }
 #mode-tabs {
-  /* centred; below ~1000 px it slides left so it never runs under the top-bar buttons (about 330 px of them) */
-  position: absolute; top: calc(6px + var(--safe-t)); left: min(50%, calc(100% - 512px - var(--safe-r))); transform: translateX(-50%); z-index: 21; display: flex; gap: 2px; padding: 3px;
+  position: absolute; top: calc(6px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 21; display: flex; gap: 2px; padding: 3px;
   background: var(--panel); border: 1px solid var(--panel-border); border-radius: 999px; backdrop-filter: var(--float-filter); -webkit-backdrop-filter: var(--float-filter); white-space: nowrap;
 }
 #mode-tabs button { border: 0; background: transparent; border-radius: 999px; padding: 4px 14px; font-size: var(--fs-s); color: var(--text-dim); transition: color var(--dur) var(--ease), background var(--dur) var(--ease); }
@@ -279,7 +292,12 @@ kbd { font: 600 var(--fs-s) / 1 var(--font); padding: 4px 6px; border-radius: 5p
 .src { padding: 1px 8px; font-size: var(--fs-xs); border-radius: 999px; color: var(--text-dim); }
 .src:hover { color: var(--text); }
 #info-back { align-self: flex-start; font-size: var(--fs-s); padding: 4px 10px; margin-top: 4px; }
-/* collapsed panels (thumbnail, < 1400 px): the card is a title and one caption */
+/* Keep the caption while browsing. Open Scenarios for measurements and controls. */
+@media (min-width: 900px) {
+  #panel-right:not(.open) :is(#gauges, #variant-controls) { display: none; }
+  #panel-right .panel-scenarios { order: 1; }
+  #app:not(.right-open) :is(#magnifier, #magnifier-reopen) { right: calc(var(--gap) + var(--safe-r)); }
+}
 #app.panels-collapsed #info-more, #panel-right:not(.open) #info-more { display: none; }
 #panel-right:not(.open) #info-card[data-mode='structure'] #info-more { display: block; }
 #panel-right:not(.open) #info-kicker { display: none; }
@@ -317,7 +335,6 @@ kbd { font: 600 var(--fs-s) / 1 var(--font); padding: 4px 6px; border-radius: 5p
 #layers-panel .row.sub { padding: 2px 0 6px 10px; }
 #layers-panel .row.slider-row { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--rule); }
 #layers-panel .row.slider-row + .row:not(.slider-row) { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--rule); }
-#microtome-controls.off { opacity: 0.55; }
 #microtome-slider, #hypodermis-slider { flex: 1 1 96px; min-width: 0; }
 .toggle { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -8px; padding: 5px 8px; font-size: var(--fs-m); text-align: left; background: transparent; border-color: transparent; color: var(--text); }
 .toggle:hover { background: var(--button-bg); }
@@ -367,6 +384,9 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 .tick.wide { transform: none; min-width: 0; padding: 0; text-align: left; text-indent: 0; }
 .tick.wide::before { left: var(--at, 50%); }
 .tick.wide .tk { position: absolute; top: 0; left: var(--at, 50%); transform: translateX(-50%); line-height: 15px; }
+#timeline.stops .tick:not(:hover):not(.current) .tk { display: none; }
+#timeline.stops .tick::before { width: 4px; height: 4px; border-radius: 50%; top: 4px; transform: translateX(-50%); }
+#timeline.stops :is(.tick.current, .tick:hover)::before { display: none; }
 .tick:hover { color: var(--text); }
 .tick.passed::before { background: var(--tick-passed); }
 .tick.current { color: var(--text); font-weight: 600; }
@@ -386,19 +406,7 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 #clock-end { font-size: var(--fs-xs); color: var(--text-faint); white-space: nowrap; }
 #clock-end:empty { display: none; }
 
-/* ---------------------------------------------------------------- presets, scale bar, notice */
-#presets {
-  position: absolute; top: 44%; transform: translateY(-50%); left: calc(var(--gap) + var(--safe-l)); z-index: 15;
-  display: flex; flex-direction: column; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: calc(var(--radius) + 3px);
-  backdrop-filter: var(--float-filter); -webkit-backdrop-filter: var(--float-filter);
-}
-/* beside the open View panel, top-aligned with it: the two read as one group */
-#app.left-open #presets { left: calc(var(--panel-left-w) + var(--gap) * 2 + var(--safe-l)); top: calc(var(--topbar-h) + var(--safe-t) + 6px); transform: none; }
-#presets button { border: 0; border-radius: var(--radius); padding: 5px 11px; font-size: var(--fs-s); background: transparent; color: var(--text-dim); text-align: left; }
-#presets button:hover { color: var(--text); background: var(--button-bg); }
-/* the selected view is an ivory pill, the same language as the mode tabs */
-#presets button[aria-pressed='true'] { color: var(--chip-hl-fg); background: var(--chip-hl-bg); }
-
+/* ---------------------------------------------------------------- scale bar, notices */
 #scalebar {
   position: absolute; left: calc(var(--gap) + var(--safe-l)); bottom: calc(var(--timeline-h) + var(--gap) * 2 + var(--safe-b)); z-index: 15;
   display: flex; flex-direction: column; gap: 4px; padding: 7px 10px 6px; border-radius: var(--radius-s); color: var(--scalebar); cursor: default;
@@ -421,8 +429,9 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
   position: absolute; top: calc(var(--topbar-h) + var(--safe-t) + 4px); left: 50%; transform: translateX(-50%); z-index: 16; max-width: min(520px, 70vw);
   display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
 }
-/* the true-scale notice is information, not a warning */
-#notice-truescale, #notice-he { padding: 4px 12px; font-size: var(--fs-s); text-align: center; border-radius: 999px; background: var(--notice-bg); color: var(--notice-fg); border: 1px solid var(--notice-border); }
+#notice-truescale { font-size: var(--fs-xxs); color: var(--text-dim); max-width: 22em; }
+
+#notice-he { padding: 4px 12px; font-size: var(--fs-s); text-align: center; border-radius: 999px; background: var(--notice-bg); color: var(--notice-fg); border: 1px solid var(--notice-border); }
 #notice-he { background: var(--he-bg); color: var(--he-fg); border-color: var(--he-border); font-weight: 600; }
 
 /* first-visit coach chip and Play pulse (QC UX-12) */
@@ -596,7 +605,6 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
   .tb:hover { background: none; border-color: transparent; }
   .tb[aria-expanded='true'] { background: none; border-color: transparent; }
   .tb[aria-expanded='true']::before { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--chip-bg); border-color: var(--accent); }
-  .tb-icon { width: 34px; }
   /* true-scale badge: a 20 px pill; its 44 px box overlaps the rows around it instead of stretching the plate */
   .truescale-badge { position: relative; isolation: isolate; display: inline-flex; align-items: center; min-height: var(--touch); margin: -13px 0; background: none; border-color: transparent; }
   .truescale-badge::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 20px; transform: translateY(-50%); border-radius: 999px; background: var(--button-bg); border: 1px solid var(--button-border); z-index: -1; }
@@ -657,6 +665,7 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
   #panel-right .panel-scenarios { display: block !important; order: 6; flex: none; }
   #panel-right .panel-scenarios.single { display: none !important; }
   #panel-left, #panel-left:not(.open) { order: 7; display: flex; }
+  #sheet[data-state='peek'] :is(#panel-left, #gauges, #variant-controls, .panel-scenarios) { visibility: hidden; }
   #info-more { display: block !important; }
   #app.panels-collapsed #info-more { display: block !important; }
   /* no box-in-box inside the sheet: sections are separated by one hairline */
@@ -666,33 +675,22 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
   .seg { display: flex; }
   /* peek: only the strip, the timeline and the tabs show; the sections cut off below them draw no rule */
   #sheet[data-state='peek'] :is(.panel-scenarios, #gauges, #layers-panel, #variant-controls) { border-top-color: transparent; }
-  /* 13 stop numbers do not fit a phone's track: every other one, plus the stop the tour is on */
-  #timeline.stops .tick:nth-child(even):not(.current) .tk { display: none; }
+
   /* peek: the card is one two-line strip "Title · caption" */
   #sheet[data-state='peek'] #info-card { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; padding: 5px 6px; font-size: var(--fs-s); line-height: 1.4; max-height: calc(2 * 1.4 * var(--fs-s) + 12px); }
   #sheet[data-state='peek'] #info-card > * { display: inline; font-size: var(--fs-s); line-height: 1.4; letter-spacing: 0; }
   #sheet[data-state='peek'] #info-card #info-kicker, #sheet[data-state='peek'] #info-card #info-zones, #sheet[data-state='peek'] #info-card #info-more, #sheet[data-state='peek'] #info-card #info-back { display: none !important; }
   #sheet[data-state='peek'] #info-title { font-weight: 650; }
   #sheet[data-state='peek'] #info-title:has(+ #info-caption:not(:empty))::after { content: ' \00b7 '; font-weight: 400; color: var(--text-dim); }
-  /* presets: a slim pill above the sheet (36 px drawn, 44 px touch boxes) */
-  #presets, #app.left-open #presets { top: auto; right: auto; left: 50%; transform: translateX(-50%); flex-direction: row; gap: 0; padding: 0 3px; border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; isolation: isolate; bottom: calc(var(--sheet-peek) + var(--safe-b) + 4px); max-width: calc(100% - 16px); }
-  #presets::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 36px; transform: translateY(-50%); border-radius: 999px; background: var(--presets-bg); border: 1px solid var(--panel-border); backdrop-filter: var(--float-filter); -webkit-backdrop-filter: var(--float-filter); z-index: -1; }
-  #presets button { position: relative; min-height: var(--touch); padding: 0 10px; border-radius: 999px; background: none; font-size: var(--fs-s); }
-  #presets button:hover { background: none; }
-  #presets button[aria-pressed='true'] { background: none; }
-  #presets button[aria-pressed='true']::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 30px; transform: translateY(-50%); border-radius: 999px; background: var(--chip-hl-bg); z-index: -1; }
   #scalebar { top: calc(var(--topbar-h) + var(--safe-t) + 4px); bottom: auto; left: calc(8px + var(--safe-l)); padding: 6px 9px 5px; }
   #magnifier { top: calc(var(--topbar-h) + var(--safe-t) + 92px); bottom: auto; right: calc(8px + var(--safe-r)); width: max(140px, 40vw); height: auto; aspect-ratio: 4 / 3; }
-  #magnifier-reopen { top: calc(var(--topbar-h) + var(--safe-t) + 92px); bottom: auto; right: calc(8px + var(--safe-r)); }
-  /* INTEGRATION (SPEC-ERRATA INT-16): at 390 px the touch-sized scale bar (top left, up to ~250 px wide) and the
-     magnifier (top right) collided, so the magnifier docks below the scale bar's row, the true-scale notice sits
-     above the presets and the magnifier's side toggle hangs below its frame */
-  #notices { top: auto; bottom: calc(var(--sheet-peek) + var(--safe-b) + 52px); left: 12px; right: 12px; transform: none; max-width: none; }
-  #notice-truescale, #notice-he { font-size: var(--fs-xs); padding: 3px 10px; border-radius: 10px; }
+  #magnifier-reopen { top: auto; bottom: calc(var(--sheet-peek) + var(--safe-b) + 10px); right: calc(8px + var(--safe-r)); }
+  /* Dock below the scale bar and place the comparison switch below the frame. */
+  #notices { top: auto; bottom: calc(var(--sheet-peek) + var(--safe-b) + 8px); left: 8px; right: 136px; transform: none; max-width: none; }
+  #notice-he { font-size: var(--fs-xs); padding: 3px 10px; border-radius: 10px; }
   #coach { bottom: auto; top: calc(var(--topbar-h) + var(--safe-t) + 92px); left: 12px; right: 12px; transform: none; width: fit-content; margin: 0 auto; white-space: normal; font-size: var(--fs-s); }
   #magnifier-toggle { top: 100%; right: -2px; width: max-content; max-width: calc(100vw - 16px); }
   .dialog { top: calc(var(--topbar-h) + var(--safe-t)); right: 0; left: 0; width: auto; bottom: 0; max-height: none; border-radius: 18px 18px 0 0; }
-  #sheet[data-state='half'] ~ #presets, #sheet[data-state='full'] ~ #presets { display: none; }
   /* (polish 2) the specimen is framed in the part of the screen the sheet never covers: the canvas ends under the
      sheet's rounded top edge instead of running the full height behind it. The Block view was centred on the whole
      screen, so on a phone the block's lower corner sat under the true-scale notice and the preset pill with empty
@@ -703,7 +701,6 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 /* (polish 2) a phone on its side: the band above the sheet is ~190 px high, so the preset pill and the true-scale
    notice stack at the left under the scale bar (the magnifier keeps the right) instead of across the specimen */
 @media (max-width: 899px) and (max-height: 520px) and (orientation: landscape) {
-  #presets, #app.left-open #presets { left: calc(8px + var(--safe-l)); transform: none; }
   #notices { left: calc(8px + var(--safe-l)); right: auto; align-items: flex-start; max-width: min(320px, 40vw); }
 }
 

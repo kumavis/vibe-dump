@@ -84,6 +84,11 @@ export function createInfoCard(ctx, { labels, openRefs }) {
     sources.append(ul)
   }
 
+  function scenarioTitle(state) {
+    const stop = def.id === 'anatomy-tour' && def.keyframes[state?.keyframeIndex]
+    return stop && state.keyframeIndex > 0 ? stop.label : def.title
+  }
+
   function showScenario() {
     mode = 'scenario'
     structure = null
@@ -91,7 +96,7 @@ export function createInfoCard(ctx, { labels, openRefs }) {
     back.hidden = true
     if (!def) return
     setText(kicker, MODE_NAMES[def.mode] ?? '')
-    setText(title, def.title)
+    setText(title, scenarioTitle(ctx.state))
     title.title = def.subtitle ?? ''
     setText(caption, ctx.state?.caption ?? '')
     setText(summary, 'About this scenario')
@@ -174,6 +179,10 @@ export function createInfoCard(ctx, { labels, openRefs }) {
     def = p.def
     showScenario()
   })
+  // A selected structure must not hide the next stop's narration.
+  ctx.bus.on(EVENTS.PLAY, () => {
+    if (mode === 'structure') ctx.bus.emit(EVENTS.LABEL_SELECT, { id: null })
+  })
   ctx.bus.on(EVENTS.LABEL_SELECT, ({ id }) => {
     if (!id) {
       labels.select?.(null)
@@ -183,7 +192,10 @@ export function createInfoCard(ctx, { labels, openRefs }) {
 
   return {
     update(state, dirty) {
-      if (mode === 'scenario' && (!dirty || dirty.caption)) setText(caption, state.caption ?? '')
+      if (mode === 'scenario' && def && (!dirty || dirty.caption)) {
+        setText(title, scenarioTitle(state))
+        setText(caption, state.caption ?? '')
+      }
       if (mode === 'scenario' && (!dirty || dirty.zones?.length || dirty.any)) renderZones(state)
     },
     get mode() {
