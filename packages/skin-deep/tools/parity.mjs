@@ -385,9 +385,10 @@ section('layer stack invariants (10,000 seeded points per distinct state)')
       const A = (f.dej.halfAmpUm * (1 - f.dej.flatten)) / 1000
       const dejIn = s.dej >= s.dejMid - A - 1e-12 && s.dej <= s.dejMid + A + 1e-12
       const strata = s.scBot >= s.sgBot && s.sgBot >= s.sbTop && s.sbTop >= s.dej && s.filmTop >= s.zTop && s.dej >= s.dermTop && s.dermTop > s.papBot
-      // §5.3.3 rule: deep interfaces are FIXED; thickening above dermBot only raises the surface
+      // §5.3.3 rule: deep interfaces are FIXED; thickening above dermBot only raises the surface. dermBot is flat
+      // (SPEC-ERRATA QC A1: no microrelief reaches the dermis-fat border)
       const deep = layers.deepBoundaries(state.settings.hypodermisMm)
-      const fixed = near(s.dermBot, relief.surfaceHeight(x, y) - deep[0], 1e-12) && near(s.satBot, -deep[1], 1e-12) && near(s.sfBot, -deep[2], 1e-12) && near(s.datBot, -deep[3], 1e-12) && near(s.dfBot, -deep[4], 1e-12)
+      const fixed = near(s.dermBot, -deep[0], 1e-12) && near(s.satBot, -deep[1], 1e-12) && near(s.sfBot, -deep[2], 1e-12) && near(s.datBot, -deep[3], 1e-12) && near(s.dfBot, -deep[4], 1e-12)
       if (!(desc && dejIn && strata && fixed)) {
         bad++
         if (!first) first = `(${x.toFixed(3)}, ${y.toFixed(3)}) desc=${desc} dej=${dejIn} strata=${strata} deepFixed=${fixed}`
@@ -397,17 +398,24 @@ section('layer stack invariants (10,000 seeded points per distinct state)')
   }
   pass(`${distinct} distinct states, ${points} points`)
 
-  // papilla tips at 55 +/- 1 um below the baseline surface
+  // papilla tips (QC A1): the offset is exactly +A at every lattice centre (the smooth-min distance is exactly 0 there);
+  // measured from the surface, tips sit 55 um deep on average (75 - 20), deeper or shallower by the local difference
+  // between the furrow and its broad DEJ trough
   let worst = 0
+  let tipSum = 0
   for (let i = 0; i < 400; i++) {
     const c = relief.nearestPapilla(rnd(-4.5, 4.5), rnd(-4.5, 4.5))
     const s = layers.layerStack(c.x, c.y, BASE)
-    worst = Math.max(worst, Math.abs((s.zTop - s.dej) * 1000 - DERIVED.papillaTipDepthUm))
+    worst = Math.max(worst, Math.abs((s.dej - s.dejMid) * 1000 - val('dejHalfAmplitudeUm')))
+    tipSum += (s.zTop - s.dej) * 1000
   }
-  ok(worst <= 1, 'papilla tips 55 +/- 1 um below the baseline surface', `worst deviation ${worst.toFixed(4)} um`)
+  ok(worst <= 1e-6, 'papilla tips: DEJ offset +20 um (+A) at every lattice centre', `worst deviation ${worst.toExponential(2)} um`)
+  ok(Math.abs(tipSum / 400 - DERIVED.papillaTipDepthUm) <= 3, 'papilla tips 55 +/- 3 um below the surface on average (400 tips)', (tipSum / 400).toFixed(2))
   // rete tips 95 um, plateau surface, epidermis mean
   let sum = 0
   let sumH = 0
+  let sumD = 0
+  let flat = 0
   const g = mulberry32(7)
   for (let i = 0; i < 10000; i++) {
     const x = -5 + 10 * g()
@@ -415,25 +423,49 @@ section('layer stack invariants (10,000 seeded points per distinct state)')
     const s = layers.layerStack(x, y, BASE)
     sum += (s.zTop - s.dejMid) * 1000
     sumH += relief.surfaceHeight(x, y)
+    sumD += relief.dejRelief(x, y)
+    flat = Math.max(flat, Math.abs(s.papBot + DERIVED.papillaryReticularMm), Math.abs(s.dermBot + DERIVED.skinTotalMm))
   }
-  ok(near(sum / 10000, 75, 1e-6), 'epidermis 75 um from the DEJ midline (baseline)', (sum / 10000).toFixed(6))
+  ok(Math.abs(sum / 10000 - 75) <= 0.5, 'epidermis 75 +/- 0.5 um from the DEJ midline on area average (baseline)', (sum / 10000).toFixed(3))
+  ok(Math.abs(sumD / 10000) < 0.002, 'mean DEJ trough relief ~ 0 (analytic mean subtracted)', `${((sumD / 10000) * 1000).toFixed(3)} um`)
+  ok(flat < 1e-12, 'papillary/reticular border (0.225) and dermis-fat border (1.275) are flat at baseline (QC A1)', flat.toExponential(2))
   // TRUE SCALE of the undulating DEJ (§2.1 viable 57 / epidermis 75 are MEANS over the DEJ; §2.0 tips 55, rete 95):
   // the area-mean DEJ must sit on the midline (SPEC-ERRATA RV-1; the literal 0.55 transition gave 80.6 um).
   {
     const g2 = mulberry32(8)
     let sEpi = 0
     let sViable = 0
-    let reteMax = 0
+    let reteOff = 0
+    let viableMin = Infinity
+    let epiMax = 0
+    let kink = 0
     const N = 20000
     for (let i = 0; i < N; i++) {
-      const s = layers.layerStack(-4.8 + 9.6 * g2(), -4.8 + 9.6 * g2(), BASE)
+      const x = -4.8 + 9.6 * g2()
+      const y = -4.8 + 9.6 * g2()
+      const s = layers.layerStack(x, y, BASE)
       sEpi += (s.zTop - s.dej) * 1000
       sViable += (s.scBot - s.dej) * 1000
-      reteMax = Math.max(reteMax, (s.zTop - s.dej) * 1000)
+      reteOff = Math.max(reteOff, (s.dejMid - s.dej) * 1000)
+      viableMin = Math.min(viableMin, (s.scBot - s.dej) * 1000)
+      epiMax = Math.max(epiMax, (s.zTop - s.dej) * 1000)
+      // no V cusps in the DEJ (sawtooth myth, cell-histology #8): second difference over 1 um steps
+      if (i < 4000) {
+        const a = g2() * Math.PI
+        const h = 0.001
+        const dx = Math.cos(a) * h
+        const dy = Math.sin(a) * h
+        const m = layers.layerStack(x - dx, y - dy, BASE).dej
+        const p = layers.layerStack(x + dx, y + dy, BASE).dej
+        kink = Math.max(kink, Math.abs(p - 2 * s.dej + m) * 1000)
+      }
     }
     ok(Math.abs(sEpi / N - val('epidermisTotalUm')) <= 0.5, 'mean epidermis over the undulating DEJ = 75 +/- 0.5 um (true scale)', (sEpi / N).toFixed(2))
     ok(Math.abs(sViable / N - val('viableEpidermisUm')) <= 0.5, 'mean viable epidermis = 57 +/- 0.5 um', (sViable / N).toFixed(2))
-    ok(Math.abs(reteMax - DERIVED.reteTipDepthUm) <= 1, 'rete tips 95 +/- 1 um below the surface', reteMax.toFixed(2))
+    ok(Math.abs(reteOff - val('dejHalfAmplitudeUm')) <= 1, 'rete tips reach dejMid - A (20 +/- 1 um below the midline; 95 um from the plateau surface)', reteOff.toFixed(2))
+    ok(viableMin >= 18, 'viable epidermis >= 18 um everywhere at baseline (DEJ trough under the furrows, QC A1)', viableMin.toFixed(2))
+    ok(epiMax <= 140, 'epidermis <= 140 um everywhere at baseline (trough flanks beside furrow nodes)', epiMax.toFixed(2))
+    ok(kink <= 0.5, 'DEJ has no V cusps at baseline: |second difference| over 1 um steps <= 0.5 um (a furrow V gives ~5)', kink.toFixed(4))
     for (const reg of [0, 0.3, 0.6, 1]) {
       const f = defaultFields()
       f.dej.regularity = reg
@@ -455,7 +487,7 @@ section('layer stack invariants (10,000 seeded points per distinct state)')
     const de = layers.layerStack(0, 0, mk(1))
     const b0 = layers.layerStack(0, 0, BASE)
     ok(near(sc.zTop, de.zTop, 1e-12) && near(de.zTop - b0.zTop, 0.4, 1e-9), 'zTop identical whatever the elevation layer (+400 um)')
-    ok(near((de.zTop - de.scBot) * 1000, 18, 1e-9) && near((de.scBot - de.dejMid) * 1000, 57, 1e-9), 'dermal elevation keeps SC 18 um and viable 57 um')
+    ok(near((de.zTop - de.scBot) * 1000, 18, 1e-9) && near(de.scBot - de.dejMid, b0.scBot - b0.dejMid, 1e-9), 'dermal elevation keeps SC 18 um and the viable epidermis')
     ok(near((de.dejMid - de.dermBot) - (b0.dejMid - b0.dermBot), 0.4, 1e-9) && near(de.dermBot, b0.dermBot, 1e-12), 'dermal elevation thickens the dermis; dermBot stays fixed')
     ok(near((sc.zTop - sc.scBot) * 1000, 418, 1e-9), 'elevDermal 0 keeps the §5.3.3 literal (elevation in the SC)')
     ok(layers.layerAt(0, 0, de.zTop - 0.1, mk(1)).layer !== LAYER.SC && layers.layerAt(0, 0, sc.zTop - 0.1, mk(0)).layer === LAYER.SC, 'a point 0.1 mm under a dermal wheal is not stratum corneum')
@@ -491,7 +523,7 @@ section('layer stack invariants (10,000 seeded points per distinct state)')
     const sb = layers.layerStack(0, 0, bl)
     ok(near(sb.zTop - b0.zTop, 0.4, 1e-9), 'blister raises the surface by extraElevUm (400 um)')
     ok(near((sb.dej - sb.dermTop) * 1000, 400, 1e-6) && near(sb.dermTop - sb.papBot, b0.dej - b0.papBot, 1e-12), 'blister cleft 400 um at the centre; the dermis (papillae included) stays put')
-    ok(near((sb.zTop - sb.scBot) * 1000, 18, 1e-9) && near((sb.scBot - sb.dejMid) * 1000, 57, 1e-9), 'blister roof keeps SC 18 um and viable 57 um')
+    ok(near((sb.zTop - sb.scBot) * 1000, 18, 1e-9) && near(sb.scBot - sb.dejMid, b0.scBot - b0.dejMid, 1e-9), 'blister roof keeps SC 18 um and the viable epidermis')
     ok(layers.layerAt(0, 0, 0.5 * (sb.dej + sb.dermTop), bl).layer === LAYER.BLISTER, 'a point in the cleft is BLISTER')
     ok(layers.layerAt(0, 0, sb.dermTop - 0.01, bl).layer === LAYER.PAPILLARY && layers.layerAt(0, 0, sb.dej + 0.005, bl).layer === LAYER.SB, 'papillary dermis below the cleft, basal layer above it')
     const sbE = layers.layerStack(2.9, 0, bl)
@@ -689,6 +721,31 @@ section('wound SDF and fill')
   {
     const c = wound.woundColumn(0.2, -1.5, STRESS.find(([n]) => n === 'wound laceration')[1])
     ok(c.inFootprint && c.floorZ < c.granTopZ && c.granTopZ <= c.clotTopZ + 1e-12 && c.clotTopZ <= c.zTop, 'laceration column fills granulation < clot < surface')
+  }
+  // INT-open (a): an apposed (sutured, 0.02 mm) deep laceration re-epithelialises at the SURFACE (under the crust
+  // when there is one), never on its 4 mm cleft floor; an open one keeps the sheet on its bed
+  {
+    const mk = (gape, crust) => {
+      const s = S.baselineState()
+      s.wound = { kind: 'laceration', a: [-5.5, -1.5], b: [5.5, -1.5], depthMm: 4, widthMm: 0, gapeMm: 3, profile: 'U' }
+      Object.assign(s.zones[0].fields.wound, { gape, clot: 1, retract: 0.5, reepi: 1, granulation: 0, crust: crust ? 1 : 0, crustUm: crust ? 60 : 0 })
+      return S.finalizeState(s)
+    }
+    for (const crust of [false, true]) {
+      const s = mk(0.02 / 3, crust)
+      const c = wound.woundColumn(0.3, -1.5, s)
+      const epiZ = []
+      for (let d = 0; d <= 4.05; d += 0.0025) if (wound.woundFillAt(0.3, -1.5, c.zTop - d, s) === WOUND_FILL.EPITHELIUM) epiZ.push(d)
+      const top = crust ? 0.06 : 0
+      ok(c.bridged && epiZ.length > 0 && Math.min(...epiZ) >= top - 1e-9 && Math.max(...epiZ) <= top + wound.EPITHELIUM_SHEET_MM + 1e-9,
+        `sutured laceration (${crust ? 'crust' : 'no crust'}): the epithelial sheet bridges the cleft at the surface (${top * 1000}-${(top + 0.03) * 1000} um), not on the 4 mm floor`,
+        epiZ.length ? `${Math.min(...epiZ).toFixed(4)}-${Math.max(...epiZ).toFixed(4)} mm` : 'none')
+    }
+    const cs = wound.woundColumn(0.3, -1.5, mk(0.02 / 3, false))
+    ok(near(cs.clotTopZ, cs.zTop, 1e-12), 'sutured laceration: the fibrin seam fills the apposed cleft to the surface (no retraction void under the bridge)')
+    const o = mk(1, false)
+    const co = wound.woundColumn(1.4, -1.5, o)
+    ok(!co.bridged && near(co.epiTopZ, co.bedZ + wound.EPITHELIUM_SHEET_MM, 1e-12) && co.zTop - co.bedZ > 1, 'open laceration: the sheet stays on the bed (re-epithelialises over the granulating bed)')
   }
   // LR-2 wound.regen: the floor rises (depth x (1 - regen)); regen 1 leaves no cavity and no fill classes
   {
@@ -1217,17 +1274,19 @@ async function glParity() {
   Object.assign(z1.fields.sc, { thicknessUm: 30 })
   Object.assign(z1.fields.dermis, { edema: 0.5 })
   Object.assign(z1.fields.surface.film, { kind: 'sunscreen', wetUm: 20, dryUm: 8, wet: 0.6, pooling: 0.7 })
-  Object.assign(z1.fields.wound, { plane: 'dry', depthLossUm: 40, gape: 0.5 })
-  // Z4 (wound band, dry plane) is authored before Z2 so the healed-scar blob wins where they overlap
-  const z4 = S.addZone(s, { id: 'Z4', mask: { kind: 'woundBand', extraMm: 0.5 }, feather: 0.2 })
-  Object.assign(z4.fields.wound, { gape: 1, clot: 0.6, granulation: 0.3, reepi: 0.4, crust: 1, crustUm: 60, retract: 0.2, islandMm: 0.25, contraction: 0.2, plane: 'dry', depthLossUm: 40 })
-  z4.fields.surface.extraElevUm = 40
+  // the dry, crusted, granulating wound (x < 0.5; until INT-open (a) a dry woundBand zone Z4)
+  Object.assign(z1.fields.wound, { gape: 0.5, clot: 0.6, granulation: 0.3, reepi: 0.4, crust: 1, crustUm: 60, retract: 0.2, islandMm: 0.25, contraction: 0.2, plane: 'dry', depthLossUm: 40 })
+  z1.fields.surface.extraElevUm = 40
   const z2 = S.addZone(s, { id: 'Z2', mask: { kind: 'blob', c: [2.5, 0.6], r: 1.6, irregularity: 0.3, seed: 11 }, feather: 0.4, profile: 'dome' })
   z2.fields.surface.extraElevUm = 200
   z2.fields.surface.elevDermal = 1
   Object.assign(z2.fields.wound, { gape: 1, collagen: 0.4, maturity: 0.6, reepi: 0.5 })
   z2.fields.dej.flatten = 0.5
   z2.fields.hair.apm = 1
+  // Z4: an APPOSED, moist, crusted stretch (x > ~3.2; hw0 0.078 mm) so the INT-open (a) surface-bridging sheet
+  // branch is compared; authored after the scar blob Z2, which keeps x < 3.2
+  const z4 = S.addZone(s, { id: 'Z4', mask: { kind: 'disc', c: [4.3, 1.05], r: 1.1 }, feather: 0.2 })
+  Object.assign(z4.fields.wound, { gape: 0.01, clot: 1, granulation: 0.2, reepi: 0.6, crust: 1, crustUm: 40, retract: 0.5, islandMm: 0.25, contraction: 0.5 })
   const z3 = S.addZone(s, { id: 'Z3', mask: { kind: 'follicles', ids: ['F01', 'F05', 'F12'], r: 1.2 }, feather: 0.3, profile: 'dome' })
   z3.fields.surface.extraElevUm = 150
   z3.fields.surface.elevDermal = 0.6 // SPEC-ERRATA RV-2: part of the dome lifts the dermis
@@ -1262,14 +1321,22 @@ async function glParity() {
     const st = layers.layerStack(x, y, state)
     const r = g()
     let z = wz ? st.zTop + 0.02 - g() * 1.4 : r < 0.1 ? st.zTop + g() * 0.03 : r < 0.55 ? st.zTop - g() * 0.5 : st.zTop - g() * 9.5
-    // every 8th wound point is aimed at a thin fill band (DESICCATED under the dry crust, SCAR, EPITHELIUM) so the
+    // every 2nd wound point is aimed at a thin fill band (DESICCATED under the dry crust, SCAR, EPITHELIUM, CRUST) so the
     // rare GLSL branches are compared too, not only compiled
-    if (wz && i % 8 === 0) {
+    if (wz && i % 2 === 0) {
       const c = wound.woundColumn(x, y, state)
       if (c?.inFootprint) {
-        const k = (i / 8) % 4
-        z = k === 0 ? c.bedZ - 0.5 * (c.bedZ - c.desiccatedBotZ) : k === 1 ? 0.5 * (c.floorZ + c.zTop) : k === 2 ? c.bedZ + 0.015 : c.floorZ + 0.5 * Math.max(0, c.granTopZ - c.floorZ)
+        const k = (i / 2) % 6
+        z = k === 0 ? c.bedZ - 0.5 * (c.bedZ - c.desiccatedBotZ) : k === 1 ? 0.5 * (c.floorZ + c.zTop) : k === 2 ? c.epiTopZ - 0.015 : k === 3 ? c.floorZ + 0.5 * Math.max(0, c.granTopZ - c.floorZ) : k === 4 ? 0.5 * (c.crustBotZ + c.zTop) : c.epiTopZ - 0.005
       }
+    }
+    // INT-open (a): every 16th point goes onto the apposed stretch (Z4, x 3.4-4.8) in the 0.078 mm cleft footprint,
+    // into the surface-bridging epithelial sheet (or the crust above it on odd ones)
+    if (wz && i % 16 === 3) {
+      x = 3.4 + (1.4 * (x + 4.9)) / 9.8
+      y = 0.3 + 0.8 * ((x + 5.5) / 11) + (y - 0.3 - 0.8 * ((x + 5.5) / 11)) * 0.05
+      const c = wound.woundColumn(x, y, state)
+      if (c?.inFootprint) z = (i / 16) % 2 < 1 ? c.epiTopZ - 0.012 : c.epiTopZ + 0.01
     }
     // aim some points into the LR-1 blister cleft (thin, so random depths rarely hit it)
     if (!wz && i % 4 === 1 && st.dej - st.dermTop > 2e-4) z = 0.5 * (st.dej + st.dermTop)
@@ -1442,6 +1509,7 @@ void main() {
     const slotWorst = {}
     const fillCounts = {}
     const layerCounts = {}
+    let bridgedEpi = 0
     for (let i = 0; i < N; i++) {
       const [x, y, z, layerIdx] = pts[i]
       const f = zones.sampleTissue(state, x, y)
@@ -1468,6 +1536,7 @@ void main() {
       note('sd_woundCavity', Math.abs(q(5, 2) - cav))
       const fill = wound.woundFillAt(x, y, z, state)
       fillCounts[fill] = (fillCounts[fill] ?? 0) + 1
+      if (fill === WOUND_FILL.EPITHELIUM && wound.woundColumn(x, y, state).bridged) bridgedEpi++
       layerCounts[q(5, 1)] = (layerCounts[q(5, 1)] ?? 0) + 1
       if (q(5, 3) !== fill) {
         if (Math.abs(cav) < 2e-5 || nearB) classSkipped++
@@ -1503,6 +1572,7 @@ void main() {
     ok((layerCounts[LAYER.BLISTER] ?? 0) > 0, 'GPU parity sample covers the BLISTER layer (LR-1)')
     for (const cls of ['CAVITY', 'GRANULATION', 'CLOT', 'CRUST', 'DESICCATED', 'EPITHELIUM', 'SCAR'])
       ok((fillCounts[WOUND_FILL[cls]] ?? 0) > 0, `GPU parity sample covers wound fill ${cls}`)
+    ok(bridgedEpi > 0, `GPU parity sample covers the apposed-wound surface sheet (INT-open a): ${bridgedEpi} point(s)`)
     ok(state.zones.some((z) => z.fields.surface.elevDermal > 0), 'GPU parity state includes a dermal elevation (RV-2)')
     ok(state.zones.some((z) => z.fields.surface.elevBlister > 0) && state.zones.some((z) => z.fields.wound.regen > 0), 'GPU parity state includes a blister cleft (LR-1) and wound regeneration (LR-2)')
   } finally {

@@ -16,18 +16,24 @@ export const MICRO_PACK = Object.freeze([
   ['dermis.mastDegran', 3, 0], ['dermis.fibroActivity', 3, 1], ['sc.desmoRetention', 3, 2], ['follicle.pustule', 3, 3],
   ['dermis.elastic', 4, 0], ['dermis.mmp', 4, 1], ['wound.myofib', 4, 2], ['wound.angiogenesis', 4, 3],
   ['vessels.angiogenesis', 5, 0], ['epi.pp64', 5, 1], ['sc.compaction', 5, 2], ['epi.transitDays', 5, 3],
+  // '@props.*': a scenario prop (same value in every zone row): melanocyte CPD incl. the "dark" CPDs made for hours
+  // after UV (care-sun-unprotected, QC SC-05); -1 = not set (melanocyte nuclei follow epi.cpd)
+  ['@props.melanocyteCpd', 6, 0],
 ].map((r) => Object.freeze(r)))
-export const MICRO_TEXELS = 6
+export const MICRO_TEXELS = 7
 export const MICRO_FLOATS = MICRO_TEXELS * 4
 
-const MACRO = (path) => 'SDM_' + path.replace(/\./g, '_').replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()
+const MACRO = (path) => 'SDM_' + path.replace('@', '').replace(/\./g, '_').replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()
 export const MICRO_MACROS = Object.freeze(Object.fromEntries(MICRO_PACK.map(([p]) => [p, MACRO(p)])))
 
 /** Pack the zones' micro leaves (row z = zone z; inactive rows zero). */
 export function packMicro(state, out = new Float32Array(MICRO_FLOATS * MAX_ZONES)) {
   out.fill(0)
   state.zones.slice(0, MAX_ZONES).forEach((z, r) => {
-    for (const [path, t, c] of MICRO_PACK) out[r * MICRO_FLOATS + t * 4 + c] = Number(getPath(z.fields, path)) || 0
+    for (const [path, t, c] of MICRO_PACK) {
+      const v = path.startsWith('@props.') ? state.props?.[path.slice(7)] ?? -1 : getPath(z.fields, path)
+      out[r * MICRO_FLOATS + t * 4 + c] = Number(v) || 0
+    }
   })
   return out
 }

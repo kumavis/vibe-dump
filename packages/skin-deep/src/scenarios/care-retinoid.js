@@ -4,8 +4,9 @@
 // not "thin the skin", §7.3), irritate for the first weeks, then lay down new papillary collagen in 6-12 months.
 
 import { DAY, WEEK, MONTH, formatSec } from '../core/timeline-math.js'
+import { PARTICLE } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
-import { trk, setFields, gauge, view, DIRS, EPIDERMIS_MAG, scLayersFor, pinRefs, releaseAll } from './care-shared.js'
+import { trk, setFields, gauge, emitter, surfaceRegion, view, DIRS, EPIDERMIS_MAG, scLayersFor, pinRefs, releaseAll } from './care-shared.js'
 
 let handles = []
 
@@ -57,6 +58,8 @@ function update(state, sec, env, variants) {
   })
   f.sc.layers = scLayersFor(f.sc.thicknessUm)
 
+  // water vapour at a rate proportional to TEWL, so the week-2 barrier dip shows as more vapour, not only a gauge (QC SC-20)
+  state.particles.push(emitter(PARTICLE.WATER_VAPOUR, { zone: 'Z0', region: surfaceRegion('Z0'), rate: f.sc.tewl / val('tewlGPerM2H'), seed: 51, from: 0, to: T.m12 }))
   state.gauges.push(
     gauge('viable', 'Living epidermis', f.epi.viableUm, 'µm', 40, 90, { marks: [{ v: v0, label: 'start' }] }),
     gauge('tewl', 'Water loss (TEWL)', f.sc.tewl, 'g/m²/h', 0, 15, { marks: [{ v: val('tewlGPerM2H'), label: 'baseline' }] }),
@@ -64,7 +67,10 @@ function update(state, sec, env, variants) {
   )
 }
 
-const MAIN = view('face:-y:x=0:d=0.6', DIRS.FACE_ON, 1.5)
+// Oblique block corner: the top surface (week-2 pink scale, month-6 evener colour, month-12 finer texture) AND the
+// radial face (thicker epidermis, papillary collagen) in one frame, as care-sun-unprotected (QC SC-13). The epidermis
+// magnifier keeps the cell lesson.
+const MAIN = view([0.5, -3, -0.5], DIRS.DEFAULT, 5)
 
 export default {
   id: 'care-retinoid',

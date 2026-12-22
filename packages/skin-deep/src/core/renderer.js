@@ -8,8 +8,9 @@
 // tested while the anatomy packages are stubs; it is not the product's rendering.
 
 import {
+  Fog,
   WebGLRenderer, Scene, Color, CanvasTexture, SRGBColorSpace, PMREMGenerator, HemisphereLight, DirectionalLight,
-  AgXToneMapping, ACESFilmicToneMapping, PCFSoftShadowMap, Group, Mesh, BufferGeometry, Float32BufferAttribute,
+  AgXToneMapping, ACESFilmicToneMapping, CustomToneMapping, ShaderChunk, PCFSoftShadowMap, Group, Mesh, BufferGeometry, Float32BufferAttribute,
   MeshStandardMaterial, MeshBasicMaterial, PlaneGeometry, LineSegments, LineBasicMaterial, EdgesGeometry, BoxGeometry,
   DoubleSide, Vector3,
 } from 'three'
@@ -23,19 +24,129 @@ import { baselineState, finalizeState } from './state.js'
 
 const TONE = { AgX: AgXToneMapping, ACES: ACESFilmicToneMapping }
 
-function gradientTexture({ top, bottom }) {
+/**
+ * AgX with a saturation look (QC A10). three r160's AgX leaves Blender/Filament's `agxLook` step out, and the plain
+ * base look roughly halves the chroma of mid-bright albedos: the pearly reticular dermis rendered neutral grey, the
+ * yellow fat khaki, the skin under-saturated against its in-situ target. This is the same AgX (inset, log2 encoding,
+ * sigmoid, outset; three's constants) with Filament's look applied after the sigmoid: luma-preserving saturation
+ * `STYLE.renderer.agxLook.saturation` after `agxLook.power` (Blender's "Punchy" uses 1.4 with power 1.35; the look-dev
+ * pass uses 1.3 with power 1.26: a toe that deepens the dark reds and gives the cut faces form). Installed as three's CustomToneMapping (patched once, before any program compiles).
+ */
+let agxLookInstalled = false
+function installAgxLook(look) {
+  if (agxLookInstalled) return true // a second renderer (context restore) reuses the patched chunk
+  const chunk = ShaderChunk.tonemapping_pars_fragment
+  const stub = 'vec3 CustomToneMapping( vec3 color ) { return color; }'
+  if (!chunk.includes(stub)) return false
+  agxLookInstalled = true
+  const f = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x))
+  ShaderChunk.tonemapping_pars_fragment = chunk.replace(
+    stub,
+    `vec3 CustomToneMapping( vec3 color ) {
+	const mat3 AgXInsetMatrix = mat3(
+		vec3( 0.856627153315983, 0.137318972929847, 0.11189821299995 ),
+		vec3( 0.0951212405381588, 0.761241990602591, 0.0767994186031903 ),
+		vec3( 0.0482516061458583, 0.101439036467562, 0.811302368396859 )
+	);
+	const mat3 AgXOutsetMatrix = mat3(
+		vec3( 1.1271005818144368, - 0.1413297634984383, - 0.14132976349843826 ),
+		vec3( - 0.11060664309660323, 1.157823702216272, - 0.11060664309660294 ),
+		vec3( - 0.016493938717834573, - 0.016493938717834257, 1.2519364065950405 )
+	);
+	const float AgxMinEv = - 12.47393;
+	const float AgxMaxEv = 4.026069;
+	color = LINEAR_SRGB_TO_LINEAR_REC2020 * color;
+	color *= toneMappingExposure;
+	color = AgXInsetMatrix * color;
+	color = max( color, 1e-10 );
+	color = log2( color );
+	color = ( color - AgxMinEv ) / ( AgxMaxEv - AgxMinEv );
+	color = clamp( color, 0.0, 1.0 );
+	color = agxDefaultContrastApprox( color );
+	// look (Filament agxLook): power, then luma-preserving saturation
+	color = pow( max( vec3( 0.0 ), color ), vec3( ${f(look.power ?? 1)} ) );
+	float agxLuma = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
+	color = vec3( agxLuma ) + ${f(look.saturation ?? 1)} * ( color - vec3( agxLuma ) );
+	color = AgXOutsetMatrix * color;
+	color = pow( max( vec3( 0.0 ), color ), vec3( 2.2 ) );
+	color = LINEAR_REC2020_TO_LINEAR_SRGB * color;
+	return color;
+}`,
+  )
+  return true
+}
+
+function gradientTexture({ glow, mid, edge, center, radius }) {
+  // radial studio backdrop: a soft warm pool of light behind the specimen falling off to near-black corners; drawn
+  // once into a small canvas (no extra pass: three's own background quad), dithered against 8-bit banding
+  const W = 640
+  const H = 400
   const c = document.createElement('canvas')
-  c.width = 2
-  c.height = 256
+  c.width = W
+  c.height = H
   const g = c.getContext('2d')
-  const grad = g.createLinearGradient(0, 0, 0, 256)
-  grad.addColorStop(0, top)
-  grad.addColorStop(1, bottom)
+  const cx = center[0] * W
+  const cy = center[1] * H
+  const grad = g.createRadialGradient(cx, cy, 0, cx, cy, radius * W)
+  grad.addColorStop(0, glow)
+  grad.addColorStop(0.45, mid)
+  grad.addColorStop(1, edge)
   g.fillStyle = grad
-  g.fillRect(0, 0, 2, 256)
+  g.fillRect(0, 0, W, H)
+  const img = g.getImageData(0, 0, W, H)
+  let seed = 12345
+  for (let i = 0; i < img.data.length; i += 4) {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    const n = (seed >>> 24) / 255 - 0.5
+    for (let k = 0; k < 3; k++) img.data[i + k] = Math.max(0, Math.min(255, Math.round(img.data[i + k] + n * 1.2)))
+  }
+  g.putImageData(img, 0, 0)
   const t = new CanvasTexture(c)
   t.colorSpace = SRGBColorSpace
   return t
+}
+
+const FOG_OFF = 1e6 // fog range no fragment reaches (the fog is off)
+
+/** Ground: a softly lit matte table under the block with the block's contact shadow (one textured quad, no pass). */
+function groundMesh({ z, size, light, lightAlpha, shadowAlpha, reach }) {
+  const N = 192
+  const c = document.createElement('canvas')
+  c.width = c.height = N
+  const g = c.getContext('2d')
+  const img = g.createImageData(N, N)
+  const col = new Color(light)
+  const ss = (a, b, x) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+  }
+  for (let j = 0; j < N; j++) {
+    for (let i = 0; i < N; i++) {
+      const x = ((i + 0.5) / N - 0.5) * size
+      const y = ((j + 0.5) / N - 0.5) * size
+      const r = Math.hypot(x, y)
+      const pool = 1 - ss(5, size * 0.5, r) // light pool, fading to nothing at the quad's rim
+      const dx = Math.max(0, Math.abs(x) - 5)
+      const dy = Math.max(0, Math.abs(y) - 5)
+      const shadow = 1 - ss(0, reach, Math.hypot(dx, dy)) // 1 under the block, 0 `reach` mm beyond its foot
+      const k = (j * N + i) * 4
+      const lit = 1 - shadowAlpha * shadow
+      img.data[k] = Math.round(255 * col.r * lit)
+      img.data[k + 1] = Math.round(255 * col.g * lit)
+      img.data[k + 2] = Math.round(255 * col.b * lit)
+      img.data[k + 3] = Math.round(255 * Math.max(lightAlpha * pool, 0.9 * shadow * pool))
+    }
+  }
+  g.putImageData(img, 0, 0)
+  const t = new CanvasTexture(c)
+  t.colorSpace = SRGBColorSpace
+  const m = new Mesh(new PlaneGeometry(size, size), new MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, fog: false }))
+  m.position.z = z
+  m.renderOrder = -10
+  m.layers.enableAll()
+  m.userData.sdGround = true
+  m.name = 'ground'
+  return m
 }
 
 /** RoomEnvironment PMREM scaled by STYLE.renderer.environmentIntensity (r160 has no scene.environmentIntensity,
@@ -73,6 +184,10 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
   const renderer = new WebGLRenderer({ antialias: !!caps.msaa, powerPreference: 'high-performance', stencil: false })
   renderer.outputColorSpace = SRGBColorSpace
   renderer.toneMapping = TONE[STYLE.renderer.toneMapping] ?? AgXToneMapping
+  const look = STYLE.renderer.agxLook
+  if (renderer.toneMapping === AgXToneMapping && look && (look.saturation !== 1 || (look.power ?? 1) !== 1)) {
+    if (installAgxLook(look)) renderer.toneMapping = CustomToneMapping
+  }
   renderer.toneMappingExposure = STYLE.renderer.exposure
   renderer.localClippingEnabled = true // §5.7
   renderer.info.autoReset = false // §5.15: stats sum main + magnifier passes; reset once per frame
@@ -100,6 +215,24 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
   const fill = dirLight(L.fill)
   const rim = dirLight(L.rim)
   scene.add(hemi, key, fill, rim, key.target, fill.target, rim.target)
+  if (STYLE.renderer.ground) scene.add(groundMesh(STYLE.renderer.ground))
+  // Glass depth cue (style brief 3.4 P2, polish): linear fog toward the backdrop colour. It exists from boot with a
+  // range no fragment reaches, so every program is compiled with it once and switching Glass only moves two uniforms
+  // (no variants after warm-up); render() sets the range per viewport. Opaque mode never fogs: tissue colour is exact.
+  const gf = STYLE.glass.depthFade
+  scene.fog = new Fog(gf.color, FOG_OFF, 2 * FOG_OFF)
+  function applyFog(vp) {
+    const on = !!ctx.display?.glass && vp && vp.H < gf.maxH
+    if (!on) {
+      scene.fog.near = FOG_OFF
+      scene.fog.far = 2 * FOG_OFF
+      return
+    }
+    // clear to a little behind the target; the fade is weaker at wide fields (off at maxH) by pushing `far` away
+    const k = 1 - Math.min(1, Math.max(0, (vp.H - gf.fullH) / (gf.maxH - gf.fullH)))
+    scene.fog.near = vp.d + gf.clear * vp.H
+    scene.fog.far = scene.fog.near + (gf.depth * vp.H) / Math.max(k, 1e-3)
+  }
   if (caps.shadows) {
     key.castShadow = true
     key.shadow.mapSize.set(L.shadowMapSize, L.shadowMapSize)
@@ -187,6 +320,7 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
       refitShadow(main)
       renderer.shadowMap.needsUpdate = true // the magnifier pass reuses the main pass's shadow map
     }
+    applyFog(main)
     renderer.render(scene, main.camera)
     passStats.mainCalls = renderer.info.render.calls
     passStats.mainTriangles = renderer.info.render.triangles
@@ -198,6 +332,7 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
       renderer.setViewport(r.x, y, r.w, r.h)
       renderer.setScissor(r.x, y, r.w, r.h)
       lod.applyViewport(mag)
+      applyFog(mag)
       renderer.render(scene, mag.camera)
       renderer.setScissorTest(false)
       renderer.setViewport(0, 0, cssW, cssH)
@@ -373,7 +508,7 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
     if (forced) return true
     let drawables = 0
     scene.traverse((o) => {
-      if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !o.userData.sdDebugCore) drawables++
+      if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !o.userData.sdDebugCore && !o.userData.sdGround) drawables++
     })
     return drawables === 0
   }

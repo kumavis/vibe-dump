@@ -4,7 +4,7 @@
 
 import { WOUND_FILL, WOUND_PROFILE_NAMES } from '../contract.js'
 import { ROW5 } from '../pack.js'
-import { EPITHELIUM_SHEET_MM, MIN_CAVITY_MM } from '../wound.js'
+import { EPITHELIUM_SHEET_MM, MIN_CAVITY_MM, EPI_BRIDGE_HALF_MM, SCAR_COLLAGEN } from '../wound.js'
 import { glf } from './hash.glsl.js'
 
 const F = WOUND_FILL
@@ -21,6 +21,7 @@ export const WOUND_GLSL = /* glsl */ `
 #define SD_FILL_SCAR ${F.SCAR}
 #define SD_EPI_SHEET_MM ${glf(EPITHELIUM_SHEET_MM)}
 #define SD_MIN_CAVITY_MM ${glf(MIN_CAVITY_MM)}
+#define SD_EPI_BRIDGE_HALF_MM ${glf(EPI_BRIDGE_HALF_MM)}
 
 struct SdWound { vec2 a; vec2 b; float depth; float width; float gape; int profile; bool present; };
 
@@ -108,6 +109,20 @@ bool sd_epithelialCover(vec2 xy, float u, float hw0, SdWound w, ZoneF f) {
   return false;
 }
 
+// scar fill class (wound.js woundIsScar, QC CUT-01): maturity >= 0.5, or a granulation-filled bed with collagen >= 0.6
+bool sd_woundIsScar(ZoneF f) {
+  return ZF_WOUND_COLLAGEN(f) > 0.0 && (ZF_WOUND_MATURITY(f) >= 0.5 || (ZF_WOUND_COLLAGEN(f) >= ${glf(SCAR_COLLAGEN)} && ZF_WOUND_GRANULATION(f) >= 0.999));
+}
+
+// top of the epithelial sheet (wound.js epitheliumTop, INT-open a): scar at zTop; dry under the desiccated layer;
+// apposed (hw0 <= SD_EPI_BRIDGE_HALF_MM) at the surface under the crust; open moist on the bed, never above zTop (CUT-04)
+float sd_woundEpiTop(bool scar, bool dry, bool bridged, float zTop, float bedZ, float crustBotZ, float loss) {
+  if (scar) return zTop;
+  if (dry) return bedZ - loss;
+  if (bridged) return crustBotZ;
+  return min(zTop, bedZ + SD_EPI_SHEET_MM);
+}
+
 // fill class at p (wound.js woundFillAt); f = fields at p.xy
 int sd_woundFill(vec3 p, ZoneF f) {
   SdWound w = sd_wound();
@@ -122,9 +137,10 @@ int sd_woundFill(vec3 p, ZoneF f) {
   float zTop = s.zTop;
   float floorZ = zTop - dF;
   float granTopZ = zTop - (1.0 - ZF_WOUND_GRANULATION(f)) * sd_cavityDepth(w, fPath);
-  bool scar = ZF_WOUND_COLLAGEN(f) > 0.0 && ZF_WOUND_MATURITY(f) >= 0.5;
+  bool scar = sd_woundIsScar(f);
+  bool bridged = hw0 <= SD_EPI_BRIDGE_HALF_MM; // apposed: seam clot to the surface, epithelium bridges it (INT-open a)
   float bedZ = scar ? zTop : max(floorZ, min(zTop, granTopZ));
-  float clotTopZ = bedZ + (zTop - bedZ) * ZF_WOUND_CLOT(f) * (1.0 - 0.5 * ZF_WOUND_RETRACT(f));
+  float clotTopZ = bedZ + (zTop - bedZ) * ZF_WOUND_CLOT(f) * (bridged ? 1.0 : 1.0 - 0.5 * ZF_WOUND_RETRACT(f));
   float crustBotZ = max(floorZ, zTop - (ZF_WOUND_CRUST_UM(f) / 1000.0) * ZF_WOUND_CRUST(f));
   bool dry = int(ZF_WOUND_PLANE(f) + 0.5) == 1;
   float loss = dry ? ZF_WOUND_DEPTH_LOSS_UM(f) / 1000.0 : 0.0;
@@ -132,7 +148,7 @@ int sd_woundFill(vec3 p, ZoneF f) {
   if (z > zTop) return SD_FILL_NONE;
   if (z >= crustBotZ && crustBotZ < zTop) return SD_FILL_CRUST;
   if (sd_epithelialCover(p.xy, u, hw0, w, f)) {
-    float top = scar ? zTop : (dry ? bedZ - loss : bedZ + SD_EPI_SHEET_MM);
+    float top = sd_woundEpiTop(scar, dry, bridged, zTop, bedZ, crustBotZ, loss);
     if (z <= top && z >= top - SD_EPI_SHEET_MM) return SD_FILL_EPITHELIUM;
   }
   if (loss > 0.0 && !scar && z <= bedZ && z >= bedZ - loss) return SD_FILL_DESICCATED;

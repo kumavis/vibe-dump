@@ -56,6 +56,9 @@ export const LIVING = Object.freeze({
   granulation: { hex: '#B8333A', note: 'beefy red, granular', conf: 'M', src: 'wounds §8' },
   scarImmature: { hex: '#D98C8C', note: '', conf: 'M', src: 'wounds §8' },
   scarMature: { hex: '#CBB09E', note: 'paler than surrounding skin', conf: 'M', src: 'wounds §8' },
+  // QC CUT-14: a mature scar in CROSS-SECTION is dense, relatively avascular collagen laid parallel to the surface:
+  // glassy, whiter than the pearly reticular dermis (#F1E5DC) beside it. scarMature stays the surface (in-vivo) colour.
+  scarMatureSection: { hex: '#F8F4EE', note: 'cut face of a mature scar: glassy white, lighter than reticularDermis; fibres parallel to the surface', conf: 'L/M', src: 'wounds §7-8 (design)' },
   naevus: { hex: '#7A5238', note: 'uniform medium brown', conf: 'M', src: 'diseases §11.4' },
   melanomaColours: { hex: ['#8B5A3C', '#3E2418', '#141010', '#6F7C8F', '#D98A8A'], note: 'tan, dark brown, black, blue-grey, pink', conf: 'M', src: 'diseases §11.4' },
   akScale: { hex: '#EDE3C8', note: 'yellow-white adherent', conf: 'M', src: 'diseases §11.4' },

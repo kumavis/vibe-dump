@@ -91,6 +91,13 @@ export function genMicrobes(g, out, lv) {
         const my = (ay + by) / 2 + (o.v - 0.5) * 0.004
         out.seg(CELL.hypha, [ax, ay, s, LAYER.SC], [mx, my, s, LAYER.SC], PATH.HYPHA_R_UM * UM, [CELL.hypha, o.u, RULE.HYPHA, g.birth], [0, o.id, 0, 0])
         out.seg(CELL.hypha, [mx, my, s, LAYER.SC], [bx, by, s, LAYER.SC], PATH.HYPHA_R_UM * UM, [CELL.hypha, o.u, RULE.HYPHA, g.birth], [0, o.id, 0, 0])
+        if (o.w > 0.4) {
+          // side branch at ~45 deg from the middle (twin of the section overlay)
+          const ba = o.v * Math.PI + (o.w > 0.7 ? 0.8 : -0.8)
+          const sx = o.x + 0.2 * (bx - o.x)
+          const sy = o.y + 0.2 * (by - o.y)
+          out.seg(CELL.hypha, [sx, sy, s, LAYER.SC], [sx + Math.cos(ba) * 0.45 * PATH.HYPHA_A, sy + Math.sin(ba) * 0.45 * PATH.HYPHA_A, s, LAYER.SC], PATH.HYPHA_R_UM * UM, [CELL.hypha, o.u, RULE.HYPHA, g.birth], [0, o.id, 0, 0])
+        }
       })
     }
   }
@@ -98,7 +105,9 @@ export function genMicrobes(g, out, lv) {
     forEachCand2(PATH_SEEDS.SPORE, PATH.SPORE_A, g.x0, g.y0, g.x1, g.y1, (o) => {
       if (o.u >= 0.5) return
       const r = PATH.SPORE_R_UM * UM
-      out.add(CELL.spore, [1, 0, 0], [0, 1, 0], r, r, r, [o.x, o.y, 0.05, LAYER.SC], [CELL.spore, o.u, RULE.SPORE, g.birth], [0, o.id, 0, 0])
+      // arthroconidia land ON the corneocyte surface (QC F19): the sphere rests on zTop (world offset +1.1 r from the
+      // outermost row), so the opaque skin surface does not hide it
+      out.add(CELL.spore, [1, 0, 0], [0, 1, 0], r, r, r, [o.x, o.y, 0.0, LAYER.SC], [CELL.spore, o.u, RULE.SPORE, g.birth], [0, o.id, 0, 0], null, [0, 0, 1.1 * r])
     })
   }
 }

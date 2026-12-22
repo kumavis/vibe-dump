@@ -188,7 +188,8 @@ export function registerLabels(ctx, rows, sources = []) {
   if (!ctx?.labels?.register) return handles
   for (const r of rows) {
     const base = { id: r.id, ...LABEL_FALLBACK[r.id], ...(SCENARIO_LABELS?.[r.id] ?? {}) }
-    handles[r.id] = ctx.labels.register({ priority: 6, sources, ...base, id: r.id, anchor: r.anchor, kind: r.kind, ...(r.priority ? { priority: r.priority } : {}) })
+    // r.def: extra label fields (text/description/band for a scenario-only label, or a minH/maxH widening)
+    handles[r.id] = ctx.labels.register({ priority: 6, sources, ...base, ...(r.def ?? {}), id: r.id, anchor: r.anchor, kind: r.kind, ...(r.priority ? { priority: r.priority } : {}) })
   }
   return handles
 }
@@ -297,7 +298,21 @@ const FACE_GAP_MM = 0.01
 export function makeFaceDepthLines(depthsMm, hex, name) {
   const s = makeSegments(depthsMm.length, hex, name, { depthTest: true })
   const zs = depthsMm.map((d) => -(SC_UM / 1000 + d))
-  const draw = (a, b) => zs.forEach((z, i) => s.set(i, [a[0], a[1], z], [b[0], b[1], z]))
+  let ends = null
+  let onCut = null // { axis, pos } while the lines sit on a microtome cut (their air gap is in the removed half)
+  const draw = (a, b, cut = null) => {
+    ends = [a, b]
+    onCut = cut
+    zs.forEach((z, i) => s.set(i, [a[0], a[1], z], [b[0], b[1], z]))
+  }
+  /** World point a fraction `u` along line i (an on-model label anchor, QC UX-15), or null when not drawn. */
+  // On a cut the lines float 10 um in the REMOVED half, where labels are culled: the anchor moves onto the kept side.
+  s.pointOn = (i, u = 0.9) => {
+    if (!visible || !ends || s.obj.visible === false) return null
+    const p = [ends[0][0] + (ends[1][0] - ends[0][0]) * u, ends[0][1] + (ends[1][1] - ends[0][1]) * u, zs[i]]
+    if (onCut) p[onCut.axis === 'x' ? 0 : 1] = onCut.pos + 0.0005
+    return p
+  }
   let key = null
   let visible = true
   // returns whether the lines have a face to sit on; the caller ANDs it into obj.visible
@@ -312,10 +327,10 @@ export function makeFaceDepthLines(depthsMm, hex, name) {
       draw([-HALF, -HALF - FACE_GAP_MM], [HALF, -HALF - FACE_GAP_MM])
     } else if (m.axis === 'y') {
       visible = pos < HALF
-      draw([-HALF, pos - FACE_GAP_MM], [HALF, pos - FACE_GAP_MM])
+      draw([-HALF, pos - FACE_GAP_MM], [HALF, pos - FACE_GAP_MM], { axis: 'y', pos })
     } else if (preferCap && pos > -HALF) {
       visible = pos < HALF
-      draw([pos - FACE_GAP_MM, -HALF], [pos - FACE_GAP_MM, HALF])
+      draw([pos - FACE_GAP_MM, -HALF], [pos - FACE_GAP_MM, HALF], { axis: 'x', pos })
     } else {
       visible = pos < HALF
       draw([pos, -HALF - FACE_GAP_MM], [HALF, -HALF - FACE_GAP_MM])

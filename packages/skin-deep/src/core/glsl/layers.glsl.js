@@ -5,10 +5,12 @@
 import { val, DERIVED } from '../../data/anatomy.js'
 import { LAYER } from '../contract.js'
 import { RELIEF, PAPILLA } from '../relief.js'
+import { MIN_VIABLE_UM, MIN_PAPILLARY_UM } from '../layers.js'
 import { ROW5 } from '../pack.js'
 import { glf, glu } from './hash.glsl.js'
 import { GRID_N, CAPSULE_TEX_W, CAPSULE_TEXELS, DEPTH_BINS } from '../capsules.js'
 import { deepBoundaries } from '../layers.js'
+const DP = PAPILLA.PROFILE
 
 const R = RELIEF
 const famPrimary = R.primary
@@ -18,6 +20,26 @@ const famPrimary = R.primary
     float d = (fract(s) - 0.5) * SD_P_MM;
     h -= ${glf(f.w)} * SD_D1_MM * sd_furrowProfile(d, 0.5 * SD_W1_MM);
   }`,
+  )
+  .join('\n')
+const famPrimaryPair = R.primary
+  .map(
+    (f) => `  {
+    float s = dot(q, vec2(${glf(f.nx)}, ${glf(f.ny)})) / SD_P_MM + ${glf(f.phase)};
+    float d = (fract(s) - 0.5) * SD_P_MM;
+    h.x -= ${glf(f.w)} * SD_D1_MM * sd_furrowProfile(d, 0.5 * SD_W1_MM);
+    h.y -= ${glf(f.w)} * SD_D1_MM * SD_DEJ_DEPTH_FRAC * sd_troughProfile(d, SD_HW1_DEJ_MM);
+  }`,
+  )
+  .join('\n')
+const famSecondaryPair = R.secondary
+  .map(
+    (f) => `    {
+      float s = dot(q, vec2(${glf(f.nx)}, ${glf(f.ny)})) / SD_S2_MM + ${glf(f.phase)};
+      float d = (fract(s) - 0.5) * SD_S2_MM;
+      h.x -= m * SD_D2_MM * sd_furrowProfile(d, 0.5 * SD_W2_MM);
+      h.y -= m * SD_D2_MM * SD_DEJ_DEPTH_FRAC * sd_troughProfile(d, SD_HW2_DEJ_MM);
+    }`,
   )
   .join('\n')
 const famSecondary = R.secondary
@@ -47,6 +69,13 @@ export const LAYERS_GLSL = /* glsl */ `
 #define SD_WARP_SCALE_MM ${glf(R.WARP_SCALE_MM)}
 #define SD_MASK_SCALE_MM ${glf(R.SECONDARY_MASK_SCALE_MM)}
 #define SD_RELIEF_MEAN_MM ${glf(R.MEAN_MM)}
+#define SD_DEJ_DEPTH_FRAC ${glf(R.DEJ_DEPTH_FRAC)}
+#define SD_HW1_DEJ_MM ${glf(R.HW1_DEJ_MM)}
+#define SD_HW2_DEJ_MM ${glf(R.HW2_DEJ_MM)}
+#define SD_DEJ_RELIEF_MEAN_MM ${glf(R.DEJ_MEAN_MM)}
+#define SD_PAPILLA_SMIN_MM ${glf(PAPILLA.SMIN_MM)}
+#define SD_MIN_VIABLE_UM ${glf(MIN_VIABLE_UM)}
+#define SD_MIN_PAPILLARY_UM ${glf(MIN_PAPILLARY_UM)}
 #define SD_PAPILLA_A_MM ${glf(PAPILLA.A_MM)}
 #define SD_PAPILLA_ROW_MM ${glf(PAPILLA.ROW_MM)}
 #define SD_PAPILLA_JITTER ${glf(PAPILLA.JITTER)}
@@ -100,6 +129,24 @@ ${famSecondary}
   return h;
 }
 float sd_surfaceHeight(vec2 p) { return sd_rawRelief(p) - SD_RELIEF_MEAN_MM; }
+// DEJ trough under the furrows (relief.js troughProfile / rawReliefPair, QC A1)
+float sd_troughProfile(float d, float hw) {
+  float t = max(0.0, 1.0 - (d / hw) * (d / hw));
+  return t * t;
+}
+// (raw surface relief, raw DEJ relief), relief.js rawReliefPair
+vec2 sd_rawReliefPair(vec2 p) {
+  vec2 q = p + sd_warp(p);
+  vec2 h = vec2(0.0);
+${famPrimaryPair}
+  float m = smoothstep(${glf(R.SECONDARY_MASK_EDGES[0])}, ${glf(R.SECONDARY_MASK_EDGES[1])}, 0.5 * (sd_valueNoise2(p / SD_MASK_SCALE_MM, SD_SALT_SECONDARY_MASK) + 1.0));
+  if (m > 0.0) {
+${famSecondaryPair}
+  }
+  return h;
+}
+// mean-free DEJ trough relief (relief.js dejRelief)
+float sd_dejRelief(vec2 p) { return sd_rawReliefPair(p).y - SD_DEJ_RELIEF_MEAN_MM; }
 
 // jittered hex papilla lattice (relief.js papillaCell / nearestPapilla): returns distance to the nearest centre
 vec2 sd_papillaCentre(int i, int j) {
@@ -119,40 +166,69 @@ float sd_papillaDist(vec2 p) {
     }
   return sqrt(best);
 }
+// polynomial smooth min (relief.js smin)
+float sd_smin(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / k;
+  return min(a, b) - h * h * k * 0.25;
+}
+// (smoothed, nearest) distance to the papilla lattice, taps in the same order as relief.js papillaDists
+vec2 sd_papillaDists(vec2 p) {
+  int j0 = int(floor(p.y / SD_PAPILLA_ROW_MM + 0.5));
+  int i0 = int(floor(p.x / SD_PAPILLA_A_MM - 0.5 * float(j0) + 0.5));
+  float d = 1e9;
+  float n = 1e9;
+  for (int dj = -1; dj <= 1; dj++)
+    for (int di = -1; di <= 1; di++) {
+      float e = length(sd_papillaCentre(i0 + di, j0 + dj) - p);
+      d = sd_smin(d, e, SD_PAPILLA_SMIN_MM);
+      n = min(n, e);
+    }
+  return vec2(d, n);
+}
+// relief.js papillaProfileS: dome (low regularity, smoothed distance rs) blended into the club profile (high
+// regularity, nearest distance rn)
+float sd_papillaProfileS(float rs, float rn, float reg) {
+  float u = rs * rs;
+  float lo = ${glf(DP.a)} * u + ${glf(3 - 2 * DP.a)} * u * u + ${glf(DP.a - 2)} * u * u * u;
+  float hi = ${glf(1 - DP.b)} * smoothstep(${glf(DP.r0 - DP.w)}, ${glf(DP.r0 + DP.w)}, rn) + ${glf(DP.b)} * smoothstep(0.0, ${glf(DP.hB)}, rn);
+  return lo + (hi - lo) * smoothstep(${glf(DP.regLo)}, ${glf(DP.regHi)}, reg);
+}
 float sd_dejAmplitudeUm(ZoneF f) {
   float A = ZF_DEJ_HALF_AMP_UM(f) * (1.0 - ZF_DEJ_FLATTEN(f));
   return max(0.0, min(A, min(ZF_EPI_VIABLE_UM(f) - 10.0, ZF_DERMIS_PAPILLARY_UM(f) - 10.0)));
 }
 float sd_dejOffsetUm(vec2 p, ZoneF f) {
-  float r = min(1.0, sd_papillaDist(p) / (0.55 * SD_PAPILLA_A_MM));
-  float A = sd_dejAmplitudeUm(f);
-  float w = 0.45 + (0.08 - 0.45) * ZF_DEJ_REGULARITY(f);
-  float r0 = ${glf(PAPILLA.R0[0])} + (${glf(PAPILLA.R0[1])} - ${glf(PAPILLA.R0[0])}) * ZF_DEJ_REGULARITY(f); // relief.js dejR0
-  return A * (1.0 - 2.0 * smoothstep(r0 - w, r0 + w, r));
+  vec2 r = min(vec2(1.0), sd_papillaDists(p) / (0.55 * SD_PAPILLA_A_MM));
+  return sd_dejAmplitudeUm(f) * (1.0 - 2.0 * sd_papillaProfileS(r.x, r.y, ZF_DEJ_REGULARITY(f)));
 }
 
 LayerStack sd_layers(vec2 xy, ZoneF f) {
   LayerStack s;
   float h = texelFetch(uStateTex, ivec2(${ROW5.SETTINGS}, 5), 0).x; // hypodermisMm
-  float raw = sd_rawRelief(xy);
+  vec2 pair = sd_rawReliefPair(xy);
+  float raw = pair.x;
   float rel = raw - SD_RELIEF_MEAN_MM;
   float edema = ZF_DERMIS_EDEMA(f);
-  s.dermBot = rel - SD_SKIN_TOTAL_MM;
+  s.dermBot = -SD_SKIN_TOTAL_MM; // flat: no microrelief reaches the dermis-fat border (QC A1)
   float ret = ZF_DERMIS_RETICULAR_MM(f) * (1.0 + 0.3 * edema * 0.5);
   float pap = (ZF_DERMIS_PAPILLARY_UM(f) / 1000.0) * (1.0 + 0.3 * edema);
   // goosebump papule + dermal share of the elevation lift the dermis, not the SC (layers.js, SPEC-ERRATA RV-2)
   float elev = ZF_SURFACE_EXTRA_ELEV_UM(f);
   float elevDerm = min(max(0.0, ZF_ELEV_DERM_UM(f)), elev);
   float lift = (elevDerm + sd_follicleBumps(xy)) / 1000.0;
-  s.papBot = s.dermBot + ret + lift * ret / (ret + pap);
+  float papBotFlat = s.dermBot + ret + lift * ret / (ret + pap);
   // subepidermal blister cleft (LR-1): the epidermis lifts off the dermis by the cleft height
   float elevBlis = min(max(0.0, ZF_ELEV_BLISTER_UM(f)), elev - elevDerm);
   float blis = elevBlis / 1000.0;
-  float dejMidDerm = s.papBot + pap + lift * pap / (ret + pap);
-  s.dermTop = dejMidDerm + sd_dejOffsetUm(xy, f) / 1000.0;
+  float offUm = sd_dejOffsetUm(xy, f);
+  // DEJ trough (QC A1), guarded so at least SD_MIN_VIABLE_UM of viable epidermis remains (layers.js)
+  float relD = sd_smin(pair.y - SD_DEJ_RELIEF_MEAN_MM, rel + (ZF_EPI_VIABLE_UM(f) - offUm - SD_MIN_VIABLE_UM) / 1000.0, ${glf(0.008)});
+  float dejMidDerm = papBotFlat + pap + lift * pap / (ret + pap) + relD;
+  s.papBot = sd_smin(papBotFlat, dejMidDerm - (sd_dejAmplitudeUm(f) + SD_MIN_PAPILLARY_UM) / 1000.0, ${glf(0.008)});
+  s.dermTop = dejMidDerm + offUm / 1000.0;
   s.dejMid = dejMidDerm + blis;
   s.dej = s.dermTop + blis;
-  s.scBot = s.dejMid + ZF_EPI_VIABLE_UM(f) / 1000.0;
+  s.scBot = s.dejMid + ZF_EPI_VIABLE_UM(f) / 1000.0 + (rel - relD);
   float hb = SD_BASAL_UM / 1000.0;
   float hg = (ZF_EPI_GRANULAR_LAYERS(f) * SD_GRANULAR_UM) / 1000.0;
   float col = s.scBot - s.dej;

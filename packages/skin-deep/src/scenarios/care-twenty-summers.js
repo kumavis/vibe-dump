@@ -8,7 +8,7 @@ import { HOUR, DAY, YEAR } from '../core/timeline-math.js'
 import { PARTICLE } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
 import { addZone, cloneJson } from '../core/state.js'
-import { trk, setFields, addHalfZones, gauge, emitter, view, DIRS, COMPARE_VIEW, EPIDERMIS_MAG, magnifierToggle, registerLabels, pinRefs, releaseAll } from './care-shared.js'
+import { trk, setFields, addHalfZones, gauge, emitter, view, DIRS, COMPARE_VIEW, SPLIT_VIEW, EPIDERMIS_MAG, magnifierToggle, registerLabels, pinRefs, releaseAll } from './care-shared.js'
 
 const Y10 = 10 * YEAR
 const Y20 = 20 * YEAR
@@ -83,11 +83,17 @@ function update(state, sec) {
     const z3 = addZone(state, { id: 'Z3', label: 'Actinic keratosis', mask: { kind: 'disc', c: AK.c, r: AK.r }, feather: 0.3 })
     z3.fields = cloneJson(z1.fields)
     const atypia = 0.33 * g
+    // An AK is a rough patch of adherent scale on an ERYTHEMATOUS base (§4.2.5 AK I: erythema 0.35); redness is dilated
+    // vessels, coupled as in LR-15 (0.7 <-> lumen 1.6, plexus 1.5). Without it the patch read paler than the skin (QC SC-14).
+    const ery = 0.35 * g
     setFields(z3.fields, {
       'surface.pigment.spots': [],
       'epi.atypia': atypia,
       'surface.scale': 0.5 * g,
       'surface.scaleKind': 'adherent',
+      'surface.erythema': Math.max(z1.fields.surface.erythema, ery),
+      'vessels.lumen': 1 + 0.6 * (ery / 0.7),
+      'vessels.plexusDilation': 1 + 0.5 * (ery / 0.7),
       // no AK without atypical cells (same rule as cond-ak-scc): the kind switches on once the clone is visible
       'tumour.kind': atypia > 0.01 ? 'ak' : 'none',
       'tumour.radiusMm': atypia > 0.01 ? AK.r : 0,
@@ -96,7 +102,9 @@ function update(state, sec) {
 
   const summer = activeSummer(sec)
   if (summer) {
-    const box = (x0, x1) => ({ kind: 'box', min: [x0, -5, -0.45], max: [x1, 5, -0.07] }) // papillary + upper reticular
+    // papillary + upper reticular dermis, ON the radial face (a 8 um slab straddling y = -5): inside the opaque block the
+    // scissors were never seen (QC SC-16, SC-03)
+    const box = (x0, x1) => ({ kind: 'box', min: [x0, -5.004, -0.45], max: [x1, -4.996, -0.07] })
     state.particles.push(
       emitter(PARTICLE.MMP_SCISSOR, { zone: 'Z1', region: box(-5, 0), rate: 1, seed: 61, from: summer[0], to: summer[1] + 7 * DAY }),
       emitter(PARTICLE.MMP_SCISSOR, { zone: 'Z2', region: box(0, 5), rate: Z2_MMP_FACTOR, seed: 62, from: summer[0], to: summer[1] + 7 * DAY }),
@@ -117,9 +125,10 @@ function update(state, sec) {
 
 /** Upper dermis on the radial face: epidermis, grenz zone and the elastotic band in one field. */
 const DERMIS_MAG = (x) => EPIDERMIS_MAG(x, 0.22, 0.45)
-const FACE = view('face:-y:x=0:d=0.5', DIRS.FACE_ON, 3)
+const PAPILLARY_MAG = (x) => EPIDERMIS_MAG(x, 0.12, 0.25)
 const SOURCES = ['fisher1996', 'fisher1997', 'griffiths1993', 'hughes2013', 'varani2006', 'weedon', 'mckee']
 let handles = []
+let akLabel = null
 
 export default {
   id: 'care-twenty-summers',
@@ -132,8 +141,11 @@ export default {
   variants: [],
   keyframes: [
     { sec: 0, label: 'Year 0', caption: 'Same arm, two habits, twenty years.', view: COMPARE_VIEW, highlights: ['dermis'] },
-    { sec: SUMMERS[0][0], label: 'Summer', caption: 'Even sun that never burns switches on collagen-cutting enzymes for days.', view: FACE, highlights: ['collagen', 'papillary-dermis'] },
-    { sec: Y10, label: 'Year 10', caption: 'Damaged elastic material builds up beneath a spared band.', view: FACE, highlights: ['solar-elastosis', 'grenz-zone'] },
+    // two weeks into the first summer the MMP envelope is fully on (it is 0 on 1 June itself, QC SC-16); the inset
+    // looks at the papillary dermis where the enzymes cut
+    { sec: SUMMERS[0][0] + 14 * DAY, label: 'Summer', caption: 'Even sun that never burns switches on collagen-cutting enzymes for days.', view: SPLIT_VIEW(0.15, 0.6), magnifier: PAPILLARY_MAG(-1.5), highlights: ['collagen', 'papillary-dermis'] },
+    // both halves' grenz zone and elastotic band side by side in the main view (QC UX-9)
+    { sec: Y10, label: 'Year 10', caption: 'Damaged elastic material builds up beneath a spared band.', view: SPLIT_VIEW(0.3, 1.0), highlights: ['solar-elastosis', 'grenz-zone'] },
     { sec: Y20, label: 'Year 20', caption: 'Unprotected: sagging collagen, mottled pigment, a precancer. Protected: close to its age.', view: COMPARE_VIEW, highlights: ['solar-elastosis', 'surface'] },
   ].map((k) => ({ magnifier: DERMIS_MAG(-1.5), ...k })),
   sources: SOURCES,
@@ -143,13 +155,27 @@ export default {
     'MMP "scissors" are symbolic markers of enzyme activity, not molecules drawn to scale.',
   ],
   enter(ctx) {
+    const labels = registerLabels(ctx, [
+        { id: 'solar-elastosis', anchor: 'face:-y:x=-2.5:d=0.3' }, { id: 'grenz-zone', anchor: 'face:-y:x=-2.5:d=0.1' },
+        // the AK patch carries its own chip once it has formed (QC SC-14)
+        { id: 'tw-ak', anchor: `surf:${AK.c[0]},${AK.c[1]}`, def: { text: 'Actinic keratosis', description: 'A rough, red, scaly precancerous patch: atypical basal keratinocytes under adherent scale.', band: 'macro', kind: 'surface', priority: 8 } },
+      ], SOURCES)
+    akLabel = labels[2] ?? null
     handles = [
-      ...registerLabels(ctx, [{ id: 'solar-elastosis', anchor: 'face:-y:x=-2.5:d=0.3' }, { id: 'grenz-zone', anchor: 'face:-y:x=-2.5:d=0.1' }], SOURCES),
-      ...pinRefs(ctx, ['face:-y:x=-1.5:d=0.22', 'face:-y:x=1.5:d=0.22'], 0.12),
+      ...labels,
+      ...pinRefs(ctx, ['face:-y:x=-1.5:d=0.22', 'face:-y:x=1.5:d=0.22', 'face:-y:x=-1.5:d=0.12'], 0.12),
+      ...pinRefs(ctx, ['face:-y:x=0:d=0.15'], 0.3, 'wp6-split'),
     ]
   },
   update,
+  pose(ctx, state) {
+    const ak = state.zones.find((z) => z.id === 'Z3')
+    const on = !!ak && ak.fields.epi.atypia > 0.25 // from about year 17
+    akLabel?.setVisible?.(on)
+    akLabel?.highlight?.(on)
+  },
   exit() {
     releaseAll(handles)
+    akLabel = null
   },
 }

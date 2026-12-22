@@ -37,7 +37,10 @@ export function createMagnifier(ctx, { announce, onLayout }) {
   const sbBar = h('span', { class: 'sb-bar' })
   const sbLabel = h('span', { class: 'sb-label' })
   sb.append(sbBar, sbLabel)
-  const bar = createScaleBar({ root: sb, bar: sbBar, label: sbLabel })
+  // the inset's bar leaves room for its label ("200 µm" ~ 50 px at --fs-xs, 6 px gap, 8 px margins each side):
+  // at the 156 px mobile inset the bar is <= 80 px, so bar + label stay inside the frame (INT-open g)
+  const SB_LABEL_ROOM_PX = 72
+  const bar = createScaleBar({ root: sb, bar: sbBar, label: sbLabel, maxPx: () => Math.max(24, Math.min(200, (view.clientWidth || 300) - 8 - SB_LABEL_ROOM_PX)) })
 
   let scenarioView = null // the view the scenario (engine) asked for
   let current = null // the view shown

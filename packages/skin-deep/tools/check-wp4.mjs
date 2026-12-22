@@ -338,8 +338,34 @@ console.log('== 5 particles (§5.8)')
   ]
   for (const B0 of [600, 4000]) {
     const a = allocateParticles(em, 50, B0)
-    ok(a.length === 2 && near(a[0].n / a[1].n, 10 / 6.6, 0.02), `TEWL vapour ratio survives budget ${B0}`, `${a[0].n}/${a[1].n}`)
+    // floor() rounding: the ratio holds to +-1 particle
+    ok(a.length === 2 && near(a[0].n / a[1].n, 10 / 6.6, 0.02 + 1.6 / Math.min(a[0].n, a[1].n)), `TEWL vapour ratio survives budget ${B0}`, `${a[0].n}/${a[1].n}`)
     ok(a.reduce((s, x) => s + x.n, 0) <= B0, `allocation within budget ${B0}`)
+  }
+  // QC SC-02: the vapour COUNT follows TEWL over time (absolute reference TEWL 18 = 3 x baseline per emitter), and other
+  // emitters (micelles, lamellar release, humectant) never squeeze it
+  {
+    const vap = (tewl, extra = []) => allocateParticles([{ kind: 'water-vapour', zone: 'Z0', rate: tewl / 6, seed: 1, from: 0, to: 100 }, ...extra], 50, 4000).find((x) => x.e.kind === 'water-vapour')?.n ?? 0
+    const others = [{ kind: 'humectant', rate: 1, seed: 2, from: 0, to: 100 }, { kind: 'micelle', rate: 2, seed: 3, from: 0, to: 100 }]
+    const n6 = vap(6, others)
+    const n8 = vap(8, others)
+    const n016 = vap(0.16, others)
+    const n18 = vap(18, others)
+    ok(n016 < n6 && n6 < n8 && n8 < n18, 'vapour count rises with TEWL (0.16 < 6 < 8 < 18 g/m2/h)', `${n016} < ${n6} < ${n8} < ${n18}`)
+    ok(near(n016 / n18, 0.16 / 18, 0.003) && near(n6 / n18, 1 / 3, 0.01), 'petrolatum TEWL 0.16 draws ~1 % and baseline a third of the vapour share', `${n016}/${n18}, ${n6}/${n18}`)
+    const share = Math.floor(4000 / 3)
+    ok(vap(18, others) <= share && vap(6, [{ kind: 'micelle', rate: 5, seed: 9, from: 0, to: 100 }]) === vap(6, [{ kind: 'micelle', rate: 5, seed: 9, from: 200, to: 300 }]), 'a kind\'s count does not depend on whether other declared kinds are active')
+    const occl = allocateParticles([{ kind: 'water-vapour', zone: 'Z0', rate: 0.16 / 6, seed: 1, from: 0, to: 100 }], 50, 4000, [{ id: 'Z0', fields: { surface: { film: { kind: 'occlusive', dryUm: 10, wetUm: 10 } } } }])[0]
+    ok(occl.bounce > 10 * occl.n, 'under an occlusive film the held-back vapour is drawn bouncing inside the film', `escaping ${occl.n}, held back ${occl.bounce}`)
+  }
+  // QC SC-03: markers on a cut face (target on a face, view within 30 deg of its normal) draw in front of the section
+  {
+    const { viewFace } = await import(src('micro/particles.js'))
+    const vp = (target, dir) => ({ active: true, target, dir, H: 0.1 })
+    const f1 = viewFace(vp([0.5, -5, -0.05], [0, -0.995, 0.1]))
+    const f2 = viewFace(vp([0.5, -5, -0.05], [0, -0.5, 0.86]))
+    const f3 = viewFace(vp([0.2, 1, -0.1], [-1, 0, 0]), { axis: 'x', pos: 0.2 })
+    ok(f1 && f1.axis === 2 && f1.sign === -1 && f1.coord > -5 && !f2 && f3 && f3.axis === 1, 'face views detected (block faces and the microtome cap; oblique views excluded)')
   }
   ok(PARTICLE_NAMES.length === 20, 'all 20 §5.8 particle kinds known')
   ok(val('uvbEpidermalAbsorbed') === 0.9 && val('uvbReachingBasal') === 0.15 && val('uvaReachingDermis') === 0.45, 'UV stop fractions read from §2.8 (shader twin)')
@@ -351,6 +377,16 @@ console.log('== 5 particles (§5.8)')
   const { ulcered } = await import(src('micro/pathology.js'))
   const tz = (ulcer) => ({ zones: [{ id: 'Z0', mask: { kind: 'all' }, fields: {} }, { id: 'Z1', mask: { kind: 'disc', c: [1, 1], r: 2 }, fields: { tumour: { kind: 'melanoma', ulcer, radiusMm: 2 } } }] })
   ok(ulcered(tz(1), 1.5, 1) && !ulcered(tz(1), 1 + 1.3, 1) && !ulcered(tz(0.4), 1, 1), 'ulcer rule: epidermis lost inside 0.6 x ulcer x radius when ulcer > 0.5 (twin of the WP2 section)')
+}
+
+// QC SC-01: a curling / flaking corneocyte never rises more than 6 um above zTop (edgeCurl 1, flakes 1, every row)
+{
+  const { LIFT, corneocyteLiftUm, CELL_VS_MAIN } = await import(src('micro/glsl/cells.glsl.js'))
+  let worst = 0
+  for (let k = 0; k < 6; k++) for (const r2 of [0, 0.25, 0.5, 1, 1.3]) worst = Math.max(worst, corneocyteLiftUm(1, 1, k, r2, 1))
+  ok(worst <= LIFT.TOTAL_CAP_UM + 1e-9 && worst >= 4, 'corneocyte lift above zTop <= 6 um at edgeCurl 1 + flakes 1', `${worst.toFixed(2)} um`)
+  ok(!/pos\.z \+= curl/.test(CELL_VS_MAIN) && /world\.z \+= curlLift/.test(CELL_VS_MAIN) && /clamp\(max\(1e-3, sp2\.x - sp2\.y\)/.test(CELL_VS_MAIN), 'curl is a world-space lift after draping; the drape span ratio is clamped (spans >= 1 um)')
+  ok(B.GLASS_DERMAL_MAX_H > 0 && B.GLASS_DERMAL_MAX_H <= 0.25, 'Glass: dermal / fat bricks stream only at cell-sized views (QC A2)', `H <= ${B.GLASS_DERMAL_MAX_H} mm`)
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -458,7 +494,9 @@ async function browserChecks() {
   // Fields that act only in a context (a wound, a film, elastosis, an elevation) are compared WITH that context in
   // both the reference and the variant, so the context itself never counts as the difference.
   const only = opt('--leaves', '') ? opt('--leaves', '').split(',') : null
-  const wp4 = FIELDS.filter((r) => r.consumers.includes('WP4') && r.kind === 'num' && !r.derived && (!only || only.includes(r.path)))
+  // tumour.pearls: the SCC pearl whorls are drawn by WP2's section since QC round 2 (F14; WP4's per-nest whorl dropped)
+  const MOVED = new Set(['tumour.pearls'])
+  const wp4 = FIELDS.filter((r) => r.consumers.includes('WP4') && r.kind === 'num' && !r.derived && !MOVED.has(r.path) && (!only || only.includes(r.path)))
   const L0 = getLayout()
   const F00 = L0.follicles[0]
   const col = L0.bacteriaColonies.reduce((b, c) => (Math.abs(c.c[1] + 4.6) < Math.abs(b.c[1] + 4.6) ? c : b))

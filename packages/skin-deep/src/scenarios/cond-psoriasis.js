@@ -14,7 +14,10 @@ import { val } from '../data/anatomy.js'
 
 const W = WEEK
 const TREAT_FROM = 14 * W // biologic starts week 12; its effects are first drawn at week 14 (§4.2.1)
-const NORMAL_TRANSIT_D = val('epidermalTurnoverDays') // 40 d
+// The race compares like with like: Weinstein & Van Scott 1965 measured basal-to-shed transit as 27-28 d in normal
+// skin and 3-4 d in the plaque (diseases §0, §3.3, high). The 40 d of anatomy.js epidermalTurnoverDays is the total
+// turnover of a different source (hoath2003, range 28-56) and is not the comparator of the 4 d (QC F23).
+export const NORMAL_TRANSIT_D = 28
 const PLAQUE_TRANSIT_D = 4 // §2.0 "Psoriasis transit 4 d" (weinstein1965)
 const RACE_FROM = 9 * W // tagged basal cells released at week 9: the week-8 caption keeps the screen for a week
 const SCALE_ELEV_PER_SCALE = 300 / 0.9 // week 8: scale 0.9 <-> extraElevUm 300 (silvery lamellar scale, 0.3 mm)
@@ -74,10 +77,14 @@ function tracksFor(treated) {
 const TRACKS = { untreated: tracksFor(false), treated: tracksFor(true) }
 
 // Race emitters: one tagged basal cell per zone, beside the plaque edge on the radial face (§4.2.1 weeks 8-14).
+// Centred ON the face plane (y = -5), so the cut face slices through each cell and the section shows it; 30 um
+// behind the opaque face they were never seen (QC F6).
+const RACE_Y = -5
 const RACE_CELLS = [
-  { zone: 'Z0', at: [1.35, -4.97], days: NORMAL_TRANSIT_D, seed: 701 },
-  { zone: 'Z1', at: [0.65, -4.97], days: PLAQUE_TRANSIT_D, seed: 702 },
+  { zone: 'Z0', at: [1.35, RACE_Y], days: NORMAL_TRANSIT_D, seed: 701 },
+  { zone: 'Z1', at: [0.65, RACE_Y], days: PLAQUE_TRANSIT_D, seed: 702 },
 ]
+const RACE_HALF_BOX = 0.0005 // spawn box half size in x / y (mm): the cell stays on the face
 
 // ---------------------------------------------------------------------------------------------
 // Keyframes (§4.2.1 captions verbatim)
@@ -86,22 +93,26 @@ const DIR_FACE = [-0.35, -0.82, 0.45]
 const VIEW = { target: 'face:-y:x=1:d=0.3', dir: DIR_FACE, H: 6 }
 const MAG_DIR = [0, -0.97, 0.24]
 const magPlaque = (d, H) => ({ target: `face:-y:x=-2:d=${d}`, dir: MAG_DIR, H })
+// face-on to the radial face, nearly level, centred between the two cells and on the height they travel through (from
+// the plaque's rete, ~0.2 mm below the baseline surface, to the top of its 0.3 mm scale)
+const RACE_VIEW = { target: [1, -5, 0.04], dir: [0, -0.9988, 0.05], H: 0.7 }
 
 const KF_DEV = [
   { sec: 0, label: 'Week 0', caption: 'Immune cells gather around vessels before anything shows.', view: VIEW, magnifier: magPlaque(0.15, 0.4), highlights: ['papillary-dermis'] },
   { sec: 1 * W, label: 'Week 1', caption: 'The earliest change: capillaries widen.', magnifier: magPlaque(0.15, 0.4), highlights: ['capillary-loop'] },
   { sec: 4 * W, label: 'Week 4', caption: 'Cells are now pushed up too fast to mature.', magnifier: magPlaque(0.2, 0.5), highlights: ['parakeratosis', 'dej'] },
   { sec: 8 * W, label: 'Week 8', caption: 'Regular, elongated rete ridges; capillaries reach to just below the scale.', magnifier: magPlaque(0.3, 0.8), highlights: ['parakeratosis', 'munro', 'capillary-loop'] },
-  { sec: RACE_FROM, label: 'Race', caption: 'Same journey: 40 days in normal skin, 4 days in the plaque.', magnifier: { target: 'face:-y:x=1:d=0.2', dir: MAG_DIR, H: 1.0 }, highlights: ['basal-cell', 'parakeratosis'] },
+  // the race view frames both tagged cells on the radial face, face-on (QC F6); the magnifier keeps the plaque one
+  { sec: RACE_FROM, label: 'Race', caption: 'Same journey: 28 days in normal skin, 4 days in the plaque.', view: RACE_VIEW, magnifier: { target: 'face:-y:x=0.65:d=0.1', dir: MAG_DIR, H: 0.3 }, highlights: ['basal-cell', 'parakeratosis'] },
 ]
 const KF_TREATED = [
-  { sec: 14 * W, label: 'Week 14', caption: 'With treatment, neutrophils leave first...', magnifier: magPlaque(0.3, 0.8), highlights: ['munro'] },
+  { sec: 14 * W, label: 'Week 14', caption: 'With treatment, neutrophils leave first...', view: VIEW, magnifier: magPlaque(0.3, 0.8), highlights: ['munro'] },
   { sec: 17 * W, label: 'Week 17', caption: '...then normal maturation and the granular layer return...', highlights: ['granular-cell', 'parakeratosis'] },
   { sec: 22 * W, label: 'Week 22', caption: '...then the thickening settles...', magnifier: magPlaque(0.15, 0.5), highlights: ['dej'] },
   { sec: 28 * W, label: 'Week 28', caption: '...and widened capillaries normalise last.', highlights: ['capillary-loop'] },
 ]
 // The untreated variant holds the week-8 plaque (§4.2.1); this caption ends the race caption at week 14.
-const KF_UNTREATED = [{ sec: 14 * W, label: 'Week 14', caption: 'Untreated, a chronic plaque can persist for months or years.', magnifier: magPlaque(0.3, 0.8), highlights: ['parakeratosis', 'munro'] }]
+const KF_UNTREATED = [{ sec: 14 * W, label: 'Week 14', caption: 'Untreated, a chronic plaque can persist for months or years.', view: VIEW, magnifier: magPlaque(0.3, 0.8), highlights: ['parakeratosis', 'munro'] }]
 
 // Scrape on (Auspitz): while the plaque builds (weeks 4 and 8 keyframes) the keyframes explain the scrape and cut
 // through the scraped disc so the thin suprapapillary plate over each loop shows in section. From the race on,
@@ -190,6 +201,7 @@ export default {
       g.vessels.auspitz = p
     }
 
+    state.zones[0].fields.epi.transitDays = NORMAL_TRANSIT_D // the race's normal comparator (QC F23)
     const tz = f.epi.transitDays
     state.gauges.push(
       gauge('transit', 'Transit time, basal layer to surface', tz, 'days', 0, 45, { zone: 'Z1', marks: [{ v: NORMAL_TRANSIT_D, label: 'normal skin' }, { v: PLAQUE_TRANSIT_D, label: 'chronic plaque' }] }),
@@ -199,9 +211,17 @@ export default {
     for (const c of RACE_CELLS) {
       state.particles.push({
         kind: PARTICLE.TAGGED_CELL, zone: c.zone,
-        region: { kind: 'box', min: [c.at[0] - 0.005, c.at[1] - 0.005, -0.4], max: [c.at[0] + 0.005, c.at[1] + 0.005, 0.5] },
+        region: { kind: 'box', min: [c.at[0] - RACE_HALF_BOX, c.at[1] - RACE_HALF_BOX, -0.4], max: [c.at[0] + RACE_HALF_BOX, c.at[1] + RACE_HALF_BOX, 0.5] },
         rate: 1, seed: c.seed, from: RACE_FROM, to: RACE_FROM + c.days * DAY,
       })
+    }
+    // race counters (QC F6): how far each tagged cell is on its journey, so the set piece is read, not only told
+    if (sec >= RACE_FROM) {
+      for (const c of RACE_CELLS) {
+        const d = Math.min(c.days, (sec - RACE_FROM) / DAY)
+        const where = c.zone === 'Z1' ? 'plaque' : 'normal skin'
+        state.gauges.push(gauge(`race-${c.zone}`, `Tagged cell, ${where}: days into its ${c.days}-day trip`, d, 'days', 0, c.days, { zone: c.zone, marks: [{ v: c.days, label: 'surface' }] }))
+      }
     }
     state.props = { race: { from: RACE_FROM, cells: RACE_CELLS.map((c) => ({ zone: c.zone, at: c.at, days: c.days })) }, scrape: variants.scrape === 'on' ? { ...SCRAPE } : null }
   },

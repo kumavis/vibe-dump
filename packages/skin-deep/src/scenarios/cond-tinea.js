@@ -82,6 +82,11 @@ const CENTRE = Object.fromEntries(Object.keys(CENTRE_AFTER).map((k) => [k, merge
 // ---------------------------------------------------------------------------------------------
 
 const VIEW = { target: 'surf:-3,-3', dir: [-0.62, -0.55, 0.56], H: 10 }
+// From week 3 the camera frames the active edge where it crosses the block (QC UX-11), looking down steeply enough
+// that the red scaly band, the paler cleared side and the untouched side read against each other. Targets lie on the
+// ring centre-line: r 15 mm at week 3, r 21 mm at week 6 (antifungal: frozen there).
+const DIR_EDGE = [-0.3, -0.42, 0.86]
+const edgeView = (x, y, H = 7) => ({ target: `surf:${x},${y}`, dir: DIR_EDGE, H })
 const MAG_DIR = [0, -0.97, 0.24]
 /** Radial-face x where the ring centre-line crosses y = -5 at radius r (for magnifier targets). */
 const faceX = (r) => C[0] + Math.sqrt(r * r - (-5 - C[1]) ** 2)
@@ -91,18 +96,18 @@ function keyframesFor(treatment) {
   const k = [
     { sec: 0, label: 'Week 0', caption: 'Fungal spores land on dead keratin and germinate.', view: VIEW, magnifier: { target: 'surf:-4.6,-4.6', dir: [-0.3, -0.3, 0.9], H: 0.06 }, highlights: ['corneocyte'] },
     { sec: 2 * W, label: 'Week 2', caption: "It's a fungus, not a worm, and it lives only in dead keratin.", magnifier: magFace(-4.8), highlights: ['hyphae', 'stratum-corneum'] },
-    { sec: 3 * W, label: 'Week 3', caption: 'The ring grows outward; inflammation follows the living edge.', magnifier: magFace(faceX(17)), highlights: ['hyphae', 'stratum-corneum', 'surface'] },
+    { sec: 3 * W, label: 'Week 3', caption: 'The ring grows outward; inflammation follows the living edge.', view: edgeView(-3.6, -2.6), magnifier: magFace(faceX(17)), highlights: ['hyphae', 'stratum-corneum', 'surface'] },
   ]
   if (treatment === 'antifungal') {
     k.push(
-      { sec: 6 * W, label: 'Week 6', caption: 'Treatment stops the advance.', magnifier: magFace(faceX(21)), highlights: ['hyphae'] },
+      { sec: 6 * W, label: 'Week 6', caption: 'Treatment stops the advance.', view: edgeView(1.2, 0), magnifier: magFace(faceX(21)), highlights: ['hyphae'] },
       // week 10 ("near normal") has no caption in §4.2.3: the week-8 caption stays to the end
       { sec: 8 * W, label: 'Week 8', caption: 'Dead fungus leaves as the stratum corneum is shed.', highlights: ['stratum-corneum', 'corneocyte'] },
     )
   } else if (treatment === 'steroid') {
-    k.push({ sec: 6 * W, label: 'Week 6', caption: 'A steroid hides the redness while the fungus spreads.', magnifier: magFace(faceX(21)), highlights: ['hyphae'] })
+    k.push({ sec: 6 * W, label: 'Week 6', caption: 'A steroid hides the redness while the fungus spreads.', view: edgeView(1.2, 0, 8), magnifier: magFace(faceX(21)), highlights: ['hyphae'] })
   } else {
-    k.push({ sec: 6 * W, label: 'Week 6', caption: 'Untreated, the ring keeps spreading about 2 mm a week.', magnifier: magFace(faceX(21)), highlights: ['hyphae', 'surface'] })
+    k.push({ sec: 6 * W, label: 'Week 6', caption: 'Untreated, the ring keeps spreading about 2 mm a week.', view: edgeView(1.8, 0.8, 9), magnifier: magFace(faceX(21)), highlights: ['hyphae', 'surface'] })
   }
   return fillForward(k)
 }

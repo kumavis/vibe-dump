@@ -10,7 +10,7 @@ import { LOD, PARTICLE } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
 import {
   trk, logKernel, sumKernel, solveMonotone, setFields, addHalfZones, gauge, emitter, surfaceRegion,
-  COMPARE_VIEW, SC_MAG, EPIDERMIS_MAG, magnifierToggle, registerLabels, pinRefs, releaseAll,
+  COMPARE_VIEW, SC_FACE_MAG, SPLIT_VIEW, EPIDERMIS_MAG, magnifierToggle, registerLabels, pinRefs, releaseAll,
 } from './care-shared.js'
 
 // ---------------------------------------------------------------------------------------------
@@ -104,9 +104,10 @@ function update(state, sec) {
   const t2 = z2.fields.sc.tewl
   state.particles.push(
     // micelles: soap binds and extracts far more (Z1 rate 2x Z2, §4.1.1); 0.005 mm spheres, symbolic size
-    emitter(PARTICLE.MICELLE, { zone: 'Z1', region: surfaceRegion('Z1'), rate: 2, seed: 11, from: 0, to: T_WASH_END }),
-    emitter(PARTICLE.MICELLE, { zone: 'Z2', region: surfaceRegion('Z2'), rate: 1, seed: 12, from: 0, to: T_WASH_END }),
-    emitter(PARTICLE.STEAM, { zone: 'Z1', region: surfaceRegion('Z1'), rate: 1, seed: 13, from: 0, to: T_WASH_END }),
+    // from 1 s: nothing lathers or steams before the wash starts (QC SC-20; the lather film itself starts at sec > 0)
+    emitter(PARTICLE.MICELLE, { zone: 'Z1', region: surfaceRegion('Z1'), rate: 2, seed: 11, from: 1, to: T_WASH_END }),
+    emitter(PARTICLE.MICELLE, { zone: 'Z2', region: surfaceRegion('Z2'), rate: 1, seed: 12, from: 1, to: T_WASH_END }),
+    emitter(PARTICLE.STEAM, { zone: 'Z1', region: surfaceRegion('Z1'), rate: 1, seed: 13, from: 1, to: T_WASH_END }),
     // water vapour: rate proportional to TEWL (the physical ratio between the halves)
     emitter(PARTICLE.WATER_VAPOUR, { zone: 'Z1', region: surfaceRegion('Z1'), rate: t1 / TEWL0, seed: 14, from: 0, to: T_DAY12 }),
     emitter(PARTICLE.WATER_VAPOUR, { zone: 'Z2', region: surfaceRegion('Z2'), rate: t2 / TEWL0, seed: 15, from: 0, to: T_DAY12 }),
@@ -124,11 +125,13 @@ function update(state, sec) {
     gauge('tewl-Z2', 'Water loss (TEWL), syndet side', t2, 'g/m²/h', 0, 25, { zone: 'Z2', marks: tewlMarks }),
   )
 
-  // the magnifier side toggle (SPEC-ERRATA WP6-1); same zoom kind as the active keyframe's magnifier
+  // the magnifier side toggle (SPEC-ERRATA WP6-1); same zoom kind as the active keyframe's magnifier. The SC is seen
+  // face-on in section (rivets, lamellar bodies, mortar are inside it, QC SC-09); a third 'from above' button crowded
+  // the 300 px inset, so the top-down SC view is offered as a toggle in care-winter-moisturize only
   const epi = sec >= T_DAY5 && sec < T_DAY12
   state.props.magnifierToggle = magnifierToggle([
-    { label: 'Soap side', zone: 'Z1', view: epi ? EPIDERMIS_MAG(-0.6) : SC_MAG(-0.6, -2) },
-    { label: 'Syndet side', zone: 'Z2', view: epi ? EPIDERMIS_MAG(0.6) : SC_MAG(0.6, -2) },
+    { label: 'Soap side', zone: 'Z1', view: epi ? EPIDERMIS_MAG(-0.6) : SC_FACE_MAG(-0.6) },
+    { label: 'Syndet side', zone: 'Z2', view: epi ? EPIDERMIS_MAG(0.6) : SC_FACE_MAG(0.6) },
   ])
 }
 
@@ -169,14 +172,16 @@ export default {
   playSeconds: 45,
   variants: [],
   keyframes: [
-    { sec: 0, label: 'Start', caption: 'Two halves of the same forearm, about to be washed.', highlights: ['stratum-corneum'] },
+    // Block view for the set-up and the macro irritation of day 5; the cellular keyframes put both halves' SC and
+    // epidermis side by side in the MAIN view on the radial face across x = 0 (QC UX-9), the inset on the soap side
+    { sec: 0, label: 'Start', caption: 'Two halves of the same forearm, about to be washed.', highlights: ['stratum-corneum'], view: COMPARE_VIEW },
     { sec: 30, label: 'Wash', caption: 'Detergent micelles lift oil and barrier lipid; soap swells the dead cells far more.', highlights: ['micelle', 'corneocyte'] },
     { sec: 10 * MIN, label: 'Dry', caption: 'Soap left the surface alkaline (pH 6.5) and lets water escape faster.', highlights: ['lipid-lamellae'] },
     { sec: 30 * MIN, label: '30 min', caption: 'An alkaline surface switches on enzymes that loosen cells too early.', highlights: ['corneodesmosome'] },
-    { sec: 3 * HOUR, label: '3 h', caption: 'Repair: granular cells release lipid packets to rebuild the mortar.', highlights: ['lamellar-body', 'granular-cell'] },
-    { sec: T_DAY5, label: 'Day 5', caption: 'Five days of hot soap: water loss tripled and early irritant dermatitis.', highlights: ['spinous-cell', 't-cell'], magnifier: EPIDERMIS_MAG(-0.6) },
+    { sec: 3 * HOUR, label: '3 h', caption: 'Repair: granular cells release lipid packets to rebuild the mortar.', highlights: ['lamellar-body', 'granular-cell'], magnifier: SC_FACE_MAG(-0.6, 0.08) },
+    { sec: T_DAY5, label: 'Day 5', caption: 'Five days of hot soap: water loss tripled and early irritant dermatitis.', highlights: ['spinous-cell', 't-cell'], view: COMPARE_VIEW, magnifier: EPIDERMIS_MAG(-0.6) },
     { sec: T_DAY12, label: 'Day 12', caption: 'A week after stopping, the barrier is about 90 % repaired.', highlights: ['lipid-lamellae'] },
-  ].map((k) => ({ view: COMPARE_VIEW, magnifier: SC_MAG(-0.6, -2), ...k })),
+  ].map((k) => ({ view: SPLIT_VIEW(), magnifier: SC_FACE_MAG(-0.6), ...k })),
   sources: SOURCES,
   caveats: [
     'Soap pH shift magnitude and recovery time are unverified for adult forearms.',
@@ -205,7 +210,8 @@ export default {
     })
     const handles = [
       ...registerLabels(ctx, [{ id: 'micelle', anchor: 'surf:-0.6,-2' }], SOURCES),
-      ...pinRefs(ctx, ['surf:-0.6,-2', 'surf:0.6,-2', 'face:-y:x=-0.6:d=0.05']),
+      ...pinRefs(ctx, ['face:-y:x=-0.6:d=0.012', 'face:-y:x=0.6:d=0.012', 'face:-y:x=-0.6:d=0.05', 'surf:-0.6,-2']),
+      ...pinRefs(ctx, ['face:-y:x=0:d=0.05'], 0.3, 'wp6-split'), // the split main view (QC UX-9)
     ]
     live = { chips, geometry, handles }
   },

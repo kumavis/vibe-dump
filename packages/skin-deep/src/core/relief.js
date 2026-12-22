@@ -83,6 +83,50 @@ export function rawRelief(x, y) {
   return h
 }
 
+// ---------------------------------------------------------------------------------------------
+// DEJ relief under the furrows (SPEC-ERRATA QC A1). A skin furrow is a fold of the whole epidermis, so the DEJ dips
+// under it too, but as a broad, round-bottomed trough rather than the narrow V of the surface: the dip is 0.7 x the
+// furrow depth and 2 x its width (primary: 31.5 um deep, 100 um wide), with a (1 - (d / hw)^2)^2 profile (round
+// bottom, no cusp), for the primary and the secondary families. The papillary/reticular border and the dermis-fat
+// border do NOT follow the surface relief (flat; no microrelief reaches 0.2-1.3 mm). Baseline consequences (60,000
+// samples): viable epidermis >= ~21 um everywhere (papilla tips under furrow nodes), total epidermis <= ~131 um
+// (trough flanks beside nodes, 0.3 % of the area > 110 um), area means unchanged (75 / 57 um). layers.js adds a
+// smooth guard (MIN_VIABLE_UM) for thin-epidermis and tall-rete states.
+export const DEJ_FURROW_DEPTH_FRAC = 0.7
+export const DEJ_FURROW_WIDTH_MULT = 2
+const HW1_DEJ_MM = 0.5 * W1_MM * DEJ_FURROW_WIDTH_MULT
+const HW2_DEJ_MM = 0.5 * SECONDARY_WIDTH_MM * DEJ_FURROW_WIDTH_MULT
+/** (1 - (d / hw)^2)^2 for |d| < hw: the DEJ trough cross-section (round bottom, zero slope at both ends). */
+const troughProfile = (d, hw) => {
+  const t = Math.max(0, 1 - (d / hw) * (d / hw))
+  return t * t
+}
+
+/** [raw surface relief, raw DEJ relief] (mm, <= 0, before mean subtraction), sharing the warp and the mask. */
+export function rawReliefPair(x, y) {
+  const [wx, wy] = warp(x, y)
+  const qx = x + wx
+  const qy = y + wy
+  let h = 0
+  let hd = 0
+  for (const f of FAM.primary) {
+    const s = (qx * f.nx + qy * f.ny) / P_MM + f.phase
+    const d = (fract(s) - 0.5) * P_MM
+    h -= f.w * D1_MM * furrowProfile(d, W1_MM / 2)
+    hd -= f.w * D1_MM * DEJ_FURROW_DEPTH_FRAC * troughProfile(d, HW1_DEJ_MM)
+  }
+  const m = secondaryMask(x, y)
+  if (m > 0) {
+    for (const f of FAM.secondary) {
+      const s = (qx * f.nx + qy * f.ny) / S2_MM + f.phase
+      const d = (fract(s) - 0.5) * S2_MM
+      h -= m * D2_MM * furrowProfile(d, SECONDARY_WIDTH_MM / 2)
+      hd -= m * D2_MM * DEJ_FURROW_DEPTH_FRAC * troughProfile(d, HW2_DEJ_MM)
+    }
+  }
+  return [h, hd]
+}
+
 // Analytic mean: each family contributes w * D * (W / spacing) * integral_0^1 (1-t)^1.5 dt = w D W / spacing * 0.4.
 // The secondary mask's mean coverage is measured once on a fixed 256^2 grid (deterministic) and baked in.
 function measureMaskMean() {
@@ -97,6 +141,16 @@ export const SECONDARY_MASK_MEAN = measureMaskMean()
 export const RELIEF_MEAN_MM =
   -FAM.primary.reduce((acc, f) => acc + f.w * D1_MM * 0.4 * (W1_MM / P_MM), 0) -
   FAM.secondary.length * SECONDARY_MASK_MEAN * D2_MM * 0.4 * (SECONDARY_WIDTH_MM / S2_MM)
+
+// DEJ trough mean: integral of (1 - t^2)^2 over [-1, 1] is 16/15, so each family adds w D k (16/15) hw / spacing.
+export const DEJ_RELIEF_MEAN_MM =
+  -FAM.primary.reduce((acc, f) => acc + f.w * D1_MM * DEJ_FURROW_DEPTH_FRAC * (16 / 15) * (HW1_DEJ_MM / P_MM), 0) -
+  FAM.secondary.length * SECONDARY_MASK_MEAN * D2_MM * DEJ_FURROW_DEPTH_FRAC * (16 / 15) * (HW2_DEJ_MM / S2_MM)
+
+/** dejRelief(x, y) -> mm: the mean-free DEJ trough relief that dejMid follows (QC A1); mean 0 like surfaceHeight. */
+export function dejRelief(x, y) {
+  return rawReliefPair(x, y)[1] - DEJ_RELIEF_MEAN_MM
+}
 
 /** surfaceHeight(x, y) -> z (mm), baseline relief only, mean(z) = 0 (§5.3.1). */
 export function surfaceHeight(x, y) {
@@ -191,21 +245,64 @@ export function dejAmplitudeUm(f) {
   return Math.max(0, Math.min(A, f.epi.viableUm - 10, f.dermis.papillaryUm - 10))
 }
 
-/** Centre r0 of the papilla-wall smoothstep. §5.3.2 writes 0.55, which leaves only ~1/3 of each lattice cell
- * above the midline, so the area-mean DEJ sits ~5.6 um below dejMid and the mean epidermis comes out ~81 um
- * instead of the measured 75 um (§2.1 "mean over undulating DEJ", §2.0 papilla row). r0 is chosen so the mean
- * offset is ~0 for every regularity (fitted on the jittered lattice; parity asserts |mean| < 0.5 um); tips (+A)
- * and rete (-A) are unchanged (SPEC-ERRATA RV-1). */
-export const DEJ_R0 = Object.freeze([0.66, 0.676]) // [regularity 0, regularity 1]
-export const dejR0 = (regularity) => DEJ_R0[0] + (DEJ_R0[1] - DEJ_R0[0]) * regularity
+/** Smooth-min blend radius of the papilla distance field (QC A1): the plain nearest-centre distance has a crease on
+ * every Voronoi edge, which drew each rete bottom as a V. A polynomial smooth min over the 9 taps (in tap order
+ * dj, di = -1..1, as the GLSL twin) rounds those creases; it changes nothing within K of the nearest centre's
+ * neighbours' bisector only, so papilla tips (neighbours >= ~90 um away) keep their exact distance 0. */
+export const PAPILLA_SMIN_MM = 0.35 * A_MM
+const smin = (a, b, k) => {
+  const h = Math.max(k - Math.abs(a - b), 0) / k
+  return Math.min(a, b) - h * h * k * 0.25
+}
+/** [smoothed, nearest] distance (mm) to the papilla lattice (smoothed <= nearest). */
+export function papillaDists(x, y) {
+  const j0 = Math.round(y / ROW_MM)
+  const i0 = Math.round(x / A_MM - 0.5 * j0)
+  let d = 1e9
+  let n = 1e9
+  for (let dj = -1; dj <= 1; dj++) {
+    for (let di = -1; di <= 1; di++) {
+      const c = papillaCell(i0 + di, j0 + dj)
+      const e = Math.sqrt((c.x - x) ** 2 + (c.y - y) ** 2)
+      d = smin(d, e, PAPILLA_SMIN_MM)
+      n = Math.min(n, e)
+    }
+  }
+  return [d, n]
+}
+/** Smoothed distance (mm) to the papilla lattice (<= the nearest-centre distance). */
+export const papillaSmoothDist = (x, y) => papillaDists(x, y)[0]
 
-/** dejOffsetUm(x, y, f): +up offset (um) from the DEJ midline: +A at a papilla tip, -A in the rete (§5.3.2). */
+/**
+ * DEJ papilla profile (QC A1 + F4; replaces the §5.3.2 single smoothstep, whose flat r < r0 - w plateau clipped every
+ * papilla top flat and whose Voronoi crease made V-shaped rete). offset = A (1 - 2 S), r = distance / (0.55 a),
+ * clamped to 1 (the dome shape uses the smoothed distance rs, the club shape the nearest-centre distance rn: smoothing
+ * would narrow the club's rete along every Voronoi edge into a point). Two shapes, both with an area-mean offset of 0 on the jittered lattice (so the mean
+ * epidermis stays 75 um; parity asserts |mean| < 0.5 um at every regularity) and S(0) = 0 (tip +A), S(1) = 1 (rete -A):
+ *  - low regularity (normal, irregular): S = a u + (3 - 2a) u^2 + (a - 2) u^3, u = r^2: a rounded dome (paraboloid at
+ *    the tip, no plateau) and round-bottomed rete; a fitted for mean 0.
+ *  - high regularity (psoriasiform): S = (1 - b) smoothstep(r0 - w, r0 + w, r) + b smoothstep(0, hB, r): papillae of
+ *    near-constant width with a domed, rounded apex and rete of near-constant width with a flat, round-cornered
+ *    (club) bottom; r0 fitted for mean 0. A height field cannot overhang, so a truly bulbous club is not drawable.
+ * The two are blended by smoothstep(0.3, 1, regularity): the baseline (0.3) is the dome shape exactly.
+ */
+export const DEJ_PROFILE = Object.freeze({ a: 1.0556, r0: 0.7116, w: 0.1, b: 0.2, hB: 0.9, regLo: 0.3, regHi: 1 })
+
+/** S for regularity reg from the normalised smoothed (rs) and nearest (rn) distances (see DEJ_PROFILE). */
+export function papillaProfileS(rs, rn, reg) {
+  const P = DEJ_PROFILE
+  const u = rs * rs
+  const lo = P.a * u + (3 - 2 * P.a) * u * u + (P.a - 2) * u * u * u
+  const hi = (1 - P.b) * smoothstep(P.r0 - P.w, P.r0 + P.w, rn) + P.b * smoothstep(0, P.hB, rn)
+  return lo + (hi - lo) * smoothstep(P.regLo, P.regHi, reg)
+}
+
+/** dejOffsetUm(x, y, f): +up offset (um) from the DEJ midline: +A at a papilla tip, -A in the rete (§5.3.2, QC A1). */
 export function dejOffsetUm(x, y, f) {
-  const r = Math.min(1, nearestPapilla(x, y).dist / (0.55 * A_MM))
-  const A = dejAmplitudeUm(f)
-  const w = 0.45 + (0.08 - 0.45) * f.dej.regularity
-  const r0 = dejR0(f.dej.regularity)
-  return A * (1 - 2 * smoothstep(r0 - w, r0 + w, r))
+  const [ds, dn] = papillaDists(x, y)
+  const rs = Math.min(1, ds / (0.55 * A_MM))
+  const rn = Math.min(1, dn / (0.55 * A_MM))
+  return dejAmplitudeUm(f) * (1 - 2 * papillaProfileS(rs, rn, f.dej.regularity))
 }
 
 /** Constants the GLSL generator inlines (single source with the JS above). */
@@ -214,5 +311,6 @@ export const RELIEF = Object.freeze({
   SECONDARY_WIDTH_MM, SECONDARY_MASK_SCALE_MM, SECONDARY_MASK_EDGES,
   primary: FAM.primary, secondary: FAM.secondary,
   MEAN_MM: RELIEF_MEAN_MM,
+  DEJ_DEPTH_FRAC: DEJ_FURROW_DEPTH_FRAC, HW1_DEJ_MM, HW2_DEJ_MM, DEJ_MEAN_MM: DEJ_RELIEF_MEAN_MM,
 })
-export const PAPILLA = Object.freeze({ A_MM, ROW_MM, JITTER, LOOP_FRACTION, SEED: PAPILLA_SEED, R0: DEJ_R0 })
+export const PAPILLA = Object.freeze({ A_MM, ROW_MM, JITTER, LOOP_FRACTION, SEED: PAPILLA_SEED, SMIN_MM: PAPILLA_SMIN_MM, PROFILE: DEJ_PROFILE })

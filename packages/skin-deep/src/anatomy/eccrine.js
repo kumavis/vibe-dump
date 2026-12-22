@@ -16,7 +16,7 @@ import { INVENTORY, LOD, KIND } from '../core/contract.js'
 import { mulberry32 } from '../core/rng.js'
 import { surfaceHeight, layerStackF } from '../core/layers.js'
 import { defaultFields } from '../core/fields.js'
-import { createTiledMesher, mapToLive, vec } from './tube.js'
+import { createTiledMesher, mapToLive, vec, smoothRing } from './tube.js'
 import { tubeMaterial, tileMeshes } from './materials.js'
 
 const R_GLOM = val('eccrineCoilDiameterMm') / 2 // 0.225
@@ -47,7 +47,10 @@ export function coilPath(e) {
     d = vec.norm(vec.add(d, vec.scale(rnd, 0.6)))
     const rel = vec.sub(p, c)
     const dist = vec.len(rel)
-    if (dist > 0.55 * rmax) d = vec.norm(vec.sub(d, vec.scale(rel, (1.6 * (dist - 0.55 * rmax)) / (0.45 * rmax * dist))))
+    // (QC A14) a soft wall only near the glomerulus envelope and a gentle outward push in its core, so the 4 mm tubule
+    // packs the whole 0.45 mm glomerulus (outer envelope ~0.45 mm) instead of a ~0.3 mm ball in its middle
+    if (dist > 0.88 * rmax) d = vec.norm(vec.sub(d, vec.scale(rel, (2.4 * (dist - 0.88 * rmax)) / (0.12 * rmax * dist))))
+    else if (dist > 1e-6 && dist < 0.6 * rmax) d = vec.norm(vec.add(d, vec.scale(rel, (0.7 * (0.6 * rmax - dist)) / (0.6 * rmax * dist))))
     if (k > 0.85 * n) d = vec.norm(vec.add(d, vec.scale(vec.norm(vec.sub(exit, p)), 2.5)))
     p = vec.add(p, vec.scale(d, WALK_STEP))
     const r2 = vec.sub(p, c)
@@ -153,12 +156,12 @@ export function buildEccrine(ctx, group, data) {
   const tier = ctx.tier ?? 0
   const T = [
     { radial: 3, radialLarge: 4, every: 6, perTurn: 6, ring: 6 },
-    { radial: 5, radialLarge: 6, every: 2, perTurn: 12, ring: 8 },
-    { radial: 6, radialLarge: 8, every: 1, perTurn: 12, ring: 8 },
+    { radial: 6, radialLarge: 8, every: 2, perTurn: 12, ring: 8 },
+    { radial: 8, radialLarge: 12, every: 1, perTurn: 12, ring: 8 },
   ][tier]
   const coilM = createTiledMesher({ radial: T.radial, radialLarge: T.radialLarge })
-  const acroM = createTiledMesher({ radial: 3 })
-  const basketM = createTiledMesher({ radial: 3 })
+  const acroM = createTiledMesher({ radial: tier === 0 ? 3 : 5 })
+  const basketM = createTiledMesher({ radial: tier === 0 ? 3 : 5 })
   const ductEvery = Math.max(1, Math.round(T.every / 2))
   for (const g of data) {
     const pts = g.coil.filter((_, i) => i % T.every === 0 || i === g.coil.length - 1)
@@ -169,7 +172,7 @@ export function buildEccrine(ctx, group, data) {
     for (const ring of g.basket) {
       const pts2 = []
       for (let k = 0; k <= T.ring; k++) pts2.push(ring[Math.round((k / T.ring) * (ring.length - 1))])
-      basketM.tube(pts2, CAP_R, { color: LIVING.capillary.hex, dil: 1 })
+      basketM.tube(tier === 0 ? pts2 : smoothRing(pts2, 3), CAP_R, { color: LIVING.capillary.hex, dil: 1 })
     }
   }
   const l1 = (m) => {

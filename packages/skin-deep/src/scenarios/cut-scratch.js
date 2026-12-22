@@ -5,7 +5,7 @@
 
 import {
   MIN, HOUR, DAY, DIRECTION_VARIANT, cutPath, cutFaceRef, cutFaceDir, view, BLOCK_VIEW, applyTracks, derivedZone,
-  woundBandMask, raise, track, r4, REPAIR, coverGauge, emitter, pushActive, PK, phase, registerLabels, removeAll,
+  woundBandMask, scarBandMask, raise, track, r4, REPAIR, coverGauge, emitter, pushActive, PK, phase, registerLabels, removeAll,
   publishCutAnchors, carryForward } from './cut-shared.js'
 import { DERIVED } from '../data/anatomy.js'
 
@@ -55,7 +55,9 @@ function bandTracks(pih) {
     'vessels.lumen': [[0, 1], [T.s10, 1.4], [T.m3, 1.4], [T.h1, 1.15], [T.h24, 1]], // capillary lumen 6 -> ~10 um (lewis1927)
     'dermis.mastDegran': [[0, 0], [T.s10, 0.5], [T.h1, 0.4], [T.h24, 0]], // histamine drives the triple response (wounds §4.2)
     'dermis.edema': [[0, 0], [T.s45, 0], [T.m3, 0.4], [T.h1, 0.3], [T.h24, 0]],
-    'surface.extraElevUm': [[0, 0], [T.s45, 0], [T.m3, 100], [T.h1, 80], [T.h24, 0]], // weal ~0.1 mm (wounds §7 A)
+    // weal ~0.1 mm (wounds §7 A) IN TOTAL: the dermal oedema (0.4) already thickens the dermis by ~80 um, so only the
+    // remainder is extra elevation (QC CUT-12: 100 + oedema gave 186 um at 3 min, 145 um at 1 h)
+    'surface.extraElevUm': [[0, 0], [T.s45, 0], [T.m3, 20], [T.h1, 15], [T.h24, 0]],
     'surface.elevDermal': 1, // the weal is dermal oedema (SPEC-ERRATA RV-2)
     'vessels.leak': [[0, 0], [T.s45, 0], [T.m3, 0.5], [T.h1, 0.25], [T.h24, 0]],
     'dermis.infiltrate.neut': [[0, 0], [T.m3, 0], [T.h1, 0.2], [T.h24, 0.3], [T.d3, 0.1], [T.d7, 0]], // mild peak ~24 h (wounds §4.5)
@@ -63,11 +65,14 @@ function bandTracks(pih) {
   }
   if (pih) {
     t['surface.pigment.kind'] = 'pih'
-    t['surface.pigment.amount'] = [[0, 0], [T.d7, 0], [T.d28, 0.25]]
+    t['surface.pigment.amount'] = [[0, 0], [T.d7, 0], [T.d28, 0.25]] // a faint brown halo over the inflamed band
     t['dermis.infiltrate.melanophage'] = [[0, 0], [T.d7, 0], [T.d28, 0.3]]
   }
   return t
 }
+// PIH concentrates on the injured line itself (0.6 mm), where the basal layer was inflamed most: a faint brown line
+// at 4 weeks (QC CUT-15; at 0.25 spread over the 2.6 mm band it did not show)
+const PIH_LINE = [[0, 0], [T.d7, 0], [T.d28, 0.55]]
 const BAND_ERYTHEMA = [[0, 0], [T.s10, 0.5], [T.s45, 0.5], [T.m3, 0.45], [T.h1, 0.2], [T.h24, 0.15], [T.d3, 0.2], [T.d7, 0.1], [T.d28, 0]]
 
 function update(state, sec, env, variants) {
@@ -78,10 +83,15 @@ function update(state, sec, env, variants) {
   const z0 = state.zones[0]
   applyTracks(z0.fields, z0Tracks(dry), sec)
 
-  const band = derivedZone(state, { id: 'Z1', label: 'Scratch line', mask: woundBandMask(BAND_EXTRA_MM), feather: 0.3 }, z0.fields)
+  // a soft ridge, not a mesa: dome profile, wider feather (QC CUT-12)
+  const band = derivedZone(state, { id: 'Z1', label: 'Scratch line', mask: woundBandMask(BAND_EXTRA_MM), feather: 0.5, profile: 'dome' }, z0.fields)
   applyTracks(band.fields, bandTracks(variants.pih === 'on'), sec)
   raise(band.fields, 'surface.erythema', track(sec, BAND_ERYTHEMA))
   band.fields.sc.layers = Math.round(band.fields.sc.thicknessUm / PITCH_UM)
+  if (variants.pih === 'on') {
+    const line = derivedZone(state, { id: 'Z2', label: 'Pigmented line', mask: scarBandMask(w, WIDTH_MM), feather: 0.15 }, band.fields)
+    line.fields.surface.pigment.amount = r4(track(sec, PIH_LINE))
+  }
 
   const reepi = z0.fields.wound.reepi
   state.gauges.push(coverGauge('cover', 'Epithelial cover', reepi))
@@ -105,10 +115,10 @@ function keyframes(variants) {
     { sec: T.s10, label: '10 s', caption: 'A red line: capillaries widen along the scratch.', magnifier: cellMag(0.07, 0.25), highlights: ['capillary-loop'] },
     { sec: T.s45, label: '45 s', caption: 'The flare: a nerve reflex widens vessels around it.', view: BLOCK_VIEW, highlights: ['sup-plexus'] },
     { sec: T.m3, label: '3 min', caption: 'Plasma leaks out; the line swells into a weal.', view: faceMain, magnifier: cellMag(0.12, 0.3), highlights: ['papillary-dermis'] },
-    { sec: T.h1, label: '1 h', caption: '', highlights: ['mast-cell'] },
+    { sec: T.h1, label: '1 h', caption: 'Histamine from mast cells fades; the weal settles.', highlights: ['mast-cell'] },
     { sec: T.h24, label: '24 h', caption: 'The surviving basal layer rebuilds the missing layers from below.', magnifier: cellMag(0.05), highlights: dry ? ['scab', 'basal-cell'] : ['basal-cell', 'epithelial-tongue'] },
     { sec: T.d3, label: '3 d', caption: 'Kept moist, it closes about twice as fast.', highlights: dry ? ['scab', 'epithelial-tongue'] : ['epithelial-tongue'] },
-    { sec: T.d7, label: '7 d', caption: '', highlights: ['stratum-corneum'] },
+    { sec: T.d7, label: '7 d', caption: dry ? 'The crust lifts off a full, thin-skinned epidermis.' : 'A full epidermis again, with a thin new dead layer.', highlights: ['stratum-corneum'] },
     { sec: T.d28, label: '28 d', caption: 'Only the epidermis was hurt, not the dermis, so no scar forms.', view: faceMain, magnifier: cellMag(0.05), highlights: variants.pih === 'on' ? ['melanocyte'] : ['basal-cell'] },
   ]
 }
@@ -145,7 +155,8 @@ export default {
     live.anchors = publishCutAnchors(ctx, variants, coord)
     live.labels = registerLabels(ctx, [
       { id: 'clot', anchor: 'brick:fibrin', kind: 'cell' },
-      { id: 'scab', anchor: 'CUT.crust', kind: 'face' },
+      // the scratch never bled: its amber crust is dried plasma, not a blood scab (QC CUT-13)
+      { id: 'scab', anchor: 'CUT.crust', kind: 'face', def: { text: 'Serous crust', description: 'Dried plasma from the weeping scratch; no blood was lost.' } },
       { id: 'epithelial-tongue', anchor: 'CUT.front', kind: 'face' },
     ], SOURCES)
     if (ctx.micro?.pinRegion) live.pins.push(ctx.micro.pinRegion({ center: along ? [-4.9, coord, -0.04] : [coord, -4.9, -0.04], radius: 0.3, id: 'cut-scratch' }))

@@ -8,7 +8,7 @@ import { MIN, HOUR } from '../core/timeline-math.js'
 import { PARTICLE } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
 import {
-  trk, setFields, addHalfZones, gauge, emitter, surfaceRegion, COMPARE_VIEW, DIRS, view, EPIDERMIS_MAG,
+  trk, setFields, addHalfZones, gauge, emitter, surfaceRegion, COMPARE_VIEW, SPLIT_VIEW, DIRS, view, EPIDERMIS_MAG,
   magnifierToggle, sedPerSec, medOf, CPD_UNIT_SED, cpdRemaining, erythemaShape, sunburnShape,
   registerLabels, pinRefs, releaseAll,
 } from './care-shared.js'
@@ -22,6 +22,7 @@ export const FILM = Object.freeze({
 const wetUm = (z) => FILM[z].mg * val('sunscreenWetFilmUmPerMg')
 
 const T_DRY = 15 * MIN
+const WASH_OFF_SEC = 8 * HOUR
 const SWIM = Object.freeze({ start: 120 * MIN, end: 135 * MIN, left: 0.2 }) // "swim at 2 h removes 80 % of film"
 /** Sun windows [from, to] (s) per variant. */
 export const windowsOf = (swim) => (swim === 'no-reapply' ? [[T_DRY, SWIM.start], [SWIM.end, 195 * MIN]] : [[T_DRY, 75 * MIN]])
@@ -70,16 +71,19 @@ function update(state, sec, env, variants) {
   const zones = addHalfZones(state, 'SPF 30 at 2 mg/cm²', 'SPF 30 at 0.75 mg/cm²', 0.15)
   const end = exposureEnd(swim)
   const dtEnd = sec - end
+  // after the last sun the films are washed or worn off by the evening (+8 h, design; QC SC-18): the +24 h and +48 h
+  // frames compare redness and damage on bare skin. The dose arithmetic (spfAt) only reads the sun windows.
+  const worn = trk(sec, [[end, 1], [end + WASH_OFF_SEC, 0]])
   for (const zone of zones) {
     const z = zone.id
-    const left = filmLeft(sec, swim)
+    const left = filmLeft(sec, swim) * worn
     setFields(zone.fields, {
-      'surface.film.kind': 'sunscreen',
+      'surface.film.kind': worn > 0 ? 'sunscreen' : 'none',
       'surface.film.wetUm': wetUm(z) * left,
       'surface.film.dryUm': FILM[z].dryUm * left,
       'surface.film.wet': trk(sec, [[0, 1], [T_DRY, 0]]),
       'surface.film.pooling': FILM[z].pooling,
-      'surface.film.spf': spfAt(z, sec, swim),
+      'surface.film.spf': spfAt(z, sec, swim) * worn,
       'epi.cpd': cpdAt(z, sec, swim),
       'surface.erythema': dtEnd > 0 ? AT24[swim][z].erythema * erythemaShape(dtEnd) : 0,
       'epi.sunburnPerMm': dtEnd > 0 ? AT24[swim][z].sunburn * sunburnShape(dtEnd) : 0,
@@ -151,7 +155,9 @@ export default {
     } else {
       kfs.push({ sec: end + 24 * HOUR, label: '+24 h', caption: 'Neither half burned at this dose, but the thin half took three times the damage.', highlights: ['cpd', 'sunburn-cell'], magnifier: EPIDERMIS_MAG(0.6) })
     }
-    return kfs.map((k) => ({ view: COMPARE_VIEW, ...k }))
+    // the film keyframes show both films side by side on the radial face across x = 0 in the MAIN view (20 vs 7.5 um
+    // wet, 8 vs 3 um dry; QC UX-9); the +24 h redness comparison is a block view
+    return kfs.map((k) => ({ view: k.sec > end ? COMPARE_VIEW : SPLIT_VIEW(0.04, 0.4), ...k }))
   },
   sources: SOURCES,
   caveats: [
@@ -168,6 +174,7 @@ export default {
         { id: 'sunburn-cell', anchor: 'brick:sunburnCell' },
       ], SOURCES),
       ...pinRefs(ctx, ['face:-y:x=-0.6:d=0.01', 'face:-y:x=0.6:d=0.01', 'face:-y:x=0.6:d=0.05']),
+      ...pinRefs(ctx, ['face:-y:x=0:d=0.04'], 0.3, 'wp6-split'), // the split main view (QC UX-9)
     ]
   },
   update,

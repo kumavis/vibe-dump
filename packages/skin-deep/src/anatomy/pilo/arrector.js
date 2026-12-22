@@ -14,12 +14,16 @@ import { posePoint, THETA_MAX } from './hair-state.js'
 
 /** Lateral turn of the APM's bulge anchor off the lay plane, opposite the gland (design, SPEC-ERRATA WP3-3). */
 export const APM_SIDE_DEG = 20
+/** Angle (to the horizontal) at which the strand arrives at its papillary-dermis insertion (design, QC A11). */
+const ARRIVE_RAD = (35 * Math.PI) / 180
+/** A 0.35 mm vellus strand stays low under its gland for longer and turns up more steeply at the end. */
+const ARRIVE_VELLUS_RAD = (50 * Math.PI) / 180
 
 const bez = (P, t) => {
   const u = 1 - t
   return [0, 1, 2].map((q) => u * u * u * P[0][q] + 3 * u * u * t * P[1][q] + 3 * u * t * t * P[2][q] + t * t * t * P[3][q])
 }
-const arcLen = (P, n = 64) => {
+const arcLen = (P, n = 40) => {
   let L = 0
   let prev = P[0]
   for (let i = 1; i <= n; i++) {
@@ -50,10 +54,12 @@ function resample(P, count) {
 /**
  * apmModel(m, gland) -> { pts, radii, length, start, end, insertionDepthMm, chordDeg, clearanceMm, belowGlandMm, mid }.
  * Cubic Bezier S -> P1 -> P2 -> E. S: bulge basement membrane on the obtuse side, turned toward the flank opposite the
- * gland. P1: out from the follicle and down, so the strand passes beneath the gland (the gland sits in the angle
- * between follicle and muscle, hair-pilosebaceous §4); P2: below the insertion, so the strand rises into the papillary
- * dermis. E: `apmInsertionDepthMm` below the local surface, downstream along the lay. |path| = apmLengthMm exactly
- * (bisection on how far downstream E lies); the dip and the lateral bow grow until the strand clears the gland.
+ * gland. P1: level with S, downstream (+lay) and toward that flank, so the strand leaves the follicle outward and
+ * passes beneath and beside the gland (the gland sits in the angle between follicle and muscle, hair-pilosebaceous
+ * §4) without sagging below its origin (QC A11); P2: on the arrival line (ARRIVE 35 deg) below the insertion, so the
+ * strand rises into the papillary dermis. E: `apmInsertionDepthMm` below the local surface, downstream along the lay.
+ * |path| = apmLengthMm exactly (bisection on how far downstream E lies); the level run and the lateral bow grow only
+ * until the strand clears the gland and its follicle.
  */
 export function apmModel(m, gland) {
   const len = m.vellus ? VELLUS.apmLen : D.apmLen
@@ -66,12 +72,19 @@ export function apmModel(m, gland) {
   const S = v3.mad(m.axis(m.tBulge), es, m.orsAt(m.tBulge) + m.cts * 0.5) // anchored in the bulge basement membrane
   const lay = [m.lay[0], m.lay[1], 0]
   const flank = v3.scale(m.b, side) // b is horizontal, perpendicular to the lay
-  const make = (u, dip, bow, depthIns) => {
+  // QC A11: the strand leaves the bulge LEVEL (P1 at the anchor's height) and rises monotonically to the papillary
+  // dermis, arriving at ARRIVE_DEG; every control point lies at or above S, so the curve never sags below its origin
+  // (convex hull) and is as straight as the gland in its angle allows (the chord is then set by the true depths).
+  const arrive = m.vellus ? ARRIVE_VELLUS_RAD : ARRIVE_RAD
+  const ca = Math.cos(arrive)
+  const sa = Math.sin(arrive)
+  const make = (u, h1, bow, depthIns) => {
     const ex = m.o[0] + lay[0] * u + flank[0] * bow
     const ey = m.o[1] + lay[1] * u + flank[1] * bow
     const E = [ex, ey, surfaceHeight(ex, ey) - depthIns]
-    const P1 = v3.mad(v3.mad(S, m.n, dip), flank, bow)
-    const P2 = v3.mad(v3.add(E, [0, 0, -0.2 * sc]), flank, bow * 0.5)
+    const P1 = v3.mad(v3.mad(S, lay, h1), flank, bow * 0.6)
+    const h2 = Math.min(0.15 * sc, Math.max(0, (E[2] - S[2]) / sa))
+    const P2 = v3.mad([E[0] - lay[0] * h2 * ca, E[1] - lay[1] * h2 * ca, E[2] - h2 * sa], flank, -bow * 0.4)
     return [S, P1, P2, E]
   }
   // side view (lay plane): the strand must pass below the gland's centre where it crosses it
@@ -91,20 +104,20 @@ export function apmModel(m, gland) {
   // the insertion lies on the obtuse (downstream) side, outside the follicle: its distance from the axis plane along n
   const sideNeed = m.orsR + m.cts
   const solve = (depthIns) => {
-    let dip = 0.1 * sc
+    let h1 = 0.1 * sc
     let bow = 0.01 * sc
     let best = null
     for (let attempt = 0; attempt < 24; attempt++) {
       let lo = -0.6
       let hi = 1.2
-      // too much dip / bow for this length: no downstream end can be reached any more (keep the last feasible path)
-      if (best && arcLen(make(lo, dip, bow, depthIns)) >= len) break
-      for (let it = 0; it < 50; it++) {
+      // too long a level run / bow for this length: no downstream end can be reached any more (keep the last feasible path)
+      if (best && arcLen(make(lo, h1, bow, depthIns)) >= len) break
+      for (let it = 0; it < 32; it++) {
         const mid = 0.5 * (lo + hi)
-        if (arcLen(make(mid, dip, bow, depthIns)) < len) lo = mid
+        if (arcLen(make(mid, h1, bow, depthIns)) < len) lo = mid
         else hi = mid
       }
-      const P = make(0.5 * (lo + hi), dip, bow, depthIns)
+      const P = make(0.5 * (lo + hi), h1, bow, depthIns)
       const pts = resample(P, 13)
       const radii = pts.map((_, i) => (wBase + (wTop - wBase) * (i / (pts.length - 1))) / 2)
       let clr = Infinity
@@ -119,23 +132,41 @@ export function apmModel(m, gland) {
       const fClr = follicleClearance(pts, radii)
       const endSide = v3.dot(v3.sub(pts[pts.length - 1], m.o), m.n)
       best = { P, pts, radii, clearanceMm: clr, belowGlandMm: below, follicleClearanceMm: fClr, endSideMm: endSide, depthIns }
-      // terminal: the gland lies between follicle and muscle in side view (the strand passes below it). A 0.35 mm
-      // vellus strand is too short to pass below its gland and still reach the obtuse side: it passes the gland's
-      // other flank (lateral clearance only, SPEC-ERRATA WP3-13)
-      const okBelow = m.vellus || below === Infinity || below > 0.02 * sc
+      // the gland lies between follicle and muscle in side view (the strand passes below its centre, beside its lower
+      // half on the other flank: QC A11), for vellus too (SPEC-ERRATA WP3-13: a deeper papillary insertion if needed)
+      const okBelow = below === Infinity || below > 0.02 * sc
       if (clr > 0.004 && okBelow && fClr > 0.003) break
-      if (!okBelow || fClr <= 0.003) dip += 0.02 * sc
+      // a longer level run keeps the strand low past the gland and away from its follicle
+      if (!okBelow || fClr <= 0.003) h1 += 0.02 * sc
       if (clr <= 0.004) bow += 0.01 * sc
     }
-    best.ok = best.clearanceMm > 0 && best.follicleClearanceMm > 0 && best.endSideMm >= sideNeed && (m.vellus || best.belowGlandMm > 0)
+    best.ok = best.clearanceMm > 0 && best.follicleClearanceMm > 0 && best.endSideMm >= sideNeed && best.belowGlandMm > 0.002
     return best
   }
   // terminal: DESIGN depth (0.11 mm); vellus: the shallowest papillary-dermis depth at which the 0.35 mm strand reaches
   // the obtuse side clear of its follicle (SPEC-ERRATA WP3-13)
-  let best = null
-  for (let dIns = DESIGN.apmInsertionDepthMm; dIns <= DESIGN.apmInsertionDepthMaxMm + 1e-9; dIns += 0.005) {
-    best = solve(dIns)
-    if (best.ok) break
+  // (coarse 20 um steps, then the shallowest 5 um step above the first feasible one: same result, a third of the work)
+  const d0 = DESIGN.apmInsertionDepthMm
+  const dMax = DESIGN.apmInsertionDepthMaxMm + 1e-9
+  let best = solve(d0)
+  if (!best.ok) {
+    let prev = d0
+    for (let d = d0 + 0.02; ; d += 0.02) {
+      const dc = Math.min(d, dMax)
+      best = solve(dc)
+      if (best.ok) {
+        for (let f = prev + 0.005; f < dc - 1e-9; f += 0.005) {
+          const b = solve(f)
+          if (b.ok) {
+            best = b
+            break
+          }
+        }
+        break
+      }
+      prev = dc
+      if (dc >= dMax) break
+    }
   }
   const { pts, radii } = best
   const S0 = pts[0]
@@ -148,6 +179,7 @@ export function apmModel(m, gland) {
     insertionDepthMm: surfaceHeight(E0[0], E0[1]) - E0[2], chordDeg, clearanceMm: best.clearanceMm, belowGlandMm: best.belowGlandMm,
     follicleClearanceMm: best.follicleClearanceMm, endSideMm: best.endSideMm,
     insertionU: uOf(E0), mid: pts[Math.floor(pts.length / 2)],
+    sagMm: Math.max(0, ...pts.map((p) => S0[2] - p[2])), // how far the strand dips below its bulge origin (0)
   }
   // Dimple: how far the insertion rises with the papule (lambda; 1 - lambda of the papule height is the dimple), solved
   // so the strand shortens by apmShortening (0.25) when the hair stands up (apm 1). Monotonic: bisection.

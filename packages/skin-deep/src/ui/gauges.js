@@ -82,9 +82,13 @@ export function createGauges(ctx) {
       setText(emin, fmtNum(g.min, 3))
       setText(emax, withUnit(fmtNum(g.max, 3), g.unit))
       // an end label is dropped where a labelled mark sits near it (tensile: the grey 100 % tick)
-      const near = (v) => (g.marks ?? []).some((m) => m.label && Math.abs(gaugeFrac(m.v, g.min, g.max) - gaugeFrac(v, g.min, g.max)) < 0.12)
-      emin.hidden = near(g.min)
-      emax.hidden = near(g.max)
+      // (the max label carries the unit and is the wider one, so it needs more room than the bare minimum: at 0.12 the
+      // Breslow gauge read "4 mm 5 mm" with no gap)
+      // (polish) the room a mark needs grows with its label: a centred label reaches half its width past the tick
+      // (~1.2 % of the track per character), so "high risk above 2 mm" at 67 % no longer runs into the "3 mm" end label
+      const near = (v, room) => (g.marks ?? []).some((m) => m.label && Math.abs(gaugeFrac(m.v, g.min, g.max) - gaugeFrac(v, g.min, g.max)) < room + 0.012 * Math.max(0, String(m.label).length - 6))
+      emin.hidden = near(g.min, 0.12)
+      emax.hidden = near(g.max, 0.22)
       const mk = JSON.stringify(g.marks ?? [])
       if (mk !== n.marksKey) {
         n.marksKey = mk

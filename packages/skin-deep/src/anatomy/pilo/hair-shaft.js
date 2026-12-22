@@ -9,22 +9,32 @@
 
 import { BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute, ShaderMaterial, UniformsLib, UniformsUtils, FrontSide, Vector4 } from 'three'
 import { val } from '../../data/anatomy.js'
+import { surfaceHeight } from '../../core/layers.js'
 import { LIVING, linearRgb } from '../../data/palette.js'
 import { STYLE } from '../../data/style.js'
 import { LINE_UNIFORMS } from '../../core/lod.js'
-import { D, rand01, v3 } from './follicle.js'
+import { D, rand01, v3, clubTopT } from './follicle.js'
 import { HAIR_VERT, HAIR_FRAG, HAIR_DEPTH_FRAG } from './glsl/hair.glsl.js'
 
 const UM = 0.001
 const DEG = Math.PI / 180
+/** Above this height (mm, over the mean skin plane) a shaft cannot touch the relief (its crests stay below ~0.01 mm). */
+const REST_TEST_Z = 0.08
 
 export const SHAFT = Object.freeze({
   tipTaper: val('tipTaperMm'), // 2 mm
   ovality: val('shaftOvality'), // 1.25
   tipDiameterMm: 0.004, // "tapers to < 5 um" (§2.3 tipTaperMm note): natural tip 4 um
   transitionMm: 0.06, // the shaft turns from the 35 deg canal to the 25 deg emergence over the top of the canal
-  minAngleDeg: 3, // a long hair curving toward the skin flattens out but never dips into it
-  curvatureDegPerMm: [1.6, 3.2], // "gently curved, a few degrees per mm" (hair-pilosebaceous §2), per hair
+  // "shaft leaves surface at 25 deg then curves toward skin" (§2.3); "body hair lies close to the skin", "long arm
+  // hairs bend back to lie nearly flat" (hair-pilosebaceous §2). Per hair: the shaft bends toward the skin at kappa
+  // until it runs level (2.9-4.2 mm out, 0.65-0.9 mm above the skin), then droops under its own weight toward a
+  // gentle downward slope (gravity), so the distal half lies within ~0.2-0.8 mm of the skin and the longest hairs
+  // come to rest on it (QC A6; design within the research ranges, never a thickening)
+  curvatureDegPerMm: [6, 8.5],
+  droopDeg: [3, 6], // asymptotic downward slope of the distal shaft (per hair), reached ~1-2 mm past the crest
+  restClearanceMm: 0.002, // a hair that reaches the skin rests on the relief crests (centre = crest + r + 2 um)
+  bridgeMm: 0.2, // a 45 um shaft is stiff over a few tenths of a mm: it bridges furrows, resting on the crests
   curlDegPerMm: 0.7, // lateral wander, keeps each hair within 10 deg of the lay field (WP3 acceptance 2)
   tipFadeMm: 1.0, // alpha taper over the last mm of an uncut tip (palette hairTip note "last 1-2 mm")
 })
@@ -40,26 +50,43 @@ export function shaftModel(f, m) {
   const rTip = SHAFT.tipDiameterMm / 2
   const [k0, k1] = SHAFT.curvatureDegPerMm
   const kappa = (k0 + (k1 - k0) * rand01(f.seed, 1)) * DEG
+  const [dr0, dr1] = SHAFT.droopDeg
+  const droop = (dr0 + (dr1 - dr0) * rand01(f.seed, 3)) * DEG
   const curl = (2 * rand01(f.seed, 2) - 1) * SHAFT.curlDegPerMm * DEG
   const tilt = f.tiltDeg * DEG
   const emerge = D.emergenceDeg * DEG
-  const minA = SHAFT.minAngleDeg * DEG
   const psi0 = Math.atan2(f.layDir[1], f.layDir[0])
   const TR = SHAFT.transitionMm
   const root = m.tRoot // axis parameter of the shaft's lower end (anagen: above the matrix cap; else the club)
+  const sCrest = TR + emerge / kappa // the shaft runs level here
   const elev = (s) => {
     if (s <= -TR) return tilt
     if (s < TR) {
       const x = (s + TR) / (2 * TR)
       return tilt + (emerge - tilt) * x * x * (3 - 2 * x)
     }
-    return Math.max(minA, emerge - kappa * (s - TR))
+    if (s <= sCrest) return emerge - kappa * (s - TR)
+    // past the crest the bending eases into the droop slope (elevation and curvature continuous at the crest)
+    return -droop * (1 - Math.exp(-(s - sCrest) * (kappa / droop)))
   }
   const head = (s) => (s <= 0 ? psi0 : psi0 + curl * s)
   const dir = (s) => {
     const a = elev(s)
     const p = head(s)
     return [Math.cos(a) * Math.cos(p), Math.cos(a) * Math.sin(p), Math.sin(a)]
+  }
+  const radiusAt = (s) => {
+    if (s < 0) {
+      // anagen root: the shaft fills out over the keratogenous zone (one bulb radius above the matrix cap)
+      if (m.phase === 'anagen') {
+        const x = Math.min(1, Math.max(0, (s + root) / (m.bulbR * 1.2)))
+        return r0 * (0.55 + 0.45 * x * x * (3 - 2 * x))
+      }
+      return r0
+    }
+    if (s <= L - taper) return r0
+    const x = Math.min(1, Math.max(0, (L - s) / taper))
+    return rTip + (r0 - rTip) * Math.pow(x, 0.9)
   }
   const ds = 0.005
   const nDown = Math.ceil(root / ds)
@@ -68,12 +95,37 @@ export function shaftModel(f, m) {
   const pts = new Float64Array(n * 3)
   const o = f.orifice
   pts.set(o, nDown * 3)
+  // a hair that reaches the skin rests on it: never below the baseline relief crests within +/- bridgeMm along its
+  // horizontal run (a stiff shaft bridges the furrows) plus its own radius (radius at the station, see radiusAt)
+  const cl = (v) => Math.max(-5, Math.min(5, v))
+  const B = SHAFT.bridgeMm
+  const restZ = (x, y, hx, hy, s) => {
+    let top = -Infinity
+    for (const k of [-1, -0.5, 0, 0.5, 1]) top = Math.max(top, surfaceHeight(cl(x + hx * B * k), cl(y + hy * B * k)))
+    return top + SHAFT.restClearanceMm + radiusAt(s)
+  }
+  let rested = 0
   for (let i = 1; i <= nUp; i++) {
-    const d = dir((i - 0.5) * ds)
+    const s = (i - 0.5) * ds
+    const d = dir(s)
     const k = (nDown + i) * 3
     pts[k] = pts[k - 3] + d[0] * ds
     pts[k + 1] = pts[k - 2] + d[1] * ds
     pts[k + 2] = pts[k - 1] + d[2] * ds
+    // (the relief never rises more than a few um above the mean plane: only a hair near it needs the test)
+    if (s > 0.3 && pts[k + 2] < REST_TEST_Z) {
+      const hl = Math.hypot(d[0], d[1]) || 1
+      const zr = restZ(pts[k], pts[k + 1], d[0] / hl, d[1] / hl, i * ds)
+      if (pts[k + 2] < zr) {
+        // keep the step length ds (true hair length) while following the crests
+        const dz = zr - pts[k - 1]
+        const hor = Math.sqrt(Math.max(0, ds * ds - dz * dz)) / ((hl * ds) || 1)
+        pts[k] = pts[k - 3] + d[0] * ds * hor
+        pts[k + 1] = pts[k - 2] + d[1] * ds * hor
+        pts[k + 2] = zr
+        rested++
+      }
+    }
   }
   for (let i = 1; i <= nDown; i++) {
     const d = dir(-(i - 0.5) * ds)
@@ -90,20 +142,7 @@ export function shaftModel(f, m) {
     return [0, 1, 2].map((q) => pts[i * 3 + q] + (pts[(i + 1) * 3 + q] - pts[i * 3 + q]) * t)
   }
   const tangentAt = (s) => v3.norm(v3.sub(pointAt(s + ds), pointAt(s - ds)))
-  const radiusAt = (s) => {
-    if (s < 0) {
-      // anagen root: the shaft fills out over the keratogenous zone (one bulb radius above the matrix cap)
-      if (m.phase === 'anagen') {
-        const x = Math.min(1, Math.max(0, (s + root) / (m.bulbR * 1.2)))
-        return r0 * (0.55 + 0.45 * x * x * (3 - 2 * x))
-      }
-      return r0
-    }
-    if (s <= L - taper) return r0
-    const x = Math.min(1, Math.max(0, (L - s) / taper))
-    return rTip + (r0 - rTip) * Math.pow(x, 0.9)
-  }
-  return { f, L, r0, taper, rTip, root, kappaDegPerMm: kappa / DEG, curlDegPerMm: curl / DEG, pts, ds, s0, pointAt, tangentAt, radiusAt }
+  return { f, L, r0, taper, rTip, root, kappaDegPerMm: kappa / DEG, droopDeg: droop / DEG, crestMm: sCrest, restedMm: rested * ds, clubS: m.phase === 'anagen' ? null : -clubTopT(m), curlDegPerMm: curl / DEG, pts, ds, s0, pointAt, tangentAt, radiusAt }
 }
 
 /** Ring stations (s values) of one hair, uncut or cut at `cut` mm above the orifice. */
@@ -113,7 +152,7 @@ export function shaftStations(sm, cut = null) {
   const push = (s) => {
     if (!out.length || s > out[out.length - 1] + 1e-6) out.push(s)
   }
-  // the canal is straight; above the skin the curvature is a few deg / mm, so 0.25 mm stations bend < 1 deg each
+  // the canal is straight; above the skin the curvature is <= 8.5 deg / mm, so 0.25 mm stations bend < 2.2 deg each
   const step = sm.f.terminal ? 0.25 : 0.1
   const stepTaper = sm.f.terminal ? 0.1 : 0.05
   for (let s = -sm.root; s < 0; s += s < -sm.root + 0.12 ? 0.04 : 0.1) push(s)
@@ -121,12 +160,21 @@ export function shaftStations(sm, cut = null) {
   for (const s of [0.03, 0.08, 0.15]) if (s < end) push(s)
   for (let s = 0.25; s < end; s += s > sm.L - sm.taper - 0.1 ? stepTaper : step) push(s)
   push(end)
+  // catagen / telogen: a sharp boundary between the brown shaft and its white, unpigmented club end (QC A16)
+  if (sm.clubS !== null && sm.clubS !== undefined && sm.clubS > -sm.root) {
+    for (const q of [sm.clubS - 0.004, sm.clubS + 0.004]) if (q > -sm.root && q < 0 && !out.some((v) => Math.abs(v - q) < 1e-6)) out.push(q)
+    out.sort((a, b) => a - b)
+  }
   return out
 }
 
+/** Unpigmented-club weight at s (1 = white club keratin, 0 = pigmented shaft). */
+export const clubWeight = (sm, s) => (sm.clubS === null || sm.clubS === undefined ? 0 : s <= sm.clubS - 0.004 ? 1 : s >= sm.clubS + 0.004 ? 0 : (sm.clubS + 0.004 - s) / 0.008)
+
 /**
  * buildShaftGeometry(shafts, cuts) -> BufferGeometry of all 30 hairs (one draw call). `cuts[i]` null or mm.
- * Attributes: position, normal, aTangent, aLineCenter, aHair (s, index, u, mmToTip), aHairB (kind, radius, phi).
+ * Attributes: position, normal, aTangent, aLineCenter, aHair (s, index, u, mmToTip), aHairB (kind, radius, phi),
+ * aHairClub (1 on the white, unpigmented club end of a catagen / telogen shaft).
  */
 export function buildShaftGeometry(shafts, cuts = []) {
   const P = []
@@ -135,6 +183,7 @@ export function buildShaftGeometry(shafts, cuts = []) {
   const C = []
   const H = []
   const HB = []
+  const CW = []
   const I = []
   const sqo = Math.sqrt(SHAFT.ovality)
   const vert = (p, nrm, t, c, s, idx, u, dTip, kind, r, phi) => {
@@ -144,9 +193,12 @@ export function buildShaftGeometry(shafts, cuts = []) {
     C.push(c[0], c[1], c[2])
     H.push(s, idx, u, dTip)
     HB.push(kind, r, phi)
+    CW.push(curSm ? clubWeight(curSm, s) : 0)
     return P.length / 3 - 1
   }
+  let curSm = null
   shafts.forEach((sm, idx) => {
+    curSm = sm
     const cut = cuts[idx] ?? null
     const st = shaftStations(sm, cut)
     const seg = sm.f.terminal ? 6 : 4
@@ -207,6 +259,7 @@ export function buildShaftGeometry(shafts, cuts = []) {
   g.setAttribute('aLineCenter', new Float32BufferAttribute(C, 3))
   g.setAttribute('aHair', new Float32BufferAttribute(H, 4))
   g.setAttribute('aHairB', new Float32BufferAttribute(HB, 3))
+  g.setAttribute('aHairClub', new Float32BufferAttribute(CW, 1))
   g.setIndex(new Uint32BufferAttribute(I, 1))
   g.computeBoundingSphere()
   return g
@@ -223,6 +276,7 @@ export function hairColours() {
     uHairMid: linearRgb('hairMid'),
     uHairTip: linearRgb('hairTip'),
     uHairVellus: linearRgb('hairVellus'),
+    uHairClub: linearRgb('hairClub'),
     uHairGlint: linearRgb('hairGlint'),
     uHairTrt: linearRgb('hairGlintTrt'),
     uHairPheo: linearRgb('melanosomePheo'),
@@ -239,6 +293,7 @@ export function createHairMaterials(shared) {
     uHairMid: { value: c.uHairMid },
     uHairTip: { value: c.uHairTip },
     uHairVellus: { value: c.uHairVellus },
+    uHairClub: { value: c.uHairClub },
     uHairGlint: { value: c.uHairGlint },
     uHairTrt: { value: c.uHairTrt },
     uHairPheo: { value: c.uHairPheo },
@@ -247,7 +302,8 @@ export function createHairMaterials(shared) {
     // roughness, R shift, TRT shift, back-scatter (STYLE.hair, Fable-tunable)
     uHairShade: { value: new Vector4(H.roughness, H.shiftR, H.shiftTrt, H.backscatter) },
     // TRT strength, R strength, diffuse wrap, ambient (design; the RoomEnvironment does not reach a ShaderMaterial)
-    uHairShade2: { value: new Vector4(H.trtStrength, HAIR_R_STRENGTH, HAIR_DIFFUSE_WRAP, HAIR_AMBIENT) },
+    uHairShade2: { value: new Vector4(H.trtStrength, H.rStrength, H.diffuseWrap, H.ambient) },
+    uHairShade3: { value: new Vector4(H.edgeGlow, H.coreShade, H.shadeFloor, H.diffuse) },
     uSdpTipFade: { value: SHAFT.tipFadeMm },
     uMmPerPx: shared.uMmPerPx,
     uSdpViewportPx: LINE_UNIFORMS.uSdViewportPx,
@@ -278,8 +334,3 @@ export function createHairMaterials(shared) {
   })
   return { material, depth }
 }
-
-// design constants of the fibre shading (Fable pass: STYLE.hair holds the lobe shapes)
-const HAIR_R_STRENGTH = 1.0
-const HAIR_DIFFUSE_WRAP = 0.45
-const HAIR_AMBIENT = 0.06

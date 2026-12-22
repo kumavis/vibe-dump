@@ -40,11 +40,6 @@
         </nav>
 
         <aside id="panel-right" aria-label="Scenario">
-          <div class="panel-scenarios">
-            <h2 class="panel-head">Scenarios</h2>
-            <div id="scenario-list" role="list"></div>
-            <div id="variant-controls"></div>
-          </div>
           <section id="info-card" aria-labelledby="info-title" data-mode="scenario">
             <p id="info-kicker" class="kicker"></p>
             <h2 id="info-title"></h2>
@@ -58,7 +53,14 @@
             </details>
             <button id="info-back" type="button" hidden>Back to scenario</button>
           </section>
+          <!-- QC UX-5 / UX-6: what the student is looking at comes first (caption, then the gauges, then the variant
+               choices); the scenario list is last, so the gauges are never below the fold at 900 px -->
           <div id="gauges" role="group" hidden></div>
+          <div id="variant-controls" class="panel-variants"></div>
+          <div class="panel-scenarios">
+            <h2 class="panel-head">Scenarios</h2>
+            <div id="scenario-list" role="list"></div>
+          </div>
         </aside>
 
         <div id="timeline" role="group" aria-label="Timeline">
@@ -128,9 +130,9 @@
       <div id="presets" role="group" aria-label="Zoom presets">
         <button type="button" data-preset="block" title="Whole block, 20 mm field (key 1)">Block</button>
         <button type="button" data-preset="surface" title="Skin surface, 3.2 mm field (key 2)">Surface</button>
-        <button type="button" data-preset="layers" title="Skin layers, 0.75 mm field (key 3)">Layers</button>
-        <button type="button" data-preset="epidermis" title="Epidermis, 0.16 mm field (key 4)">Epidermis</button>
-        <button type="button" data-preset="cell" title="Single cells, 0.025 mm field (key 5)">Cell</button>
+        <button type="button" data-preset="layers" title="Skin layers in section on the nearest cut face, 0.75 mm field (key 3)">Layers</button>
+        <button type="button" data-preset="epidermis" title="The epidermis in section on the nearest cut face, 0.16 mm field (key 4)">Epidermis</button>
+        <button type="button" data-preset="cell" title="Single cells of the epidermis on the nearest cut face, 0.025 mm field (key 5)">Cell</button>
       </div>
 
       <div id="scalebar" role="group" aria-label="Scale bar" tabindex="0" title="Scale at the focus point. Tap or hover for true-size references.">
@@ -141,13 +143,25 @@
       <div id="magnifier" tabindex="0" role="group" aria-label="Magnifier: the same true-scale model seen closer. Arrow keys move the frame." hidden>
         <div id="magnifier-view"></div>
         <span id="magnifier-badge"></span>
+        <span id="magnifier-he" hidden>H&amp;E stain colours (not living colours)</span>
         <div id="magnifier-scalebar" class="scalebar-mini" aria-hidden="true"></div>
         <div id="magnifier-toggle" role="group" aria-label="Magnifier shows" hidden></div>
         <button id="magnifier-close" type="button" aria-label="Close magnifier" title="Close magnifier">&times;</button>
       </div>
       <button id="magnifier-reopen" type="button" hidden>Show magnifier</button>
 
-      <div id="notice-truescale" role="status" hidden></div>
+      <div id="notices">
+        <div id="notice-truescale" role="status" hidden></div>
+        <!-- SPEC §2.11: the H&E palette is labelled as stain colours whenever it is on (QC A9) -->
+        <div id="notice-he" role="status" hidden>H&amp;E stain colours (not living colours)</div>
+      </div>
+
+      <div id="coach" role="note" hidden>
+        <span id="coach-text">Drag to turn &middot; scroll to zoom &middot; click a label</span>
+        <button id="coach-close" type="button" aria-label="Dismiss hint" title="Dismiss">&times;</button>
+      </div>
+
+      <svg id="zone-overlay" aria-hidden="true" focusable="false"></svg>
 
       <div id="labels"></div>
       <svg id="leaders" aria-hidden="true" focusable="false"></svg>

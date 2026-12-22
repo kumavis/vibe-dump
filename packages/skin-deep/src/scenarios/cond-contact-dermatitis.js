@@ -39,7 +39,7 @@ const ACUTE = {
   'dermis.infiltrate.neut': [[72 * H, 0], [5 * D, 0.3], [10 * D, 0]],
   'surface.scale': [[72 * H, 0], [10 * D, 0.3], [21 * D, 0]],
 }
-const ACUTE_PIH = [[10 * D, 0], [21 * D, 0.15]]
+const ACUTE_PIH = [[10 * D, 0], [21 * D, 0.15]] // §4.2.2 'faint brown' (QC F25: contrast requested from WP2, see SPEC-ERRATA QC)
 
 // §4.2.2 chronic branch: the 6-month values, reached from the baseline over the 6 months.
 const M6 = 6 * MONTH

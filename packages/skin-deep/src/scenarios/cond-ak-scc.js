@@ -24,20 +24,26 @@ const THAW_SEC = 3 * MIN // design: the ice ball thaws within minutes
 const MARGIN_MM = 1 // ice ball 1 mm beyond the lesion (diseases §6.3)
 const HIGH_RISK_MM = 2 // > 2 mm thickness: high-risk SCC (brantsch2008)
 const BLOB_SEED = 7501
+const INVADE = 7.5 * Y // the membrane gives way (design: half a year of invasive growth to 2.5 mm by year 8)
 
 // Photoaged background (§4.2.5 Z0): elastosis 0.7, grenzUm 60, collagen 0.75, 3 lentigines, telangiectasia 0.4;
 // mottling 0.3 as the §4.1.5 photoaged start. Lentigines 1-3 mm (§4.1.6), placed clear of the lesion.
+// Solar lentigines are clearly darker than the surrounding tan (diseases §6, macro-anatomy §8): drawn near full
+// strength (amount 0.9-1) so the year-0 caption has something to point at (QC F13).
 const LENTIGINES = [
-  { c: [-3.1, 2.7], r: 0.75, kind: 'lentigo', amount: 0.6 },
-  { c: [3.3, 3.2], r: 0.6, kind: 'lentigo', amount: 0.5 },
-  { c: [-4.0, 1.0], r: 0.5, kind: 'lentigo', amount: 0.55 },
+  { c: [-3.1, 2.7], r: 0.75, kind: 'lentigo', amount: 1 },
+  { c: [3.3, 3.2], r: 0.6, kind: 'lentigo', amount: 0.9 },
+  { c: [-4.0, 1.0], r: 0.5, kind: 'lentigo', amount: 0.95 },
 ]
+// The mottling only applies where a zone pigment amount is set (skin-light.glsl), so the photoaged background carries a
+// faint lentigo-coloured wash (0.25) that the 0.3 mottling breaks up into the uneven tone of sun-damaged skin (QC F13).
+const MOTTLE_AMOUNT = 0.25
 function photoage(f) {
   f.dermis.elastosis = 0.7
   f.dermis.grenzUm = 60
   f.dermis.collagen = 0.75
   f.vessels.telangiectasia = 0.4
-  setPigment(f, 'lentigo', 0, { mottling: 0.3, spots: LENTIGINES })
+  setPigment(f, 'lentigo', MOTTLE_AMOUNT, { mottling: 0.3, spots: LENTIGINES })
 }
 
 // §4.2.5 progress keyframes (Z1), years.
@@ -49,19 +55,25 @@ const PROGRESS = {
   'epi.viableUm': [[0, VIABLE_UM], [2 * Y, 75], [5 * Y, 110]],
   'dermis.infiltrate.lymph': [[0, 0], [2 * Y, 0.2], [8 * Y, 0.6]],
   'epi.mitosis': [[0, 1], [7 * Y, 5]],
-  'epi.bm': [[7 * Y, 1], [8 * Y, 0.3]],
-  'tumour.depthMm': [[7 * Y, 0], [8 * Y, 2.5]],
-  'tumour.nests': [[7 * Y, 0], [8 * Y, 1]],
-  'tumour.pearls': [[7 * Y, 0], [8 * Y, 1]],
-  'tumour.exoUm': [[7 * Y, 0], [8 * Y, 1500]],
-  'tumour.ulcer': [[7 * Y, 0], [8 * Y, 0.3]],
+  // invasion starts only at the INVADE keyframe, which carries its own caption: the in-situ caption of year 7 is
+  // never shown over a breached membrane or a non-zero invasion gauge (QC F1)
+  'epi.bm': [[INVADE, 1], [8 * Y, 0.3]],
+  'tumour.depthMm': [[INVADE, 0], [8 * Y, 2.5]],
+  'tumour.nests': [[INVADE, 0], [8 * Y, 1]],
+  'tumour.pearls': [[INVADE, 0], [8 * Y, 1]],
+  'tumour.exoUm': [[INVADE, 0], [8 * Y, 1500]],
+  'tumour.ulcer': [[INVADE, 0], [8 * Y, 0.3]],
 }
 const RADIUS = [[2 * Y, 2.5], [7 * Y, 4]] // 5 mm patch -> 8 mm plaque
 
 // Cryotherapy after FREEZE (sec): every lesion field heals back to the background between +1 d and +21 d.
-const HEAL = [[FREEZE + 1 * D, 0], [FREEZE + 21 * D, 1]]
+const HEAL = [[FREEZE + 1 * D, 0], [FREEZE + 14 * D, 0.9], [FREEZE + 21 * D, 1]]
 const PALLOR = [[FREEZE - 1, 0], [FREEZE, 1], [FREEZE + FREEZE_SEC, 1], [FREEZE + THAW_SEC, 0]]
-const BLISTER = [[FREEZE + THAW_SEC, 0], [FREEZE + 1 * D, 400], [FREEZE + 21 * D, 0]] // 5 mm blister, split at the DEJ
+// 5 mm blister, split at the DEJ: tense at +1 d, then it dries (diseases §6.3; QC F22): flat by day 6 under a crust that
+// is shed by about two weeks, while the epidermis regrows beneath it from the edges and follicles (1-3 weeks).
+const BLISTER = [[FREEZE + THAW_SEC, 0], [FREEZE + 1 * D, 400], [FREEZE + 3 * D, 300], [FREEZE + 6 * D, 0]]
+const CRUST_UM = [[FREEZE + 3 * D, 0], [FREEZE + 6 * D, 120], [FREEZE + 12 * D, 100], [FREEZE + 17 * D, 0]]
+const REGROW = FREEZE + 7 * D
 // The blister is a subepidermal serous cleft: the whole elevation is the fluid gap between the dermis and the lifted
 // epidermis (surface.elevBlister 1, LEAD RESOLUTION LR-1 resolving SPEC-ERRATA WP7-R5); the dermis stays in place.
 const ERYTHEMA_Z1 = [[FREEZE, 0.35], [FREEZE + 1 * D, 0.6], [FREEZE + 21 * D, 0]]
@@ -88,6 +100,7 @@ const KF_PROGRESS = fillForward([
   kfAk1(2 * Y),
   { sec: 5 * Y, label: 'Year 5', caption: 'Most keratoses never progress; this one does.', magnifier: magLesion(0.08, 0.35), highlights: ['atypia'] },
   { sec: 7 * Y, label: 'Year 7', caption: 'Full-thickness disorder: carcinoma in situ, still above the membrane.', highlights: ['atypia', 'basement-membrane', 'mitosis'] },
+  { sec: INVADE, label: 'Year 7.5', caption: 'The membrane gives way: tongues of tumour push down into the dermis.', view: { target: [0.8, -1.2, -0.8], dir: [-0.85, -0.3, 0.43], H: 7 }, magnifier: { target: pointBelow(C[0], C[1], 0.2), dir: MAG_DIR, H: 0.8 }, highlights: ['basement-membrane', 'atypia'] },
   { sec: 8 * Y, label: 'Year 8', caption: 'The basement membrane breached: invasive squamous cell carcinoma, 2.5 mm deep.', view: { target: [0.8, -1.2, -0.8], dir: [-0.85, -0.3, 0.43], H: 9 }, magnifier: { target: [0.8, -1.2, -0.3], dir: MAG_DIR, H: 2.5 }, highlights: ['keratin-pearl', 'basement-membrane'] },
 ])
 // In the cryotherapy branch the freeze happens AT year 2, so the AK caption appears half a year earlier.
@@ -96,6 +109,8 @@ const KF_CRYO = fillForward([
   kfAk1(1.5 * Y),
   { sec: FREEZE, label: 'Freeze', caption: 'Liquid nitrogen freezes the patch for about seven seconds.', view: { target: 'surf:0.8,-1.2', dir: [-0.35, -0.35, 0.87], H: 10 }, magnifier: { target: pointBelow(C[0], C[1], 0.02), dir: [-0.3, -0.3, 0.9], H: 0.3 }, overrides: NO_CUT, highlights: ['surface'] },
   { sec: FREEZE + 1 * D, label: '+1 day', caption: 'A blister lifts the damaged epidermis away.', view: VIEW_CUT, magnifier: { target: [C[0], C[1], 0.15], dir: MAG_DIR, H: 0.8 }, overrides: CUT, highlights: ['dej', 'epidermis'] },
+  { sec: FREEZE + 4 * D, label: '+4 days', caption: 'The blister dries into a crust over the frozen patch.', magnifier: magLesion(0.05, 0.3), highlights: ['epidermis'] },
+  { sec: REGROW, label: '+7 days', caption: 'Under the crust, new epidermis grows in from the edges and follicles.', magnifier: magLesion(0.05, 0.25), highlights: ['infundibulum', 'epidermis'] },
   { sec: FREEZE + 21 * D, label: '+21 days', caption: 'New skin regrows from follicles and the edges.', magnifier: magLesion(0.05, 0.25), highlights: ['infundibulum', 'epidermis'] },
 ])
 
@@ -149,6 +164,13 @@ export default {
           return [C[0], C[1], (top + deepest) / 2]
         },
       },
+      {
+        // the white line on the cut face carries its own chip (QC UX-15)
+        // 'free': on the microtome cap the line floats 10 um in front of the cut, not on an analytic block face
+        id: 'ak-2mm-line', kind: 'free', priority: 7,
+        def: { text: '2 mm: high-risk depth', description: 'Squamous cell carcinomas thicker than 2 mm, measured from the neighbouring granular layer, recur and spread more often.', band: 'macro', minH: 1.5 },
+        anchor: () => line?.pointOn(0, 0.75) ?? null, // clear of the docked magnifier (lower right)
+      },
     ], this.sources)
     pins = pinTargets(ctx, this.id, this.keyframes(variants))
     line = makeFaceDepthLines([HIGH_RISK_MM], '#FFFFFF', 'cond-ak-scc:2mm-line')
@@ -191,6 +213,8 @@ export default {
       f.surface.extraElevUm = trackValue(BLISTER, sec)
       f.surface.elevDermal = 0
       f.surface.elevBlister = 1
+      f.surface.crustUm = trackValue(CRUST_UM, sec)
+      f.surface.crustKind = 'serous' // the dried blister roof and its serum
       setPigment(f, 'hypopigment', trackValue(HYPOPIGMENT, sec))
     }
     if (cryo && sec <= FREEZE) f.surface.pallor = trackValue(PALLOR, sec)
@@ -213,6 +237,10 @@ export default {
     // §4.2.5: the 2 mm line goes on the cut face (the microtome cap through the lesion when a keyframe cuts)
     if (line) line.obj.visible = line.fit(microtomeOf(ctx, state), { preferCap: true }) && variants?.path !== 'cryotherapy'
     if (f) showLabels(handles, { atypia: f.epi.atypia > 0.05, 'keratin-pearl': f.tumour.pearls > 0.5 })
+    // the line's chip is shown (and highlighted) while the line is drawn and invasion is under way
+    const lineOn = !!line?.obj.visible && (f?.tumour.depthMm ?? 0) > 0
+    showLabels(handles, { 'ak-2mm-line': lineOn })
+    handles?.['ak-2mm-line']?.highlight?.(lineOn)
   },
 
   exit() {

@@ -42,15 +42,25 @@ const SECTION_FS_COLOR = /* glsl */ `
   float sdaPx = 0.5 * (length(dFdx(vSdaWorld)) + length(dFdy(vSdaWorld)));
   SdaSec sdaSec = sda_section(vSdaWorld, sdaPx);
   if (sdaSec.keep < 0.5) discard;
-  diffuseColor.rgb = sdaSec.col;
+  diffuseColor.rgb = sdaSec.col * (1.0 - ${glf(STYLE.section.depthFalloff)} * clamp(-vSdaWorld.z / 10.0, 0.0, 1.0));
+`
+const SECTION_FS_NORMAL = /* glsl */ `
+  {
+    // wet, slightly uneven cut: emboss the face by its own tone (lighter fibrous tissue stands proud), constant on screen
+    float sdaTone = dot(sdaSec.col, vec3(0.3, 0.59, 0.11));
+    vec2 sdaG = clamp(vec2(dFdx(sdaTone), dFdy(sdaTone)), -${glf(STYLE.section.embossMax)}, ${glf(STYLE.section.embossMax)});
+    vec3 sdaPx = normalize(dFdx(vViewPosition));
+    vec3 sdaPy = normalize(dFdy(vViewPosition));
+    normal = normalize(normal + ${glf(STYLE.section.emboss)} * (sdaG.x * sdaPx + sdaG.y * sdaPy) * (uPalette == 1 ? 0.0 : 1.0));
+  }
 `
 
-const SECTION_GLOW = 0.45 // design: subsurface glow of cut tissue (fraction of the albedo)
+const SECTION_GLOW = STYLE.section.glow // design: subsurface glow of cut tissue (fraction of the albedo)
 
 /** createSectionMaterial(ctx, { fat }) — faces and cap. Not clipped by ctx.clipPlanes (the side planes are coplanar
  * with the faces); the microtome is applied in the shader from uStateTex (same convention as clip plane 6). */
 export function createSectionMaterial(ctx, { fat }) {
-  const m = new MeshStandardMaterial({ color: 0xffffff, roughness: STYLE.section.roughness, metalness: 0 })
+  const m = new MeshStandardMaterial({ color: 0xffffff, roughness: STYLE.section.roughness, metalness: 0, envMapIntensity: STYLE.section.envIntensity })
   m.polygonOffset = true
   m.polygonOffsetFactor = -1
   m.polygonOffsetUnits = -1
@@ -63,7 +73,10 @@ export function createSectionMaterial(ctx, { fat }) {
     )
     let f = afterCommon(shader.fragmentShader, `${fs}\n${SECTION_FS_HEAD}`)
     f = f.replace('#include <color_fragment>', `#include <color_fragment>\n${SECTION_FS_COLOR}`)
-    f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sdaSec.rough;')
+    f = f.replace('#include <roughnessmap_fragment>', `float roughnessFactor = sdaSec.rough * ${glf(STYLE.section.roughnessScale)};`)
+    f = f.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n${SECTION_FS_NORMAL}`)
+    // soft wet tissue (n ~ 1.4) reflects ~2.8 % at normal incidence, not the 4 % of the standard dielectric
+    f = f.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n  material.specularColor *= ${glf(STYLE.section.specular)};`)
     // light scattered inside the translucent cut tissue re-emerges from the face (cheap subsurface term)
     f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * ${glf(SECTION_GLOW)};`)
     shader.fragmentShader = f
@@ -105,7 +118,7 @@ void main() {
   vec3 v = normalize(cameraPosition - p);
   float fr = pow(1.0 - clamp(abs(dot(normalize(vSdaN), v)), 0.0, 1.0), ${glf(STYLE.glass.fresnelPower)});
   float a = mix(${glf(STYLE.glass.opacityFacing)}, ${glf(STYLE.glass.opacityGrazing)}, fr);
-  gl_FragColor = vec4(mix(uSdaTint, lc, 0.45), a);
+  gl_FragColor = vec4(mix(uSdaTint, lc, ${glf(STYLE.glass.layerTint)}), a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`,

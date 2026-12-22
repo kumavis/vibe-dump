@@ -83,6 +83,9 @@ export const DESIGN = Object.freeze({
   apmInsertionDepthMm: 0.11, // upper APM insertion below the local surface: papillary dermis (0.075-0.225)
   apmInsertionDepthMaxMm: 0.215, // deepest insertion tried (still papillary dermis) when a short vellus APM needs it
   palisadeRadiusFrac: 0.5, // endings run inside the CTS, at half its thickness
+  // catagen / telogen: melanogenesis has stopped, so the lowest part of the shaft above the club bulb is unpigmented
+  // keratin ("club root white and unpigmented", hair-pilosebaceous §6/§7): drawn white over 0.12 mm (QC A16, design)
+  clubUnpigmentedMm: 0.12,
 })
 
 // ---------------------------------------------------------------------------------------------
@@ -521,9 +524,19 @@ export function addCanalContents(acc, m) {
 // Capsules (section faces, probes, picking). Baseline coordinates (LR-3). Priorities: innermost highest.
 
 export const PRIORITY = Object.freeze({
-  HAIR_SHAFT: 9, HAIR_PAPILLA: 9, CLUB: 9, BULB: 8, CATAGEN_CORD: 8, SEBACEOUS_DUCT: 8, SEBACEOUS: 7, BULGE: 7,
+  // CLUB 10: the white club wins over the brown shaft it ends (QC A16)
+  HAIR_SHAFT: 9, HAIR_PAPILLA: 9, CLUB: 10, BULB: 8, CATAGEN_CORD: 8, SEBACEOUS_DUCT: 8, SEBACEOUS: 7, BULGE: 7,
   INFUNDIBULUM: 6, ISTHMUS: 6, FOLLICLE: 6, APM: 6, PALISADE: 4,
 })
+
+/** The white club in section: the brush-like bulb (the ellipsoid of the mesh, a capsule of radius clubR) and the
+ * unpigmented lowest `clubUnpigmentedMm` of the shaft above it (true shaft radius, as the mesh); CLUB outranks
+ * HAIR_SHAFT, so a section through a resting follicle shows a white club under the brown shaft (QC A16). */
+export const clubTopT = (m) => m.tClub - DESIGN.clubUnpigmentedMm * Math.max(m.k, 0.6)
+function clubCaps(cap, m) {
+  cap('CLUB', clubTopT(m), m.tClub, m.shaftR, m.shaftR, 'club')
+  cap('CLUB', m.tClub - m.clubR * 0.5, m.tClub + m.clubR * 0.5, m.clubR, m.clubR, 'club')
+}
 
 /** follicleCapsules(m) -> [{ a, b, ra, rb, kind, id, priority }] for the follicle itself (gland, APM and palisade
  * capsules come from their own modules). */
@@ -541,11 +554,11 @@ export function follicleCapsules(m) {
     cap('HAIR_PAPILLA', m.tPap - (m.papH - m.papW) / 2, m.tPap + (m.papH - m.papW) / 2, m.papW / 2, m.papW / 2, 'papilla')
   } else if (m.phase === 'telogen') {
     cap('FOLLICLE', m.tBulge, m.tGermBot, R(m.tBulge + 0.03), R((m.tClub + m.tGermBot) / 2), 'sac')
-    cap('CLUB', m.tClub - m.clubR * 0.5, m.tClub + m.clubR * 0.5, m.clubR, m.clubR, 'club')
+    clubCaps(cap, m)
     cap('HAIR_PAPILLA', m.tPap, m.tPap, m.dpR, m.dpR, 'papilla')
   } else {
     cap('FOLLICLE', m.tBulge, m.tClub, R(m.tBulge + 0.03), R(m.tClub), 'inferior')
-    cap('CLUB', m.tClub - m.clubR * 0.5, m.tClub + m.clubR * 0.5, m.clubR, m.clubR, 'club')
+    clubCaps(cap, m)
     cap('CATAGEN_CORD', m.tCordTop, m.tCordBot, R(m.tCordTop + 0.05), R(m.tCordBot), 'cord')
     cap('HAIR_PAPILLA', m.tPap, m.tPap, m.dpR, m.dpR, 'papilla')
   }

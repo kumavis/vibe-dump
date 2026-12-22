@@ -10,6 +10,7 @@ import { A } from '../data/anatomy.js'
 import { SOURCES } from '../data/sources.js'
 import { LABEL_GROUPS } from '../data/labels.js'
 import { h, byId, clear, setText, formatAnatomyValue, isEstimate } from './dom.js'
+import { namedZones } from './zones-overlay.js'
 
 const MODE_NAMES = { anatomy: 'Anatomy', care: 'Skin care', conditions: 'Conditions', cuts: 'Cuts' }
 const SITE_NOTES = { DF: 'measured on the dorsal forearm', F: 'forearm value', G: 'general body value', D: 'derived' }
@@ -140,7 +141,9 @@ export function createInfoCard(ctx, { labels, openRefs }) {
 
   function renderZones(state) {
     if (mode !== 'scenario' || !state) return
-    const named = (state.zones ?? []).filter((z) => z.id !== 'Z0' && z.label)
+    // only zones that differ from the surrounding skin now (QC UX-7: no "Scar" band 8 h after the cut); the same
+    // zones carry their legend colour on the model (zones-overlay.js)
+    const named = namedZones(state)
     const key = named.map((z) => `${z.id}:${z.label}:${z.mask?.kind}:${z.mask?.axis}:${z.mask?.sign}`).join('|')
     if (key === lastZonesKey) return
     lastZonesKey = key

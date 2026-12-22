@@ -38,6 +38,10 @@ const MAX_GEN_PER_FRAME = 4
 const MAX_CACHE = 160
 const FADE_SEC = 0.25
 const CELL_TRI_SHARE = 0.6 // share of the tier triangle budget given to cells (macro + hair keep the rest)
+// Glass mode (QC A2): the translucent shell shows the meso structures (follicles, glands, vessels, nerves) through the
+// dermis; a 100 um brick cube of opaque collagen / fibroblasts / adipocytes around the view target would bury exactly
+// the structure being looked at. Dermal and fat bricks are streamed in Glass only once the view is cell-sized.
+export const GLASS_DERMAL_MAX_H = 0.2
 
 // ---------------------------------------------------------------------------------------------
 // Slabs
@@ -381,7 +385,9 @@ export function createStreamer(ctx, { material, geometries, group }) {
         c.pinned = c.pinned || pinned
       }
     }
-    const visit = (T, R, pinned, near = null) => {
+    const visit = (T0, R, pinned, near = null) => {
+      // a target a rounding error outside a face (camera offsets) still streams its own column (QC WP5 note)
+      const T = [Math.min(4.9999, Math.max(-4.9999, T0[0])), Math.min(4.9999, Math.max(-4.9999, T0[1])), T0[2]]
       const i0 = Math.floor((T[0] - R + 5) / BRICK_MM)
       const i1 = Math.floor((T[0] + R + 5) / BRICK_MM)
       const j0 = Math.floor((T[1] - R + 5) / BRICK_MM)
@@ -395,6 +401,7 @@ export function createStreamer(ctx, { material, geometries, group }) {
           if (dx * dx + dy * dy > R * R) continue
           const s = columnStack(ix, iy)
           for (const slab of slabs) {
+            if (glassMeso && slab.kind !== 'epi') continue
             const [zLo, zHi] = slabZ(slab, s)
             const dz = Math.max(zLo - T[2], 0, T[2] - zHi)
             const d = Math.sqrt(dx * dx + dy * dy + dz * dz)
@@ -406,9 +413,12 @@ export function createStreamer(ctx, { material, geometries, group }) {
       }
     }
     let anyL2 = false
+    const glass = !!ctx.display?.glass
+    let glassMeso = false
     for (const vp of [ctx.viewports?.main, ctx.viewports?.magnifier]) {
       if (!vp || !vp.active || !(bandWeight(2, vp.H) > 0)) continue
       anyL2 = true
+      glassMeso = glass && vp.H > GLASS_DERMAL_MAX_H
       const T = vp.target
       const cam = vp.camera.position
       const dir = vp.dir
@@ -420,6 +430,7 @@ export function createStreamer(ctx, { material, geometries, group }) {
       }
       visit(T, 0.6 * vp.H, false, near)
     }
+    glassMeso = glass && !(Math.min(...[ctx.viewports?.main, ctx.viewports?.magnifier].filter((v) => v?.active).map((v) => v.H)) <= GLASS_DERMAL_MAX_H)
     if (anyL2 && pinsOn) for (const p of pins.values()) visit(p.center, p.radius, true)
     // order: the bricks under each viewport target first (what the user is looking at, SPEC-ERRATA WP4-11), then pins,
     // then by distance
@@ -473,7 +484,13 @@ export function createStreamer(ctx, { material, geometries, group }) {
   /** Per frame: admission, generation (<= 4), eviction. `clock` = WP4 seconds. */
   let work = true // admission / key checks pending (set by view, state, pins, generations); idle frames allocate nothing
   let lastBirth = -1
+  let lastGlass = false
   function frame(clock, frozen) {
+    const g = !!ctx.display?.glass
+    if (g !== lastGlass) {
+      lastGlass = g
+      dirtyDesired = true
+    }
     if (!dirtyDesired && !work) {
       stats.fading = !frozen && clock - lastBirth < FADE_SEC ? 1 : 0
       return

@@ -6,7 +6,7 @@
 import { MIN, HOUR, DAY } from '../core/timeline-math.js'
 import { PARTICLE } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
-import { trk, logKernel, setFields, gauge, emitter, surfaceRegion, view, DIRS, SC_MAG, scLayersFor, pinRefs, releaseAll } from './care-shared.js'
+import { trk, logKernel, setFields, gauge, emitter, surfaceRegion, view, DIRS, SC_MAG, SC_FACE_MAG, magnifierToggle, scLayersFor, pinRefs, releaseAll } from './care-shared.js'
 
 let handles = []
 
@@ -52,7 +52,8 @@ function productTracks(p) {
   if (p === 'occlusive') {
     return {
       ...common,
-      swelling: [[T_APPLY, 1]],
+      // water trapped under the film hydrates the outer cells too (AU 30 -> 42 at +1 h): a small swelling (QC SC-15)
+      swelling: [[T_APPLY, 1], [T_SPREAD, 1], [H1, 1.1], [H24, 1.05], [T_END, 1]],
       edgeCurl: [[T_APPLY, 0.8], [H1, 0.3], [T_END, 0.05]],
       au: [[T_APPLY, 30], [H1, 42], [T_END, 48]],
       tewl: [[T_APPLY, TEWL_DRY], [T_SPREAD, TEWL_OCCLUDED], [H1, TEWL_OCCLUDED], [H24, 7], [T_END, TEWL0]],
@@ -94,7 +95,9 @@ function update(state, sec, env, variants) {
     'sc.edgeCurl': trk(sec, join([[0, 0], [7 * DAY, 0.5], [T_APPLY, 0.8]], T.edgeCurl)),
     // NMF dims by day 7 (rawlings2004); restored with normal desquamation by day 28 (SPEC-ERRATA WP6-3)
     'sc.nmf': trk(sec, [[0, 1], [7 * DAY, 0.6], [T_APPLY, 0.6], [T_END, 1]]),
-    'sc.flakes': trk(sec, [[0, 0], [7 * DAY, 0.2], [T_APPLY, 0.35], [T_END, 0]]),
+    // every product's emollient effect lays the lifted flakes flat within the hour ("ash gone, flakes lie flat", §4.1.2
+    // +1 h); without reapplication some lift again by +24 h; daily use clears them by day 28 (QC SC-15)
+    'sc.flakes': trk(sec, [[0, 0], [7 * DAY, 0.2], [T_APPLY, 0.35], [at(HOUR), 0.08], [at(DAY), 0.15], [T_END, 0]]),
     // winter lipid phase change and ceramide loss (skincare §7.4); 0.7 at day 14 is SPEC-ERRATA WP6-3
     'sc.lipidIntegrity': trk(sec, join([[0, 1], [T_APPLY, 0.7]], T.lipid)),
     'sc.swelling': trk(sec, T.swelling),
@@ -119,10 +122,15 @@ function update(state, sec, env, variants) {
     gauge('tewl', 'Water loss (TEWL)', f.sc.tewl, 'g/m²/h', 0, 15, { marks: [{ v: TEWL0, label: 'baseline' }] }),
   )
   state.props.corneometerAu = Math.round(au * 100) / 100
+  state.props.magnifierToggle = magnifierToggle([
+    { label: 'In section', zone: 'Z0', view: SC_FACE_MAG(0.3) },
+    { label: 'From above', zone: 'Z0', view: SC_MAG(0.3, 0.3) },
+  ])
 }
 
 const MACRO = view('surf:0,0', DIRS.SURF_OBLIQUE, 3.2)
-const MAG = SC_MAG(0.3, 0.3)
+// the SC magnifier looks at the stack face-on in section (QC SC-09); the view from above is a toggle option
+const MAG = SC_FACE_MAG(0.3)
 const ONE_HOUR_CAPTION = {
   humectant: 'Glycerin pulls water into the outer cells.',
   occlusive: 'Petrolatum cuts water loss by 98 %.',
@@ -161,7 +169,7 @@ export default {
     'Glycerin dots, lipid beads and vapour particles are symbolic in size.',
   ],
   enter(ctx) {
-    handles = pinRefs(ctx, ['surf:0.3,0.3'])
+    handles = pinRefs(ctx, ['face:-y:x=0.3:d=0.012', 'surf:0.3,0.3'])
   },
   update,
   exit() {

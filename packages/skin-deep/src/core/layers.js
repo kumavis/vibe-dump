@@ -4,12 +4,12 @@
 
 import { val, DERIVED } from '../data/anatomy.js'
 import { LAYER, WOUND_FILL } from './contract.js'
-import { rawRelief, dejOffsetUm, RELIEF } from './relief.js'
+import { rawReliefPair, dejOffsetUm, dejAmplitudeUm, RELIEF } from './relief.js'
 import { sampleTissue } from './zones.js'
 import { follicleBumps } from './bumps.js'
 import { woundFillAt } from './wound.js' // wound.js imports layerStackF back: both only call at run time
 
-export { surfaceHeight, rawRelief, reliefDepthNorm, furrowNodes, dejOffsetUm, dejAmplitudeUm, nearestPapilla, papillaCell, warp } from './relief.js'
+export { surfaceHeight, rawRelief, rawReliefPair, dejRelief, reliefDepthNorm, furrowNodes, dejOffsetUm, dejAmplitudeUm, nearestPapilla, papillaCell, papillaSmoothDist, papillaDists, warp } from './relief.js'
 
 const SKIN_TOTAL_MM = DERIVED.skinTotalMm // 1.275
 const SF_MM = val('superficialFasciaMm') // 0.4, fixed under the slider
@@ -73,17 +73,34 @@ export function elevBlisterUm(f) {
   return Math.min(Math.max(0, v), f.surface.extraElevUm - elevDermUm(f))
 }
 
+/** Thinnest viable epidermis (um) the DEJ trough may leave under a furrow (smooth guard, QC A1): inactive at baseline
+ * (>= ~21 um there), it only bends the trough in thin-epidermis or tall-rete states. */
+export const MIN_VIABLE_UM = 15
+/** Thinnest papillary dermis (um) under the deepest rete: where a DEJ trough meets tall rete (psoriasis), the flat
+ * papillary/reticular border bends smoothly down beneath them (same rule as dejAmplitudeUm's papillary - 10 um). */
+export const MIN_PAPILLARY_UM = 10
+const GUARD_K_MM = 0.008
+const sminMm = (a, b, k) => {
+  const hh = Math.max(k - Math.abs(a - b), 0) / k
+  return Math.min(a, b) - hh * hh * k * 0.25
+}
+
 /**
  * layerStackF(x, y, f, state, out?) — interfaces (world z, descending) for TissueFields `f` sampled at (x, y).
- * Deep interfaces (SAT and below) are flat at their baseline depths; dermBot and everything above follow the
- * surface relief (SPEC-ERRATA WP1a-5: keeps muscle >= 0 at h = 8). Thickness changes above dermBot raise zTop.
+ * Surface: zTop follows the full furrow relief (§5.3.1). DEJ: dejMid follows only the broad, round-bottomed DEJ trough
+ * under each furrow (relief.js dejRelief, QC A1), the viable epidermis absorbing the difference. The papillary /
+ * reticular border and the dermis-fat border are flat (no microrelief reaches them; SPEC-ERRATA QC A1 supersedes the
+ * §5.3.3 "dermBot = surfaceHeight - 1.275"); SAT and below stay at their baseline depths (WP1a-5). Thickness changes
+ * above dermBot raise zTop.
  */
 export function layerStackF(x, y, f, state, out = {}) {
   const h = state?.settings?.hypodermisMm ?? H_DEFAULT
-  const raw = rawRelief(x, y)
+  const pair = rawReliefPair(x, y)
+  const raw = pair[0]
   const rel = raw - RELIEF.MEAN_MM
+  const relD0 = pair[1] - RELIEF.DEJ_MEAN_MM
   const edema = f.dermis.edema
-  const dermBot = rel - SKIN_TOTAL_MM
+  const dermBot = -SKIN_TOTAL_MM
   const ret = f.dermis.reticularMm * (1 + 0.3 * edema * 0.5) // edema 1 -> +15 % reticular
   const pap = (f.dermis.papillaryUm / 1000) * (1 + 0.3 * edema) // edema 1 -> +30 % papillary
   // Elevation that is not stratum corneum (SPEC-ERRATA RV-2): the goosebump papule (the whole skin puckers) and the
@@ -92,18 +109,22 @@ export function layerStackF(x, y, f, state, out = {}) {
   const bumps = state ? follicleBumps(x, y, state) : 0
   const elevDerm = elevDermUm(f)
   const dermLift = (elevDerm + bumps) / 1000
-  const papBot = dermBot + ret + (dermLift * ret) / (ret + pap)
+  const papBotFlat = dermBot + ret + (dermLift * ret) / (ret + pap)
   // LR-1 subepidermal blister: the epidermis (with its rete pattern) lifts off the dermis by the cleft height;
   // the dermis (papillae included) stays put. dermTop = top of the papillary dermis = floor of the cleft; dej and
   // dejMid describe the epidermal underside (the cleft roof), so dej stays within dejMid +/- A.
   const elevBlis = elevBlisterUm(f)
   const blis = elevBlis / 1000
-  const dejMidDerm = papBot + pap + (dermLift * pap) / (ret + pap)
-  const off = dejOffsetUm(x, y, f) / 1000
+  const offUm = dejOffsetUm(x, y, f)
+  const off = offUm / 1000
+  // the DEJ trough never leaves less than MIN_VIABLE_UM of viable epidermis under the furrow (smooth min)
+  const relD = sminMm(relD0, rel + (f.epi.viableUm - offUm - MIN_VIABLE_UM) / 1000, GUARD_K_MM)
+  const dejMidDerm = papBotFlat + pap + (dermLift * pap) / (ret + pap) + relD
+  const papBot = sminMm(papBotFlat, dejMidDerm - (dejAmplitudeUm(f) + MIN_PAPILLARY_UM) / 1000, GUARD_K_MM)
   const dermTop = dejMidDerm + off
   const dejMid = dejMidDerm + blis
   const dej = dermTop + blis
-  const scBot = dejMid + f.epi.viableUm / 1000
+  const scBot = dejMid + f.epi.viableUm / 1000 + (rel - relD)
   // strata of the viable epidermis stacked from the DEJ (§5.3.3): basal 12 um, granular 3 um x granularLayers
   let hb = BASAL_UM / 1000
   let hg = (f.epi.granularLayers * GRANULAR_UM) / 1000

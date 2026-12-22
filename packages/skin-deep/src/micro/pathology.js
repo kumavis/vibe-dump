@@ -20,8 +20,10 @@ const UM = 1e-3
 export const PATH = Object.freeze({
   VES_A: Math.sqrt(1 / 100), // microvesiclesPerMm2 FIELDS max 100
   MUNRO_A: Math.sqrt(1 / 50), // neutroSC FIELDS max 50 clusters /mm^2
-  MUNRO_R_UM: 15, // design: a microabscess of ~10 neutrophils
-  MUNRO_N: 10,
+  MUNRO_R_UM: 25, // ~50 um mound of ~15 neutrophils (diseases §3.3)
+  MUNRO_N: 15,
+  MUNRO_S0: 0.25, // depth share in the SC of the shallowest tier; + MUNRO_DS x candidate v (successive parakeratotic tiers)
+  MUNRO_DS: 0.6,
   KOGOJ_A: Math.sqrt(1 / 20), // design: 20 spongiform pustules /mm^2 at kogoj 1
   KOGOJ_R_UM: 18,
   HYPHA_A: 0.04, // design: hyphal segments per 40 um cell of each SC layer boundary

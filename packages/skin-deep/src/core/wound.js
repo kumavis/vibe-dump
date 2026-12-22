@@ -11,6 +11,13 @@ import { getLayout } from './layout.js'
 const f32 = Math.fround
 /** Re-epithelialising sheet: 2-4 cells, 20-40 um (§5.3.4); 30 um used. */
 export const EPITHELIUM_SHEET_MM = 0.03
+/** Apposed-wound threshold (INT-open a): a cavity whose surface half width hw0 (at the path) is at most this is a
+ * closed / apposed wound (sutured laceration 0.01 mm, incision 0.025-0.075 mm; open laceration >= 0.2 mm even fully
+ * contracted, graze 2 mm, scratch 0.3 mm). Its narrow cleft fills with clot and the epithelial tongues meet at the
+ * SURFACE, beneath the scab / across the apposed edges (robbins "fuse in the midline beneath the surface scab";
+ * wounds §5 B/C "epithelium has sealed the surface over the incision"); they never line the cleft floor. Open
+ * wounds re-epithelialise over the (granulating) bed from the walls and appendage islands. */
+export const EPI_BRIDGE_HALF_MM = 0.1
 
 /** Closest point on the wound segment a-b: { cx, cy, u (distance, mm), t }. */
 export function closestOnPath(x, y, w) {
@@ -101,10 +108,38 @@ export function epithelialCover(x, y, u, hw0, w, fPath, f) {
   return false
 }
 
+/** Collagen level from which a FILLED wound bed (granulation 1) is drawn as (immature) scar (QC CUT-01). */
+export const SCAR_COLLAGEN = 0.6
+/**
+ * woundIsScar(f) -> bool: the SCAR fill class replaces the cavity (QC CUT-01; amends SPEC-ERRATA WP1a-6, which drew it
+ * from maturity 0.5 only, so a 30-day paper cut was still beefy-red granulation): collagen > 0 and either maturity >=
+ * 0.5, or a bed already filled with granulation (>= 0.999) whose collagen has reached SCAR_COLLAGEN. Incision ~10 d,
+ * sutured laceration ~2 wk, open laceration 21 d (bed full); immature-to-mature colour stays with `maturity`. GLSL twin
+ * `sd_woundIsScar` (core/glsl/wound.glsl.js); every other copy of the rule must call one of the two.
+ */
+export function woundIsScar(f) {
+  const w = f.wound
+  return w.collagen > 0 && (w.maturity >= 0.5 || (w.collagen >= SCAR_COLLAGEN && w.granulation >= 0.999))
+}
+
+/**
+ * Top of the 30 um epithelial sheet (the migration plane, INT-open a): a mature scar is covered at zTop; a dry wound
+ * re-epithelialises under its desiccated layer (bedZ - loss); an apposed wound (hw0 <= EPI_BRIDGE_HALF_MM) at the
+ * surface directly under the crust (crustBotZ, = zTop without one); an open moist wound on its bed (bedZ + sheet),
+ * never above zTop: a bed filled to the surface carries the sheet in its top 30 um (QC CUT-04).
+ * The GLSL twin is `sd_woundEpiTop` (core/glsl/wound.glsl.js); keep the branch order identical.
+ */
+export function epitheliumTop(scar, dry, bridged, zTop, bedZ, crustBotZ, loss) {
+  if (scar) return zTop
+  if (dry) return bedZ - loss
+  if (bridged) return crustBotZ
+  return Math.min(zTop, bedZ + EPITHELIUM_SHEET_MM)
+}
+
 /**
  * woundColumn(x, y, state, f?) -> { inFootprint, zTop, floorZ, granTopZ, clotTopZ, crustBotZ, desiccatedBotZ,
- * epiFront, covered } (JS only; bricks and probes). `epiFront` = lateral distance from the path at which each
- * wall's epithelial front stands (0 = closed).
+ * epiFront, covered, bridged, epiTopZ } (JS only; bricks and probes). `epiFront` = lateral distance from the path at
+ * which each wall's epithelial front stands (0 = closed); `epiTopZ` = top of the epithelial sheet where covered.
  */
 export function woundColumn(x, y, state, f = null, stack = null) {
   const w = state.wound
@@ -119,12 +154,16 @@ export function woundColumn(x, y, state, f = null, stack = null) {
   const inFootprint = dF >= 0
   const floorZ = inFootprint ? zTop - dF : zTop
   const granTopZ = zTop - (1 - f.wound.granulation) * cavityDepth(w, fPath)
-  // scar replaces the cavity once collagen > 0, as a class from maturity 0.5 (SPEC-ERRATA WP1a-6)
-  const scar = f.wound.collagen > 0 && f.wound.maturity >= 0.5
+  // scar replaces the cavity (SPEC-ERRATA WP1a-6 as amended by QC CUT-01)
+  const scar = woundIsScar(f)
   const bedZ = scar ? zTop : Math.max(floorZ, Math.min(zTop, granTopZ))
-  const clotTopZ = bedZ + (zTop - bedZ) * f.wound.clot * (1 - 0.5 * f.wound.retract)
+  // an apposed cleft is a thin fibrin seam between touching walls: its clot fills it to the surface (retraction
+  // shrinks an open wound's plug, not a sutured seam), the substrate the bridging epithelium crawls over (INT-open a)
+  const bridged = hw0 <= EPI_BRIDGE_HALF_MM
+  const clotTopZ = bedZ + (zTop - bedZ) * f.wound.clot * (bridged ? 1 : 1 - 0.5 * f.wound.retract)
   const crustBotZ = Math.max(floorZ, zTop - (f.wound.crustUm / 1000) * f.wound.crust)
-  const loss = f.wound.plane === 'dry' ? f.wound.depthLossUm / 1000 : 0
+  const dry = f.wound.plane === 'dry'
+  const loss = dry ? f.wound.depthLossUm / 1000 : 0
   return {
     inFootprint,
     scar,
@@ -135,6 +174,8 @@ export function woundColumn(x, y, state, f = null, stack = null) {
     clotTopZ,
     crustBotZ,
     desiccatedBotZ: bedZ - loss,
+    bridged,
+    epiTopZ: epitheliumTop(scar, dry, bridged, zTop, bedZ, crustBotZ, loss),
     epiFront: hw0 * (1 - f.wound.reepi),
     covered: inFootprint && epithelialCover(x, y, p.u, hw0, w, fPath, f),
     u: p.u,
@@ -158,7 +199,7 @@ function classify(z, c, f) {
   const dry = f.wound.plane === 'dry'
   const loss = dry ? f.wound.depthLossUm / 1000 : 0
   if (c.covered) {
-    const top = c.scar ? c.zTop : dry ? c.bedZ - loss : c.bedZ + EPITHELIUM_SHEET_MM
+    const top = c.epiTopZ
     if (z <= top && z >= top - EPITHELIUM_SHEET_MM) return WOUND_FILL.EPITHELIUM
   }
   if (loss > 0 && !c.scar && z <= c.bedZ && z >= c.bedZ - loss) return WOUND_FILL.DESICCATED

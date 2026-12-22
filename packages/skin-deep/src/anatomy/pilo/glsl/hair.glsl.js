@@ -89,7 +89,9 @@ attribute vec3 aTangent;
 attribute vec3 aLineCenter;
 attribute vec4 aHair;   // s (mm from the orifice along the hair, < 0 inside the canal), hair index, u = s / uncut length, mm to the natural tip
 attribute vec3 aHairB;  // kind (0 terminal, 1 vellus), true radius here (mm, area-equivalent), phi (rad around the shaft)
+attribute float aHairClub; // 1 on the unpigmented club end of a catagen / telogen shaft
 uniform float uSdpViewportPx;
+varying float vSdpClub;
 varying vec3 vSdpWorld;
 varying vec3 vSdpNormalV;
 varying vec3 vSdpTangentV;
@@ -103,6 +105,7 @@ void main() {
   vSdpHair = aHair;
   vSdpKind = aHairB.x;
   vSdpPhi = aHairB.z;
+  vSdpClub = aHairClub;
   if (uSdpFolB[i].w * uSdpFolC[i].w < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vSdpCoverage = 0.0; return; }
   float rigid = aHair.x >= 0.0 ? 1.0 : 0.0;
   vec3 c = sdp_posePoint(aLineCenter, i, 1.0, rigid);
@@ -140,12 +143,14 @@ uniform vec3 uHairRoot;
 uniform vec3 uHairMid;
 uniform vec3 uHairTip;
 uniform vec3 uHairVellus;
+uniform vec3 uHairClub;
 uniform vec3 uHairGlint;
 uniform vec3 uHairTrt;
 uniform vec3 uHairPheo;
 uniform vec2 uHairAlpha;      // vellus alpha, tip alpha (end of the last-mm taper)
 uniform vec4 uHairShade;      // roughness, shift R, shift TRT, back-scatter
 uniform vec4 uHairShade2;     // TRT strength, R strength, diffuse wrap, ambient
+uniform vec4 uHairShade3;     // edge glow (back-lit), core shade (front-lit), shadow-side floor, diffuse gain
 uniform vec4 uSdpMicro;       // microtome: axis (0 x, 1 y), pos, enabled
 uniform float uSdpTipFade;    // mm of alpha taper at the uncut tip
 uniform float uMmPerPx;       // shared (core): mm per CSS px at the viewport target
@@ -157,6 +162,7 @@ varying vec4 vSdpHair;
 varying float vSdpKind;
 varying float vSdpCoverage;
 varying float vSdpPhi;
+varying float vSdpClub;
 float sdp_h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
 ${HAIR_CLIP}
@@ -169,6 +175,8 @@ ${HAIR_CLIP}
   bool vellus = vSdpKind > 0.5;
   // root -> mid -> sun-bleached distal third (palette hairRoot / hairMid / hairTip); in the canal: root colour
   vec3 alb = vellus ? uHairVellus : (u <= 0.0 ? uHairRoot : mix(mix(uHairRoot, uHairMid, smoothstep(0.0, 0.22, u)), uHairTip, smoothstep(0.6, 0.9, u)));
+  // catagen / telogen: the club end is unpigmented keratin (palette hairClub), melanogenesis having stopped
+  alb = mix(alb, uHairClub, clamp(vSdpClub, 0.0, 1.0));
   // close zoom: imbricate cuticle scales every ${glf(0.001 * 7)} mm, free edges pointing to the tip; spindle cortex
   // cells (80 x 4 um) with sparse round pheomelanin granules seen through the translucent cuticle
   float pxScale = ${glf(0.007)} / max(uMmPerPx, 1e-7);
@@ -199,6 +207,9 @@ ${HAIR_CLIP}
   float expR = 2.0 / max(1e-3, rough * rough);
   float expT = expR * 0.35;
   vec3 col = vec3(0.0);
+  // across-fibre profile: 0 on the fibre axis as seen, 1 at its silhouette
+  float sdpEdge = 1.0 - clamp(abs(dot(N, V)), 0.0, 1.0);
+  float sdpRound = 1.0 - uHairShade3.y * sdpEdge * sdpEdge;
 #if NUM_DIR_LIGHTS > 0
   for (int k = 0; k < NUM_DIR_LIGHTS; k++) {
     vec3 L = directionalLights[k].direction;
@@ -208,13 +219,18 @@ ${HAIR_CLIP}
     float NL = dot(N, L);
     // Kajiya-Kay diffuse; a thin pale fibre also scatters light through itself (wrap), so it is not darker than
     // its albedo under the same light as the skin
-    float diff = mix(sinTL, 1.0, uHairShade2.z) * mix(0.55, 1.0, smoothstep(-0.5, 0.5, NL));
-    col += alb * lc * diff * RECIPROCAL_PI;
+    float diff = mix(sinTL, 1.0, uHairShade2.z) * mix(uHairShade3.z, 1.0, smoothstep(-0.5, 0.5, NL));
+    col += alb * lc * diff * sdpRound * uHairShade3.w * RECIPROCAL_PI;
     vec3 H = normalize(L + V);
     // R lobe (surface glint, shifted toward the root by the cuticle tilt)
     vec3 Tr = normalize(T + uHairShade.y * N);
     float hr = dot(Tr, H);
     float sR = pow(max(0.0, 1.0 - hr * hr), 0.5 * expR) * smoothstep(-0.2, 0.2, NL);
+    // azimuthal focus of the surface glint: a glossy cylinder shows it as a streak along the fibre, where the fibre's
+    // normal meets the half vector (not as a sheet across its whole width)
+    vec3 Hp = normalize(H - T * dot(T, H) + 1e-5);
+    float azR = clamp(dot(N, Hp), 0.0, 1.0);
+    sR *= 0.3 + 1.9 * azR * azR * azR * azR;
     // TRT lobe (light reflected inside the fibre: warm, broader)
     vec3 Tt = normalize(T + uHairShade.z * N);
     float ht = dot(Tt, H);
@@ -228,7 +244,8 @@ ${HAIR_CLIP}
     // back-scatter translucency (§5.7): a pale, low-melanin fibre lit from behind glows with the warm TRT tint
     float bs = pow(clamp(0.5 - 0.5 * dot(V, L), 0.0, 1.0), 2.0);
     col += lc * (uHairGlint * sR * uHairShade2.y + uHairTrt * alb * (sT * uHairShade2.x + tt) ) * 0.25;
-    col += lc * uHairTrt * alb * bs * uHairShade.w * RECIPROCAL_PI;
+    // the translucent cortex passes the light at the fibre's thin edges first: a bright rim, a quieter core
+    col += lc * uHairTrt * alb * bs * uHairShade.w * (1.0 + uHairShade3.x * sdpEdge * sdpEdge) * RECIPROCAL_PI;
   }
 #endif
 #if NUM_HEMI_LIGHTS > 0

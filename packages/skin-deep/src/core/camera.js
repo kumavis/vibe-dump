@@ -274,18 +274,32 @@ export function createCameraRig(ctx) {
     return true
   }
 
-  /** After a zoom-in with the target buried in tissue, move the target forward to the visible boundary on the
-   * view ray (camera unchanged), so zoom-to-cursor can keep approaching the surface instead of stalling at the
-   * buried target's depth. Also keeps the H / mmPerPx readout at the plane actually being looked at. */
+  /** After a zoom with the target buried in tissue, move the target forward to the visible boundary on the view ray
+   * (camera unchanged), so zoom-to-cursor can keep approaching the surface instead of stalling at the buried target's
+   * depth. With the target floating in AIR in front of the tissue (zoom-to-cursor places it `newRadius` ahead of the
+   * camera, off the face it was on; QC UX-1), move it onto the first tissue hit beyond it on the same ray: dolly then
+   * approaches the face, and H / mmPerPx / the scale bar describe the plane actually being looked at (they were
+   * computed at the air target, up to ~30x off at the minimum zoom). */
   function retarget() {
     const t = controls.target
-    if (!solid.inside(t.x, t.y, t.z)) return
     const o = camera.position.toArray()
     const fwd = t.clone().sub(camera.position)
     const d = fwd.length()
+    if (!(d > 1e-9)) return
     fwd.divideScalar(d)
-    const s = solid.crossing(o, fwd.toArray(), 0, d, true, Math.max(2e-4, d * 0.002))
-    if (s !== null && s < 0.5 * d) controls.target.copy(camera.position).addScaledVector(fwd, Math.max(MIN_D, s))
+    const f = fwd.toArray()
+    if (solid.inside(t.x, t.y, t.z)) {
+      const s = solid.crossing(o, f, 0, d, true, Math.max(2e-4, d * 0.002))
+      if (s !== null && s < 0.5 * d) controls.target.copy(camera.position).addScaledVector(fwd, Math.max(MIN_D, s))
+      return
+    }
+    const span = rayBox(o, f, solid.zTopMax)
+    if (!span || span[1] <= d) return
+    // search a bounded stretch beyond the target (a face a few radii away), about 1-2 % of d per step
+    const t0 = Math.max(d, span[0])
+    const t1 = Math.min(span[1], d * 10 + 0.2)
+    const s = solid.crossing(o, f, t0, t1, true, Math.max(2e-4, d * 0.015))
+    if (s !== null && s > d) controls.target.copy(camera.position).addScaledVector(fwd, s)
   }
 
   /** dBlock (§5.7): distance from the camera to the block solid, conservative near the relief. The block is the
@@ -386,6 +400,15 @@ export function createCameraRig(ctx) {
     // auto-camera off (#toggle-autocam, §5.12 / §5.10 rule 4) stops every automatic move, the stops pose included
     if (autoCamera() && eng?.current?.def && eng.stopsBlend()) applyStopsCamera()
     magDirty = true
+  })
+  // an explicit time change (scrub, stop tick, [ / ] keys; the test API's setTime) is a request to see that moment:
+  // on a stops clock it lifts the hold of an earlier camera gesture and flies to the stop's pose (QC UX-21: after a
+  // preset, re-selecting stop 1 left the Cell close-up under the "1 cm cube" caption). The 5 s user hold still
+  // governs automatic keyframe flights during Play.
+  ctx.bus.on(EVENTS.TIME_SET, () => {
+    stopsSuspendedAt = -1
+    const eng = ctx.engine
+    if (autoCamera() && eng?.current?.def && eng.stopsBlend()) applyStopsCamera()
   })
   ctx.bus.on(EVENTS.SCENARIO_KEYFRAME, ({ kf }) => {
     const eng = ctx.engine
@@ -525,6 +548,7 @@ export function createCameraRig(ctx) {
       controls.rotateSpeed = lastD < 0.5 ? 0.4 : 0.6 // §5.7
       controls.update()
       // OrbitControls applies wheel / pinch zoom inside its event handlers, so compare with the last frame
+      // (zoom-to-cursor may also have moved the target into the air in front of a face: retarget handles both)
       const d1 = camera.position.distanceTo(controls.target)
       if (d1 < lastD * 0.999 && !glass()) retarget()
     }

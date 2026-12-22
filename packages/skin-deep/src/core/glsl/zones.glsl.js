@@ -2,12 +2,23 @@
 // of core/zones.js `sampleZonesPacked` (`ZoneF sd_sampleZones(vec2 xy)`), plus `float sd_follicleBumps(vec2)`
 // (twin of core/bumps.js; defined here so sd_layers can call it, include order §5.1).
 
-import { ZONEF_GLSL, MASK_TEXEL, META_TEXEL, ROW5 } from '../pack.js'
+import { ZONEF_GLSL, MASK_TEXEL, META_TEXEL, ROW5, ZONEF_SLOTS, ZONEF_ENUM, ZONEF_ELEV, slotTexel } from '../pack.js'
 import { ZONE_MASK } from '../contract.js'
 import { PAPULE_RADIUS_MM, PAPULE_HEIGHT_UM } from '../bumps.js'
 import { glf } from './hash.glsl.js'
 
 export { ZONEF_GLSL }
+
+const vec4Of = (mask, slot) => `vec4(${[0, 1, 2, 3].map((k) => (mask[slot * 4 + k] ? '1.0' : '0.0')).join(', ')})`
+const anyOf = (mask, slot) => [0, 1, 2, 3].some((k) => mask[slot * 4 + k])
+const ZERO_INIT = Array.from({ length: ZONEF_SLOTS }, (_, k) => `  f.v[${k}] = sd_stateTexel(0, ${slotTexel(k)});`).join('\n')
+const ZONE_BLEND = Array.from({ length: ZONEF_SLOTS }, (_, k) => {
+  const lines = [`    v = sd_stateTexel(z, ${slotTexel(k)});`]
+  if (anyOf(ZONEF_ELEV, k)) lines.push(`    v *= mix(vec4(1.0), vec4(elev), ${vec4Of(ZONEF_ELEV, k)});`)
+  if (anyOf(ZONEF_ENUM, k)) lines.push(`    f.v[${k}] = mix(f.v[${k}] + (v - f.v[${k}]) * w, w > 0.5 ? v : f.v[${k}], ${vec4Of(ZONEF_ENUM, k)});`)
+  else lines.push(`    f.v[${k}] = f.v[${k}] + (v - f.v[${k}]) * w;`)
+  return lines.join('\n')
+}).join('\n')
 
 export const ZONES_GLSL = /* glsl */ `
 // ---- skin-deep zones (core/glsl/zones.glsl.js) ----
@@ -80,22 +91,20 @@ float sd_zoneWeight(int z, vec2 xy, out float elev) {
   return w;
 }
 
-// TissueFields at xy: Z0, then each active zone lerped in authored order; enum slots switch at w > 0.5 (§5.5)
+// TissueFields at xy: Z0, then each active zone lerped in authored order; enum slots switch at w > 0.5 (§5.5).
+// The slot loop is unrolled at generation time (constant slot indices, no per-slot table lookups; slots without an
+// enum / elevation channel skip those no-op mixes, which were exact identities): under SwiftShader the dynamically
+// indexed ZoneF array kept every slot in memory, and per-fragment zone sampling dominates zoned views (INT-open b).
 ZoneF sd_sampleZones(vec2 xy) {
   ZoneF f;
-  for (int s = 0; s < SD_ZONEF_SLOTS; s++) f.v[s] = sd_stateTexel(0, sd_slotTexel(s));
+${ZERO_INIT}
   for (int z = 1; z < 5; z++) {
     if (sd_stateTexel(z, ${META_TEXEL}).z < 0.5) continue;
     float elev;
     float w = sd_zoneWeight(z, xy, elev);
     if (w <= 0.0) continue;
-    for (int s = 0; s < SD_ZONEF_SLOTS; s++) {
-      vec4 v = sd_stateTexel(z, sd_slotTexel(s));
-      v *= mix(vec4(1.0), vec4(elev), SD_ZONEF_ELEV[s]); // 'elev' slots carry the zone's dome profile
-      vec4 lerped = f.v[s] + (v - f.v[s]) * w;
-      vec4 switched = w > 0.5 ? v : f.v[s];
-      f.v[s] = mix(lerped, switched, SD_ZONEF_ENUM[s]);
-    }
+    vec4 v;
+${ZONE_BLEND}
   }
   return f;
 }

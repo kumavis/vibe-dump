@@ -17,7 +17,7 @@ import { surfaceHeight, layerStackF, nearestPapilla, papillaCell, dejAmplitudeUm
 import { PAPILLA } from '../core/relief.js'
 import { pcg3d } from '../core/rng.js'
 import { sampleTissue } from '../core/zones.js'
-import { createMesher, createTiledMesher, mapToLive, vec } from './tube.js'
+import { createMesher, createTiledMesher, mapToLive, vec, smoothRing } from './tube.js'
 import { tubeMaterial, tileMeshes, prelude, bindUniforms, afterCommon } from './materials.js'
 import { projectToSeptum, SAT_ZSCALE } from './hypodermis.js'
 
@@ -321,11 +321,11 @@ const LOOP_CAPACITY = [100, 700, 1600]
 function buildLoops(ctx, group) {
   const tier = ctx.tier ?? 0
   const cap = LOOP_CAPACITY[tier]
-  const geo = tier === 0 ? loopTemplate(4, 6, 3) : loopTemplate(8, 10, 6)
+  const geo = tier === 0 ? loopTemplate(4, 6, 4) : loopTemplate(10, 14, 8) // round limbs, a smooth hairpin (QC A15)
   const papAttr = new InstancedBufferAttribute(new Float32Array(cap * 4), 4)
   papAttr.setUsage(DynamicDrawUsage)
   geo.setAttribute('aPap', papAttr)
-  const mat = new MeshStandardMaterial({ color: new Color(LIVING.capillary.hex), roughness: 0.4, clippingPlanes: ctx.clipPlanes })
+  const mat = new MeshStandardMaterial({ color: new Color(LIVING.capillary.hex), roughness: 0.6, clippingPlanes: ctx.clipPlanes })
   const pre = prelude({ stage: 'vertex' })
   const art = new Color(LIVING.capillary.hex)
   const ven = new Color(LIVING.venule.hex).lerp(art, 0.5)
@@ -411,7 +411,7 @@ function buildLoops(ctx, group) {
  * networks are split into 3 x 3 tiles so frustum culling draws only what a viewport sees. */
 export function buildVessels(ctx, group, data) {
   const tier = ctx.tier ?? 0
-  const tess = [{ radial: 3, radialLarge: 6 }, { radial: 5, radialLarge: 8 }, { radial: 6, radialLarge: 10 }][tier]
+  const tess = [{ radial: 3, radialLarge: 6 }, { radial: 6, radialLarge: 10 }, { radial: 8, radialLarge: 14 }][tier]
   const supM = createTiledMesher(tess)
   const deepM = createTiledMesher(tess)
   const art = LIVING.arteriole.hex
@@ -425,9 +425,9 @@ export function buildVessels(ctx, group, data) {
     vertM.tube(p.artFeeder, DEEP_A_R, { color: art, dil: 3, extend: DEEP_A_R })
     vertM.tube(p.venFeeder, DEEP_V_R, { color: ven, dil: 3, extend: DEEP_V_R })
   }
-  const basketM = createMesher({ radial: 3 })
+  const basketM = createMesher({ radial: tier === 0 ? 3 : 5 })
   for (const b of data.baskets) {
-    for (const ring of b.rings) basketM.tube(ring, CAP_A_R, { color: LIVING.capillary.hex, dil: 1 })
+    for (const ring of b.rings) basketM.tube(tier === 0 ? ring : smoothRing(ring, 3), CAP_A_R, { color: LIVING.capillary.hex, dil: 1 })
     for (const l of b.longi) basketM.tube(l, CAP_A_R, { color: LIVING.capillary.hex, dil: 1 })
   }
   const veinM = createMesher({ radial: tier === 0 ? 12 : 20 })

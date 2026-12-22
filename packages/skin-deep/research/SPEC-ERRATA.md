@@ -1370,7 +1370,7 @@ row or count changed.
   the notice now sits above the preset bar, the toggle row hangs below the magnifier frame (wrapping, right
   aligned), and the docked magnifier starts below the scale bar's row (the scale bar, up to ~250 px wide, covered the
   inset's left part and its `x N` badge).
-- **INT-open (for the lead; not fixed).** (a) MEDICAL, core wound model: `woundFillAt` / `sd_woundFill` lays the
+- **INT-open (for the lead; not fixed).** [QC: (a), (b), (f) Glass pick and (g) closed, see `## QC` below.] (a) MEDICAL, core wound model: `woundFillAt` / `sd_woundFill` lays the
   EPITHELIUM sheet on the cavity BED, so a sutured laceration at 3 d shows (and `CUT.front` labels) "migrating
   epidermis" 3.8 mm deep in the superficial fascia; a closed deep wound re-epithelialises at the surface under the
   clot/crust. Needs a WP1 JS + GLSL change with parity. (b) WP2-R12 frame cost: zoned wound views render at ~1-1.3 s
@@ -1380,3 +1380,624 @@ row or count changed.
   0.29 at 48 h) read faintly at H 9-12; the AK patch at year 2 is subtle. (f) WP2-1 skin colour dE 5.5 and WP2-9 Glass
   pick remain (check-wp2 warnings). (g) Magnifier scale-bar label can overflow the 156 px mobile inset ("200 um"
   wraps outside the frame).
+
+## QC (2026-12-21): INT-open (a), (b), (f), (g) closed by the core engineer
+
+Checks green after the changes: `node tools/parity.mjs --gl` (123,742/123,742; 6 new), `check-wp2` (123; `--browser`
+144 passed, 1 warning = WP2-1 colour, the Glass-pick warning is gone), `check-wp3` (932), `check-wp4` (47), `check-wp5`
+(2,389), `check-wp6` (3,123), `check-wp7` (4,466), `check-wp8` (911; 10 new), `npx vite build`, `tools/smoke.mjs --quick
+--only cut-scratch,cut-incision,cut-laceration,cut-care-compare` (88/88, 338 s, 28 programs, no recompiles). No §2 value,
+FIELDS range, PACK slot, palette row or scenario track changed.
+
+- **QC-1 (INT-open a, MEDICAL; core/wound.js + glsl/wound.glsl.js, anatomy/glsl/section.glsl.js, skin-light.glsl.js,
+  scenarios/cut-shared.js).** The migration plane of the 30 um epithelial sheet now depends on the kind of wound, in one
+  place: `epitheliumTop(scar, dry, bridged, zTop, bedZ, crustBotZ, loss)` (JS) / `sd_woundEpiTop` (GLSL), branch order
+  scar -> dry -> apposed -> open. A wound is **apposed** when its surface half width at the path `hw0 <=
+  EPI_BRIDGE_HALF_MM` (0.1 mm): sutured laceration 0.01 mm, incision 0.025 / 0.075 mm; the open laceration stays >= 0.2
+  mm even fully contracted (around-arm 21 d), the scratch 0.3 mm, the graze 2 mm, so no other wound changes class. An
+  apposed wound re-epithelialises at the SURFACE across the touching edges, directly under the crust (`crustBotZ`, =
+  zTop without one): "the tongues fuse in the midline beneath the surface scab" (robbins; wounds.md §5 B 24-48 h, C
+  "48-72 h sutured: epithelium has sealed the surface over the incision"). An open moist wound keeps the sheet on its
+  (granulating) bed from the walls and appendage islands; a dry one keeps it under the desiccated layer; a mature scar at
+  zTop (all unchanged). Consequence: the sutured laceration at 3 d no longer shows "Migrating epidermis" 3.8-4 mm deep
+  in the superficial fascia; the incision's bridge at 36 h lies at 60-90 um, under the 60 um crust.
+  Second, medically coupled: an apposed cleft is a thin fibrin seam between touching walls, so its clot fills it **to the
+  surface** (`clotTopZ` ignores `wound.retract` when apposed; retraction still shrinks the open wound's plug). Before,
+  the sutured laceration kept an empty 1 mm void (CAVITY) under the bridge for 3 days, i.e. the new epithelium had no
+  substrate to crawl over. `woundColumn` gains `bridged` and `epiTopZ`; `CUT.front` (label "Migrating epidermis") now
+  stands at `epiTopZ - 15 um` at the front, so it follows the sheet in every wound kind.
+  Parity: the GL state's former dry woundBand zone Z4 is now an apposed, moist, crusted disc (x 3.2-5) authored after the
+  scar blob, its dry/crust/granulation fields moved onto Z1 (x < 0.5); 1 in 2 wound points is aimed at a fill band (was 1
+  in 8, + CRUST) and 1 in 16 into the apposed sheet; a new check requires >= 1 GPU-compared EPITHELIUM point in an
+  apposed column. JS checks: sutured sheet at 0-30 um (no crust) / 60-90 um (crust), never on the 4 mm floor; seam clot
+  to zTop; open sheet on the bed. check-wp8: sutured laceration 3 d and 5 d (both directions) sheet within 35 um of the
+  surface; `CUT.front` 15 um deep at 3 d; incision 36 h bridge directly under the crust; open laceration 10 d front on
+  the bed beside the wall (1.74 mm).
+  Screens (tier 1, Layers H 0.75 and Epidermis H 0.16 on the -x exit face, along-arm): sutured 3 d = dark-red fibrin
+  seam to the top, a beige 30 um bridge cap across the 20 um gap, label at the bridge; 10 d and 6 wk = bridge over the
+  granulating seam (red; SCAR class only from maturity 0.5 at 90 d, unchanged). Open 3 d / 10 d / 6 wk (H 4 and wall
+  H 0.75): clot plug over the rising granulation, the front on the granulation at the wall at 10 d, flush epithelialised
+  red granulation at 6 wk. Incision 36 h (H 0.3): crust, bridge directly beneath, clot below - the textbook picture.
+  Known, not changed: in the OPEN deep laceration the sheet also follows the steep U wall columns down to the
+  granulation (1.7 mm at 10 d); a margin "epiboly" profile would be a scenario-level refinement.
+- **QC-2 (INT-open b; core/glsl/zones.glsl.js).** `sd_sampleZones` now unrolls its 25-slot loop at generation time
+  (constant `f.v[k]` indices and texels; slots with no enum / elevation channel skip those mixes, which were exact
+  identities, so the GLSL is value-identical: GPU parity unchanged at <= 2.7e-6 mm). Under SwiftShader the dynamically
+  indexed ZoneF array lived in memory; zone sampling per fragment was ~50 ms per active zone at tier 0. Same view
+  (laceration main keyframe, H 9, tier 0, render scale 0.5, no magnifier): cut-laceration 355 -> 147 ms/frame,
+  care-wash (3 zones) 235 -> 135, anatomy tour (Z0 only) 130 -> 115; tier-1 zoned close-ups (scale 0.75, 1280 x 800)
+  2.1-6.5 s -> 1.0-2.0 s. Boot 14.8 s, section compile and program count unchanged. WP2-R12's per-vertex ZoneF subset
+  remains the next step if more is needed.
+- **QC-3 (INT-open f / WP2-9; core/pick.js).** In Glass mode the analytic shell is translucent: providers are offered
+  the ray to the block's far side (`rayBox` exit) and any provider hit beats the shell, which stays the fallback; hits in
+  the microtome's removed half are skipped. check-wp2 `--browser`: Glass-mode pick at VEIN0 returns `WP2 VEIN0` (was the
+  shell). Outside Glass nothing changes. WP2-1 skin colour (dE 5.5) is not touched here.
+- **QC-4 (INT-open g; ui/scalebar.js, ui/magnifier.js, ui/style.css).** `createScaleBar` takes `maxPx` (number or
+  function, default 200); the magnifier passes `inset width - 8 - 72 px` (label room), clamped 24-200, and its label no
+  longer wraps. At 390 x 844 (touch, DPR 2) the inset is 156 px and its bar + label end at 346 / 326 px inside the
+  382 px frame edge (care-sunscreen "50 um", laceration "100 um"); desktop insets keep the 200 px bar.
+- INT-open (c) bundle size, (d) tier-0 cell program and (e) weak macro signals are not addressed here.
+
+## QC (2026-12-21): scenario findings closed by the scenario engineer (src/scenarios/**, tools/check-wp6|7|8.mjs)
+
+Checks after the changes: `check-wp6` 3,122 (25 new, section 5c), `check-wp7` 4,530 (new caption-vs-gauge sweeps),
+`check-wp8` 958 (37 new), `check-wp5` 2,409 (tour stops tagged `QC`), `parity.mjs` 123,709/123,709, `npx vite build`,
+`smoke.mjs --quick` on the touched scenarios (see below). Screens at tier 1 (1280 x 800, quality high).
+
+**Conditions.**
+- **F1 / UX-3 (cond-ak-scc).** Invasion (bm, depthMm, nests, pearls, exoUm, ulcer) now starts at a new keyframe at
+  year 7.5 ("The membrane gives way: tongues of tumour push down into the dermis.") and reaches the §4.2.5 year-8 values
+  unchanged. The year-7 in-situ caption is never shown over bm < 1 or a non-zero invasion gauge (check-wp7 sweeps 1,602
+  frames of both variants).
+- **F2 / UX-3 (cond-melanoma).** Depth holds 0 (Tis) through a 6-month radial phase; keyframes are inserted at every
+  live AJCC change (computed by bisection on the same tracks): month 6 microinvasion, 15.1 T1b, 18.0 T2a, 27.3 T3a,
+  30.0 ulceration T3b, 33.1 T4b. All §4.2.6 captions and values at months 0/12/24/36 are unchanged; check-wp7 asserts
+  that every staged caption equals the live `ajcc-t` gauge over 401 frames.
+- **F6 (cond-psoriasis).** The two tagged cells are centred ON the radial face (y = -5, 1 um spawn box) so the cut
+  face slices them; the race keyframe frames both at H 0.55 face-on (x = 1, d 0.1) and the treatment keyframes return
+  to the plaque view. Two day counters (`race-Z0`, `race-Z1`) show each cell's progress. WP4: a halo / depthTest-off
+  draw of kind 13 (as the Breslow probe) would make them read at a glance.
+- **F23 (cond-psoriasis; SPEC §4.2.1 caption amended).** The race compares like with like: Weinstein & Van Scott 1965
+  transit, 28 d normal vs 4 d plaque (diseases §0, §3.3, high). The caption reads "Same journey: 28 days in normal
+  skin, 4 days in the plaque."; Z0 `epi.transitDays` 28 in this scenario. `anatomy.js epidermalTurnoverDays` (40 d,
+  total turnover, hoath2003) is unchanged and still drives the tour's "about 40 days".
+- **F13 (cond-ak-scc).** Background pigment 0.25 'lentigo' so the 0.3 mottling applies; the three lentigines at
+  0.9-1.0. Still faint at block zoom: **WP2 request** below.
+- **F22 (cond-ak-scc cryotherapy).** Blister 400 um at +1 d, 300 at +3 d, flat by +6 d under a serous crust
+  (120 um at +6 d, shed by +17 d); keyframes at +4 d ("dries into a crust") and +7 d ("new epidermis grows in from the
+  edges and follicles"); the §4.2.5 +21 d caption stays. A regrowing sheet needs a wound path; not drawn.
+- **F25.** Naevus pigment held at 0.6 to age 40 (fading to the §4.2.6 0.3 by 50). Contact-dermatitis PIH stays at the
+  §4.2.2 "faint" 0.15. Both still read weakly: **WP2 request** below.
+- **UX-11 (cond-tinea).** From week 3 the camera frames the active edge where it crosses the block (r 15 mm at week 3,
+  r 21 mm at week 6; steeper view, H 7-9). Note: the auditor's "the edge has left the block" is not so: at r 19 mm the
+  ring still crosses the block diagonally (block distances 13.3-26.4 mm); it leaves at week 8.7 untreated.
+- **UX-15.** On-model chips: `ak-2mm-line` ("2 mm: high-risk depth") and `mel-t-lines` ("Lines at 0.8, 1, 2 and 4 mm:
+  AJCC T limits"), scenario-only label ids anchored on the lines (`makeFaceDepthLines().pointOn`) and highlighted while
+  drawn; the `breslow` chip may show up to H 12 (the main view is H 9).
+
+**Skin care.**
+- **SC-09.** `SC_FACE_MAG(x)` = `face:-y:x=..:d=0.012`, face-on, H 0.06 for care-wash (x -0.6 / toggle +0.6) and winter
+  (x 0.3); the top-down SC view is kept as a toggle option in winter ("From above"; a third button crowded the care-wash inset); pins moved.
+- **SC-13.** care-retinoid main view `[0.5, -3, -0.5]`, default direction, H 5 (surface and radial face).
+- **SC-14.** twenty-summers Z3 AK: erythema 0.35 x growth with LR-15 vessel coupling; a scenario-only `tw-ak` chip
+  ("Actinic keratosis") highlighted from ~year 17. The adherent scale's rendering (rough, yellow-white plaques) is WP2.
+- **SC-15.** Winter flakes `[[T_APPLY, 0.35], [+1 h, 0.08], [+24 h, 0.15], [T_END, 0]]` for every product; occlusive
+  swelling 1.1 at +1 h, 1.05 at +24 h.
+- **SC-16.** Summer keyframe at 1 June + 14 d (MMP 1); its inset on the papillary dermis (d 0.12, H 0.25); MMP-scissor
+  boxes straddle the radial face (y -5.004..-4.996). Dropping collagen fibrils while `dermis.mmp` > 0 is **WP4**.
+- **SC-18.** Both sunscreen films (and their `spf` leaf) wear off over 8 h after the last sun; kind 'none' after.
+- **SC-19.** CPD gauge label "formed so far" during the exposure, "still unrepaired" after (% of the day's total);
+  sunburn cells ramp from +6 h (skincare §3b "appear 8 h, peak 24 h").
+- **SC-20.** care-wash micelle / steam emitters `from: 1`; care-retinoid gains a TEWL-proportional vapour emitter
+  (its absolute allocation is SC-02, WP4).
+- **UX-9.** `SPLIT_VIEW(d, H)` = the radial face across the Z1 | Z2 boundary (x = 0), face-on, H 0.4-1.0: the main view
+  of care-wash's cellular keyframes (wash, dry, 30 min, 3 h, day 12), care-sunscreen's film keyframes, twenty-summers'
+  summer and year 10; block views stay for set-up, day-5 irritation, +24 h redness, year 0/20. The magnifier keeps the
+  cell close-up. Conditions keep their H 6-9 lesion views (the lesions are 5-8 mm macro objects) with cell insets.
+
+**Cuts.**
+- **CUT-02 (cut-incision; SPEC §4.3.2 amended).** The band zone no longer writes `dermis.scar` / `dermis.elastic`
+  (zone fields shade the whole 1.2 mm dermal column); the 0.35 mm cleft's SCAR fill class is the scar (wounds §7 B).
+  check-wp8 asserts SCAR only above 0.35 mm and no zone with `dermis.scar` > 0. **Core request:** a zone-level scar
+  depth (e.g. honour `wound.depthMm` for `dermis.scar` inside a woundBand) would let a band show "scar 1" truthfully.
+- **CUT-05.** Incision tensile = §4.3.2 points on the §2.8 curve (`REPAIR.tensilePairs`): 60 d 48 %, 90 d 70 % as the
+  laceration.
+- **CUT-06.** Open laceration: retraction relaxes (0.3 at 10 min, 0.1 at 1 h, 0 at 24 h) so the plug stays at the
+  surface, and a 0.4 mm dark scab (`wound.crust`) covers it from 24 h to 14 d, shed by 21 d. The plane stays 'moist':
+  the sheet runs on the bed under clot and scab, the textbook position (a 'dry' plane would mean desiccated dermis).
+- **CUT-10.** Dry graze clot dries into the scab by 24 h (no red flecks after shedding); regen 0.95 at 14 d. **Core
+  (task CUT-04 family):** the empty pit over healed dry epithelium is `epitheliumTop` (min(bedZ, zTop)).
+- **CUT-11 (SPEC-ERRATA WP8-5 / WP8-R1 superseded).** The hypertrophic variant is ONE scar zone Z2: from 21 d it widens
+  from the 1 mm line to the 3 mm original wound and rises as a cos^2 dome (1500 um at 6-12 wk, 1000 at 365 d), hairless
+  across its width (hairs beside it kept), reliefDepth 0, gloss 0.45, erythema 0.7. No zone Z3.
+- **CUT-12 (SPEC §4.3.1 amended).** Scratch weal `extraElevUm` 20 (15 at 1 h): with the dermal oedema the total is
+  ~0.1 mm (was 186 um); 'dome' profile, feather 0.5.
+- **CUT-13.** The scratch registers its crust as "Serous crust: dried plasma ... no blood was lost" (cut-shared
+  `registerLabels` row `def`).
+- **CUT-15.** PIH on the 0.6 mm line (zone Z2, 0.55 at 28 d) plus the faint 0.25 band halo.
+- **CUT-18.** Sutured scar line erythema 0.6-0.7 from 5 to 21 d and a 40 um dermal rise at 21 d ('dome').
+- **UX-17.** Every cut keyframe has a caption (incision 2 h / 10 d / 30 d, laceration, scratch, care-compare).
+
+**Anatomy tour (SPEC §4.0 view column amended for stops 3, 4, 5, 6, 11, 12; check-wp5 accepts QC-tagged stops).**
+Stop 3 `face:-y:x=0:d=0.75` H 1.8. Stop 4 `F03.mid` H 2.4, Glass, side-on to the lay plane from the radial side.
+Stop 5 `F08.mid` H 0.6, no Glass, microtome y = -2.18 through the club, face-on to the cut. Stop 6 `F01.bulge` H 1.2,
+microtome y = 0.5 through the arrector pili, face-on to the cut (goosebump state unchanged). Stop 11 the SC in section
+(`face:-y:x=0.3:d=0.009`, H 0.05, face-on). Stop 12 face-on. Pins follow.
+
+**Requests to other areas.**
+- **WP2 (anatomy shading):** lentigo (F13), naevus (F25), PIH (F25, CUT-15) colours are too close to the tanned skin
+  (#A9764F x 0.92 vs #B48765): a solar lentigo / junctional naevus should read >= dE 10 at the amounts used. Adherent
+  scale (`scaleKind` 'adherent') as raised yellow-white plaques over the erythema (SC-14, F12).
+- **WP4 (micro):** tagged-cell halo (F6); collagen fibril loss under `dermis.mmp` (SC-16).
+- **WP5 (zone overlay, UX-7):** the zone-border contour is drawn down the cut faces through the whole block depth, so
+  the incision's 0.15 mm scar band reads as two lines from the surface to the fat (screen: incision 365 d), the very
+  full-thickness impression CUT-02 removed. Draw zone borders on the top surface only (or stop them at the zone's
+  effective depth).
+- Screens after the changes (tier 1): the open laceration has its dark scab over a surface-level plug at 1 d; the
+  hypertrophic scar is one smooth red glossy dome; the incision scar is the 0.35 mm V only; melanoma / AK captions agree
+  with the gauges; tour stops 3, 5, 6, 11 show their subjects (stop 6: the arrector pili in section with its chip).
+  Still weak at block zoom, all WP2 colour: lentigines (F13), mole (F25), PIH (F25, CUT-15), the tinea ring's
+  erythema at H 7 (UX-11), the AK patch's erythema under its whitening scale (SC-14), the dry graze's furrow pits at
+  14 d (CUT-10 core part).
+
+## QC (2026-12-21, round 2): core engineer (src/core/**, main.js, data/anatomy.js, palette.js, style.js, parity, smoke)
+
+Findings A1, F4, CUT-01, CUT-04, CUT-14, A10, UX-1, UX-21 (all fixed; none rejected). No §2 value, FIELDS range or
+PACK slot changed; one palette row added (`scarMatureSection`); `CONTRACT_VERSION` unchanged (the layer-stack change is
+internal to `layerStackF` / `sd_layers`, whose signatures and LayerStack fields are unchanged).
+
+- **QC-R2-1 (A1, critical; MEDICAL; core/relief.js, layers.js, glsl/layers.glsl.js, tools/parity.mjs).** Confirmed:
+  dermBot = relief - 1.275 and everything above rode the full furrow relief, so the DEJ, the papillary/reticular border
+  (0.225) and the dermis-fat border (1.275) all carried the 45-78 um surface V notches, and the §5.3.2 smoothstep left
+  every papilla top flat for r < r0 - w. Now (supersedes the §5.3.3 pseudo-code line "dermBot = surfaceHeight - 1.275"
+  and §5.3.2's profile; the §2 values are unchanged):
+  (a) `zTop` is computed exactly as before (full relief; the surface does not change by one ulp of design).
+  (b) `dejMid` follows only `dejRelief(x, y)`: a broad, round-bottomed trough under each furrow, 0.7 x the furrow depth
+  and 2 x its width (primary 31.5 um deep, 100 um wide), profile (1 - (d/hw)^2)^2, primary and secondary families,
+  analytic mean subtracted (mean 0). The viable epidermis absorbs `rel - relD`. I did not use the auditor's example
+  (0.5 x depth, 3 x width): measured on 60,000 baseline points it leaves papilla tips under furrow nodes with < 5 um of
+  viable epidermis (0-4.5 um minimum); 0.7 / 2 keeps it >= 20.6 um (0.06 % of the area < 25 um) and the epidermis
+  <= 131 um at trough flanks beside nodes (0.33 % > 110 um), area means 75.0 / 57.0 um. A smooth guard (polynomial
+  smooth-min, `MIN_VIABLE_UM` 15) bends the trough only in thin-epidermis / tall-rete states (inactive at baseline).
+  (c) The papillary/reticular border is flat at dermBot + reticular (+ its share of dermal elevation / oedema); it bends
+  smoothly down (`MIN_PAPILLARY_UM` 10 below the deepest rete) only where a furrow trough meets psoriasis-depth rete.
+  dermBot is flat at -1.275 (the hypodermis meshes already drew it flat).
+  (d) Papilla profile (with F4): r is a smooth-min (k = 0.35 a, 9 taps in a fixed order) distance for the dome shape, so
+  rete bottoms have no Voronoi crease; low regularity uses S(u) = a u + (3 - 2a) u^2 + (a - 2) u^3 (u = r^2, a = 1.0556):
+  a rounded paraboloid papilla tip (no plateau), round-bottomed rete. Tips stay exactly +A, rete reach -A, area mean
+  offset 0 at every regularity (fitted).
+  Parity: `deepFixed` now checks dermBot = -1.275 exactly; "papilla tips 55 +/- 1 um" became "offset exactly +A at
+  every lattice centre" + "55 +/- 3 um below the surface on average"; "epidermis 75 um from the DEJ midline" is an area
+  mean (+/- 0.5); "rete tips 95" became "offset reaches -A"; new: DEJ trough mean 0, borders flat at baseline, viable
+  >= 18 um and epidermis <= 140 um everywhere at baseline, no DEJ cusps (second difference <= 0.5 um over 1 um steps;
+  a furrow V gives ~5). GPU parity unchanged in tolerance (123,754/123,754).
+  Screens (core-fix/before|after, tier 1): `dej-face` (H 0.5, face-on): the DEJ V spikes under every furrow and the
+  notched pink/grey border are gone; a gently wavy DEJ with broad shallow dips under the furrows over a straight border.
+  `dermbot-face` (H 0.8 at 1.25 mm): the V "drips" into the fat are gone (straight dermis-fat border).
+- **QC-R2-2 (F4, major; MEDICAL; same files).** The wedge rete were (i) the shared smoothstep's lack of a dome and (ii)
+  in a first attempt, the smooth-min distance narrowing every rete along the Voronoi edges into a point. The club
+  shape (regularity -> 1) uses the NEAREST-centre distance: S = 0.8 smoothstep(r0 - 0.1, r0 + 0.1, r) + 0.2
+  smoothstep(0, 0.9, r), r0 = 0.7116 fitted for mean 0: near-vertical walls (rete and papillae of near-constant width),
+  a domed papilla apex (~25-30 um cap under the 25 um suprapapillary plate) and flat, round-cornered rete bottoms. The
+  two shapes blend by smoothstep(0.3, 1, regularity), so the baseline (0.3) and lichenification (0.3) are the dome
+  shape exactly and psoriasis week 8 (1.0) the club. Screen `pso-w8-deep` (H 0.6, -y face, x -2.6): columns of near-
+  constant width with rounded bottoms and domed papillae, capillary loops in the papillae. Limits (not fixable in a
+  height field): a truly bulbous club tip wider than its neck, and papillae narrower than the rete, cannot be drawn
+  without overhangs / an asymmetric amplitude (the area-mean constraint fixes the papilla area at ~50 %); a plane that
+  grazes a papilla tangentially still shows a tapered section, as real tangential cuts do.
+- **QC-R2-3 (CUT-01, critical; core/wound.js + glsl/wound.glsl.js).** Confirmed (incision GRANULATION at 10, 30, 90 d).
+  New single rule `woundIsScar(f)` / `sd_woundIsScar(f)`: collagen > 0 and (maturity >= 0.5 or (collagen >= 0.6 and
+  granulation >= 0.999)), i.e. once the bed is filled and collagen is laid down the class is (immature) scar: incision
+  from 10 d, sutured laceration ~2 wk, open laceration 21 d (requiring a full bed avoids an open wound's cavity jumping
+  shut mid-fill). Colour immature -> mature still follows `maturity`. The section / surface / particle copies of the old
+  rule live in WP2 / WP4 files: request R2-c below (WP2 has meanwhile started blending granulation toward scarImmature).
+- **QC-R2-4 (CUT-04, critical; same files).** Confirmed: the open moist branch put the sheet at bedZ + 30 um, above zTop
+  once the bed was full. `epitheliumTop` / `sd_woundEpiTop` now return min(zTop, bedZ + sheet) there; the GPU section
+  (`sd_woundEpiTop` is shared) and probes show EPITHELIUM in the top 30 um of a full bed. Surface twin: request R2-d.
+- **QC-R2-5 (CUT-14, minor; data/palette.js).** New Living row `scarMatureSection #F8F4EE` (cut face of a mature scar:
+  glassy white, lighter than reticularDermis #F1E5DC); `scarMature` stays the surface colour. Shader use: request R2-e.
+- **QC-R2-6 (A10, major; data/style.js, core/renderer.js).** Confirmed by measurement (default Block view, tier 1,
+  median patches): skin top L61.8 a7.7 b13.5 (dE76 6.6 from #B79177), dermis faces L64-67 near-neutral, fat L64-65
+  b27-31. Causes: three r160's AgX omits the AgX look and roughly halves mid-bright chroma; the faces were lit only by a
+  0.4 blue fill from 45 deg. Fix: AgX with Filament's look (saturation 1.35, power 1) installed as three's
+  CustomToneMapping (same AgX constants, look after the sigmoid; `STYLE.renderer.agxLook`), exposure 1.08, a low
+  near-neutral camera-side fill (#FFF6EE, 3.0, dir -0.72, -0.68, 0.12) and a neutral hemisphere sky (0.35); key 2.2 ->
+  1.85 so the top stays on target. After: skin top L64.8 a11.5 b18.9 (dE76 2.0; check-wp2 --browser swatch now passes,
+  was the WP2-1 warning), dermis faces L69-78 cream (a6-8, b7-13), fat L76-77 b33-39 yellow, muscle L45 a46 b31 (brighter
+  red-brown; its albedo is a design value). No albedo changed. Program count unchanged.
+- **QC-R2-7 (UX-1, critical; core/camera.js, tools/smoke.mjs).** Confirmed (target y -5.317, true/claimed mm/px 31.8 at
+  the minimum). three's zoom-to-cursor with screenSpacePanning re-places the target `newRadius` ahead of the camera,
+  i.e. in the air in front of the face. `retarget()` (run on every zoom-in frame and by `zoomBy`) now also handles an
+  AIR target: if the view ray meets tissue beyond it (bounded search, ~1.5 % of d per step + bisection), the target
+  moves onto that hit, so dolly approaches the face and H / mmPerPx / the scale bar describe the plane under the screen
+  centre. Measured: face-on wheel-in with the cursor at (832, 560): ratio picked/claimed 1.00 at every step (was 1.17 ->
+  2.89, stalling); from the tour's stop-1 view: constant 1.69 = the foreshortening of the oblique face (was 1.48 ->
+  31.8), reaching H 0.0126 mm on the face (y = -5.000). New smoke check: wheel-in towards the -y face with the cursor
+  off-centre reaches H <= 0.05 mm and the picked mm/px matches the claimed within 20 % (face-on).
+- **QC-R2-8 (UX-21, minor; core/camera.js, core/testapi.js).** An explicit time change (`time:set`: scrub, stop tick,
+  [ / ] keys) now lifts the stops-clock hold of an earlier camera gesture and flies to the stop's pose; the 5 s user
+  hold still governs automatic keyframe flights during Play. `__skin.setTime` goes through the bus like the timeline.
+- **Checks (all green except boot time):** `parity.mjs --gl` 123,754/123,754; check-wp2 130 (+ `--browser` 151, 1 warning:
+  boot), wp3 1,045, wp4 55, wp5 2,411, wp6 3,122, wp7 4,530, wp8 958; `npx vite build`; `smoke.mjs --quick --only
+  anatomy-tour,cond-psoriasis,cut-incision,cut-laceration` 84/85 and `--touch` 67/69: the only failures are "boot <= 25 s
+  under SwiftShader" (25.1-46 s, load average 7-8 from parallel agents). Isolation: the current tree with the OLD
+  relief/layers code boots in 45-51 s vs 53-54 s with the new, so the regression since the integration's 14.8 s is
+  mostly elsewhere; the larger sd_layers (DEJ trough + smooth-min taps) costs a few seconds of shader compile. LEAD:
+  re-measure on a quiet machine. Programs 28 -> 28, no recompiles; selfTest 2.1e-6 mm.
+
+### QC-R2 cross-area requests (WP2 / WP4 owners: please apply; all are small)
+
+- **R2-a (WP2, A1; `anatomy/surface.js` l. ~84).** `dermBot` is now FLAT (-1.275, QC A1: no microrelief reaches the
+  dermis-fat border), so `vSdaElev = sdaS.zTop - sdaS.dermBot - SDA_SKIN_TOTAL_MM` now also contains the furrow relief
+  and `vSdaSlope + sdaRel` counts the furrow slope twice. Use `vSdaElev = sdaS.zTop - sd_surfaceHeight(sdaXY)` (identical
+  to the old value: elevation above the baseline relief).
+- **R2-b (WP2, A1; `anatomy/glsl/structures.glsl.js` `sda_live` / `sda_mapToLive` / `sda_toBaseZ`).** The live stack is
+  now: `dermBot = -1.275` (flat), papillary/reticular border flat at `dermBot + ret` (bends down only under psoriasis-
+  depth rete, `MIN_PAPILLARY_UM`), `dejMid = dermBot + ret + pap + elevDerm(+blis) + sd_dejRelief(xy)` (a broad, round-
+  bottomed trough under each furrow, 0.7 x depth, 2 x width, mean 0), `zTop` unchanged (= old formula with the full
+  relief). The JS twin `tube.js mapToLive` reads `layerStackF` and is already right; the GLSL mesh mapping still uses
+  the baseline relief-following dermBot `m.y` as the live dermBot, so meshes (vessels, nerves, receptors, eccrine) ride
+  the full surface furrows while sections and anchors do not (up to ~45-78 um at furrows/nodes). Fix: in `sda_live` set
+  `l.dermBot = -SD_SKIN_TOTAL_MM` and `l.dejMid = -SD_SKIN_TOTAL_MM + ret + pap + (elevDerm + elevBlis) / 1000 +
+  sd_dejRelief(c.xy)`, `l.zTop = (m.y + SD_SKIN_TOTAL_MM) + (ret + pap - SDA_DERMIS_MM) + (viable + sc + elev - 75) / 1000`
+  (i.e. baseline surface + all thickening), keeping `s = (c.z - m.y) / SDA_DERMIS_MM` (fraction in the baseline column);
+  `sda_toBaseZ` then inverts with the same column. `sd_dejRelief(vec2)` is new in LAYERS_GLSL (cheap: warp + 5 family
+  profiles); JS `dejRelief(x, y)` in layers.js/relief.js.
+- **R2-c (WP2 + WP4, CUT-01).** The SCAR fill-class rule changed and now lives in ONE place: JS `woundIsScar(f)`
+  (core/wound.js), GLSL `bool sd_woundIsScar(ZoneF f)` (core/glsl/wound.glsl.js): `collagen > 0 && (maturity >= 0.5 ||
+  (collagen >= 0.6 && granulation >= 0.999))`. Replace the three copies of the old `collagen > 0 && maturity >= 0.5`:
+  `anatomy/glsl/section.glsl.js sda_woundFillS`, `anatomy/glsl/skin-light.glsl.js sda_surfaceZ`, `micro/particles.js`
+  (l. ~154). Until then the core section/probe say SCAR (incision from ~10 d, sutured laceration ~2 wk, open laceration
+  21 d) while the surface still draws granulation. Optional (CUT-01 colour): in `sda_woundColour` GRANULATION, blend
+  toward `SDA_L_SCAR_IMMATURE` by `collagen x (1 - angiogenesis)` so the bed goes red -> pink before the class flips.
+- **R2-d (WP2, CUT-04; `skin-light.glsl.js sda_surfaceZ`, open moist branch).** `top = bedZ + SD_EPI_SHEET_MM` can lie
+  above zTop; core now uses `min(zTop, bedZ + sheet)` (`sd_woundEpiTop`), so a bed filled to the surface carries the
+  sheet in its top 30 um and EPITHELIUM is the surface class there (it had shown raw granulation from 21 d to 90 d).
+  Use `min(zTop, bedZ + SD_EPI_SHEET_MM)` and give EPITHELIUM priority over GRANULATION when covered.
+- **R2-e (WP2, CUT-14; `structures.glsl.js LIVING_KEYS`, `section.glsl.js sda_woundColour` SCAR and the `dermis.scar`
+  blend l. ~666).** New Living row `scarMatureSection #F8F4EE` (cut face of a mature scar: glassy white, lighter than
+  reticular dermis #F1E5DC). In the SECTION use `mix(SDA_L_SCAR_IMMATURE, SDA_L_SCAR_MATURE_SECTION, maturity)` with the
+  existing streaks (already parallel to the surface, p.z / 0.006); keep `scarMature` for the surface.
+
+## QC (2026-12-21, round 2): WP3 pilo engineer (src/anatomy/pilo/**, tools/check-wp3.mjs)
+
+Checks green after the changes: `node tools/check-wp3.mjs` 1045 Node checks (`--browser <build>` 1072), `node
+tools/parity.mjs` (123,709/123,709), `npx vite build`, `tools/smoke.mjs --quick --only anatomy-tour,cond-folliculitis,care-wash`
+(58/59; the one failure is the known SwiftShader boot time, 50 s on this loaded machine). No §2 value, contract field,
+palette row or KIND changed.
+
+- **QC-WP3-A6 (fixed; supersedes the shaft-curvature sentence of WP3-2).** Terminal shafts left at 25 deg and only
+  flattened to a 3 deg floor (1.6-3.2 deg/mm), so every tip was the hair's highest point, 1.8-3.0 mm above the skin.
+  §2.3 "shaft leaves surface at 25 deg then curves toward skin" and hair-pilosebaceous §2 "body hair lies close to the
+  skin", "long arm hairs bend back to lie nearly flat". Reading (`hair-shaft.js shaftModel`, design inside the research
+  ranges, no width or length change): emergence unchanged (25 deg over the top 60 um of the canal); the shaft then bends
+  toward the skin at 6-8.5 deg/mm (per hair) until it runs level, and past that crest eases into a 3-6 deg downward
+  droop (gravity; elevation and curvature continuous). A hair that reaches the skin rests on the baseline relief crests
+  (max over +/- 0.2 mm along its run: a 45 um shaft bridges furrows) + its radius + 2 um, keeping its true arc length.
+  Result: crest 0.62-0.89 mm above the skin 2.7-4.4 mm out, tips 0-0.64 mm, the two longest hairs (13.3, 13.8 mm) rest on
+  the skin over their last 3.5-3.8 mm; vellus (1-2 mm) end 0.32-0.57 mm up. Goosebumps rotate the whole curved shaft
+  (25 -> 60 deg at the orifice, unchanged). New checks: terminal crest 0.5-1.0 mm at 2-5 mm, distal half <= 0.9 mm, tip
+  below the crest; vellus <= 0.6 mm.
+  Known, unchanged (pre-existing, also before this change): above the skin a hair is lifted rigidly with the live surface
+  at its ORIFICE, so where a zone raises the skin away from the orifice the hair can pass under the raised surface
+  (psoriasis plaque edge 0.42 mm, AK/SCC and melanoma nodules 1.3-1.4 mm, folliculitis dome 0.2 mm; with this change also
+  20-60 um at the resting tips of F10/F16 under oedema). A per-vertex drape on the live stack would fix it (GLSL
+  `sd_layers` in the hair vertex shader + its JS twin); not done here.
+- **QC-WP3-A11 (partly fixed, partly rejected; amends WP3-3).** The strand dipped up to 21 um below its bulge origin to
+  pass under the gland (U-shaped sag). Now P1 lies level with the anchor and every Bezier control point is at or above it
+  (convex hull: the strand never sags, rises monotonically, arrives at 35 deg, vellus 50 deg), passing beneath the gland
+  centre (12-23 um terminal, 2-7 um vellus) and beside its lower half on the other flank (gland clearance >= 4 um).
+  Terminal chord 25.7-30.1 deg (was 26.7-32.9), vellus 22-31 deg (insertions 0.165-0.21 mm, still papillary dermis).
+  REJECTED: moving the anchor to "0.26 mm below the plateau" and a ~16 deg chord. The anchor must stay ON the bulge
+  (§2.3 bulgeAlongAxisUm 450, acceptance 3), which is 0.258 mm below the orifice; the orifice sits at a furrow node
+  58-80 um below the plateau (WP1a-9), and the muscle attaches to the follicle's outer (obtuse-side, lower) wall, another
+  ~60 um down (ORS edge 70 um + CTS at 35 deg). The rise from the bulge sheath to a 0.11 mm papillary insertion is then
+  ~0.27-0.29 mm, so even a perfectly straight 0.6 mm strand runs at asin(0.28/0.6) ~ 26-28 deg. The SPEC's 16 deg
+  (§2.3 note, flagged low confidence in the SPEC's open items) measures both ends from one plane and ignores the
+  follicle radius; reaching it would need a longer muscle (apmLengthMm is a §2 value) or an anchor off the bulge. Also
+  REJECTED: routing the strand purely lateral (beside, not under) the gland: research §4 (high) and §2.10 put the gland
+  "in the angle between follicle and APM"; the strand now does both (under the centre, beside the lower half).
+- **QC-WP3-A16 (club fixed; vellus colour = cross-area request below).** `follicle.js`: CLUB priority 10 (> HAIR_SHAFT 9)
+  and a second CLUB capsule over the lowest `DESIGN.clubUnpigmentedMm` 0.12 mm of a catagen / telogen shaft (vellus x0.6),
+  at the true shaft radius, so a section through a resting follicle shows the white club (palette hairClub) under the
+  brown shaft. The 3D shaft whitens the same 0.12 mm (`aHairClub` attribute, `uHairClub` = palette hairClub). New checks:
+  capsule query on the axis gives `.club` inside / `.shaft` above for every in-block resting follicle; club vertices only
+  on non-anagen roots; shader colour = palette.
+- **QC-WP3 request (WP2 / section owner, A16 vellus):** a vellus shaft in section is drawn with `SDA_L_HAIR_MID` like a
+  terminal one; it should use palette `hairVellus` #CDB195 (Living; H&E unchanged). The capsule already tells them apart
+  by its true radius (vellus 10 um, terminal 22.5 um, §2.3; `follicle.js` registers HAIR_SHAFT at `shaftUm / 2`). Suggest:
+  return the winning capsule radius from `sda_capsuleAt` (new `out float rad`), and in `sda_kindColour` HAIR_SHAFT use
+  `sda_pal(SDA_L_HAIR_VELLUS, ...)` when `rad < 0.015` (add `hairVellus` to the section LIVING_KEYS if missing).
+  Picking / labels need nothing (ids stay `Fxx.shaft`).
+
+## QC (2026-12-21, round 2): WP5 UI engineer (index.html, src/ui/**, src/data/labels.js, tools/check-wp5.mjs)
+
+Checks: `check-wp5` 2,411 Node (new checks for every helper below) and `--browser` 2,562 / 0 failed on the integrated
+working tree; `parity.mjs` 123,709 / 123,709; `npx vite build`; `smoke.mjs --quick --only anatomy-tour, care-sunscreen,
+care-wash, cut-scratch, cond-psoriasis` 89 passed, 1 failed = boot 26.6 s > 25 s on a loaded machine (load average
+~5); rerun `--only anatomy-tour` 47 / 47, boot 18.5 s. Screenshots at tier 1 (1440 x 900 and 390 x 844 touch,
+quality high). Nothing in §2, FIELDS, PACK, the palette, the camera or any scenario track changed. No new dependency.
+
+- **UX-2 (critical, fixed; style.css).** Below 900 px the View panel (Glass, microtome, H&E, fat, rare, auto camera,
+  magnifier, reduced motion, quality) is the last section of the bottom sheet: `#panel-left:not(.open){display:none}`
+  outranked the media query. Touch targets stay 44 px (its two sliders included).
+- **UX-6 (fixed; amends §5.19 "peek = timeline + mode tabs").** The peek sheet now opens with a two-line strip
+  "Title · caption" (the info card itself, line-clamped), then the timeline and the mode tabs; `--sheet-peek` 196 px.
+  Half / full read caption, timeline, tabs, gauges, variants, scenario list, View panel (`#panel-right` is
+  `display: contents` on phones so its blocks interleave with the timeline).
+- **UX-5 (fixed; index.html).** The right panel reads info card, gauges, variant choices, then the scenario list, so the
+  gauges sit directly under the caption at 900 px; `#variant-controls` is its own block (same id).
+- **UX-12 (fixed).** First visit: a dismissible coach chip ("Drag to turn · scroll to zoom · click a label"; touch:
+  "pinch", "tap"), remembered in localStorage, gone after the first camera gesture; the Play button pulses three times.
+  Automated browsers (navigator.webdriver: the gallery thumbnail, smoke, checks) never get it unless `?coach=1`. The
+  one-item Anatomy scenario list is hidden (the card already says "Anatomy tour").
+- **A9 (fixed).** While the palette is H&E, `#notice-he` reads exactly "H&E stain colours (not living colours)" under
+  the true-scale notice, and `#magnifier-he` repeats it inside the inset (§2.11).
+- **UX-4 (fixed).** Layers / Epidermis / Cell fly to a SECTION on the cut face the camera looks at (the face whose
+  normal best matches the view direction; the microtome cap replaces the face it removed), face-on and a little from
+  above, centred 0.30 mm / 45 um / 30 um below the live skin top, at the §1.3 H. Block and Surface stay WP1 presets
+  (`__skin.preset()` is unchanged, so smoke's preset checks are not affected). The pressed preset is the one chosen
+  (lit until the view drifts > x1.3 from its H) or Block when a view frames the whole block; a free zoom no longer
+  lights an anatomy name. Layer-band face labels (epidermis, dermis, SC, DEJ, plexuses, fat, fascia, muscle) now slide
+  onto whichever face (or cap) the camera sees at the same depth, so the section presets are labelled.
+- **UX-22 (partly fixed; rest deferred).** Section presets and chip / index fly-tos aim the target so the point lands in
+  the centre of the canvas area the panels, timeline and sheet leave free (`ui/viewrect.js`). The Block preset and tour
+  stop 1 keep the §1.3 / §4.0 default view (H 20, target (0, 0, -2.5); smoke and check-wp5 assert it): fitting the
+  block above the 56 px timeline needs a camera view offset (`camera.setViewOffset`) in WP1. LEAD: decide.
+- **UX-13 (fixed).** On a phone a chip tap raises the sheet to half height; the fly-to now centres the structure in the
+  canvas left above it, and hair chips fly to the hair's exit from the skin (`shaft@0.2`), not to mid-shaft in the air.
+  A target on a cut face is slid along the view ray back onto the face, 0.1 um inside it (see WP4 note below).
+- **UX-8 (fixed).** In a scenario's own view the lesson's labels (highlighted / §3.4) take the chips; context labels get
+  none while two or more highlighted chips are on screen (the thumbnail still shows exactly the stop-1 highlights) and
+  at most 3 otherwise (before: every label competed as soon as the highlights were only in the magnifier). Bare dots:
+  at most 5 in the main view (the highest-ranked), none in the inset except highlighted labels.
+- **UX-7 (fixed).** `#zone-overlay`: each named zone's border (the 0.5 contour of the same feathered mask the tissue
+  uses, marching squares on the footprint) is drawn dashed on the skin top in its legend colour, with a tick down each
+  visible cut face where a border crosses its rim (adjacent halves interleave their dashes), plus an orientation
+  compass ("wrist <-> elbow", "thumb <-> little finger") along the base of each visible face, or the lowest depth of
+  it on screen clear of the panels and the inset. Overlay lines only, clipped away from the magnifier inset, hidden
+  below H 1.2 mm and when the camera is under the skin top.
+  The legend (and the overlay) list only zones whose numbers differ from Z0 and from every zone authored before them
+  (masked zones copy their parent, WP8-7; hair and the elevation-share leaves ignored): no "Scar" band 8 h after the
+  laceration (it only carries the margin's inflammation then), "Scar" from when `dermis.scar` rises.
+- **A8 (fixed in the overlay; one WP3 request).** An `interior` label is drawn on an opaque cut face / the microtome
+  plane only where a capsule of its own structure (label -> capsule kinds table in ui/labels.js) crosses that plane,
+  and the dot goes to that section point; otherwise ghost (highlighted) or hidden. Before, any anchor within 0.3 mm
+  behind a face got a solid dot (bulge, palisade over plain dermis). Capsule ends are mapped to the live tissue with
+  WP2's `mapToLive` (as the section draws them), so a weal or plaque does not shift the dot. The arrector pili is labelled at the arc-length
+  middle of its `Fxx.apm` capsule chain (between bulge and insertion) outside goosebumps. A `cell` label exposed on a
+  plane is drawn at its section point only if the section there shows its layer or structure (keratinocytes in their
+  stratum, fibres and dermal cells in dermis outside vessels and capillary loops - WP2's `loopFrame` twin -, vessel
+  cells in vessels, adipocytes in fat); else the next exposed instance is tried. WP3 request (optional): publish
+  `Fxx.apm` at the muscle's mid-length; the overlay then needs no special case.
+- **UX-20 (fixed; LABEL_DISPLAY in data/labels.js).** Lipid mortar and corneodesmosome dots sit at their own points of
+  the same corneocyte (14 um and 9 um from the plate centre, in the 0.6 um gap under it), not on the corneocyte's dot.
+- **F24 (b fixed, a deferred).** (b) "Parakeratosis" labels only corneocytes where `sc.parakeratosis > 0.1` (a
+  `where` filter in LABEL_DISPLAY; no scenario change). (a) cond-ak-scc's progress clock has no `label` function, so it
+  reads "0 s" / "Month 11"; that is scenario code: SCENARIOS owner, please add `label: (sec) => \`Year ${(sec / Y).toFixed(1)}\``.
+- **UX-19 (fixed).** A search is one ranked list: name prefix, then a word of the name, then name / description
+  substrings; Enter takes the first; choosing an entry closes the index on every screen and flies as a chip click
+  does. A cell chosen while its bricks are not live (e.g. Melanocyte from the Block view, where the flight used to do
+  nothing) flies to the radial face at the depth of its layer (or to a capillary loop), where its bricks stream in.
+- **UX-14 (fixed).** Scale-bar box alpha 0.85, `#fov` and the TRUE SCALE badge in --text, timeline ticks 11 px, gauge
+  end labels in --text-dim.
+- **UX-23 (fixed).** Each timeline tick's hit area runs to the midpoints between its neighbours (the end ticks as far
+  outward as inward; number and mark stay at the stop): at 390 px the 13 tour stops tile the whole 218 px track,
+  17 x 44 px each (was 8-13 px with gaps), so a tap below the scrubber always lands on the nearest stop.
+- **check-wp5 notes.** (1) Tour stops whose entry is preceded by a comment citing `QC` are checked for a resolvable view
+  and display-only overrides, their §4.0 view deviation is a warning (the scenario engineer amended stops 3-6, 11, 12).
+  (2) Scenario-local labels that are not §3 rows (`ak-2mm-line`, `mel-t-lines`, `tw-ak`) are warnings, not failures;
+  LEAD: add them to §3.4 or keep them local. (3) The touch peek-height bound is 230 px (UX-6).
+- **WP4 note (no change made there).** `micro/bricks.js` streams a target's own column only when the target is inside
+  the block footprint; a target a rounding error outside a face (x = -5.000000000000001 after a camera offset) got no
+  epidermis bricks at all. The UI now keeps face targets 0.1 um inside; a WP4-side clamp of T to [-5, 5] would make
+  that robust for any caller.
+
+## QC (2026-12-21, round 2): WP2 anatomy engineer (src/anatomy/** except pilo/**, tools/check-wp2.mjs)
+
+Checks after the changes: `node tools/check-wp2.mjs` 130 Node checks (7 new), `--browser` 151 passed, 0 warnings (skin
+swatch dE 4.1 after core's A10; Block frame 88 ms tier 0), `check-wp3` 1,045, `check-wp4` 55, `check-wp5` 2,409,
+`parity.mjs` (Node) green, `npx vite build`, `tools/smoke.mjs --quick --only anatomy-tour,cond-contact-dermatitis,
+cond-ak-scc,cut-laceration,cond-psoriasis,cond-melanoma,cut-care-compare` 114 passed, 1 failed: boot 48.5 s > 25 s at a
+host load average of ~7 (several SwiftShader sessions running; 28 programs, no recompiles, tier-0 budgets met).
+Screenshots at tier 1 (1280 x 800, quality high) before / after. No §2 value, FIELDS range, PACK slot or contract
+field changed. New module `anatomy/vesicles.js` (pure JS twin).
+
+**Test-rig note (applies to CUT-03, A7 and part of A5).** The anatomy and cuts audit drivers loaded the page with
+`?debug=core`, which also draws core's debug fallback meshes (renderer.js `debug-core` group: a coarse displaced plane
+and helper meshes). That plane lies over the skin: it is the "pale, half-transparent lid with the skin grid across the
+open wound" of CUT-03 and the "light-tan blotches with stair-stepped, grid-aligned edges along every furrow" of A7 (it
+pokes through the real surface wherever its chord lies above the furrow floor). Hiding the group (or loading without
+`?debug=core`) removes both. **Core request:** let `?debug=core` only expose `ctx` and keep the fallback meshes for the
+no-builder case (or a separate `?debug=core-mesh`), so audit screenshots show the app.
+
+- **F3 (critical, fixed; LR-1).** `sda_mapToLive` mapped dermal structures onto `[dermBot, dejMid]` with dejMid
+  including the blister share, so the plexus, loops and ducts were stretched up through the cleft; the section mapped
+  every cleft pixel back into the upper dermis (vessel and duct profiles floating in the serous fluid). Now: the dermal
+  column ends at `dejMid - (dej - dermTop)` (GLSL and the JS twin), the epidermal column starts at the lifted dejMid, and
+  the section maps no structure into `LAYER.BLISTER`. New check: 4,800 dermis-mode capsule points under a 400 um
+  elevBlister-1 disc map at or under the cleft floor (0 in the cleft), plus source guards on the GLSL.
+- **R2-a / R2-b (core A1 requests, done).** `vSdaElev = zTop - sd_surfaceHeight(xy)`. The live mapping no longer
+  re-derives the stack: each vertex carries its BASELINE interfaces (`tube.js mapMode`: core's baseline `layerStackF`,
+  mode 1 `[dermBot, dejMid]`, mode 2 `[dejMid, zTop]`) and `sda_mapToLive` places it at the same fraction of the LIVE
+  column from `sd_layers`, so the mapping is the identity at baseline whatever relief core uses. `sda_toBaseZ` inverts
+  with `sda_baseDejMid` (= `-0.075 + sd_dejRelief(xy)` when core exports `dejRelief`, else the old relief-following
+  value; chosen at build time). check-wp2's loop-apex check now asserts the §2.5 rule itself (apex 5-6 um under its own
+  papilla tip; mean 60.3 um below the surface over 500 loops, 44.6-89.5 um at furrows / plateaus under A1).
+- **R2-c / R2-d / R2-e (CUT-01 / CUT-04 / CUT-14, done).** `sd_woundIsScar(f)` replaces both WP2 copies of the scar
+  rule; the open moist sheet sits at `min(zTop, bedZ + sheet)`; cut-face scar colour runs `scarImmature ->
+  scarMatureSection` (surface keeps `scarMature`); granulation pales toward `scarImmature` with
+  `collagen x (0.35 + 0.65 maturity)` (no angiogenesis slot packed). New EPITHELIUM surface colour: a thin sheet over
+  granulation reads red, over a seam pink, paling with maturity (SPEC 21 d open "epithelialised, red").
+- **CUT-03 (rejected as filed; see the rig note).** Without the debug plane the open laceration shows the dark-red clot
+  plug in the trench at 1 h, the brim-full blood at 5 s and the red granulating base. The 21 d top (pale pink band) was
+  the EPITHELIUM colour, now red over granulation (above).
+- **A7 (fixed what is WP2's).** (1) blotches: the debug plane (rig note). (2) saw-tooth furrow rims: a regular grid
+  chording an oblique V furrow; vertices now displace with the relief box-filtered over ~1 vertex spacing (`uSdaSpacingK`,
+  patch spacing follows its cubic mapping) and the shading gradient uses the same step, so the shaded cusp sits where the
+  geometry puts it (no parallax zigzag). Stair-stepping keyed to the per-triangle world footprint (gradient step, mosaic
+  fade) now uses the plan-view footprint. (3) flat "terraced tile" plateaus and the regular rhombic net (UX-18) are the
+  core relief profile: **core request** - rounded furrow shoulders, a few-um plateau dome and more low-frequency warp /
+  segment jitter (SPEC §2.2 furrowWarpMm) in relief.js; WP2 shades whatever relief.js returns.
+- **A5 (fixed the WP2 part).** INT-6 corneocyte outlines read from Layers zoom: a dark overlap line >= 1.8 px wide, a
+  lifted free edge just inside it, +/-4 % tone per plate, off under thick scale and in ulcers. Preset re-targeting to a
+  cut face is UX-4 (WP5 / core camera.js).
+- **A4 (partly fixed; rest is WP4 / WP5).** WP2 parts: red cells in every lumen at cell zoom (7.8 um biconcave discs,
+  random orientation, on a 6.2 um jittered lattice, 85 % kept: near the haematocrit by volume; straw plasma between;
+  whole-blood colour at macro zoom) for arterioles, venules, the vein, capillaries,
+  baskets and the analytic loops; reticular collagen bundles at 2x contrast on a lattice rotated off the face axes (no
+  rectangles); elastic fibres (2 um, wavy; sparse fine oxytalan fibres in the papillary dermis) in Living colour only:
+  H&E does not stain elastic fibres. The layer's cell mosaic no longer runs across a vessel lumen or gland (adipocyte
+  outlines crossed the cutaneous vein). Cell-kind colouring on faces (melanocyte dendrites, Langerhans, mitoses, mast cells,
+  macrophages) is drawn by WP4's `sdm_pathology` (in progress there: SC-11, A13); label resolution to an exposed
+  instance is WP5's.
+- **A14 (fixed).** The coil walk has a soft wall only at 0.88 rmax and a gentle outward push in its core: median outer
+  extent 0.41 mm (0.37-0.43), was 0.35. New check: median 0.38-0.45 mm, every tubule inside the 0.45 mm envelope.
+- **A15 (fixed).** Basket rings resampled to smooth arcs (3 x, tiers 1-2), 5-sided capillary tubes; plexus / vessel /
+  coil tubes 6-8 (10-14 large) sides at tiers 1-2; loop template 8 sides, 10 + 14 segments (two round limbs joined by a
+  smooth hairpin); nerve-plexus edges ending at a terminal node taper to 20 % instead of a flat stub.
+- **SC-07 (fixed).** Melanin filter gain 1.3 per unit (was 0.5) with its green channel between red and green (tanning
+  raises b* more than a*). IPD a grey-brown multiply (ipd 1: -20 %). Block view, same build: +8 d vs +42 d dL* -3.7,
+  da* +0.5, db* +1.6 (published dL* -3 to -5 at day 7-10 after ~2 MED; was dE 1.4); 15 min vs 0: dL* -1.4, dE 1.5 (was
+  0.3). care-retinoid's melanin 0.75 lightens by the same rule.
+- **SC-10 (fixed the shading; scenario part requested).** Fine scale over erythema > 0.1 drops to ~1/3 cover, and fine
+  scale / flakes re-apply the erythema filter in proportion to their cover (thin translucent scale shows the inflamed
+  base). Surface view: care-wash day 5 soap half vs syndet half a* +3.3 (was -0.1); care-retinoid week 2 vs day 0
+  a* +2.8 (was -1.8). **Scenario request (care-wash):** couple `vessels.lumen` / `plexusDilation` to erythema at the
+  LR-15 ratio (0.25 -> about 1.21 / 1.18).
+- **CUT-09 (fixed).** The exposed bed of a shallow abrasion (SC to papillary dermis) takes the erythema filter at 1.8 x
+  (thin cover over the dilated loops); flakes no longer whiten the red line. The scratch at 10 s reads as a red line.
+- **CUT-08 (fixed).** An open cut deeper than 0.3 mm fills with welling blood from the floor (flat level, brim-full near
+  bleed 0.87, in the surface and the cut faces: WP2-local surface class `SDA_FILL_BLOOD`; core's fill classes and
+  probe unchanged), spilling up to ~0.4 mm past the rims as bleed nears 1; a fine cut (half width <= 0.15 mm) beads at the
+  surface (one bead per ~0.4 mm); a shallow bed shows pinpoint droplets over a quarter of its cut loops with a thin ooze
+  and a translucent early clot (droplets under half the papilla spacing, so never clipped by the lattice).
+- **CUT-16 (fixed).** Pus collects in pockets (~0.1-0.3 mm) and as slough on clot / granulation / desiccated tops, never
+  on the cavity class.
+- **F5 (fixed).** Plaque colour reaches the rim before the scale (salmon border); loose micaceous flakes on a rotated
+  two-level field with fractured rims cover ~40 %, salmon in the cracks; flake edges catch the light; the skin-line
+  relief fades under thick scale. Week 9 top-down: salmon plaque with white flakes, no tiling.
+- **F21 (fixed).** Scale lamellae follow the furrows only within ~40 um above the compact SC, then lie flat.
+- **F8 (fixed).** Naevus = discrete round nests: junctional nests (~50 um) on a 0.11 mm lattice on the DEJ, dermal nests
+  on a 3D lattice whose spacing grows (0.08 -> 0.13 mm) and radius shrinks (30 -> 14 um) with depth inside a symmetric
+  wedge; cells drawn inside (14 um epithelioid, pigmented, to 8 um paler spindle cells with `maturation`); a faint mean
+  tint at macro zoom. WP4's own nest overlay now shows only inside WP2's nests (below).
+- **F14 (fixed).** SCC = separate nests and tongues (~0.1-0.5 mm field, tongues hanging from the epidermis, ragged
+  front thinning at the depth limit) in a stroma with a lymphocyte rim; H&E nests purpler than the collagen. Pearls:
+  100-300 um laminated whorls only at centres of large nests (0.45 mm lattice). Inside an SCC / naevus envelope WP4's
+  `sdm_pathology` overlay is weighted by WP2's nest coverage, which removes the uniform field of 20-40 um "cookie"
+  pearls from the stroma. **WP4 request:** drop the per-nest pearl whorl (r > 24 um) for SCC; WP2 draws the pearls.
+- **F10 (fixed in WP2; scenario part requested).** Each surface vesicle is carved as an intraspinous cavity (floor:
+  basal + one spinous row; roof: granular layer + SC; thin strands) with no mosaic cells inside. The cavity cannot exceed
+  the 57 um viable epidermis because sd_layers has no vesicle dome (WP2-R8). JS twin `anatomy/vesicles.js`
+  (`vesicleSites`, `vesiclesOnPlane`). **Scenario request:** aim the 72 h view / magnifier at a face a vesicle crosses
+  (at 72 h: `face:-y:x=-4.1`, chord 0.94 mm). **WP4:** spawn no cells inside a vesicle (rule above).
+- **F20 (fixed).** Keep / size of a vesicle are read at the site centre (one zone sample per candidate within reach) and
+  the early-out tests whether any zone carries vesicles, so no dome is cut by a straight seam.
+- **F15 (fixed).** Over 0.6 x ulcer x radius of a tumour (the section's ulcer rule): no skin lines or plates, a moist
+  red-brown eroded base with dark haemorrhagic crust patches, glossy. The Breslow probe top at the ulcer base is the
+  scenario's `props.breslow.topZ` (**scenario request**).
+- **F12 (fixed the shading; scenario part requested).** Adherent AK scale: gritty, opaque yellow-white plaques (~50 %
+  cover) with a crisp edge at scale 0.32 on the pink base. **Scenario request:** erythema 0.5 at year 2 rising to
+  0.65 by year 7 (Bowen's "red scaly plaque"); Z1 feather 0.3 -> 0.1 from year 5.
+- **F17 (fixed).** reliefDepth > 1 widens and darkens the furrow shading, makes the sheen duller, and draws a few
+  excoriations (thin crusted tracks, 0.5-1.3 mm, density with reliefDepth); PIH colour is now a clearly darker brown.
+- **F18 (fixed the shading; scenario part requested).** Fine scale has a crisp margin (cover starts at scale ~0.1) and,
+  over the inflamed edge, shows its redness (SC-10 rule): the ring reads pink-scaly. **Scenario request:** ring feather
+  0.8 -> 0.4 and a faint lighter / brown cleared centre.
+- **F25 / F13 / CUT-15 (scenario requests to WP2, done).** PIH = mix(basal band, eumelanin, 0.4) and solar lentigo =
+  mix(basal band, eumelanin, 0.3): clearly darker than the tanned albedo (the basal-band colour alone was within ~5 dE).
+- **QC-WP3 A16 request (done).** `sda_capsuleAt` returns the winning radius; HAIR_SHAFT sections under 15 um radius use
+  `hairVellus` (Living).
+- **UX-18.** As A7 (3): core relief request.
+
+## QC (2026-12-21, round 2): WP4 micro engineer (src/micro/**, tools/check-wp4.mjs)
+
+Checks after the changes: `node tools/check-wp4.mjs` 55 (8 new) + `--browser`, `parity.mjs` (Node) 123,709, `check-wp6`
+3,122, `check-wp7` 4,530, `check-wp8` 958, `npx vite build`; before / after screenshots at tier 1 (1280 x 800, quality
+high) of every finding's view. No §2 value, FIELDS range, PACK slot or palette row changed.
+
+- **SC-01 (fixed, critical).** Two faults. (a) Edge curl was a LOCAL z offset (`pos.z += curl r^2 9`) passed through the
+  instance rotation / shear and multiplied by the drape span ratio, which exploded where the SC span collapses (pore
+  funnels): curl is now a world-space rim lift after draping, `min(4 um, 3 um x r^2 x curl)`, flakes `<= 4.8 um`, total
+  `<= 6 um` (JS twin `cells.glsl.js corneocyteLiftUm`, asserted); the span ratio uses spans clamped to >= 1 um and to
+  [0.25, 4]. (b) The "shards" persisted because plates poked through WP2's surface MESH (its chords sag below the true
+  zTop over crests and funnel rims) and became visible once dry scale whitened them: the surface guard now runs on every
+  plate (not only bent ones) with a 1.2 um margin under zTop outside Glass (the top row is hidden by the opaque surface
+  there anyway; INT-6 draws its outlines), and plates whose stratum slopes > 50 deg or thins below 3 um are not drawn.
+  care-wash 10 min and winter day 14 now show the skin surface with lifted flakes only.
+- **SC-02 (fixed, critical).** `allocateParticles`: every declared particle kind gets B / kinds; within a kind
+  `n_i = floor(B_k x rate_i / max(sum, ref x emitters))`, ref = 3 for water vapour (TEWL 18), 0 (relative) otherwise. So
+  baseline TEWL draws a third of the vapour share, petrolatum (0.16) ~1 %, TEWL 18 all of it, in time order, and
+  micelles / lamellar release no longer squeeze it. Under an occlusive film the held-back vapour (baseline minus
+  escaping) is drawn rising and falling back INSIDE the film (SPEC "vapour bounces back").
+- **SC-03 (fixed).** When a viewport's target lies on a cut face (block side or microtome cap) and it looks within 30 deg
+  of the face normal (`particles.js viewFace`), the symbolic markers are spawned on the face line and drawn a hair in
+  front of the section (exempt from that face's clip plane), so photon tracks, stop flashes, lamellar release, humectant
+  and MMP markers read over the section. Stop depths are exponential within each band (Beer-Lambert), a stop shows as a
+  short white flash, UVB is a saturated deep violet and UVA a pale lavender (same palette rows). Lamellar-body release
+  now rises from the upper granular layer into the lower SC.
+- **SC-04 (fixed).** CPD marks (section and 3D) weighted `cpd x mix(1, 0.2, depth fraction) x (1 - 0.5 x cap cover)`
+  and drawn as short bent dashes (chevrons ~1.5 um, symbolic), so basal nuclei under caps carry the fewest.
+- **SC-05 (fixed in 3D; section needs a slot).** `state.props.melanocyteCpd` is packed into WP4's zone texture
+  (`@props.melanocyteCpd`); melanocyte nuclei carry the light-made CPDs (depth-weighted) plus the unattenuated "dark" part
+  `melanocyteCpd - epi.cpd`. **Core request:** a FIELDS leaf `epi.cpdMelanocyte` (scenario writes it instead of the prop)
+  packed in v24.z; `sdm_pathology` already reads it when `ZONEF_MACROS['epi.cpdMelanocyte']` exists.
+  **Scenario request:** +3 h keyframe magnifier on `brick:melanocyte` (H ~0.05) and highlight it.
+- **SC-06 (fixed).** Sunburn cell on the cut face: body shrunk to ~60 % in the cut plane, hot-pink eosinophilic
+  cytoplasm (scarImmature x rose / H&E muscle-eosin), a ~3 um near-black pyknotic nucleus and a pale retraction halo.
+- **SC-08 (partly).** Section: the outer 5 SC rows turn pale / translucent with `sc.swelling - 1` (water). The true
+  thickening needs the core stack: **core request:** `zTop` += (swelling - 1) x thickness of the outer 5 layers (soap /
+  soak +50-100 % while wet, humectant +20-25 %; skincare research); WP4's rows follow the live span automatically. The
+  3D clamp stays 1.3 until then (a thicker plate in an unchanged pitch only overlaps its neighbours). `sc.waterOuter` is
+  not packed (section cannot read it).
+- **SC-11 (partly).** Section: every basal melanocyte is a pale clear cell with 4 thin pigmented dendrites (~2 cells
+  long) along the basal row into the first spinous row. Their length / the x1.2 body follow `epi.dendricity` only once
+  it is packed: **core request:** `epi.dendricity` in v24.w (`sdm_pathology` reads it when the macro exists). 3D arms
+  already scale with it.
+- **SC-12 (partly).** Papillary dermis now shows fine wavy collagen fibrils whose density follows `dermis.collagen`
+  (photoaged 0.6 vs month 12 0.95); solar elastosis reads from ~0.3. "New collagen" tint / active spindles need
+  `dermis.fibroActivity` in the section (**core request**, not packed). **Scenario request:** `dermis.grenzUm` for the
+  photoaged start; hide the collagen-formation gauge for the young start.
+- **SC-17 (fixed in photons; formula changed).** The zone SPF is already the effective SPF of the film as applied (its
+  unevenness is in it), so photons are only redistributed: `T_local = T x clamp(mean film / local film, 1/3, 3)` (ridges
+  ~2-3 x, pooled furrows less; SPEC "x2 under ridges"). The suggested `T^(local/mean)` was not used: with ridges at 20 %
+  of the mean film it raises the zone mean several-fold above 1/SPF. **WP2 request:** mirror it in the erythema / CPD macro shading through the film relief term.
+- **A2 (fixed).** In Glass, dermal and fat bricks stream only when a view is cell-sized (H <= 0.2 mm,
+  `GLASS_DERMAL_MAX_H`): at H 0.6-1.4 the follicle, bulb, glands and coil are no longer buried in a cube of cells.
+  Adipocytes as foam: not changed (only visible at H <= 0.2 in Glass).
+- **A13 (fixed; width rejected).** Keratohyalin granules (0.8-1.3 um, basophilic: H&E nuclei purple, living grey-brown)
+  in granular cells, corneodesmosome rivets (0.5-0.8 um) at the SC plate boundaries, fewer in the outer 3 rows. The
+  granular width finding is not reproduced: the SG lattice spacing is 23.8 um and section chords along y = -5 / -2.3 /
+  1.7 average 22.0 um (median 23.4, 271 cells), as expected for 25 um cells cut at random.
+- **F7 (fixed at cell scale).** Melanoma (`tumour.kind` melanoma) at <= ~3 um/px: junctional atypical melanocytes in ~half
+  of the basal sites over the lesion (lentiginous), pagetoid cells as round atypical cells with halo, big vesicular
+  nucleus and red nucleolus, and the invasive component (same envelope as WP2: central 0.6 radius, Breslow depth) as
+  nests and single cells that become a solid sheet without maturation from ~1 mm; variable melanin per cell; mitotic
+  figures at `tumour.mitoses`; no collagen bundles drawn over the sheet. **WP2 request:** fade the fbm pigment
+  camouflage of `sda_tumour` melanoma below ~3 um/px (the cells carry the pigment there).
+- **F9 (fixed).** Spongiosis widens the intercellular gap by 1.5 um x spongiosis per side (2-3 um at 0.6-0.9) with
+  stretched desmosomal bridges across it; cells keep size and nuclei (3D shrink 0.15 x sp). Intraepidermal lymphocytes
+  need `epi.lymphoExo` in the section (not packed).
+- **F11 (deferred).** The pustule / perifollicular neutrophils exist as 3D cells but the section cannot place them:
+  `follicle.pustule` and `dermis.infiltrate.neut` are not packed and the follicle frame lives in WP3. **Requests:** core
+  pack slots for both; scenario: 48 h magnifier on the pustule cavity; WP3: a `sda_`/`sdp_` canal-lumen test WP4 can call.
+- **F16 (fixed).** Munro microabscesses are 50 um mounds of ~15 neutrophils at successive depth tiers (0.25-0.85 of the
+  SC) in both twins. At the scenario's 20 clusters/mm2 a section cuts ~1 per mm (physical; the lattice is not biased).
+  **Scenario request:** anchor the `munro` label to a cluster inside the SC.
+- **F19 (fixed).** Spores rest ON the corneocyte surface (world offset), so the opaque surface no longer hides them;
+  hyphae branch (~45 deg side branch on 60 % of segments) in the section and in 3D. Germ tubes: not modelled.
+- **CUT-07 (WP4 part done; WP2 call needed).** New `vec4 sdm_woundCells(vec3 p, int fill, ZoneF f)` (premultiplied): CLOT
+  = 7.5 um biconcave RBCs, platelets, fibrin threads, lobed neutrophils by the infiltrate; GRANULATION = capillary loops
+  ~60 um apart with RBCs, plump spindle fibroblasts, macrophages; SCAR = parallel bundles with flat nuclei; EPITHELIUM =
+  flattened keratinocyte rows. **WP2 request:** in `sda_section`'s wound branch, after `sda_woundColour`:
+  `vec4 wc = sdm_woundCells(p, fill, f); o.col = o.col * (1.0 - wc.a) + wc.rgb;`.
+- **CUT-17 (fixed).** Migrating keratinocytes ride the epithelial front plane (`sd_woundEpiTop`: bed / under the dry
+  layer / under the crust), flattened (12 x 3.6 um), hidden outside the wound and once covered.
+- **UX-16 (partly).** Symbolic markers are not drawn in the main view above H 3 mm (the cell-scale magnifier keeps them).
+  **WP5 request:** a small persistent key "◆ symbols (UV, water vapour, ...) not to scale" next to the true-scale notice
+  while particles are active. The two orange care-wash patches were not investigated (no particle kind is orange; likely the zone legend chips).
+- **Cross-area requests applied:** R2-c (particles use `sd_woundIsScar`), F6 (a tagged cell on a side face is drawn just
+  in front of it, unclipped), F14 (per-nest SCC pearl whorl dropped; WP2 draws pearls), WP5 note (brick admission clamps
+  the target into the footprint). Not applied: SC-16 collagen loss under `dermis.mmp` in the section (not packed; 3D
+  already applies it), F10 no 3D cells inside WP2's vesicles (needs a GLSL twin of `anatomy/vesicles.js` in core chunks).

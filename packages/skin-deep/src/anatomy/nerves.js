@@ -44,9 +44,30 @@ export function registerNerves(ctx, data, addCap) {
 
 export function buildNerves(ctx, group, data) {
   const tier = ctx.tier ?? 0
-  const plex = createTiledMesher({ radial: tier === 0 ? 3 : 5, radialLarge: tier === 0 ? 4 : 8, largeR: 0.035 })
-  for (const e of data.sup) plex.tube([e.a, e.b], e.r, { color: LIVING.nerve.hex, extend: e.r })
-  for (const e of data.deep) plex.tube([e.a, e.b], e.r, { color: LIVING.nerve.hex, extend: e.r })
+  const plex = createTiledMesher({ radial: tier === 0 ? 3 : 6, radialLarge: tier === 0 ? 4 : 10, largeR: 0.035 })
+  // (QC A15) a plexus edge ending at a node no other edge reaches (a branch that leaves the network toward its end
+  // organs) tapers to a fine twig instead of a flat cut stub; edges between network nodes keep the joint overlap
+  const deg = new Map()
+  const key = (p) => p.map((v) => v.toFixed(5)).join(',')
+  for (const e of [...data.sup, ...data.deep]) for (const p of [e.a, e.b]) deg.set(key(p), (deg.get(key(p)) ?? 0) + 1)
+  const edge = (e) => {
+    const ta = deg.get(key(e.a)) === 1
+    const tb = deg.get(key(e.b)) === 1
+    if (!ta && !tb) return plex.tube([e.a, e.b], e.r, { color: LIVING.nerve.hex, extend: e.r })
+    const n = 6
+    const pts = []
+    const radii = []
+    for (let i = 0; i <= n; i++) {
+      const t = i / n
+      pts.push([0, 1, 2].map((k) => e.a[k] + t * (e.b[k] - e.a[k])))
+      const fa = ta ? Math.min(1, 0.2 + (0.8 * t) / 0.5) : 1
+      const fb = tb ? Math.min(1, 0.2 + (0.8 * (1 - t)) / 0.5) : 1
+      radii.push(e.r * Math.min(fa, fb))
+    }
+    plex.tube(pts, radii, { color: LIVING.nerve.hex })
+  }
+  for (const e of data.sup) edge(e)
+  for (const e of data.deep) edge(e)
   const cut = createMesher({ radial: tier === 0 ? 8 : 14 })
   cut.tube(data.cut.path, CUT_R, { color: LIVING.nerve.hex })
   const pm = tubeMaterial(ctx, { vertexColors: true, roughness: 0.5, key: 'nerve-plexus' })

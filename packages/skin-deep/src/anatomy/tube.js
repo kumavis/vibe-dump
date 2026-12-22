@@ -6,22 +6,33 @@
 import { BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute, Color } from 'three'
 import { val, DERIVED } from '../data/anatomy.js'
 import { surfaceHeight, remapDepth, layerStackF } from '../core/layers.js'
+import { baselineState, finalizeState } from '../core/state.js'
+import { defaultFields } from '../core/fields.js'
 import { sampleTissue } from '../core/zones.js'
 
 const SKIN_MM = DERIVED.skinTotalMm // 1.275
 const EPI_MM = val('epidermisTotalUm') / 1000 // 0.075
 const DERMIS_MM = val('dermisTotalMm') // 1.2
 
-/** Mapping mode of a baseline point (layout.js coordinates): [mode, a, b] for sda_mapToLive. */
+// baseline layer stack (h = 3.5, baseline fields), cached per call site: the mapping is the identity at baseline
+// whatever relief model core uses for the deeper interfaces (QC: core A1 decouples the DEJ / dermis from the furrows)
+const BASE_STATE = finalizeState(baselineState())
+const BASE_F = defaultFields()
+const baseStack = (x, y) => layerStackF(x, y, BASE_F, BASE_STATE)
+
+/**
+ * Mapping mode of a baseline point (layout.js coordinates): [mode, a, b] for sda_mapToLive. mode 0 deep (below the
+ * baseline dermBot: sd_remapDepth); 1 dermis, a = baseline dermBot, b = baseline dejMid (dermal top, mid-DEJ);
+ * 2 epidermis, a = baseline dejMid, b = baseline zTop. The live position is the same FRACTION of the live column.
+ */
 export function mapMode(x, y, z) {
-  const top = surfaceHeight(x, y)
-  const depth = top - z
-  if (depth >= SKIN_MM) return [0, 0, 0]
-  if (depth >= EPI_MM) return [1, top - SKIN_MM, 0]
-  return [2, top - EPI_MM, top]
+  const st = baseStack(x, y)
+  if (z <= st.dermBot) return [0, 0, 0]
+  if (z <= st.dejMid) return [1, st.dermBot, st.dejMid]
+  return [2, st.dejMid, st.zTop]
 }
 
-/** JS twin of sda_live / sda_mapToLive: live position of a baseline point in a state (f = fields at x, y). */
+/** JS twin of sda_mapToLive: live position of a baseline point in a state (f = fields at x, y). */
 export function mapToLive(p, state, f = null) {
   const [x, y, z] = p
   const [mode, a, b] = mapMode(x, y, z)
@@ -29,13 +40,9 @@ export function mapToLive(p, state, f = null) {
   if (mode === 0) return [x, y, remapDepth(z, h)]
   const F = f ?? sampleTissue(state, x, y)
   const st = layerStackF(x, y, F, state)
-  const blis = st.dej - st.dermTop
-  const dejMidDerm = st.dejMid - blis
-  if (mode === 1) {
-    const s = (z - a) / DERMIS_MM
-    return [x, y, st.dermBot + s * (dejMidDerm - st.dermBot)]
-  }
+  const dejMidDerm = st.dejMid - (st.dej - st.dermTop) // the dermal column stops under a blister cleft (LR-1, QC F3)
   const s = (z - a) / Math.max(1e-6, b - a)
+  if (mode === 1) return [x, y, st.dermBot + s * (dejMidDerm - st.dermBot)]
   return [x, y, st.dejMid + s * (st.zTop - st.dejMid)]
 }
 
@@ -50,6 +57,31 @@ const norm = (a) => {
   return [a[0] / l, a[1] / l, a[2] / l]
 }
 export const vec = { sub, add, scale, dot, cross, len, norm }
+
+/**
+ * smoothRing(ring, per = 3) -> a closed ring of points on a (near-)circle resampled `per` x denser along its arcs (each
+ * chord replaced by the arc about the ring's centroid), so a capillary basket drawn as a tube reads as a smooth ring,
+ * not an octagon (QC A15). The last point repeats the first if the input did.
+ */
+export function smoothRing(ring, per = 3) {
+  const closed = len(sub(ring[0], ring[ring.length - 1])) < 1e-9
+  const pts = closed ? ring.slice(0, -1) : ring
+  const c = scale(pts.reduce((a, p) => add(a, p), [0, 0, 0]), 1 / pts.length)
+  const out = []
+  for (let i = 0; i < pts.length; i++) {
+    const a = sub(pts[i], c)
+    const b = sub(pts[(i + 1) % pts.length], c)
+    const ra = len(a)
+    const rb = len(b)
+    for (let k = 0; k < per; k++) {
+      const t = k / per
+      const d = norm(add(scale(a, 1 - t), scale(b, t)))
+      out.push(add(c, scale(d, ra + (rb - ra) * t)))
+    }
+  }
+  out.push([...out[0]])
+  return out
+}
 
 /** createMesher({ radial, radialLarge, largeR }) -> { tube, ellipsoid, polygon, build, count }. Tubes of radius >= largeR
  * use radialLarge segments (thin tubes stay cheap, thick ones stay round). */

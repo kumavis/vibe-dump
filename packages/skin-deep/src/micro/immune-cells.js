@@ -56,7 +56,7 @@ function cluster(g, out, cx, cy, rUm, L, s0, ds, n, u, rule, seed) {
 /** Munro microabscesses (SC) and Kogoj pustules (upper SS): candidates at the FIELDS maximum, shown live. */
 export function genEpidermalNeutrophils(g, out) {
   forEachCand2(PATH_SEEDS.MUNRO, PATH.MUNRO_A, g.x0 - 0.02, g.y0 - 0.02, g.x1 + 0.02, g.y1 + 0.02, (o) => {
-    cluster(g, out, o.x, o.y, PATH.MUNRO_R_UM, LAYER.SC, 0.55, 0.35, PATH.MUNRO_N, o.u, RULE.MUNRO, Math.floor(o.id * 1e6))
+    cluster(g, out, o.x, o.y, PATH.MUNRO_R_UM, LAYER.SC, PATH.MUNRO_S0 + PATH.MUNRO_DS * o.v, 0.1, PATH.MUNRO_N, o.u, RULE.MUNRO, Math.floor(o.id * 1e6))
   })
   forEachCand2(PATH_SEEDS.KOGOJ, PATH.KOGOJ_A, g.x0 - 0.02, g.y0 - 0.02, g.x1 + 0.02, g.y1 + 0.02, (o) => {
     cluster(g, out, o.x, o.y, PATH.KOGOJ_R_UM, LAYER.SS, 0.2, 0.25, 12, o.u, RULE.KOGOJ, Math.floor(o.id * 1e6))

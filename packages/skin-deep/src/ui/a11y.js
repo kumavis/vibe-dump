@@ -82,7 +82,7 @@ function typingTarget(t) {
  * createA11y(ctx, { timeline, toggles: { glass, palette }, index, help, dialogs, infoCard, announce, onCamera })
  * installs the keyboard map and the canvas label; returns { setCanvasLabel() }.
  */
-export function createA11y(ctx, { timeline, toggleSetting, openIndex, toggleHelp, dialogs, infoCard, announce, onCamera }) {
+export function createA11y(ctx, { timeline, toggleSetting, openIndex, toggleHelp, dialogs, infoCard, announce, onCamera, preset = null }) {
   const host = byId('canvas-host')
   let def = null
   let clockLabel = ''
@@ -163,7 +163,8 @@ export function createA11y(ctx, { timeline, toggleSetting, openIndex, toggleHelp
       if (inSlider) return
       e.preventDefault()
       const name = PRESET_KEYS[Number(k) - 1]
-      cam()?.preset(name)
+      if (preset) preset(name) // the shell's presets (Layers / Epidermis / Cell fly to a section, QC UX-4)
+      else cam()?.preset(name)
       onCamera?.()
       announce(`${name[0].toUpperCase()}${name.slice(1)} view`)
       return

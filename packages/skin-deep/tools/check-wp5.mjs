@@ -34,12 +34,19 @@ import { mulberry32 } from '../src/core/rng.js'
 import { registerAll, SCENARIOS, getScenario } from '../src/scenarios/index.js'
 import tour, { TOUR_STOPS } from '../src/scenarios/anatomy-tour.js'
 import { chooseScaleBar, scaleLabel, SCALE_STEPS_MM, fovText } from '../src/ui/scalebar.js'
-import { declutter, chipCap, bandOpacity, labelForPick } from '../src/ui/labels.js'
+import { declutter, chipCap, bandOpacity, labelForPick, MAX_BARE_DOTS, CONTEXT_CHIPS } from '../src/ui/labels.js'
 import { magnification } from '../src/ui/magnifier.js'
 import { tickPositions, tickTarget } from '../src/ui/timeline.js'
 import { sourcesForView, alphabeticalSources } from '../src/ui/references.js'
 import { gaugeText, gaugeFrac } from '../src/ui/gauges.js'
-import { nearestPreset } from '../src/ui/shell.js'
+import { nearestPreset, sectionPresetView, SECTION_PRESETS } from '../src/ui/shell.js'
+import { offsetIntoView } from '../src/ui/viewrect.js'
+import { contour, zoneActive, namedZones } from '../src/ui/zones-overlay.js'
+import { clockOf } from '../src/core/engine.js'
+const namedZonesOf = (st) => namedZones(st).map((z) => z.label)
+const clockOf8 = (e, sec) => clockOf(e.get('cut-laceration'), {}).toT(sec)
+import { matchRank } from '../src/ui/structure-index.js'
+import { LABEL_DISPLAY } from '../src/data/labels.js'
 import { wordCount, formatAnatomyValue, isEstimate, MICRO } from '../src/ui/dom.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -221,7 +228,12 @@ for (const r of spec34) {
   const toks = s.description.match(NUM) ?? []
   ok(r.id === 'suture' ? eq(toks, ['4', '0']) : toks.length === 0, `${r.id}: numbers in the description (${toks.join(', ') || 'none'}; suture "4-0" is the USP size class)`)
 }
-for (const id of Object.keys(reg)) ok(!!SCENARIO_LABELS[id] || byId.has(id), `registered label '${id}' is a §3 row`)
+// a scenario may also register its own on-model measurement labels (QC UX-15: ak-2mm-line, mel-t-lines); they are not
+// §3 rows, so they are reported for the lead, and must at least carry a name and a <= 25-word description
+for (const id of Object.keys(reg)) {
+  if (SCENARIO_LABELS[id] || byId.has(id)) ok(true, `registered label '${id}' is a §3 row`)
+  else warn(`registered label '${id}' (${[...reg[id]].join(', ')}) is not a §3 row (scenario-local; not in SPEC §3.4)`)
+}
 // every highlight of every scenario is a §3 label id
 for (const d of SCENARIOS) {
   const ids = new Set()
@@ -277,6 +289,84 @@ for (let trial = 0; trial < 60; trial++) {
 }
 const hl = declutter([{ id: 'a', ax: 100, ay: 100, w: 60, h: 24, priority: 1, highlighted: true, chip: true }, { id: 'b', ax: 102, ay: 100, w: 60, h: 24, priority: 9, highlighted: false, chip: true }], { cap: 1, bounds: { x0: 0, y0: 0, x1: 400, y1: 400 } })
 ok(hl.find((r) => r.id === 'a').placed && !hl.find((r) => r.id === 'b').placed, 'highlighted labels are placed before higher-priority ones')
+// QC UX-8: context labels (neither highlighted nor the scenario's own) take at most ctxCap chips
+{
+  const many = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, ax: 60 + (i % 4) * 300, ay: 80 + Math.floor(i / 4) * 200, w: 90, h: 24, priority: 5, highlighted: i < 2, chip: true, context: i >= 2 }))
+  const r = declutter(many, { cap: 12, ctxCap: 3, bounds: { x0: 0, y0: 0, x1: 1280, y1: 800 } })
+  ok(r.filter((x) => x.placed && many.find((c) => c.id === x.id).context).length === 3 && r.filter((x) => x.placed && !many.find((c) => c.id === x.id).context).length === 2, 'declutter: context chips capped by ctxCap (3), highlighted chips unaffected')
+  const r0 = declutter(many, { cap: 12, ctxCap: 0, bounds: { x0: 0, y0: 0, x1: 1280, y1: 800 } })
+  ok(r0.filter((x) => x.placed).length === 2, 'declutter: ctxCap 0 leaves only the highlighted chips')
+  ok(MAX_BARE_DOTS === 5 && CONTEXT_CHIPS === 3, 'bare dots capped at 5 in the main view, 3 context chips in a scenario view (QC UX-8)')
+}
+// QC UX-4: section presets fly face-on to the cut face the camera looks at, at a depth that shows the name
+{
+  const zTop = () => 0.01
+  for (const [name, depth] of Object.entries(SECTION_PRESETS)) {
+    const v = sectionPresetView(name, { target: [1.2, -0.7, -2.5], dir: [-0.62, -0.55, 0.56] }, { zTop })
+    ok(v && v.target[0] === -5 && Math.abs(v.target[1] + 0.7) < 1e-9 && Math.abs(v.target[2] - (0.01 - depth)) < 1e-9 && v.dir[0] < -0.9 && v.dir[2] > 0 && v.H === PRESETS[name], `${name} preset: -x face section at depth ${depth} mm, face-on, H ${PRESETS[name]}`)
+    const m = sectionPresetView(name, { target: [1.2, -0.7, -2.5], dir: [-0.62, -0.55, 0.56] }, { zTop, microtome: { axis: 'x', pos: 0.5 } })
+    ok(m && m.target[0] === 0.5, `${name} preset: the microtome cap replaces the face it removed`)
+    const y = sectionPresetView(name, { target: [3, 2, 0], dir: [0.1, 0.9, 0.4] }, { zTop })
+    ok(y && y.target[1] === 5 && y.dir[1] > 0.9, `${name} preset: +y face when looking from +y`)
+  }
+  ok(depthOk(), 'section preset depths lie in the structure they name (Layers in the dermis, Epidermis and Cell in the viable epidermis)')
+  function depthOk() {
+    const epi = A.epidermisTotalUm.v / 1000
+    return SECTION_PRESETS.layers > epi && SECTION_PRESETS.layers < 1.275 && SECTION_PRESETS.epidermis < epi && SECTION_PRESETS.cell < epi && SECTION_PRESETS.cell > A.scThicknessUm.v / 1000
+  }
+}
+// QC UX-13 / UX-22: offsetting the target moves the point to the centre of the free rect
+{
+  const rect = { x0: 0, y0: 44, x1: 390, y1: 405, w: 390, h: 844 }
+  const dir = [-0.6, -0.5, 0.62]
+  const P = [1, -2, 0.1]
+  const T = offsetIntoView(P, dir, 6, rect)
+  // P - T in the camera's screen-up direction must equal the vertical offset in mm
+  const d = dir.map((x) => x / Math.hypot(...dir))
+  let xc = [-d[1], d[0], 0]
+  const xl = Math.hypot(xc[0], xc[1])
+  xc = [xc[0] / xl, xc[1] / xl, 0]
+  const yc = [d[1] * xc[2] - d[2] * xc[1], d[2] * xc[0] - d[0] * xc[2], d[0] * xc[1] - d[1] * xc[0]]
+  const up = (P[0] - T[0]) * yc[0] + (P[1] - T[1]) * yc[1] + (P[2] - T[2]) * yc[2]
+  const want = (844 / 2 - (44 + 405) / 2) * (6 / 844)
+  ok(Math.abs(up - want) < 1e-9 && yc[2] > 0, `fly-to target offset puts the point in the free part of the canvas (${up.toFixed(3)} mm up)`)
+}
+// QC UX-7: zone borders traced as the 0.5 contour; zones identical to Z0 (but hair) are not listed
+{
+  const lines = contour((x, y) => (Math.hypot(x - 1, y + 1) < 2 ? 1 : 0))
+  const pts = lines.flat()
+  ok(lines.length === 1 && pts.length > 40 && pts.every(([x, y]) => Math.abs(Math.hypot(x - 1, y + 1) - 2) < 0.15), `disc border traced as one closed polyline (${pts.length} points, radius 2 +- 0.15 mm)`)
+  const half = contour((x) => (x < 0.3 ? 1 : 0))
+  ok(half.length === 1 && half[0].every(([x]) => Math.abs(x - 0.3) < 0.07), 'half-block border traced along x = 0.3')
+  const z0 = { fields: { hair: { present: 1 }, dermis: { scar: 0, edema: 0 }, surface: { elevDermal: 0 } } }
+  const z1 = { fields: { hair: { present: 1 }, dermis: { scar: 0, edema: 0.2 }, surface: { elevDermal: 0 } } }
+  ok(!zoneActive({ fields: { hair: { present: 0 }, dermis: { scar: 0, edema: 0 }, surface: { elevDermal: 1 } } }, [z0]) && zoneActive({ fields: { hair: { present: 1 }, dermis: { scar: 0.2, edema: 0 }, surface: { elevDermal: 0 } } }, [z0]), 'a zone differing from Z0 only in hair or an elevation share is not active yet (no "Scar" before the scar)')
+  ok(!zoneActive({ fields: { hair: { present: 0 }, dermis: { scar: 0, edema: 0.2 }, surface: { elevDermal: 1 } } }, [z0, z1]), 'a scar band that only copies the wound margin (its parent) is not active yet')
+  {
+    const e8 = createEngine({})
+    registerAll(e8)
+    const lac = (h) => namedZonesOf(e8.evaluate('cut-laceration', {}, clockOf8(e8, h * 3600)))
+    ok(!lac(8).includes('Scar') && lac(24 * 60).includes('Scar'), `laceration legend: no "Scar" at 8 h (${lac(8).join(', ')}), "Scar" at 60 d (${lac(24 * 60).join(', ')})`)
+  }
+}
+// QC UX-19: name prefix first, then a word of the name, then substrings / descriptions
+ok(matchRank({ text: 'Melanocyte', description: '' }, 'mela') === 0 && matchRank({ text: 'Hair shaft', description: 'little melanin' }, 'mela') === 2.5 && matchRank({ text: 'Melanin cap' }, 'cap') === 1, 'structure index ranks name prefix > word prefix > description')
+// QC UX-20 / F24 / UX-13 / A8 display metadata
+ok(LABEL_DISPLAY['lipid-lamellae'].nudgeUm[0] !== LABEL_DISPLAY.corneodesmosome.nudgeUm[0] && Math.abs(LABEL_DISPLAY['lipid-lamellae'].nudgeUm[0]) <= A.corneocyteFaceUm.v / 2, 'lipid mortar and corneodesmosome dots sit at distinct points of the same 38 um plate (QC UX-20)')
+ok(LABEL_DISPLAY.parakeratosis.where.path === 'sc.parakeratosis', 'parakeratosis labels only plaque corneocytes (QC F24)')
+{
+  // labels sharing one brick: anchor get distinct, in-cell points (half-widths / half-heights of the §2 cell sizes)
+  const byAnchor = {}
+  for (const l of LABELS) if (l.kind === 'cell') (byAnchor[l.anchor] ??= []).push(l.id)
+  const inCell = { 'brick:basal': A.basalCellUm.v, 'brick:spinous': A.spinousLowerCellUm.v, 'brick:granular': A.granularCellUm.v, 'brick:corneocyte': [A.corneocyteFaceUm.v, 2] }
+  for (const [anchor, ids] of Object.entries(byAnchor)) {
+    if (ids.length < 2) continue
+    const pts = ids.map((id) => JSON.stringify(LABEL_DISPLAY[id]?.nudgeUm ?? [0, 0]))
+    ok(new Set(pts).size === ids.length, `${anchor}: ${ids.join(', ')} drawn at distinct points (QC UX-20)`)
+    const [w, hh] = inCell[anchor] ?? [Infinity, Infinity]
+    ok(ids.every((id) => { const n = LABEL_DISPLAY[id]?.nudgeUm ?? [0, 0]; return Math.abs(n[0]) <= w / 2 + 1e-9 && Math.abs(n[1]) <= hh / 2 + 1e-9 }), `${anchor}: every nudged point stays within the cell (${w} x ${hh} um)`)
+  }
+}
 const has = (id) => byId.has(id) || !!SCENARIO_LABELS[id]
 ok(labelForPick({ layer: 'SAT', point: [0, 0, -2], normal: [0, -1, 0] }, { H: 20, has }) === 'hypodermis', 'tap on fat at block zoom -> Subcutaneous fat')
 ok(labelForPick({ layer: 'SC', point: [0, 0, 0], normal: [0, 0, 1] }, { H: 20, has }) === 'surface', 'tap on the top at block zoom -> Skin surface')
@@ -336,9 +426,21 @@ ok(tourRows.length === 13 && tour.keyframes.length === 13 && TOUR_STOPS.length =
 ok(eq(tour.clock, { kind: 'stops', count: 13 }), "clock { kind: 'stops', count: 13 }")
 const eng = createEngine({})
 registerAll(eng)
+// Stops whose view / display override the scenario QC amended (SPEC-ERRATA '## QC': A3, A12, UX-10): a stop entry in
+// anatomy-tour.js preceded by a comment citing "QC" is checked for a resolvable view only, and the deviation from the
+// §4.0 view column is reported as a warning (captions and highlights stay verbatim)
+const tourSrc = readFileSync(join(ROOT, 'src/scenarios/anatomy-tour.js'), 'utf8').split('\n')
+const QC_AMENDED = new Set()
+tourSrc.forEach((line, i) => {
+  const m = /^\s*\{ label: '([^']+)'/.exec(line)
+  if (!m) return
+  for (let j = i - 1; j >= 0 && /^\s*\/\//.test(tourSrc[j]); j--) if (/\bQC\b/.test(tourSrc[j])) QC_AMENDED.add(TOUR_STOPS.findIndex((st) => st.label === m[1]) + 1)
+})
 for (const r of tourRows) {
   const k = r.k - 1
   const kf = tour.keyframes[k]
+  const amended = QC_AMENDED.has(r.k)
+  const okView = (cond, msg) => (amended ? cond || warn(`stop ${r.k} (QC-amended view): ${msg.replace(/^stop \d+: /, '')} differs from §4.0`) : ok(cond, msg))
   ok(kf.sec === k, `stop ${r.k}: keyframe at sec ${k}`)
   ok(kf.caption === r.caption, `stop ${r.k}: caption verbatim`)
   ok(wordCount(kf.caption) <= 18, `stop ${r.k}: caption <= 18 words (${wordCount(kf.caption)})`)
@@ -350,18 +452,20 @@ for (const r of tourRows) {
     ok(eq(kf.view.target, [0, 0, -2.5]) && kf.view.dir === undefined && (kf.view.H === undefined || kf.view.H === 20), 'stop 1: the default view (target (0, 0, -2.5); dir and H from the base view, LR-11)')
   } else {
     const [target, ...dirWords] = parts[0].split(' ')
-    ok(kf.view.target === target, `stop ${r.k}: target ${target}`)
+    okView(kf.view.target === target, `stop ${r.k}: target ${target}`)
     const H = Number(parts.find((p) => p.startsWith('H '))?.slice(2))
-    ok(kf.view.H === H, `stop ${r.k}: H ${H}`)
+    okView(kf.view.H === H, `stop ${r.k}: H ${H}`)
     const dirPart = parts.find((p) => p.startsWith('dir ') || p === 'face-on' || p === 'side view')
     const want = dirWords.length ? dirWords.join(' ') : dirPart?.startsWith('dir ') ? JSON.parse(dirPart.slice(4).replace('(', '[').replace(')', ']')) : dirPart
-    ok(eq(kf.view.dir, want), `stop ${r.k}: dir ${JSON.stringify(want)}`)
+    okView(eq(kf.view.dir, want), `stop ${r.k}: dir ${JSON.stringify(want)}`)
+    if (amended) ok((typeof kf.view.target === 'string' || Array.isArray(kf.view.target)) && kf.view.H > 0, `stop ${r.k} (QC-amended): a target and an H`)
   }
-  ok(eq(kf.overrides ?? null, glass ? { glass: true } : null), `stop ${r.k}: ${glass ? 'glass on (keyframe override)' : 'no display override'}`)
+  if (amended) ok(!kf.overrides || Object.keys(kf.overrides).every((key) => ['glass', 'microtome', 'palette'].includes(key)), `stop ${r.k} (QC-amended): display overrides only (${JSON.stringify(kf.overrides ?? null)})`)
+  else ok(eq(kf.overrides ?? null, glass ? { glass: true } : null), `stop ${r.k}: ${glass ? 'glass on (keyframe override)' : 'no display override'}`)
   for (const t of [(k + 0.5) / 13, k / 13]) {
     const s = eng.evaluate('anatomy-tour', {}, t)
     ok(s.keyframeIndex === k && s.caption === r.caption && eq(s.highlights, r.highlights), `stop ${r.k} at t = ${t.toFixed(4)}: keyframe ${k} meta applied`)
-    ok(s.overrides.glass === (glass ? true : null), `stop ${r.k} at t = ${t.toFixed(4)}: overrides.glass = ${glass ? 'true' : 'null'}`)
+    ok(s.overrides.glass === (kf.overrides?.glass ?? null), `stop ${r.k} at t = ${t.toFixed(4)}: overrides.glass = ${kf.overrides?.glass ?? 'null'}`)
     const hair = s.zones[0].fields.hair
     const gb = r.k === 6
     ok(hair.apm === (gb ? 1 : 0) && hair.apmAmbient === (gb ? 1 : 0), `stop ${r.k}: hair.apm ${hair.apm}, apmAmbient ${hair.apmAmbient}${gb ? ' (goosebumps, deterministic when frozen)' : ''}`)
@@ -721,7 +825,12 @@ async function browserChecks(buildDir) {
       s.dispatchEvent(new Event('input', { bubbles: true }))
     })
     ok(Math.abs((await ev(page, () => window.__skin.current().t)) - 0.5) < 1e-9, 'scrubbing #scrub emits time:set')
-    const tl = await ev(page, () => ({ clock: document.getElementById('clock').textContent, state: JSON.parse(window.__skin.getState()).clock.label }))
+    // getState() first: it flushes the engine's pending evaluation (time:set defers it to the next frame), whose
+    // time:changed updates #clock synchronously; reading #clock first raced the frame loop under SwiftShader
+    const tl = await ev(page, () => {
+      const state = JSON.parse(window.__skin.getState()).clock.label
+      return { clock: document.getElementById('clock').textContent, state }
+    })
     ok(tl.clock === tl.state && tl.clock.length > 0, `clock readout mirrors the engine label (${tl.clock})`)
 
     // gauges (melanoma: Breslow marks 0.8 / 1 / 2 / 4), tensile 100 % tick (incision)
@@ -1003,7 +1112,7 @@ async function browserChecks(buildDir) {
     const order = ['peek', 'half', 'full']
     const hOf = (st) => states.find((x) => x.st === st)?.h
     ok(states.every((x, i) => i === 0 || order.indexOf(x.st) === (order.indexOf(states[i - 1].st) + 1) % 3), `bottom sheet: the grip cycles peek -> half -> full (${states.map((x) => `${x.st} ${x.h}`).join(', ')})`)
-    ok(hOf('peek') < 180 && hOf('half') > 300 && hOf('full') > hOf('half'), 'bottom sheet heights: peek = timeline + mode tabs, half, full')
+    ok(hOf('peek') < 230 && hOf('half') > 300 && hOf('full') > hOf('half'), 'bottom sheet heights: peek = caption strip + timeline + mode tabs (QC UX-6), half, full')
     ok(errT.length === 0, `touch run without console errors${errT.length ? `: ${errT.slice(0, 3).join(' | ')}` : ''}`)
     await tctx.close()
   } finally {

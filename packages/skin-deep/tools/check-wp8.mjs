@@ -145,7 +145,7 @@ const T = {
     [0, 'Z0', 'wound.bleed', 0], [0, 'Z1', 'sc.flakes', 0.6],
     [T.s10, 'Z1', 'surface.erythema', 0.5], [T.s10, 'Z1', 'vessels.lumen', 1.4],
     [T.s45, 'Z0', 'surface.erythema', 0.25],
-    [T.m3, 'Z1', 'dermis.edema', 0.4], [T.m3, 'Z1', 'surface.extraElevUm', 100], [T.m3, 'Z1', 'vessels.leak', 0.5],
+    [T.m3, 'Z1', 'dermis.edema', 0.4], [T.m3, 'Z1', 'surface.extraElevUm', 20], [T.m3, 'Z1', 'vessels.leak', 0.5],
     [T.m3, 'Z1', 'surface.elevDermal', 1],
     [T.h1, 'Z0', 'surface.erythema', 0.05], [T.h1, 'Z1', 'dermis.infiltrate.neut', 0.2],
     [T.d7, 'Z0', 'wound.reepi', 1], [T.d7, 'Z0', 'wound.crustUm', 0], [T.d7, 'Z1', 'sc.thicknessUm', 12],
@@ -204,9 +204,26 @@ const T = {
     [T.d10, 'Z0', 'wound.crust', 0], [T.d10, 'Z0', 'wound.collagen', 0.6], [T.d10, 'Z0', 'wound.tensile', 0.08],
     [T.d30, 'Z0', 'wound.collagen', 0.8], [T.d30, 'Z0', 'wound.maturity', 0.3], [T.d30, 'Z0', 'wound.tensile', 0.3],
     [T.d365, 'Z0', 'wound.maturity', 1], [T.d365, 'Z0', 'wound.typeIII', 0.12], [T.d365, 'Z0', 'wound.tensile', 0.78],
-    [T.d365, 'Z2', 'dej.flatten', 1], [T.d365, 'Z2', 'dermis.elastic', 0.3], [T.d365, 'Z2', 'dermis.scar', 1],
+    // QC CUT-02: the §4.3.2 'scar 1, elastic 0.3' lives in the cleft's SCAR fill class (0.35 mm), never in the band
+    // zone, whose fields would shade the whole 1.2 mm dermal column
+    [T.d365, 'Z2', 'dej.flatten', 1], [T.d365, 'Z2', 'dermis.elastic', 1], [T.d365, 'Z2', 'dermis.scar', 0],
   ]
   for (const dir of ['along-arm', 'around-arm']) table(id, { direction: dir }, rows, ` ${dir}`)
+  {
+    const { woundFillAt } = await import('../src/core/wound.js')
+    const { WOUND_FILL } = await import('../src/core/contract.js')
+    for (const dir of ['along-arm', 'around-arm']) {
+      const s = at(id, { direction: dir }, T.d365)
+      const w = s.wound
+      const [x, y] = [0.5 * (w.a[0] + w.b[0]) + 0.013, 0.5 * (w.a[1] + w.b[1]) + 0.017]
+      const zTop = layerStack(x, y, s).zTop
+      const scarZ = []
+      for (let d = 0.005; d < 1.4; d += 0.005) if (woundFillAt(x, y, zTop - d, s) === WOUND_FILL.SCAR) scarZ.push(d)
+      const deepest = scarZ.length ? Math.max(...scarZ) : 0
+      ok(scarZ.length > 0 && deepest <= 0.35 + 1e-6, `${id} ${dir} 365 d: scar only in the 0.35 mm cleft (SCAR to ${(deepest * 1000).toFixed(0)} um)`)
+      ok(s.zones.every((z) => z.fields.dermis.scar === 0), `${id} ${dir} 365 d: no zone shades a full-thickness dermal scar`)
+    }
+  }
   const caps = [
     [0, 'A 0.35 mm cut: through capillary loops and the superficial vessel net, far above the deep plexus.'],
     [T.s8, 'Cut capillaries bead with blood within seconds.'],
@@ -300,10 +317,13 @@ const T = {
     const f = sampleTissue(s, 0, -1.5)
     ok(close(f.surface.extraElevUm, 1500), `${id} hypertrophic ${fmtSec(sec)}: ridge 1500 um on the wound line (got ${f.surface.extraElevUm.toFixed(1)})`)
     ok(f.surface.elevDermal === 1, `${id} hypertrophic ${fmtSec(sec)}: ridge is dermal`)
-    // ridge (Z2) authored before the hairless scar band (Z3), which inherits it (SPEC-ERRATA WP8-R1)
-    table(id, hyp, [[sec, 'Z2', 'surface.erythema', 0.5], [sec, 'Z2', 'wound.myofib', 0.6], [sec, 'Z3', 'surface.erythema', 0.5], [sec, 'Z3', 'wound.myofib', 0.6]], ' hypertrophic')
+    // QC CUT-11: the ridge IS the scar (Z2, hairless, smooth, glossy, red), widened to the 3 mm original wound
+    table(id, hyp, [[sec, 'Z2', 'surface.erythema', 0.7], [sec, 'Z2', 'wound.myofib', 0.6], [sec, 'Z2', 'hair.present', 0], [sec, 'Z2', 'surface.reliefDepth', 0]], ' hypertrophic')
+    ok(zone(s, 'Z2')?.mask.w === 3 && zone(s, 'Z2')?.profile === 'dome' && zone(s, 'Z2').fields.surface.gloss > 0.3, `${id} hypertrophic ${fmtSec(sec)}: one 3 mm hairless glossy scar dome`)
     const off = sampleTissue(s, 0, -1.5 + 2.5)
     ok(off.surface.extraElevUm === 0, `${id} hypertrophic ${fmtSec(sec)}: ridge confined to the wound line (0 at 2.5 mm)`)
+    const half = sampleTissue(s, 0, -1.5 + 0.75).surface.extraElevUm
+    ok(half < 0.75 * 1500 && half > 0.2 * 1500, `${id} hypertrophic ${fmtSec(sec)}: rounded dome, not a mesa (${half.toFixed(0)} um half-way out)`)
     // continuous surface across the scar-band edge: no step larger than 40 um per 0.05 mm, and a single peak
     let maxStep = 0
     let prev = null
@@ -321,13 +341,18 @@ const T = {
     }
     ok(maxStep <= 120 && peaks === 0 && Math.max(...prof) <= 1500 * 1.02, `${id} hypertrophic ${fmtSec(sec)}: ridge profile smooth (max step ${maxStep.toFixed(1)} um / 0.05 mm, ${peaks} rises on the flanks, max ${Math.max(...prof).toFixed(0)})`)
   }
-  ok(!at(id, { closure: 'sutured', direction: 'around-arm', hypertrophic: 'on' }, T.w6).zones.some((z) => z.label === 'Hypertrophic ridge'), `${id}: hypertrophic variant only for sutured along-arm (when)`)
-  // the ridge must not take hairs before (or beside) the scar: same hairs with and without it at every time
+  ok(!at(id, { closure: 'sutured', direction: 'around-arm', hypertrophic: 'on' }, T.w6).zones.some((z) => z.label === 'Hypertrophic scar'), `${id}: hypertrophic variant only for sutured along-arm (when)`)
+  // the ridge takes no hairs before it forms (WP8-R1) nor beside the widened scar; inside the 3 mm scar they are gone
   for (const sec of [0, T.d3, T.d21, T.w6, T.d365]) {
-    const hairs = (v) => layout.follicles.filter((f) => sampleTissue(at(id, v, sec), f.orifice[0], f.orifice[1]).hair.present >= 0.5).map((f) => f.id).join(',')
+    const beside = (f) => sec <= T.d21 || Math.abs(f.orifice[1] - -1.5) > 1.5 + 0.3
+    const hairs = (v) => layout.follicles.filter((f) => beside(f) && sampleTissue(at(id, v, sec), f.orifice[0], f.orifice[1]).hair.present >= 0.5).map((f) => f.id).join(',')
     const a = hairs({ closure: 'sutured', direction: 'along-arm' })
     const b = hairs(hyp)
-    ok(a === b, `${id} hypertrophic ${fmtSec(sec)}: hairs beside the scar band are kept (${a === b ? 'same set' : `${a} vs ${b}`})`)
+    ok(a === b, `${id} hypertrophic ${fmtSec(sec)}: hairs beside the scar are kept (${a === b ? 'same set' : `${a} vs ${b}`})`)
+    if (sec >= T.w6) {
+      const inside = layout.follicles.filter((f) => Math.abs(f.orifice[1] - -1.5) < 1.5 - 0.3 && Math.abs(f.orifice[0]) < 5)
+      ok(inside.every((f) => sampleTissue(at(id, hyp, sec), f.orifice[0], f.orifice[1]).hair.present < 0.5), `${id} hypertrophic ${fmtSec(sec)}: no hair inside the scar (${inside.length} follicles)`)
+    }
   }
   const caps = [
     [0, {}, 'Through all 1.2 mm of dermis into the fat; the edges spring apart.'],
@@ -702,6 +727,106 @@ for (const dir of ['along-arm', 'around-arm']) {
       for (let i = 0; i <= 20; i++) for (const z of engine.evaluate(id, v, i / 20).zones) maxRegen = Math.max(maxRegen, z.fields.wound.regen)
     }
     ok(maxRegen === 0, `${id}: scarring wound keeps wound.regen 0 (SCAR fills it)`)
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// INT-open (a) (MEDICAL): where the migrating epidermis lies. An apposed wound (sutured laceration, incision)
+// re-epithelialises at the SURFACE across the apposed edges, under the clot / crust; it never lines the floor of its
+// 0.35-4 mm cleft. An open laceration re-epithelialises over its granulating bed from the walls.
+{
+  const { woundFillAt } = await import('../src/core/wound.js')
+  const { WOUND_FILL } = await import('../src/core/contract.js')
+  const epiDepths = (state, x, y) => {
+    const c = woundColumn(x, y, state)
+    const out = []
+    if (!c?.inFootprint) return { c, out }
+    for (let d = 0; d <= c.zTop - c.floorZ + 0.01; d += 0.0025) if (woundFillAt(x, y, c.zTop - d, state) === WOUND_FILL.EPITHELIUM) out.push(d)
+    return { c, out }
+  }
+  const pathXY = (id, variants) => {
+    const w = at(id, variants, 0).wound
+    return [0.5 * (w.a[0] + w.b[0]) + 0.31 * (w.b[0] - w.a[0]) / 11, 0.5 * (w.a[1] + w.b[1]) + 0.31 * (w.b[1] - w.a[1]) / 11]
+  }
+  const front = (id, variants, sec) => {
+    const ctx = createHeadlessContext()
+    const def = getScenario(id)
+    const v = resolveVariants(def, variants)
+    def.enter(ctx, v)
+    ctx.state = at(id, v, sec)
+    const p = ctx.anchors.get('CUT.front')
+    const zTop = p ? layerStack(p[0], p[1], ctx.state).zTop : 0
+    def.exit(ctx)
+    return p ? zTop - p[2] : null
+  }
+  for (const direction of ['along-arm', 'around-arm']) {
+    const v = { direction, closure: 'sutured' }
+    const [x, y] = pathXY('cut-laceration', v)
+    for (const sec of [3 * DAY, 5 * DAY]) {
+      const { c, out } = epiDepths(at('cut-laceration', v, sec), x, y)
+      ok(c.bridged && out.length > 0 && Math.max(...out) <= 0.035, `laceration sutured ${direction} ${sec / DAY} d: epithelium bridges the apposed edges at the surface (0-${(Math.max(0, ...out) * 1000).toFixed(0)} um deep), not on the 4 mm floor`)
+    }
+    const fd = front('cut-laceration', v, 3 * DAY)
+    ok(fd !== null && fd >= 0 && fd <= 0.035, `laceration sutured ${direction} 3 d: CUT.front (Migrating epidermis) sits at the surface (${fd?.toFixed(3)} mm deep)`)
+    const iv = { direction }
+    const [ix, iy] = pathXY('cut-incision', iv)
+    const si = at('cut-incision', iv, 36 * HOUR)
+    const ci = epiDepths(si, ix, iy)
+    const crustMm = (sampleTissue(si, ix, iy).wound.crustUm * sampleTissue(si, ix, iy).wound.crust) / 1000
+    ok(ci.c.bridged && ci.out.length > 0 && Math.min(...ci.out) >= crustMm - 1e-9 && Math.max(...ci.out) <= crustMm + 0.035,
+      `incision ${direction} 36 h: the bridge lies directly under the ${(crustMm * 1000).toFixed(0)} um crust (${(Math.min(...ci.out) * 1000).toFixed(0)}-${(Math.max(...ci.out) * 1000).toFixed(0)} um)`)
+    const ov = { direction, closure: 'open' }
+    const so = at('cut-laceration', ov, 10 * DAY)
+    const [ox, oy] = pathXY('cut-laceration', ov)
+    const wo = so.wound
+    const nrm = Math.abs(wo.b[0] - wo.a[0]) > Math.abs(wo.b[1] - wo.a[1]) ? [0, 1] : [1, 0]
+    const co = woundColumn(ox, oy, so)
+    const u = co.hw0 * 0.9
+    const { c, out } = epiDepths(so, ox + nrm[0] * u, oy + nrm[1] * u)
+    ok(!c.bridged && out.length > 0 && Math.abs(c.zTop - c.bedZ - Math.min(...out) - 0.03) < 0.003, `laceration open ${direction} 10 d: the epithelial front rides on the bed beside the wall (${(c.zTop - c.bedZ).toFixed(2)} mm deep)`)
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Scenario QC (SPEC-ERRATA '## QC', scenario engineer): CUT-05, -06, -10, -12, -15, -18
+{
+  const tg = (id, v, sec) => at(id, v, sec).gauges.find((g) => g.id === 'tensile').value
+  for (const dir of ['along-arm', 'around-arm']) {
+    ok(Math.abs(tg('cut-incision', { direction: dir }, 90 * DAY) - 70) < 0.5 && tg('cut-incision', { direction: dir }, 60 * DAY) > 45, `cut-incision ${dir}: tensile follows §2.8 (90 d ${tg('cut-incision', { direction: dir }, 90 * DAY)} %, 60 d ${tg('cut-incision', { direction: dir }, 60 * DAY)} %), as the laceration (QC CUT-05)`)
+    ok(Math.abs(tg('cut-incision', { direction: dir }, 90 * DAY) - tg('cut-laceration', { direction: dir }, 90 * DAY)) < 0.5, `cut-incision ${dir}: 90 d strength equals the laceration's`)
+    // QC CUT-06: the open wound's plug reaches the surface and dries into a scab; the front runs under it on the bed
+    const ov = { direction: dir, closure: 'open' }
+    for (const sec of [HOUR, DAY, 3 * DAY, 14 * DAY]) {
+      const so = at('cut-laceration', ov, sec)
+      const w = so.wound
+      const [x, y] = [0.5 * (w.a[0] + w.b[0]) + 0.011, 0.5 * (w.a[1] + w.b[1]) + 0.013]
+      const c = woundColumn(x, y, so)
+      const top = Math.max(c.clotTopZ, c.granTopZ, c.crustBotZ < c.zTop ? c.zTop : -Infinity)
+      ok(c.zTop - Math.max(c.clotTopZ, c.granTopZ) <= 0.25 + 1e-9 || c.crustBotZ <= Math.max(c.clotTopZ, c.granTopZ) + 1e-9, `cut-laceration open ${dir} ${fmtSec(sec)}: no empty trench over the plug (clot/granulation top ${((c.zTop - Math.max(c.clotTopZ, c.granTopZ)) * 1000).toFixed(0)} um down, crust to ${((c.zTop - c.crustBotZ) * 1000).toFixed(0)} um)`)
+      if (sec >= DAY && sec < 14 * DAY + 1) ok(zone(so, 'Z0').fields.wound.crust === 1 && zone(so, 'Z0').fields.wound.crustUm === 400, `cut-laceration open ${dir} ${fmtSec(sec)}: dark scab 0.4 mm`)
+      void top
+    }
+    ok(zone(at('cut-laceration', ov, 21 * DAY), 'Z0').fields.wound.crust === 0, `cut-laceration open ${dir}: scab shed at 21 d`)
+    // QC CUT-12: the scratch weal is ~0.1 mm in total (oedema + extra elevation)
+    const sw = at('cut-scratch', { direction: dir }, 3 * MIN)
+    const ww = sw.wound
+    const [sx, sy] = [0.5 * (ww.a[0] + ww.b[0]), 0.5 * (ww.a[1] + ww.b[1])]
+    const rise = layerStack(sx, sy, sw).zTop - layerStack(sx, sy, at('cut-scratch', { direction: dir }, 0)).zTop
+    ok(rise > 0.07 && rise < 0.13, `cut-scratch ${dir} 3 min: weal ${(rise * 1000).toFixed(0)} um (wounds §7 A ~0.1 mm)`)
+    // QC CUT-15: PIH concentrated on the 0.6 mm line
+    const sp = at('cut-scratch', { direction: dir, pih: 'on' }, 28 * DAY)
+    ok(sampleTissue(sp, sx, sy).surface.pigment.amount >= 0.5 && sampleTissue(sp, sx, sy).surface.pigment.kind === 'pih', `cut-scratch ${dir} pih 28 d: brown line on the scratch (${sampleTissue(sp, sx, sy).surface.pigment.amount.toFixed(2)})`)
+    // QC CUT-18: the sutured line reads red at 5-21 d and stands slightly proud at 21 d
+    const sv = { direction: dir, closure: 'sutured' }
+    ok([5, 8, 21].every((d) => zone(at('cut-laceration', sv, d * DAY), 'Z2').fields.surface.erythema >= 0.55), `cut-laceration sutured ${dir}: scar line erythema >= 0.55 at 5, 8 and 21 d`)
+    ok(Math.abs(zone(at('cut-laceration', sv, 21 * DAY), 'Z2').fields.surface.extraElevUm - 40) < 1e-6, `cut-laceration sutured ${dir}: young scar 40 um proud at 21 d`)
+  }
+  // QC CUT-10: the dry graze's clot dries into the scab by 24 h
+  ok(zone(at('cut-care-compare', {}, DAY), 'Z1').fields.wound.clot === 0, 'cut-care-compare dry: clot part of the scab by 24 h (no red flecks after shedding)')
+  // QC UX-17: no keyframe of a cut scenario blanks the info card
+  for (const id of IDS) for (const v of [{}, { closure: 'open' }]) {
+    const kfs = keyframesOf(getScenario(id), resolveVariants(getScenario(id), v))
+    ok(kfs.every((k) => typeof k.caption === 'string' && k.caption.length > 0), `${id} ${JSON.stringify(v)}: every keyframe has a caption`)
   }
 }
 

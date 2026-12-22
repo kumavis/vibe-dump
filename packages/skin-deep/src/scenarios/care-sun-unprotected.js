@@ -75,7 +75,8 @@ function update(state, sec) {
   state.gauges.push(
     gauge('uv-sed', 'UV dose', sed, 'SED', 0, 8, { marks: [{ v: val('medSed'), label: '1 MED' }] }),
     gauge('uv-med', 'UV dose (this skin)', medOf(sed), 'MED', 0, 3, { marks: [{ v: 1, label: 'burn threshold' }] }),
-    gauge('cpd', 'DNA damage (CPD) remaining', 100 * f.epi.cpd, '%', 0, 100),
+    // during the exposure CPDs are being formed; afterwards they are being repaired (QC SC-19)
+    gauge('cpd', sec <= E ? 'DNA damage (CPD) formed so far, % of the day\u2019s total' : 'DNA damage (CPD) still unrepaired, % of the day\u2019s total', 100 * f.epi.cpd, '%', 0, 100),
     gauge('erythema', 'Erythema index', f.surface.erythema, '', 0, 1),
   )
 }

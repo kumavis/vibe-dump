@@ -1,16 +1,58 @@
 // src/ui/shell.js — WP5. The app shell (§5.12, render-tech §9, §5.19): mode tabs (emit `mode:set`), the scenario list
 // of the current mode (`scenario:set`), variant controls from def.variants honouring `when` (`variant:set`), zoom
-// presets (ctx.cameraApi.preset, current band highlighted), the View panel (Glass, microtome + axis + position,
+// presets (Block / Surface: ctx.cameraApi.preset; Layers / Epidermis / Cell: a section on the nearest cut face; the
+// chosen preset is lit while the view is still there), the H&E stain notice, the first-visit coach chip, the View
+// panel (Glass, microtome + axis + position,
 // Living / H&E palette, hypodermis 2-8 mm, rare structures, auto camera, magnifier, reduced motion, quality: all
 // `setting:set`; a scenario override shows as "set by scenario"), side panels collapsed by default below 1400 px
-// (the thumbnail), the mobile bottom sheet below 900 px (peek: timeline + mode tabs; half; full) and the true-scale
+// (the thumbnail), the mobile bottom sheet below 900 px (peek: caption strip, timeline, mode tabs; half; full; the
+// View panel is its last section) and the true-scale
 // notice (shown while any `truescale:notice` source is active).
 
 import { EVENTS, PRESETS } from '../core/contract.js'
 import { resolveVariants } from '../core/engine.js'
 import { h, byId, clear, setText, setPressed, fmtNum } from './dom.js'
+import { visibleRect, offsetIntoView } from './viewrect.js'
 
 const SHEET_STATES = ['peek', 'half', 'full']
+
+/** QC UX-4: the Layers / Epidermis / Cell presets fly to a SECTION of the skin on the nearest cut face (face-on,
+ * slightly from above so the surface edge stays in view), centred at a depth that shows what the name promises:
+ * Layers 0.3 mm (epidermis, papillary and upper reticular dermis in a 0.75 mm field), Epidermis 45 um (all four
+ * strata in 0.16 mm), Cell 30 um (spinous keratinocytes in 25 um). Block and Surface stay WP1 zoom presets. */
+export const SECTION_PRESETS = Object.freeze({ layers: 0.3, epidermis: 0.045, cell: 0.03 })
+const FACE_PLANES = Object.freeze([
+  { axis: 'x', sign: -1 }, { axis: 'x', sign: 1 }, { axis: 'y', sign: -1 }, { axis: 'y', sign: 1 },
+])
+
+/**
+ * sectionPresetView(name, view, { microtome, zTop }) -> { target: [x,y,z], dir: [x,y,z], H } (pure).
+ * The face whose outward normal best matches the current viewing direction (the microtome cap replaces the face it
+ * removed), at the current target's coordinate along that face (kept inside the block and the kept half).
+ */
+export function sectionPresetView(name, view, { microtome = null, zTop = () => 0 } = {}) {
+  const depth = SECTION_PRESETS[name]
+  if (depth === undefined || !view) return null
+  const T = view.target ?? [0, 0, -2.5]
+  const D = view.dir ?? [-0.62, -0.55, 0.56]
+  const mt = microtome && microtome.pos > -5 && microtome.pos < 4.7 ? microtome : null
+  let best = null
+  for (const f of FACE_PLANES) {
+    const n = f.axis === 'x' ? [f.sign, 0, 0] : [0, f.sign, 0]
+    // the microtome removes the half toward -axis: that face is replaced by the cap at pos (outward normal -axis)
+    const c = mt && mt.axis === f.axis && f.sign < 0 ? mt.pos : 5 * f.sign
+    const score = D[0] * n[0] + D[1] * n[1]
+    if (!best || score > best.score) best = { ...f, n, c, score }
+  }
+  const lo = (axis) => (mt && mt.axis === axis ? Math.min(4.6, mt.pos + 0.3) : -4.6)
+  const clampTo = (v, axis) => Math.min(4.6, Math.max(lo(axis), v))
+  const x = best.axis === 'x' ? best.c : clampTo(T[0], 'x')
+  const y = best.axis === 'y' ? best.c : clampTo(T[1], 'y')
+  const z = zTop(x, y) - depth
+  const lift = name === 'cell' ? 0.22 : 0.34
+  const k = Math.sqrt(1 - lift * lift)
+  return { target: [x, y, z], dir: [best.n[0] * k, best.n[1] * k, lift], H: PRESETS[name], normal: [best.n[0], best.n[1], 0] }
+}
 
 /** Preset whose H is nearest the current H (log distance), or null when far from all (> x1.6). */
 export function nearestPreset(H) {
@@ -39,6 +81,8 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   const sheet = byId('sheet')
   const grip = byId('sheet-grip')
   const notice = byId('notice-truescale')
+  const noticeHe = byId('notice-he')
+  const magHe = byId('magnifier-he')
   const narrowMq = matchMedia('(max-width: 899px)')
 
   let def = null
@@ -79,6 +123,8 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   function renderList() {
     clear(list)
     const defs = ctx.engine?.list(mode) ?? []
+    // QC UX-12: a one-item list (Anatomy: the tour) repeats the card's title; the mode tab already says where we are
+    list.closest('.panel-scenarios')?.classList.toggle('single', defs.length <= 1)
     list.setAttribute('aria-label', `${byId('mode-tabs').querySelector(`[data-mode="${mode}"]`)?.textContent ?? ''} scenarios`)
     for (const d of defs) {
       const active = def?.id === d.id
@@ -143,15 +189,27 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   })
 
   // ---- presets ----------------------------------------------------------------------------------
-  for (const b of presetBtns) {
-    b.addEventListener('click', () => {
-      labels.setExploring(true)
-      ctx.cameraApi?.preset(b.dataset.preset)
-    })
+  // Block / Surface are WP1 zoom presets; Layers / Epidermis / Cell fly to a section on the nearest cut face (QC
+  // UX-4), framed in the part of the canvas the panels leave free. The pressed preset is the one the user chose and
+  // stays lit only while the camera is still there (a free zoom no longer lights an anatomy name over fat, UX-4);
+  // the Block view also lights when a scenario frames the whole block.
+  let activePreset = null
+  function preset(name) {
+    labels.setExploring(true)
+    const pv = SECTION_PRESETS[name] !== undefined ? sectionPresetView(name, ctx.cameraApi?.getView?.(), { microtome: ctx.display?.microtome ?? null, zTop: (x, y) => ctx.solid?.zTop?.(x, y) ?? 0 }) : null
+    activePreset = name
+    if (!pv) return ctx.cameraApi?.preset(name)
+    const vr = visibleRect({ narrow: narrowMq.matches })
+    const n = pv.normal
+    ctx.bus.emit(EVENTS.FOCUS_REQUEST, { target: offsetIntoView(pv.target, pv.dir, pv.H, vr, n), dir: pv.dir, H: pv.H })
+    return null
   }
+  for (const b of presetBtns) b.addEventListener('click', () => preset(b.dataset.preset))
   let lastPreset = ''
   function markPreset(H) {
-    const p = nearestPreset(H) ?? ''
+    const busy = !!ctx.rig?.isBusy?.()
+    if (activePreset && !busy && Math.abs(Math.log(H / PRESETS[activePreset])) > Math.log(1.3)) activePreset = null
+    const p = activePreset ?? (nearestPreset(H) === 'block' ? 'block' : '')
     if (p === lastPreset) return
     lastPreset = p
     for (const b of presetBtns) setPressed(b, b.dataset.preset === p)
@@ -230,6 +288,13 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     const ov = ctx.state?.overrides ?? {}
     setPressed(glassBtn, !!d.glass)
     setPressed(palBtn, d.palette === 'he')
+    // SPEC §2.11: "H&E stain colours (not living colours)" on screen (and in the inset) while the stain is shown (QC A9)
+    const he = d.palette === 'he'
+    if (noticeHe.hidden === he) {
+      noticeHe.hidden = !he
+      magHe.hidden = !he
+      onLayout?.()
+    }
     const mt = d.microtome
     setPressed(mtBtn, !!mt)
     mtControls.classList.toggle('off', !mt)
@@ -251,6 +316,45 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   }
   ctx.bus.on(EVENTS.SETTING_SET, () => queueMicrotask(syncToggles))
   ctx.bus.on(EVENTS.MAGNIFIER_SET, () => queueMicrotask(syncToggles))
+  ctx.bus.on(EVENTS.SCENARIO_CHANGED, () => queueMicrotask(syncToggles))
+
+  // ---- first-visit coach chip and Play pulse (QC UX-12) ---------------------------------------------------
+  // One dismissible line over the canvas until the first camera gesture (remembered in localStorage). Automated
+  // browsers (the gallery thumbnail, smoke and check runs) do not get it unless the URL asks for ?coach=1.
+  const coach = byId('coach')
+  const COACH_KEY = 'skin-deep.coach-dismissed'
+  const store = (() => {
+    try {
+      return window.localStorage
+    } catch {
+      return null
+    }
+  })()
+  const wantCoach = /(^|[?&])coach=1(&|$)/.test(location.search) || (!navigator.webdriver && store?.getItem(COACH_KEY) !== '1')
+  function dismissCoach() {
+    if (coach.hidden) return
+    coach.hidden = true
+    try {
+      store?.setItem(COACH_KEY, '1')
+    } catch {
+      // private mode: the hint simply returns next visit
+    }
+    onLayout?.()
+  }
+  if (wantCoach) {
+    const touch = matchMedia('(pointer: coarse)').matches
+    setText(byId('coach-text'), touch ? 'Drag to turn \u00b7 pinch to zoom \u00b7 tap a label' : 'Drag to turn \u00b7 scroll to zoom \u00b7 click a label')
+    ctx.bus.on(EVENTS.READY, () => {
+      coach.hidden = false
+      byId('play').classList.add('pulse')
+      onLayout?.()
+    })
+    byId('coach-close').addEventListener('click', dismissCoach)
+    byId('canvas-host').addEventListener('pointerdown', () => setTimeout(dismissCoach, 1500), { once: true })
+    ctx.controls?.addEventListener?.('start', () => setTimeout(dismissCoach, 1500))
+    ctx.bus.on(EVENTS.LABEL_SELECT, ({ id } = {}) => id && setTimeout(dismissCoach, 1500)) // a tapped label counts too
+    byId('play').addEventListener('animationend', () => byId('play').classList.remove('pulse'))
+  }
 
   // ---- panels: collapsed by default below 1400 px (thumbnail), toggled from the top bar ------------
   function setPanel(which, open) {
@@ -327,6 +431,7 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
 
   return {
     markPreset,
+    preset,
     syncToggles,
     toggleSetting,
     setSheet,

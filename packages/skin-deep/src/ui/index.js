@@ -16,6 +16,7 @@ import { createReferences } from './references.js'
 import { createStructureIndex } from './structure-index.js'
 import { createMagnifier } from './magnifier.js'
 import { createShell } from './shell.js'
+import { createZoneOverlay } from './zones-overlay.js'
 import { createA11y, createAnnouncer, createDialogs, KEYMAP } from './a11y.js'
 
 const UI = new WeakMap() // ctx -> modules (nothing else is hung on ctx, §5.16)
@@ -67,6 +68,7 @@ export function initUI(ctx) {
     infoCard: info,
     announce,
     onCamera: () => labels.setExploring(true),
+    preset: shell.preset,
   })
 
   byId('refs-button').addEventListener('click', () => (dialogs.isOpen(byId('refs-panel')) ? refs.close() : refs.open()))
@@ -105,11 +107,15 @@ export function initUI(ctx) {
       if (el) ro.observe(el)
     }
   }
+  const zonesOverlay = createZoneOverlay(ctx)
+  ctx.bus.on(EVENTS.SETTING_SET, () => zonesOverlay.markDirty(true))
+  ctx.bus.on(EVENTS.MAGNIFIER_RECT, () => zonesOverlay.markDirty())
   ctx.onFrame?.(() => {
     if (labels.dirty) labels.update()
+    zonesOverlay.update()
   })
 
-  UI.set(ctx, { labels, info, gauges, timeline, shell, scale, magnifier, refs, index })
+  UI.set(ctx, { labels, info, gauges, timeline, shell, scale, magnifier, refs, index, zonesOverlay })
 }
 
 /** updateUI(ctx, state, dirty): mirror a new TissueState (§5.17). */
@@ -121,6 +127,7 @@ export function updateUI(ctx, state, dirty) {
   if (!dirty || dirty.gauges) ui.gauges.update(state)
   if (!dirty || dirty.overrides || dirty.settings) ui.shell.syncToggles()
   ui.labels.markDirty()
+  ui.zonesOverlay.markDirty(true)
 }
 
 /** onViewUI(ctx, view): scale bar, field of view and preset highlight follow the main view (§5.17). */
@@ -130,6 +137,7 @@ export function onViewUI(ctx, view) {
   if (view.viewport === 'main') {
     ui.scale.update(view.mmPerPx, view.H)
     ui.shell.markPreset(view.H)
+    ui.zonesOverlay.markDirty()
   }
   ui.labels.markDirty()
 }

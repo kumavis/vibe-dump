@@ -47,10 +47,12 @@ export function ghostSizes() {
 const GHOST_MAX_PX = 150
 
 /**
- * createScaleBar({ root, bar, label, fov?, ghosts? (bool), announce? (fn) }) -> { update(mmPerPx, H), toggleGhosts(on?) }
- * root is the container (keyboard/tap target when ghosts are on).
+ * createScaleBar({ root, bar, label, fov?, ghosts? (bool), announce? (fn), maxPx? (number | () => number) })
+ *   -> { update(mmPerPx, H), toggleGhosts(on?) }
+ * root is the container (keyboard/tap target when ghosts are on). maxPx bounds the bar (default 200 px); the
+ * magnifier passes a function of its inset width so bar + label stay inside a 156 px mobile inset (INT-open g).
  */
-export function createScaleBar({ root, bar, label, fov = null, ghosts = false, announce = null }) {
+export function createScaleBar({ root, bar, label, fov = null, ghosts = false, announce = null, maxPx = 200 }) {
   let ghostBox = null
   const ghostEls = []
   let lastMm = 0
@@ -108,7 +110,7 @@ export function createScaleBar({ root, bar, label, fov = null, ghosts = false, a
   function update(mmPerPx, H) {
     if (!(mmPerPx > 0)) return
     lastMm = mmPerPx
-    const s = chooseScaleBar(mmPerPx)
+    const s = chooseScaleBar(mmPerPx, { maxPx: typeof maxPx === 'function' ? maxPx() : maxPx })
     bar.style.width = `${s.px}px`
     setText(label, s.label)
     if (fov && H > 0) setText(fov, fovText(H))

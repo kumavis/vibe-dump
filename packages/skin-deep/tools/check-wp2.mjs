@@ -27,7 +27,10 @@ import { inflateSync } from 'node:zlib'
 import { createHeadlessContext } from '../src/core/headless.js'
 import { EXPECTED_INVENTORY, KIND, LAYER_NAMES } from '../src/core/contract.js'
 import { layerAt, layerStack, layerStackF, surfaceHeight, remapDepth, papillaCell } from '../src/core/layers.js'
-import { baselineState, finalizeState, stableStringify, hashString } from '../src/core/state.js'
+import { baselineState, finalizeState, stableStringify, hashString, addZone } from '../src/core/state.js'
+import { sampleTissue } from '../src/core/zones.js'
+import { mapMode, mapToLive } from '../src/anatomy/tube.js'
+import { vesicleSites } from '../src/anatomy/vesicles.js'
 import { defaultFields } from '../src/core/fields.js'
 import { buildLayout, getLayout } from '../src/core/layout.js'
 import { mulberry32 } from '../src/core/rng.js'
@@ -136,6 +139,12 @@ for (const c of caps) {
   if (c.kind === KIND.ECCRINE_DUCT && !near(od(c), val('eccrineDuctOdUm'), 1e-9)) ductOk = false
 }
 ok(inGlom, 'every coil tubule stays inside its 0.45 mm glomerulus')
+{
+  // QC A14: the 4 mm tubule packs the glomerulus (outer extent near the §2.4 0.45 mm, not a ~0.3 mm ball)
+  const ext = coils.map((g) => Math.max(...[0, 1, 2].map((k) => Math.max(...g.coil.map((q) => q.p[k])) - Math.min(...g.coil.map((q) => q.p[k]))))).sort((a, b) => a - b)
+  const outer = ext[ext.length >> 1] + val('eccrineSecretoryOdUm') / 1000
+  ok(outer >= 0.38 && outer <= val('eccrineCoilDiameterMm') + 1e-6, 'coil glomerulus median outer extent 0.38-0.45 mm', outer.toFixed(3))
+}
 ok(secOk && ductOk, 'secretory tubule 60 um OD, duct 35 um OD')
 const coilDepths = coils.map((g) => depthBelow(g.coilCentre))
 ok(coilDepths.every((d) => d >= val('eccrineCoilDepthMm') - 0.12 - 0.1 && d <= val('eccrineCoilDepthMm') + 0.12 + 0.1), 'coil centres at 1.30 +/- 0.12 mm (+ relief)', `${Math.min(...coilDepths).toFixed(3)}-${Math.max(...coilDepths).toFixed(3)}`)
@@ -219,19 +228,66 @@ let wallOk = 0
 const N_LOOPS = 500
 let minD = Infinity
 let maxD = -Infinity
+let sumD = 0
 for (let k = 0; k < N_LOOPS; k++) {
   const a = loopApex((rl() * 2 - 1) * 4.8, (rl() * 2 - 1) * 4.8, base)
   const depth = (a.zTop - a.z) * 1000
   minD = Math.min(minD, depth)
   maxD = Math.max(maxD, depth)
-  if (near(depth, val('capillaryApexDepthUm'), 5)) apexOk++
+  sumD += depth
+  // §2.5 capillaryApexDepthUm 60 = papilla tip 55 + 5: the apex sits 5 um under its papilla tip. Measured from the
+  // surface it varies with the furrows once the DEJ no longer copies the surface relief (QC A1), so the 60 um holds
+  // on average and each apex is checked against its own papilla tip.
+  // (5 um, or a little deeper so the arc wall of the 10 / 12 um limbs stays under the tip: 6 um)
+  const under = (a.tipZ - a.z) * 1000
+  if (under >= val('capillaryApexDepthUm') - DERIVED.papillaTipDepthUm - 1e-6 && under <= 6.5) apexOk++
   if (a.z + 0.5 * (a.rA + a.rV) <= a.tipZ + 1e-9) wallOk++
 }
-ok(apexOk === N_LOOPS, 'capillary-loop apex 60 +/- 5 um below the surface (500 loops)', `${minD.toFixed(1)}-${maxD.toFixed(1)} um`)
+ok(apexOk === N_LOOPS && near(sumD / N_LOOPS, val('capillaryApexDepthUm'), 5), 'capillary-loop apex 5-6 um under its papilla tip, mean 60 +/- 5 um below the surface (500 loops)', `mean ${(sumD / N_LOOPS).toFixed(1)}, ${minD.toFixed(1)}-${maxD.toFixed(1)} um`)
 ok(wallOk === N_LOOPS, 'capillary-loop wall never above the papilla tip (DEJ)')
 let loops = 0
 for (let j = -20; j < 20; j++) for (let i = -20; i < 20; i++) loops += papillaCell(i, j).hasLoop ? 1 : 0
 ok(near(loops / 1600, val('capillaryLoopsPerMm2') / val('papillaDensityPerMm2'), 0.03), '86 % of papillae carry a loop', `${((100 * loops) / 1600).toFixed(1)} %`)
+
+// QC F3 / LR-1: under a subepidermal blister (elevBlister 1) the dermis and its contents stay put; the cleft is empty
+{
+  const sb = baselineState()
+  const zb = addZone(sb, { id: 'Z1', mask: { kind: 'disc', c: [0.8, 0], r: 2.5 }, feather: 0.3, profile: 'dome' })
+  Object.assign(zb.fields.surface, { extraElevUm: 400, elevDermal: 0, elevBlister: 1 })
+  const stB = finalizeState(sb)
+  let inCleft = 0
+  let tested = 0
+  let worstB = Infinity
+  for (const c of caps) {
+    for (const t of [0, 0.5, 1]) {
+      const p = [0, 1, 2].map((k) => c.a[k] + t * (c.b[k] - c.a[k]))
+      if (Math.hypot(p[0] - 0.8, p[1]) > 2 || mapMode(p[0], p[1], p[2])[0] !== 1) continue
+      // dermal at baseline (a duct's last few um inside a rete ridge are epidermal and torn by the cleft)
+      if (!['PAPILLARY', 'RETICULAR'].includes(LAYER_NAMES[layerAt(p[0], p[1], p[2], base).layer])) continue
+      const q = mapToLive(p, stB)
+      const st = layerStackF(q[0], q[1], sampleTissue(stB, q[0], q[1]), stB)
+      tested++
+      worstB = Math.min(worstB, st.dermTop - q[2])
+      if (q[2] > st.dermTop + 1e-6 && LAYER_NAMES[layerAt(q[0], q[1], q[2], stB).layer] === 'BLISTER') inCleft++ // (duct entries lie exactly on the floor)
+    }
+  }
+  ok(tested > 200 && inCleft === 0, 'blister (elevBlister 1): no dermis-mode capsule centre maps into LAYER.BLISTER', `${tested} points, ${inCleft} in the cleft, nearest ${(worstB * 1000).toFixed(1)} um below the cleft floor`)
+  const glMode1 = STRUCTURES_GLSL.slice(STRUCTURES_GLSL.indexOf('if (mode == 1)'), STRUCTURES_GLSL.indexOf('if (mode == 1)') + 300)
+  ok(/s\.dejMid - \(s\.dej - s\.dermTop\)/.test(glMode1), 'GLSL sda_mapToLive dermis mode stops at dejMid - blister cleft (JS twin mapToLive)')
+  ok(/layer != SD_LAYER_BLISTER/.test(SECTION_GLSL), 'section shader maps no structure into the blister cleft')
+}
+
+// QC F10 / F20: vesicle sites (JS twin of sda_vesicle) are whole domes decided at their centres
+{
+  const sv = baselineState()
+  const zv = addZone(sv, { id: 'Z1', mask: { kind: 'band', a: [-5, -2], b: [5, 2], w: 3 }, feather: 0.6, profile: 'flat' })
+  Object.assign(zv.fields.surface, { vesiclesPerCm2: 40, vesicleMm: 1.5 })
+  const stv = finalizeState(sv)
+  const vs = vesicleSites(stv)
+  const radOk = vs.every((v) => v.r >= 0.5 * 1.5 * 0.75 - 1e-9 && v.r <= 0.5 * 1.5 * 1.25 + 1e-9)
+  ok(vs.length > 3 && radOk, 'vesicle sites inside a 40 / cm^2 band: whole 1.1-1.9 mm domes', `${vs.length} sites`)
+  ok(/sda_anyVesicles\(\)/.test(STRUCTURES_GLSL) && /ZoneF fc = sd_sampleZones\(o\)/.test(STRUCTURES_GLSL), 'GLSL sda_vesicle decides keep / size at the site centre (no seam at feathers)')
+}
 
 // ---------------------------------------------------------------------------------------------
 section('hypodermis, slider, anchors')

@@ -69,8 +69,8 @@ export function installTestApi(ctx) {
       flush()
     },
     setTime(t) {
-      eng().pause()
-      eng().setTime(t)
+      // through the bus like the timeline (the engine pauses and seeks; the camera treats it as an explicit seek)
+      ctx.bus.emit(EVENTS.TIME_SET, { t: Math.min(1, Math.max(0, Number(t) || 0)) })
       flush()
       return eng().current.t
     },

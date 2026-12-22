@@ -3,20 +3,26 @@
 // ctx.anchors; positions are projected with the viewport's camera and written with translate3d. Visibility per
 // label = zoom band (§3, faded over the outer 25 % of the range in log H) x occlusion kind (face / surface /
 // interior / free / cell) x the microtome half-space. Declutter is greedy by priority (highlighted first, then
-// priority, then distance from the screen centre); dropped labels keep their anchor dot (tap / hover -> tooltip and
-// info card); never more than the chip cap (12; 6 at tier 0 or below 900 px width). While the camera is where the
-// scenario put it, only highlighted labels get chips (show, not tell: the default view shows exactly the tour
-// stop-1 highlights); once the user moves the camera every label in band competes for a chip.
+// priority, then distance from the screen centre); never more than the chip cap (12; 6 at tier 0 or below 900 px
+// width). While the camera is where the scenario put it, the lesson's labels take the chips and context labels get at
+// most 3 (none while two highlighted chips show: the default view shows exactly the tour stop-1 highlights); once the
+// user moves the camera every label in band competes. Labels without a chip keep a bare anchor dot (tap / hover ->
+// tooltip and info card) only for the 5 highest-ranked in the main view and highlighted ones in the inset (QC UX-8).
+// Interior structures are drawn on a cut face only at their own section (QC A8).
 //
 // The pure helpers (bandOpacity, chipCap, declutter, labelForPick) have no DOM access and are Node-checked.
 
 import { Vector3 } from 'three'
-import { EVENTS, CELL_NAMES, KIND_NAMES } from '../core/contract.js'
+import { EVENTS, CELL_NAMES, KIND_NAMES, LAYER_NAMES, WOUND_FILL } from '../core/contract.js'
 import { parseFace } from '../core/anchors.js'
-import { layerStack, remapDepth } from '../core/layers.js'
+import { layerStack, layerAt, remapDepth } from '../core/layers.js'
+import { sampleTissue } from '../core/zones.js'
 import { DERIVED } from '../data/anatomy.js'
-import { BANDS, DEFAULT_PRIORITY, SCENARIO_LABELS } from '../data/labels.js'
+import { loopApex, loopFrame } from '../anatomy/vessels.js'
+import { mapToLive } from '../anatomy/tube.js'
+import { BANDS, DEFAULT_PRIORITY, SCENARIO_LABELS, LABEL_DISPLAY } from '../data/labels.js'
 import { h, byId, clamp } from './dom.js'
+import { visibleRect, offsetIntoView, surfaceNormalAt } from './viewrect.js'
 
 // ---------------------------------------------------------------------------------------------
 // Pure helpers
@@ -52,16 +58,17 @@ function overlaps(a, b, pad) {
  * obstacle and off every chip already placed (pad px apart). At most `cap` chips; the rest are dots (placed false).
  * Deterministic for equal inputs.
  */
-export function declutter(cands, { cap = 12, bounds, obstacles = [], centre = null, gap = 22, pad = 4 } = {}) {
+export function declutter(cands, { cap = 12, ctxCap = Infinity, bounds, obstacles = [], centre = null, gap = 22, pad = 4 } = {}) {
   const c = centre ?? { x: (bounds.x0 + bounds.x1) / 2, y: (bounds.y0 + bounds.y1) / 2 }
   const order = cands
     .map((k) => ({ k, d: Math.hypot(k.ax - c.x, k.ay - c.y) }))
     .sort((p, q) => (q.k.highlighted ? 1 : 0) - (p.k.highlighted ? 1 : 0) || q.k.priority - p.k.priority || p.d - q.d || (p.k.id < q.k.id ? -1 : 1))
   const placed = []
   const out = []
+  let nCtx = 0 // chips given to context labels (neither highlighted nor the scenario's own, QC UX-8)
   for (const { k } of order) {
     let slot = null
-    if (k.chip && placed.length < cap) {
+    if (k.chip && placed.length < cap && (!k.context || nCtx < ctxCap)) {
       const pref = Math.atan2(k.ay - c.y, k.ax - c.x)
       const angles = SLOT_ANGLES.slice().sort((a, b) => angDist(a, pref) - angDist(b, pref) || a - b)
       outer: for (const ring of RINGS) {
@@ -82,7 +89,10 @@ export function declutter(cands, { cap = 12, bounds, obstacles = [], centre = nu
         }
       }
     }
-    if (slot) placed.push(slot)
+    if (slot) {
+      placed.push(slot)
+      if (k.context) nCtx++
+    }
     out.push({ id: k.id, placed: !!slot, x: slot?.x ?? 0, y: slot?.y ?? 0, w: k.w, h: k.h, ax: k.ax, ay: k.ay })
   }
   return out
@@ -203,12 +213,48 @@ const RETRY_NULL_MS = 600 // anchors that were not resolvable (bricks not stream
 // air along the line of sight (a wound bed), or in Glass. A basal cell 70 um under an opaque surface is not labelled.
 const CELL_NEAR_MM = 0.015
 const CELL_SC_SLACK_MM = 0.001
+const DOT_RIM = 5.5 // px: a leader starts at the rim of its anchor dot (8 px dot + 1.5 px ring), not under it
 const ALT_TESTS = 8 // nearest-instance fallback: visibility tests on the instances nearest the screen centre
+/** QC UX-8: labels that lost the chip competition keep a bare dot only up to this many in the main view (the
+ * highest-priority ones); the magnifier inset shows dots of highlighted labels only. */
+export const MAX_BARE_DOTS = 5
+/** QC UX-8: in a scenario's own view the lesson's labels (highlighted / §3.4 scenario labels) take the chips; other
+ * labels get at most this many, and none while two or more highlighted chips are already on screen. */
+export const CONTEXT_CHIPS = 3
+/** QC A8: an interior structure is drawn on a cut face (or the microtome plane) only where its capsule crosses that
+ * plane: instances of the label's structure kinds within SECTION_SEARCH_MM of the anchor are intersected with the
+ * open planes within that distance, and the dot goes to the section nearest the anchor (none: ghost / hidden). */
+const SECTION_SEARCH_MM = 0.45
+/** Structure kinds that ARE a label's structure (the capsules the section shader draws on cut faces). */
+const LABEL_CAPSULE_KINDS = {
+  'follicle-anagen': ['FOLLICLE', 'ISTHMUS', 'INFUNDIBULUM', 'BULB'], 'follicle-telogen': ['FOLLICLE', 'ISTHMUS', 'INFUNDIBULUM', 'CLUB'],
+  'follicle-catagen': ['FOLLICLE', 'ISTHMUS', 'CATAGEN_CORD'], 'hair-bulb': ['BULB'], 'hair-papilla': ['HAIR_PAPILLA'], 'club-hair': ['CLUB'],
+  bulge: ['BULGE'], infundibulum: ['INFUNDIBULUM'], 'sebaceous-gland': ['SEBACEOUS', 'SEBACEOUS_DUCT'], 'arrector-pili': ['APM'],
+  palisade: ['PALISADE'], 'eccrine-coil': ['ECCRINE_COIL'], 'eccrine-duct': ['ECCRINE_DUCT'], acrosyringium: ['ACROSYRINGIUM'],
+  'vertical-vessels': ['VERTICAL_ARTERIOLE', 'VERTICAL_VENULE'], 'capillary-loop': ['CAPILLARY', 'BASKET'], lymphatic: ['LYMPH_INITIAL', 'LYMPH_COLLECTOR'],
+  vein: ['VEIN'], 'cutaneous-nerve': ['CUTANEOUS_NERVE'], ruffini: ['RUFFINI'], pacinian: ['PACINIAN'],
+}
+/** QC A8: where a cell kind can be seen on a section: allowed layers, or the structure it belongs to. A cell label on a
+ * cut face whose section point shows something else (a collagen bundle "on" a capillary lumen) is not drawn there. */
+const DERMAL = ['PAPILLARY', 'RETICULAR']
+const VESSELS = ['CAPILLARY', 'BASKET', 'ARTERIOLE', 'VENULE', 'VERTICAL_ARTERIOLE', 'VERTICAL_VENULE', 'VEIN', 'LYMPH_INITIAL', 'LYMPH_COLLECTOR']
+const CELL_SITES = {
+  corneocyte: { layers: ['SC', 'FILM'] }, granular: { layers: ['SG'] }, spinous: { layers: ['SS'] }, basal: { layers: ['SB'] },
+  mitotic: { layers: ['SB', 'SS'] }, melanocyte: { layers: ['SB'] }, langerhans: { layers: ['SS', 'SB', 'SG'] }, merkel: { layers: ['SB'] },
+  ienf: { layers: ['SB', 'SS', 'SG', 'PAPILLARY'] }, fibroblast: { layers: DERMAL, free: true }, collagen: { layers: DERMAL, free: true },
+  elastic: { layers: DERMAL, free: true }, oxytalan: { layers: DERMAL, free: true }, mast: { layers: DERMAL, free: true },
+  macrophage: { layers: DERMAL, free: true }, tcell: { layers: DERMAL.concat(['SB', 'SS']), free: true },
+  endothelial: { struct: VESSELS }, pericyte: { struct: VESSELS }, rbc: { struct: VESSELS }, adipocyte: { layers: ['SAT', 'DAT'] },
+  eccrineClear: { struct: ['ECCRINE_COIL'] }, eccrineDark: { struct: ['ECCRINE_COIL'] }, myoepithelial: { struct: ['ECCRINE_COIL'] },
+  sebocyte: { struct: ['SEBACEOUS'] },
+}
 /** §3.3 `brick:` refs that name a group of cell kinds (the WP4 resolver accepts them too). */
 const BRICK_GROUPS = { eccrine: ['eccrineClear', 'eccrineDark', 'myoepithelial'], bacteria: ['bacteriaCoccus', 'bacteriaRod'] }
 
-function normaliseDef(def) {
-  if (!def || !def.id) throw new Error('labels.register: def.id required')
+function normaliseDef(defIn) {
+  if (!defIn || !defIn.id) throw new Error('labels.register: def.id required')
+  // WP5 display metadata (data/labels.js LABEL_DISPLAY: nudges, instance filters, focus points) under the def
+  const def = LABEL_DISPLAY[defIn.id] ? { ...LABEL_DISPLAY[defIn.id], ...defIn } : defIn
   const band = def.band && BANDS[def.band] ? def.band : 'meso'
   const minH = def.minH ?? BANDS[band][0]
   const maxH = def.maxH ?? BANDS[band][1]
@@ -375,9 +421,13 @@ export function createLabels(ctx) {
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
     line.setAttribute('class', 'leader')
     line.style.display = 'none'
+    // a dark halo line under every leader (the .zo-halo pattern), so the ivory line survives pale dermis and fat
+    const halo = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    halo.setAttribute('class', 'leader-halo')
+    halo.style.display = 'none'
     layer.append(dot, chip)
-    svg.append(line)
-    e.els = { chip, dot, line }
+    svg.append(halo, line)
+    e.els = { chip, dot, line, halo }
     e.measured = false
   }
 
@@ -395,19 +445,76 @@ export function createLabels(ctx) {
     if (!e) return
     exploring = true
     if (e.def.kind === 'interior' && !ctx.display?.glass && !ctx.display?.microtome) ctx.bus.emit(EVENTS.SETTING_SET, { key: 'glass', value: true })
-    // a chip whose anchor was slid along its face (or moved onto the microtome cap) flies to where it is drawn
     const f = e.def.focus
+    const cur = ctx.cameraApi?.getView?.() ?? null
+    let view = null
     if (f && e.world && typeof e.def.anchor === 'string' && e.def.anchor.startsWith('face:')) {
-      ctx.bus.emit(EVENTS.FOCUS_REQUEST, { target: [...e.world], dir: f.dir === 'face-on' ? faceDir(e) : f.dir, H: f.H })
+      // a chip whose anchor was slid along its face (or moved onto the microtome cap) flies to where it is drawn
+      view = { target: [...e.world], dir: f.dir === 'face-on' ? faceDir(e) : f.dir, H: f.H }
     } else if (f && e.world && (e.altUsed || e.def.slide)) {
       // drawn at another instance of the structure (or slid over the skin top): fly to the one the user sees
-      ctx.bus.emit(EVENTS.FOCUS_REQUEST, { target: [...e.world], H: f.H })
-    } else ctx.bus.emit(EVENTS.FOCUS_REQUEST, { labelId: id })
+      view = { target: [...e.world], H: f.H }
+    } else {
+      const H = f?.H ?? (e.def.maxH ? Math.min(ctx.viewports?.main?.H ?? 20, e.def.maxH * 0.6) : ctx.viewports?.main?.H ?? 20)
+      let p = null
+      try {
+        p = ctx.anchors.get(f?.target ?? e.def.anchor, { viewport: 'main', target: cur?.target ?? [0, 0, 0], H }) ?? null
+      } catch {
+        p = null
+      }
+      if (p && Number.isFinite(p[0])) view = { target: [p[0], p[1], p[2]], dir: f?.dir === 'face-on' ? faceDir(e) : f?.dir, H }
+      // a cell whose bricks are not live yet (e.g. chosen in the structure index from the Block view, QC UX-19): fly to
+      // the radial face at the depth of its layer (or to a capillary loop); its bricks stream in there and the chip
+      // appears on its section
+      if (!view && e.def.kind === 'cell') view = cellHome(e, H)
+    }
+    // QC UX-13: a hair card flies to where the hair leaves the skin, not to a point of the shaft in the air
+    if (view && e.def.focusParam !== undefined && typeof e.worldRef === 'string' && /@[\d.]+$/.test(e.worldRef)) {
+      try {
+        const q = ctx.anchors.get(e.worldRef.replace(/@[\d.]+$/, `@${e.def.focusParam}`)) ?? null
+        if (q && Number.isFinite(q[0])) view.target = [q[0], q[1], q[2]]
+      } catch {
+        // the anchor family has no such parameter: keep the drawn point
+      }
+    }
+    if (!view) return ctx.bus.emit(EVENTS.FOCUS_REQUEST, { labelId: id })
+    // QC UX-13 / UX-22: centre the structure in the part of the canvas the panels and the bottom sheet leave free (a
+    // tap on a phone raises the sheet to half height right after)
+    const narrow = window.matchMedia?.('(max-width: 899px)').matches
+    const sheetState = narrow && byId('sheet')?.dataset.state === 'peek' ? 'half' : null
+    const dir = Array.isArray(view.dir) ? view.dir : cur?.dir
+    const zt = ctx.solid?.zTop?.(clamp(view.target[0], -5, 5), clamp(view.target[1], -5, 5)) ?? null
+    if (dir) view.target = offsetIntoView(view.target, dir, view.H, visibleRect({ narrow, sheetState }), surfaceNormalAt(view.target, zt))
+    if (!view.dir && dir) view.dir = dir
+    ctx.bus.emit(EVENTS.FOCUS_REQUEST, view)
+  }
+
+  /** Where a kind of cell can be found on the radial (-y) face: { target, dir, H } or null. */
+  function cellHome(e, H) {
+    const ref = typeof e.def.anchor === 'string' && e.def.anchor.startsWith('brick:') ? e.def.anchor.slice(6) : null
+    const site = CELL_SITES[(BRICK_GROUPS[ref] ?? [ref])[0]]
+    if (!site) return null
+    const cur = ctx.viewports?.main?.target ?? [0, -5, 0]
+    const x = clamp(cur[0], -4.5, 4.5)
+    if (site.struct?.includes('CAPILLARY')) {
+      try {
+        const q = ctx.anchors.get('loop:nearest', { viewport: 'main', target: [x, -5, 0], H })
+        if (q) return { target: [q[0], q[1], q[2]], H }
+      } catch {
+        return null
+      }
+      return null
+    }
+    const DEPTH = { FILM: 0.004, SC: 0.009, SG: 0.02, SS: 0.04, SB: 0.068, PAPILLARY: 0.15, RETICULAR: 0.6, SAT: 2.4, DAT: 3.5 }
+    const d = DEPTH[site.layers?.[0]]
+    if (d === undefined) return null
+    const z = d > DERIVED.skinTotalMm ? remapDepth(-d, ctx.settings?.hypodermisMm ?? 3.5) : (ctx.solid?.zTop?.(x, -5 + 1e-4) ?? 0) - d
+    return { target: [x, -5 + 1e-4, z], dir: [0, -0.94, 0.34], H }
   }
 
   /** Outward normal of a face label's face (or of the microtome cap that replaced it), as a view direction. */
   function faceDir(e) {
-    const f = e.face
+    const f = e.drawFace ?? e.face
     if (!f) return undefined
     const n = FACE_NORMALS[`${f.sign < 0 ? '-' : '+'}${f.axis}`]
     return [n[0] * 0.94, n[1] * 0.94, 0.34] // face-on, slightly from above so the surface edge stays in view
@@ -447,6 +554,7 @@ export function createLabels(ctx) {
     e.els?.chip.remove()
     e.els?.dot.remove()
     e.els?.line.remove()
+    e.els?.halo.remove()
     if (selected === e.id) selected = null
   }
 
@@ -584,14 +692,19 @@ export function createLabels(ctx) {
       if (!p || removed(p, mt)) continue
       const s = project(p, vp.camera, r, offX, offY)
       if (!s || (main && underObstacle(s.ax, s.ay))) continue
-      cands.push({ p, ax: s.ax, ay: s.ay, d: Math.hypot(s.ax - cx, s.ay - cy) })
+      cands.push({ p, ref, ax: s.ax, ay: s.ay, d: Math.hypot(s.ax - cx, s.ay - cy) })
     }
     cands.sort((a, b) => a.d - b.d)
     let ghost = null
     for (let i = 0; i < Math.min(cands.length, ALT_TESTS); i++) {
-      const vis = visibility(e, cands[i].p, null, camPos, display, hl)
-      if (vis === 'show') return { ...cands[i], vis }
-      if (vis === 'ghost' && !ghost) ghost = { ...cands[i], vis }
+      const v = visibility(e, adjustAnchor(e, cands[i].ref, cands[i].p), null, camPos, display, hl, cands[i].ref)
+      if (v.vis === 'hide') continue
+      // the dot goes where the structure is actually drawn (its section on a cut face): re-project
+      const s = v.p === cands[i].p ? cands[i] : project(v.p, vp.camera, r, offX, offY)
+      if (!s || (main && underObstacle(s.ax, s.ay))) continue
+      const out = { p: v.p, ref: cands[i].ref, ax: s.ax, ay: s.ay, vis: v.vis }
+      if (v.vis === 'show') return out
+      if (!ghost) ghost = out
     }
     return ghost
   }
@@ -644,9 +757,11 @@ export function createLabels(ctx) {
     const mt = display?.microtome ?? null
     for (const q of c.pts) {
       if (removed(q, mt)) continue
-      const s = project(q, vp.camera, vp.rect, offX, offY)
+      const v = visibility(e, q, null, camPos, display, false)
+      if (v.vis !== 'show') continue
+      const s = project(v.p, vp.camera, vp.rect, offX, offY)
       if (!s || (main && underObstacle(s.ax, s.ay))) continue
-      if (visibility(e, q, null, camPos, display, false) === 'show') return { p: q, ax: s.ax, ay: s.ay, vis: 'show' }
+      return { p: v.p, ax: s.ax, ay: s.ay, vis: 'show' }
     }
     return null
   }
@@ -676,7 +791,10 @@ export function createLabels(ctx) {
     return { p: [x, y, z], n }
   }
 
-  function nearOpenFace(p, cam, mt, near = NEAR_FACE_MM) {
+  /** Open section planes (front-facing block faces that were not cut away, and the microtome plane) within `near`
+   * of p: [{ k: axis index, c: plane coordinate, d: distance }], nearest first. */
+  function openPlanes(p, cam, mt, near = NEAR_FACE_MM) {
+    const out = []
     const faces = [
       [p[0] + 5, [-1, 0, 0], 'x', -1],
       [5 - p[0], [1, 0, 0], 'x', 1],
@@ -686,13 +804,138 @@ export function createLabels(ctx) {
     for (const [d, n, axis, sign] of faces) {
       if (d < 0 || d > near) continue
       if (mt && mt.axis === axis && sign < 0 && mt.pos > -5) continue // that face was cut away
-      if ((cam.x - p[0]) * n[0] + (cam.y - p[1]) * n[1] > 0) return true
+      if ((cam.x - p[0]) * n[0] + (cam.y - p[1]) * n[1] > 0) out.push({ k: axis === 'x' ? 0 : 1, c: 5 * sign, d })
     }
     if (mt) {
-      const c = mt.axis === 'y' ? p[1] : p[0]
-      if (c - mt.pos >= 0 && c - mt.pos < near) return true
+      const k = mt.axis === 'y' ? 1 : 0
+      const d = p[k] - mt.pos
+      // the cut face looks toward -axis: seen only by a camera on the removed side
+      if (d >= 0 && d < near && (k === 0 ? cam.x : cam.y) < mt.pos) out.push({ k, c: mt.pos, d })
     }
-    return false
+    return out.sort((a, b) => a.d - b.d)
+  }
+  const nearOpenFace = (p, cam, mt, near = NEAR_FACE_MM) => openPlanes(p, cam, mt, near).length > 0
+
+  // ---- QC A8: interior structures on cut faces are labelled at their section, never through the face ---------
+  let capCache = null
+  let capCount = -1
+  function capsulesOfKinds(kinds) {
+    const caps = ctx.capsules
+    if (!caps?.list) return []
+    if (caps.count !== capCount || !capCache) {
+      capCount = caps.count
+      capCache = new Map()
+      for (const c of caps.list()) {
+        const k = typeof c.kind === 'number' ? KIND_NAMES[c.kind] : c.kind
+        if (!capCache.has(k)) capCache.set(k, [])
+        capCache.get(k).push(c)
+      }
+    }
+    return kinds.flatMap((k) => capCache.get(k) ?? [])
+  }
+  function segPointDist(p, a, b) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+    const l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]
+    const t = l2 > 0 ? clamp(((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / l2, 0, 1) : 0
+    return Math.hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1], p[2] - a[2] - t * d[2])
+  }
+  /** A baseline point at the live tissue (WP2's mapToLive; hypodermis remap only when no state). */
+  function toLive(q) {
+    try {
+      if (ctx.state) return mapToLive(q, ctx.state)
+    } catch {
+      // fall through
+    }
+    return [q[0], q[1], remapDepth(q[2], ctx.settings?.hypodermisMm ?? 3.5)]
+  }
+  /** A capsule's end points at the live tissue (cached per state version). */
+  const liveCache = new WeakMap()
+  function liveEnds(cap) {
+    let c = liveCache.get(cap)
+    if (!c || c.v !== stateVersion) liveCache.set(cap, (c = { v: stateVersion, ends: [toLive(cap.a), toLive(cap.b)] }))
+    return c.ends
+  }
+
+  /** Where a capsule (a -> b, radii ra, rb) meets the plane x_k = c: the crossing point of its axis, or the projection
+   * of the end whose cap reaches the plane; null when it does not reach it. */
+  function capsulePlane(a, b, ra, rb, k, c) {
+    const da = a[k] - c
+    const db = b[k] - c
+    let q = null
+    if (da * db <= 0 && da !== db) {
+      const t = da / (da - db)
+      q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+    } else if (Math.abs(da) <= Math.abs(db) ? Math.abs(da) < ra : Math.abs(db) < rb) q = Math.abs(da) <= Math.abs(db) ? [...a] : [...b]
+    if (q) q[k] = c
+    return q
+  }
+  /** Section point of e's structure near p on an open plane, or null (no capsule of that structure crosses one).
+   * Labels with no capsule kinds fall back to a tight 50 um rule (their anchor must lie on the plane). */
+  const sectionCache = new Map() // (label, anchor, open planes, state version) -> section point | null
+  function sectionPoint(e, p, cam, mt) {
+    const planes = openPlanes(p, cam, mt, SECTION_SEARCH_MM)
+    if (!planes.length) return null
+    const key = `${e.id}|${p[0].toFixed(4)},${p[1].toFixed(4)},${p[2].toFixed(4)}|${planes.map((pl) => `${pl.k}:${pl.c}`).join(',')}|${stateVersion}`
+    if (sectionCache.has(key)) return sectionCache.get(key)
+    const q = sectionPointUncached(e, p, planes, mt)
+    if (sectionCache.size > 2000) sectionCache.clear()
+    sectionCache.set(key, q)
+    return q
+  }
+  function sectionPointUncached(e, p, planes, mt) {
+    const kinds = LABEL_CAPSULE_KINDS[e.id]
+    if (!kinds) {
+      const pl = planes[0]
+      if (pl.d > 0.05) return null
+      const q = [...p]
+      q[pl.k] = pl.c
+      return q
+    }
+    const hMm = ctx.settings?.hypodermisMm ?? 3.5
+    let best = null
+    let bd = Infinity
+    for (const cap of capsulesOfKinds(kinds)) {
+      // capsules are registered at baseline (LR-3). The live tissue differs from baseline only in z per column (zone
+      // elevation such as a weal or plaque moves dermal structures with the dermis; WP2's mapToLive, the inverse of
+      // the section shader's sda_toBaseZ), so the crossing with a vertical plane is found at baseline and then mapped
+      const a0 = [cap.a[0], cap.a[1], remapDepth(cap.a[2], hMm)]
+      const b0 = [cap.b[0], cap.b[1], remapDepth(cap.b[2], hMm)]
+      if (segPointDist(p, a0, b0) - Math.max(cap.ra, cap.rb ?? cap.ra) > SECTION_SEARCH_MM + 0.3) continue // another instance
+      for (const pl of planes) {
+        const qb = capsulePlane(cap.a, cap.b, cap.ra, cap.rb ?? cap.ra, pl.k, pl.c)
+        if (!qb || Math.abs(qb[0]) > 5 || Math.abs(qb[1]) > 5) continue
+        const q = toLive(qb)
+        if (removed(q, mt)) continue
+        const d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])
+        if (d < bd) {
+          bd = d
+          best = q
+        }
+      }
+    }
+    return best
+  }
+  /** The drawn anchor of a structure whose published point is not on it (LABEL_DISPLAY `midChain`: the arrector pili
+   * is labelled at the arc-length middle of its capsule chain, between bulge and insertion; QC A8). */
+  function adjustAnchor(e, ref, p) {
+    const part = e.def.midChain
+    if (!part || typeof ref !== 'string' || !p) return p
+    if (Number(ctx.state?.zones?.[0]?.fields?.hair?.apm ?? 0) > 0.05) return p // goosebumps: the posed anchor follows the pose
+    const id = `${ref.split('.')[0]}.${part}`
+    const chain = capsulesOfKinds(LABEL_CAPSULE_KINDS[e.id] ?? []).filter((c) => c.id === id)
+    if (!chain.length) return p
+    const segs = chain.map(liveEnds)
+    const lens = segs.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]))
+    let half = lens.reduce((x, y) => x + y, 0) / 2
+    for (let i = 0; i < segs.length; i++) {
+      if (half <= lens[i] || i === segs.length - 1) {
+        const t = lens[i] > 0 ? Math.min(1, half / lens[i]) : 0
+        const [a, b] = segs[i]
+        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+      }
+      half -= lens[i]
+    }
+    return p
   }
 
   function occludedFree(p, cam) {
@@ -706,55 +949,135 @@ export function createLabels(ctx) {
     return false
   }
 
-  /** -> 'show' | 'ghost' | 'hide' for an anchor point seen from cam. */
+  /** -> { vis: 'show' | 'ghost' | 'hide', p } for an anchor point seen from cam; p is where the dot is drawn (an
+   * interior structure's section on a cut face, a cell's section on its plane), else the anchor itself. */
   function visibility(e, p, n, cam, display, hl) {
     const kind = e.def.kind
     const mt = display?.microtome ?? null
-    if (removed(p, mt)) return 'hide'
+    const R = (vis, q = p) => ({ vis, p: q })
+    if (removed(p, mt)) return R('hide')
     if (kind === 'face') {
-      if (!n) return 'show'
-      return (cam.x - p[0]) * n[0] + (cam.y - p[1]) * n[1] + (cam.z - p[2]) * n[2] > 0 ? 'show' : 'hide'
+      if (!n) return R('show')
+      return R((cam.x - p[0]) * n[0] + (cam.y - p[1]) * n[1] + (cam.z - p[2]) * n[2] > 0 ? 'show' : 'hide')
     }
-    if (kind === 'surface') return cam.z > p[2] ? 'show' : 'hide'
+    if (kind === 'surface') return R(cam.z > p[2] ? 'show' : 'hide')
     if (kind === 'interior') {
-      if (display?.glass || nearOpenFace(p, cam, mt)) return 'show'
-      return hl ? 'ghost' : 'hide'
+      if (display?.glass) return R('show')
+      // QC A8: on an opaque face only where the structure is cut by it (never a solid dot over plain dermis)
+      const q = sectionPoint(e, p, cam, mt)
+      if (q) return R('show', q)
+      return R(hl ? 'ghost' : 'hide')
     }
-    if (kind === 'free') return occludedFree(p, cam) ? (hl ? 'ghost' : 'hide') : 'show'
+    if (kind === 'free') return R(occludedFree(p, cam) ? (hl ? 'ghost' : 'hide') : 'show')
     if (kind === 'cell') {
+      if (e.def.where && !whereOk(e.def.where, p)) return R('hide') // e.g. parakeratosis: only in the plaque (QC F24)
       // the resolver returns only live instances; the cell must also be exposed to this camera
-      if (display?.glass || cellExposed(p, cam, mt)) return 'show'
-      return hl ? 'ghost' : 'hide'
+      if (display?.glass) return R('show')
+      const q = cellExposed(e, p, cam, mt)
+      if (q) return R('show', q)
+      return R(hl ? 'ghost' : 'hide')
     }
-    return 'show'
+    return R('show')
   }
 
-  /** A live cell is seen on a front-facing cut face or the microtome plane (within about one cell), in the top of the
-   * stratum corneum from above, or wherever the line of sight leaves the tissue right at it (a wound bed). */
-  function cellExposed(p, cam, mt) {
+  /** LABEL_DISPLAY `where`: { path: 'sc.parakeratosis', min } on the tissue fields at the instance (cached per state). */
+  const whereCache = new Map()
+  function whereOk(w, p) {
+    if (!ctx.state) return true
+    const key = `${w.path}|${p[0].toFixed(3)},${p[1].toFixed(3)}|${stateVersion}`
+    let ok = whereCache.get(key)
+    if (ok === undefined) {
+      let v = sampleTissue(ctx.state, p[0], p[1])
+      for (const k of w.path.split('.')) v = v?.[k]
+      ok = Number(v ?? 0) > (w.min ?? 0)
+      if (whereCache.size > 4000) whereCache.clear()
+      whereCache.set(key, ok)
+    }
+    return ok
+  }
+
+  /** QC A8: does the section at q show what a cell of this kind belongs to (its layer or its structure)? Cached. */
+  const siteCache = new Map()
+  function siteOk(e, q) {
+    const ref = typeof e.def.anchor === 'string' && e.def.anchor.startsWith('brick:') ? e.def.anchor.slice(6) : null
+    const kinds = BRICK_GROUPS[ref] ?? (ref ? [ref] : [])
+    const site = CELL_SITES[kinds[0]]
+    if (!site || !ctx.state) return true
+    const key = `${kinds[0]}|${q[0].toFixed(4)},${q[1].toFixed(4)},${q[2].toFixed(4)}|${stateVersion}`
+    let ok = siteCache.get(key)
+    if (ok === undefined) {
+      let r = null
+      try {
+        r = layerAt(q[0], q[1], q[2], ctx.state, { capsules: ctx.capsules })
+      } catch {
+        r = null
+      }
+      if (!r || r.woundFill !== WOUND_FILL.NONE) ok = true // wound fills: granulation, clot, scar hold these cells
+      else {
+        const layer = LAYER_NAMES[r.layer]
+        // capillary loops are analytic (WP2 loopFrame), not capsules: a section point inside a loop limb is vessel
+        const sk = r.structureId ? kindOf(String(r.structureId)) : layer === 'PAPILLARY' && inCapillaryLoop(q) ? 'CAPILLARY' : null
+        if (site.struct) ok = !!sk && site.struct.includes(sk)
+        else ok = site.layers.includes(layer) && !(site.free && sk && sk !== 'FAT_LOBULE' && sk !== 'SEPTUM' && sk !== 'FASCIA')
+      }
+      if (siteCache.size > 4000) siteCache.clear()
+      siteCache.set(key, ok)
+    }
+    return ok
+  }
+
+  /** Is q inside (lumen or wall of) the capillary loop of the papilla nearest it? (WP2's JS twin of the loop path) */
+  function inCapillaryLoop(q) {
+    let fr = null
+    try {
+      const a = loopApex(q[0], q[1], ctx.state)
+      fr = a ? loopFrame(a.i, a.j, ctx.state) : null
+    } catch {
+      fr = null
+    }
+    if (!fr || q[2] > fr.apex + fr.rV + 0.002) return false
+    const wall = 0.0006 // endothelium ~0.5 um beyond the lumen radius
+    for (let i = 0; i <= 48; i++) {
+      const { p, limb } = fr.point(i / 48)
+      const r = (limb < 0.5 ? fr.rA : fr.rV) + wall
+      if (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < r + 0.0015) return true
+    }
+    return false
+  }
+
+  /** A live cell is seen on a front-facing cut face or the microtome plane (within about one cell: drawn at its
+   * section there, if the section shows its layer / structure), in the top of the stratum corneum from above, or
+   * wherever the line of sight leaves the tissue right at it (a wound bed). -> drawn point | null */
+  function cellExposed(e, p, cam, mt) {
     // an instance centred outside the excised block (a fibre crossing a face) is drawn only up to the face
-    if (Math.abs(p[0]) > 5.002 || Math.abs(p[1]) > 5.002) return false
-    if (nearOpenFace(p, cam, mt, CELL_NEAR_MM)) return true
+    if (Math.abs(p[0]) > 5.002 || Math.abs(p[1]) > 5.002) return null
+    const pl = openPlanes(p, cam, mt, CELL_NEAR_MM)[0]
+    if (pl) {
+      const q = [...p]
+      q[pl.k] = pl.c
+      return siteOk(e, q) ? q : null
+    }
     const solid = ctx.solid
-    if (!solid?.inside) return true
+    if (!solid?.inside) return p
     // in the stratum corneum (or a film on it) seen from above: the top of the tissue
     const st = ctx.state ? layerStack(p[0], p[1], ctx.state) : null
-    if (st && p[2] > st.scBot - CELL_SC_SLACK_MM && cam.z > st.zTop) return true
+    if (st && p[2] > st.scBot - CELL_SC_SLACK_MM && cam.z > st.zTop) return p
     const dx = cam.x - p[0]
     const dy = cam.y - p[1]
     const dz = cam.z - p[2]
     const len = Math.hypot(dx, dy, dz)
-    if (!(len > CELL_NEAR_MM)) return true
+    if (!(len > CELL_NEAR_MM)) return p
     const t0 = CELL_NEAR_MM / len
     for (let i = 0; i <= 12; i++) {
       const t = t0 + (1 - t0) * (i / 12) ** 2
-      if (solid.inside(p[0] + dx * t, p[1] + dy * t, p[2] + dz * t)) return false
+      if (solid.inside(p[0] + dx * t, p[1] + dy * t, p[2] + dz * t)) return null
     }
-    return true
+    return p
   }
 
   // ---- layout obstacles (UI panels the chips must not sit under) -------------------------------
-  const OBSTACLE_IDS = ['topbar', 'mode-tabs', 'panel-right', 'panel-left', 'timeline', 'scalebar', 'presets', 'magnifier', 'notice-truescale', 'sheet', 'refs-panel', 'structure-index', 'help']
+  // 'magnifier-toggle' is listed apart from 'magnifier': in the bottom-sheet layout it hangs below the frame
+  const OBSTACLE_IDS = ['topbar', 'mode-tabs', 'panel-right', 'info-card', 'gauges', 'variant-controls', 'panel-left', 'timeline', 'scalebar', 'presets', 'magnifier', 'magnifier-toggle', 'notice-truescale', 'notice-he', 'coach', 'sheet', 'refs-panel', 'structure-index', 'help']
   function refreshObstacles(base) {
     obstacles = []
     for (const id of OBSTACLE_IDS) {
@@ -774,6 +1097,10 @@ export function createLabels(ctx) {
     chip.style.transform = 'translate3d(-9999px,-9999px,0)'
     e.w = Math.ceil(chip.offsetWidth) || 8 * e.def.text.length + 20
     e.h = Math.ceil(chip.offsetHeight) || 24
+    // presentation only: on touch the chip's 44 px box holds a smaller drawn pill (style.css `.chip::before`); the
+    // leader meets the drawn pill, so remember how far it is inset from the box
+    const drawn = parseFloat(getComputedStyle(chip, '::before').height)
+    e.inset = drawn > 0 && drawn < e.h ? (e.h - drawn) / 2 : 0
     chip.hidden = wasHidden
     e.measured = e.w > 0
     e.measuredHl = chip.classList.contains('hl')
@@ -807,7 +1134,7 @@ export function createLabels(ctx) {
     // labels take chips; a zoom away from it (wheel, preset, __skin.view, flight) counts as exploring
     const autoH = state?.view?.H ?? (vpMain.rect.w < vpMain.rect.h ? vpMain.H : 20)
     const away = Math.abs(Math.log(vpMain.H / autoH)) > Math.log(1.6)
-    const onlyHighlights = !exploring && !away && highlights.size > 0
+    const scenarioView = !exploring && !away // the camera is where the scenario put it
     const viewMain = { viewport: 'main', target: vpMain.target, H: vpMain.H }
     const viewMag = magOn ? { viewport: 'magnifier', target: vpMag.target, H: vpMag.H } : null
     const candMain = []
@@ -863,7 +1190,15 @@ export function createLabels(ctx) {
         if (dynRef) pendingNull = true // retried (bricks still streaming, or a stale far instance)
         continue
       }
+      // QC UX-20: features that share an instance's anchor (lipid mortar and corneodesmosomes between corneocyte
+      // plates) are drawn at their own place on it: the plate's overlapping edge, part way along its underside
+      if (d.nudgeUm && pl.vis === 'show') {
+        const q = nudged(pl.p, d.nudgeUm, vp.camera)
+        const s2 = project(q, vp.camera, vp.rect, offX, offY)
+        if (s2) pl = { ...pl, p: q, ax: s2.ax, ay: s2.ay }
+      }
       e.world = pl.p
+      e.worldRef = pl.ref ?? (typeof d.anchor === 'string' ? d.anchor : null)
       const { ax, ay, vis } = pl
       const op = vpId === 'main' ? (hl ? 1 : opMain) : hl ? 1 : opMag
       if (op < 0.15) continue
@@ -871,21 +1206,25 @@ export function createLabels(ctx) {
         e.els.chip.classList.toggle('hl', hl)
         measure(e)
       }
-      const cand = { id: e.id, ax, ay, w: e.w, h: e.h, priority: d.priority, highlighted: hl, chip: hl || !onlyHighlights, op, ghost: vis === 'ghost' }
+      const cand = { id: e.id, ax, ay, w: e.w, h: e.h, priority: d.priority, highlighted: hl, chip: true, context: !hl, op, ghost: vis === 'ghost' }
       e.next = cand
       ;(vpId === 'main' ? candMain : candMag).push(cand)
     }
 
-    // only-highlights mode needs a highlighted label on screen; otherwise every visible label competes for a chip
+    // QC UX-8: in the scenario's own view the lesson's labels take the chips: context labels get none while two or
+    // more highlighted labels are on screen (the default tour view shows exactly its stop-1 highlights), else at
+    // most CONTEXT_CHIPS; once the user explores, every label in band competes up to the cap
     const hlMag = candMag.filter((c) => c.highlighted).length
-    if (onlyHighlights && !candMain.some((c) => c.highlighted)) for (const c of candMain) c.chip = true
+    const hlMain = candMain.filter((c) => c.highlighted).length
+    const ctxMain = scenarioView ? (hlMain >= 2 ? 0 : CONTEXT_CHIPS) : Infinity
+    const ctxMag = scenarioView ? 0 : 2
     const bounds = { x0: 4, y0: 4, x1: base.width - 4, y1: base.height - 4 }
     const centre = blockCentre(offX, offY) ?? { x: base.width / 2, y: base.height / 2 }
     // chips also keep off every other label's anchor dot
     const dotObs = (list) => list.map((k) => ({ x: k.ax - 6, y: k.ay - 6, w: 12, h: 12, id: k.id }))
     // highlighted labels in the inset keep their chips ahead of the main view's unhighlighted ones (same total cap)
     const capMain = Math.max(candMain.filter((c) => c.highlighted).length, cap - Math.min(4, hlMag))
-    const resMain = declutter(candMain, { cap: Math.min(cap, capMain), bounds, obstacles: obstacles.concat(dotObs(candMain)), centre })
+    const resMain = declutter(candMain, { cap: Math.min(cap, capMain), ctxCap: ctxMain, bounds, obstacles: obstacles.concat(dotObs(candMain)), centre })
     const nMain = resMain.filter((r) => r.placed).length
     let resMag = []
     if (candMag.length && magOn) {
@@ -893,12 +1232,12 @@ export function createLabels(ctx) {
       const mb = { x0: offX + r.x + 2, y0: offY + r.y + 2, x1: offX + r.x + r.w - 2, y1: offY + r.y + r.h - 2 }
       const badge = byId('magnifier-badge')
       const mobs = []
-      for (const el of [badge, byId('magnifier-scalebar'), byId('magnifier-close'), byId('magnifier-toggle')]) {
+      for (const el of [badge, byId('magnifier-he'), byId('magnifier-scalebar'), byId('magnifier-close'), byId('magnifier-toggle')]) {
         if (!el || el.hidden || el.offsetParent === null) continue
         const b = el.getBoundingClientRect()
         mobs.push({ x: b.left - base.left, y: b.top - base.top, w: b.width, h: b.height })
       }
-      resMag = declutter(candMag, { cap: Math.max(0, Math.min(4, cap - nMain)), bounds: mb, obstacles: mobs.concat(dotObs(candMag)) })
+      resMag = declutter(candMag, { cap: Math.max(0, Math.min(4, cap - nMain)), ctxCap: ctxMag, bounds: mb, obstacles: mobs.concat(dotObs(candMag.filter((c) => c.highlighted))) })
     }
     render(resMain, resMag)
     if (pendingNull && ctx.frozen) dirty = true // retried next frame
@@ -912,10 +1251,13 @@ export function createLabels(ctx) {
    * panel). Face labels follow the microtome cap; layer bands and the skin top slide into view (WP5-3). */
   function placeAnchor(e, p0, vp, camPos, display, hl, offX, offY, aspect, main) {
     const d = e.def
-    let p = p0
+    e.drawFace = null
+    let p = adjustAnchor(e, typeof d.anchor === 'string' ? d.anchor : null, p0)
     let n = null
     if (d.kind === 'face') ({ p, n } = faceInfo(e, p, display.microtome))
-    let vis = visibility(e, p, n, camPos, display, hl)
+    const v0 = visibility(e, p, n, camPos, display, hl)
+    let vis = v0.vis
+    p = v0.p
     if (vis === 'hide' && !d.slide) return null
     const r = vp.rect
     let scr = vis === 'hide' ? null : project(p, vp.camera, r, offX, offY)
@@ -924,7 +1266,7 @@ export function createLabels(ctx) {
       // a layer band runs across the whole face (the skin top across the whole block): slide the anchor along it, at
       // the same depth, into view
       const q = e.face ? slideAlongFace(e, p, vp, aspect, display.microtome) : typeof d.anchor === 'string' && d.anchor.startsWith('surf:') ? slideOverSurface(e, vp, aspect) : null
-      const vq = q ? visibility(e, q, n, camPos, display, hl) : 'hide'
+      const vq = q ? visibility(e, q, n, camPos, display, hl).vis : 'hide'
       if (vq !== 'hide') {
         scr = project(q, vp.camera, r, offX, offY)
         if (scr && main && underObstacle(scr.ax, scr.ay)) scr = null
@@ -933,8 +1275,49 @@ export function createLabels(ctx) {
           vis = vq
         }
       }
+      // a layer band runs across EVERY face at the same depth: when its own face is turned away (e.g. the Layers
+      // preset on the -x face, QC UX-4), label it on the face the camera looks at (the microtome cap included)
+      if (!scr && e.face) {
+        for (const F of facesToward(camPos, display.microtome)) {
+          if (F.axis === e.face.axis && F.sign === e.face.sign) continue
+          const q2 = slideToFace(e, F, vp, aspect, display.microtome)
+          const s2 = q2 ? project(q2, vp.camera, r, offX, offY) : null
+          if (!s2 || (main && underObstacle(s2.ax, s2.ay))) continue
+          scr = s2
+          p = q2
+          vis = 'show'
+          e.drawFace = F
+          break
+        }
+      }
     }
     return scr ? { p, ax: scr.ax, ay: scr.ay, vis } : null
+  }
+
+  /** Block faces (and the microtome cap) facing the camera, best aligned first: [{ axis, sign, c, coordAxis }]. */
+  function facesToward(cam, mt) {
+    const out = []
+    for (const [axis, sign] of [['x', -1], ['x', 1], ['y', -1], ['y', 1]]) {
+      const c = mt && mt.axis === axis && sign < 0 && mt.pos > -5 && mt.pos < 5 ? mt.pos : 5 * sign
+      const rel = (axis === 'x' ? cam.x : cam.y) - c
+      if (rel * sign <= 0) continue
+      const len = Math.hypot(cam.x, cam.y) || 1
+      out.push({ axis, sign, c, coordAxis: axis === 'x' ? 'y' : 'x', score: (sign * (axis === 'x' ? cam.x : cam.y)) / len })
+    }
+    return out.sort((a, b) => b.score - a.score)
+  }
+
+  /** e's layer depth on face F, at the view target's coordinate along it (staggered as slideAlongFace). */
+  function slideToFace(e, F, vp, aspect, mt) {
+    const depth = e.face.depthMm
+    const ci = F.coordAxis === 'x' ? 0 : 1
+    const stagger = ((e.order % 5) - 2) * 0.12 * vp.H * Math.max(0.5, aspect)
+    const lo = mt && mt.axis === F.coordAxis && mt.pos > -5 ? Math.min(4.9, mt.pos + 0.1) : -4.9
+    const q = [0, 0, 0]
+    q[F.axis === 'x' ? 0 : 1] = F.c
+    q[ci] = clamp(vp.target[ci] + stagger, lo, 4.9)
+    q[2] = depth > DERIVED.skinTotalMm ? remapDepth(-depth, ctx.settings?.hypodermisMm ?? 3.5) : (ctx.solid?.zTop?.(q[0], q[1]) ?? 0) - depth
+    return q
   }
 
   /** A `surf:` label slid to the view target over the live skin top (staggered per label). */
@@ -944,6 +1327,13 @@ export function createLabels(ctx) {
     const y = clamp(vp.target[1] - 0.15 * vp.H, -4.9, 4.9)
     const z = ctx.solid?.zTop?.(x, y)
     return Number.isFinite(z) ? [x, y, z] : null
+  }
+
+  /** p moved by [right, down] um in the camera's screen-right direction and down in z (LABEL_DISPLAY nudgeUm). */
+  function nudged(p, [right, down = 0], cam) {
+    tmp.setFromMatrixColumn(cam.matrixWorld, 0)
+    const k = right * 1e-3
+    return [p[0] + tmp.x * k, p[1] + tmp.y * k, p[2] + tmp.z * k - down * 1e-3]
   }
 
   /** Anchor in overlay px, or null when behind the camera or outside the viewport rect. */
@@ -983,8 +1373,16 @@ export function createLabels(ctx) {
     const dotIds = new Map()
     shownMain = []
     shownAll = []
+    // QC UX-8: bare dots (labels that got no chip) only for the MAX_BARE_DOTS highest-ranked labels in the main view
+    // and for highlighted labels in the inset; the rest of the dots are not drawn at all
+    let bare = 0
     for (const [list, main] of [[resMain, true], [resMag, false]]) {
       for (const r of list) {
+        if (!r.placed) {
+          const hl = entries.get(r.id)?.next?.highlighted
+          if (!hl && (!main || bare >= MAX_BARE_DOTS)) continue
+          if (!hl) bare++
+        }
         dotIds.set(r.id, r)
         if (r.placed) {
           placedIds.add(r.id)
@@ -994,21 +1392,25 @@ export function createLabels(ctx) {
       }
     }
     for (const e of entries.values()) {
-      const { chip, dot, line } = e.els
+      const { chip, dot, line, halo } = e.els
       const r = dotIds.get(e.id)
       const cand = e.next
       if (!r || !cand) {
         if (!chip.hidden) chip.hidden = true
         if (!dot.hidden) dot.hidden = true
-        if (line.style.display !== 'none') line.style.display = 'none'
+        if (line.style.display !== 'none') line.style.display = halo.style.display = 'none'
         continue
       }
-      const op = cand.op.toFixed(2)
+      // (polish 2) a chip at the edge of its zoom band was drawn at 15-40 % opacity: unreadable grey text over pale
+      // tissue (noise, not a label). What is shown is legible: the band fade maps to 0.55..1 (the 0.15 cut-off for
+      // showing a label at all is unchanged, and the chip's CSS opacity transition softens its arrival)
+      const op = Math.min(1, 0.45 + 0.9 * cand.op).toFixed(2)
       dot.hidden = false
       dot.style.transform = `translate3d(${(r.ax - 4).toFixed(1)}px,${(r.ay - 4).toFixed(1)}px,0)`
       dot.style.opacity = op
       dot.classList.toggle('ghost', cand.ghost)
       dot.classList.toggle('hl', cand.highlighted)
+      dot.classList.toggle('bare', !placedIds.has(e.id)) // a pin whose chip found no room: drawn as a quiet speck
       if (placedIds.has(e.id)) {
         chip.hidden = false
         chip.classList.toggle('hl', cand.highlighted)
@@ -1016,19 +1418,33 @@ export function createLabels(ctx) {
         chip.classList.toggle('sel', selected === e.id)
         chip.style.transform = `translate3d(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px,0)`
         chip.style.opacity = op
-        // leader: anchor dot -> nearest point of the chip
-        const lx = clamp(r.ax, r.x, r.x + r.w)
-        const ly = clamp(r.ay, r.y, r.y + r.h)
-        line.setAttribute('x1', r.ax.toFixed(1))
-        line.setAttribute('y1', r.ay.toFixed(1))
-        line.setAttribute('x2', lx.toFixed(1))
-        line.setAttribute('y2', ly.toFixed(1))
-        line.setAttribute('class', `leader${cand.ghost ? ' ghost' : ''}${cand.highlighted ? ' hl' : ''}`)
-        line.style.opacity = op
-        line.style.display = ''
+        // leader: from the rim of the anchor dot to the nearest point of the chip's drawn pill (a stadium: the box
+        // inset by e.inset, ends rounded at half its height), so the line meets the outline instead of a box corner
+        const pr = Math.max(1, r.h / 2 - (e.inset ?? 0))
+        const cy = r.y + r.h / 2
+        const sx = r.w > 2 * pr ? clamp(r.ax, r.x + pr, r.x + r.w - pr) : r.x + r.w / 2
+        const dx = r.ax - sx
+        const dy = r.ay - cy
+        const dl = Math.hypot(dx, dy)
+        const gone = dl <= pr + DOT_RIM // the anchor is under (or touching) its own chip: nothing to draw
+        if (!gone) {
+          const lx = sx + (dx / dl) * pr
+          const ly = cy + (dy / dl) * pr
+          const x1 = (r.ax - (dx / dl) * DOT_RIM).toFixed(1)
+          const y1 = (r.ay - (dy / dl) * DOT_RIM).toFixed(1)
+          for (const ln of [halo, line]) {
+            ln.setAttribute('x1', x1)
+            ln.setAttribute('y1', y1)
+            ln.setAttribute('x2', lx.toFixed(1))
+            ln.setAttribute('y2', ly.toFixed(1))
+            ln.style.opacity = op
+          }
+          line.setAttribute('class', `leader${cand.ghost ? ' ghost' : ''}${cand.highlighted ? ' hl' : ''}`)
+        }
+        line.style.display = halo.style.display = gone ? 'none' : ''
       } else {
         if (!chip.hidden) chip.hidden = true
-        line.style.display = 'none'
+        line.style.display = halo.style.display = 'none'
       }
     }
   }
@@ -1118,5 +1534,7 @@ export function createLabels(ctx) {
     },
     entries: () => [...entries.values()].map((e) => e.def),
     pickToLabel,
+    /** fly to a label as a chip click does (structure index) */
+    focus: (id) => focusOn(id),
   }
 }

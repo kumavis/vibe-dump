@@ -18,6 +18,20 @@ import { HE } from '../../data/palette.js'
 import { STYLE } from '../../data/style.js'
 import { glu } from '../../core/glsl/hash.glsl.js'
 
+/** Corneocyte lift above the live zTop (QC SC-01), shared with tools/check-wp4.mjs: rim curl r^2 x CURL_UM x edgeCurl
+ * (capped), flake clumps FLAKE_PER_ROW_UM x (4 - row) x flakes x patch (capped); the sum never exceeds TOTAL_CAP_UM. */
+export const LIFT = Object.freeze({
+  CURL_UM: 3, CURL_CAP_UM: 4, FLAKE_PER_ROW_UM: 1.2, FLAKE_CAP_UM: 4.8, TOTAL_CAP_UM: 6,
+  CURL_MM: 0.003, CURL_CAP_MM: 0.004, FLAKE_PER_ROW_MM: 0.0012, FLAKE_CAP_MM: 0.0048, TOTAL_CAP_MM: 0.006,
+})
+/** JS twin of the lift (um) of a corneocyte vertex at local radius^2 r2 in row k. */
+export function corneocyteLiftUm(edgeCurl, flakes, k, r2, patch = 1) {
+  const flake = flakes > 0 && k < 4 ? Math.min(LIFT.FLAKE_CAP_UM, flakes * patch * (4 - k) * LIFT.FLAKE_PER_ROW_UM) : 0
+  const curl = Math.min(Math.max(0, Math.min(1, edgeCurl)), 1) * Math.max(0, 1 - k / 5)
+  const c = Math.min(Math.min(LIFT.CURL_CAP_UM, curl * r2 * LIFT.CURL_UM), Math.max(0, LIFT.TOTAL_CAP_UM - flake))
+  return flake + c
+}
+
 const M = ZONEF_MACROS
 const texCh = (path) => {
   const r = PACK.find((q) => q[0] === path)
@@ -174,6 +188,7 @@ void main() {
   float melW = 0.0;
   float rowH = 0.0;
   float sdmLift = 0.0; // scenario-driven lift of a corneocyte above the live surface (edge curl, flakes)
+  float curlLift = 0.0; // world-space rim lift of a curling corneocyte (mm)
   float bend = 0.0;
   float cz = 0.0; // instance centre z (ulcer rule, same point as the JS twin)
   vZc = 0.0;
@@ -213,23 +228,26 @@ void main() {
     vec3 centre = vec3(xy, span.x + (span.y - span.x) * clamp(sv, 0.02, 0.98));
     // continuous per-cell looks
     float sp = ${M['epi.spongiosis']}(f);
-    if (layer == SD_LAYER_SS || layer == SD_LAYER_SB || layer == SD_LAYER_SG) { Bm[0] *= 1.0 - 0.2 * sp; Bm[1] *= 1.0 - 0.2 * sp; }
+    if (layer == SD_LAYER_SS || layer == SD_LAYER_SB || layer == SD_LAYER_SG) { Bm[0] *= 1.0 - 0.15 * sp; Bm[1] *= 1.0 - 0.15 * sp; } // cells keep their size; the gap widens by ~1.5 um x spongiosis per side (QC F9)
     if (kind == ${CELL.corneocyte}) {
       float sw = ${M['sc.swelling']}(f);
       // swelling thickens each plate; compaction closes the lipid gaps (compact orthokeratosis)
       Bm[2] *= clamp(sw, 0.6, 1.3) * (1.0 + 0.07 * ${MM['sc.compaction']}(m));
-      float wTop = max(0.0, 1.0 - float(k) / 5.0);
-      float curl = ${M['sc.edgeCurl']}(f) * wTop;
-      float r2 = dot(pos.xy, pos.xy);
-      pos.z += curl * r2 * 9.0;
-      sdmLift = curl * r2 * 9.0 * length(Bm[2]);
       // shedding failure: clumps of the top layers lift together where flakes are (cells fail to shed singly)
       float fl = ${M['sc.flakes']}(f);
+      float flakeLift = 0.0;
       if (fl > 0.0 && k < 4) {
         float patchv = smoothstep(0.1, 0.6, 0.5 + 0.5 * sd_valueNoise2(xy / 0.12, 0x0a21u));
-        centre.z += fl * patchv * float(4 - k) * 0.0012;
-        sdmLift += fl * patchv * float(4 - k) * 0.0012;
+        flakeLift = min(${glf(LIFT.FLAKE_CAP_MM)}, fl * patchv * float(4 - k) * ${glf(LIFT.FLAKE_PER_ROW_MM)});
+        centre.z += flakeLift;
       }
+      // edge curl of the outer rows: a WORLD-space lift of the rim (r^2 x ${LIFT.CURL_UM} um x curl, <= ${LIFT.CURL_CAP_UM} um), applied
+      // after draping (QC SC-01: a local z offset went through the instance rotation / shear and the drape's span
+      // ratio, and blew plates up into shards tens of um above the skin). Total lift above zTop <= ${LIFT.TOTAL_CAP_UM} um.
+      float wTop = max(0.0, 1.0 - float(k) / 5.0);
+      float curl = clamp(${M['sc.edgeCurl']}(f), 0.0, 1.0) * wTop;
+      curlLift = min(min(${glf(LIFT.CURL_CAP_MM)}, curl * dot(pos.xy, pos.xy) * ${glf(LIFT.CURL_MM)}), max(0.0, ${glf(LIFT.TOTAL_CAP_MM)} - flakeLift));
+      sdmLift = flakeLift + curlLift;
     }
     if (kind == ${CELL.fibroblast} || kind == ${CELL.myofibroblast}) {
       float act = clamp(${MM['dermis.fibroActivity']}(m) - 1.0, 0.0, 1.0);
@@ -253,7 +271,8 @@ void main() {
       LayerStack s2 = sd_layers(vxy, f);
       vec2 sp2 = sd_layerSpan(layer, s2);
       vZc = s2.zTop - sd_surfaceHeight(vxy);
-      float hzs = instanceMatrix[3].w < 1.5 ? (sp2.x - sp2.y) / max(1e-7, span.x - span.y) : 1.0;
+      // span ratio from spans clamped to >= 1 um and to [0.25, 4]: near pores and orifices the SC span collapses
+      float hzs = instanceMatrix[3].w < 1.5 ? clamp(max(1e-3, sp2.x - sp2.y) / max(1e-3, span.x - span.y), 0.25, 4.0) : 1.0;
       world = vec3(vxy, sp2.x + (sp2.y - sp2.x) * sc + zDelta + off.z * hzs);
       float e = max(0.002, 0.5 * length(Bm[0].xy));
       vec2 spx = sd_layerSpan(layer, sd_layers(xy + vec2(e, 0.0), f));
@@ -264,7 +283,13 @@ void main() {
       bend = abs(world.z - (centre.z + dot(g, off.xy) + off.z * hzs));
       nrm = vec3(nrm.xy - g * nrm.z, nrm.z);
       Bm = mat3(vec3(1.0, 0.0, g.x), vec3(0.0, 1.0, g.y), vec3(0.0, 0.0, 1.0)) * Bm; // local frame for the ray casts
+      // a rigid 38 um plate cannot follow a pore funnel or a steep furrow wall: there it stood up as a vertical ribbon
+      // above the skin (QC SC-01, visible once dry scale whitens it). Plates whose stratum slopes > 50 deg over their
+      // radius, or where the stratum thins below 3 um (funnel lip), are left to the surface shading / face mosaic.
+      // Per instance (g and span are sampled at the instance centre), so no triangle is half hidden.
+      if (dot(g, g) > 1.42 || span.x - span.y < 0.003) hide = true;
     }
+    world.z += curlLift;
   }
   // ---- live visibility rules (micro/rules.js) ----
   float melP = min(0.5, ${glf(C.MEL_FRAC)} * ${MM['epi.melanocytes']}(m));
@@ -315,7 +340,14 @@ void main() {
   vK = vec4(float(kind), u2, aE.y, fade);
   float l3 = 1.0 - smoothstep(0.08, 0.128, uViewH);
   bool para = kind == ${CELL.corneocyte} && u2 < ${M['sc.parakeratosis']}(f);
-  vLook = vec4(melW * ${M['epi.melanin']}(f) * ${MM['epi.transfer']}(m), min(1.0, ${M['epi.cpd']}(f) + ${MM['epi.pp64']}(m)), (kind != ${CELL.corneocyte} || para) ? 1.0 : 0.0, l3);
+  // CPD marks (QC SC-04): UVB is absorbed on the way down (upper layers most, basal fewest) and a supranuclear melanin
+  // cap shades the nucleus under it; melanocytes add the "dark" CPDs made for hours after the exposure (QC SC-05)
+  float melAmt = melW * ${M['epi.melanin']}(f) * ${MM['epi.transfer']}(m);
+  float depthFrac = clamp((s.zTop - cz) / max(1e-6, s.zTop - s.dej), 0.0, 1.0);
+  float cpdW = ${M['epi.cpd']}(f) * mix(1.0, 0.2, depthFrac) * (1.0 - 0.5 * clamp(0.7 * melAmt, 0.0, 0.92));
+  float melCpd = ${MM['@props.melanocyteCpd']}(m);
+  if (kind == ${CELL.melanocyte} && melCpd >= 0.0) cpdW = ${M['epi.cpd']}(f) * mix(1.0, 0.2, depthFrac) + max(0.0, melCpd - ${M['epi.cpd']}(f));
+  vLook = vec4(melAmt, min(1.0, cpdW + ${MM['epi.pp64']}(m)), (kind != ${CELL.corneocyte} || para) ? 1.0 : 0.0, l3);
   vLook2 = vec4(aE.z, aE.w, kind == ${CELL.corneocyte} ? ${MM['sc.compaction']}(m) : ${M['epi.ipd']}(f), float(k));
   vW = vec4(world, sdmLift);
   vBend = bend > 1e-4 ? 1.0 : 0.0;
@@ -361,11 +393,18 @@ void main() {
   // surface guard: a draped 38 um corneocyte (25 um granular cell) is flat between its rim vertices, so over a furrow
   // (concave relief) its faces would chord ABOVE the skin, even from rows several um deep; wherever a plate bends
   // (vBend), it is cut exactly at the live zTop (+ any scenario curl / flake lift)
-  if ((kind == ${CELL.corneocyte} || kind == ${CELL.granular}) && vBend > 0.0) {
+  // (QC SC-01: applied to every plate, not only where the drape bends: plate faces also chorded above the furrow V
+  // floors and funnel rims where the per-vertex bend test missed them; whitened dry scale showed them as ribbons)
+  if (kind == ${CELL.corneocyte} || kind == ${CELL.granular}) {
     // zTop = relief + a term that varies only with the zone fields and the 1 mm goosebump papules (constant across a
     // plate, interpolated from the vertices): no per-fragment zone sampling
     float zt = sd_surfaceHeight(vW.xy) + vZc;
-    if (vW.z > zt + max(0.0, vW.w) + 2e-5) discard;
+    // outside Glass the opaque skin surface (WP2) is a triangulated mesh whose chords sag up to ~1 um below the true
+    // zTop over convex crests and funnel rims: plates there poked through it as white ribbons once dry scale whitened
+    // them (QC SC-01). From above the top row is hidden by that surface anyway (INT-6 draws the corneocyte outlines on
+    // it), so the guard keeps a 1.2 um margin under zTop; scenario lift beyond it (flakes) still shows.
+    float margin = uGlass == 1 ? 0.0 : 0.0012;
+    if (vW.z > zt + max(0.0, vW.w) - margin + 2e-5) discard;
   }
   bool he = uPalette == 1;
   vec3 base = he ? SDM_HEC[kind] : SDM_LIV[kind];
@@ -413,15 +452,17 @@ void main() {
     float plate = 1.0 - smoothstep(0.18, 0.28, abs(lp.z));
     base = mix(base * 1.08, he ? ${v3(linHe('nuclei'))} : ${v3(lin('cellNucleus'))} * 0.5, 0.75 * plate * (1.0 - smoothstep(0.55, 0.75, length(lp.xy))));
   } else if (kind == ${CELL.adipocyte}) {
-    spec = 0.25 * pow(max(0.0, dot(reflect(-normalize(vViewL), N), N)), 8.0);
+    spec = 0.18 * pow(max(0.0, dot(reflect(-normalize(vViewL), N), N)), 24.0); // a small wet glint, not a plastic sheen
   }
   // lighting: wrap key + fill + hemispheric ambient + rim (cells are translucent: soft terminator)
   vec3 Lk = vec3(${nrm(KEY.dir).map(glf).join(', ')});
   vec3 Lf = vec3(${nrm(FILL.dir).map(glf).join(', ')});
   float wk = clamp((dot(N, Lk) + 0.5) / 1.5, 0.0, 1.0);
   float wf = clamp((dot(N, Lf) + 0.5) / 1.5, 0.0, 1.0);
-  float amb = 0.38 + 0.12 * N.z;
-  vec3 col = base * (amb + 0.62 * wk + 0.18 * wf);
+  float amb = 0.30 + 0.10 * N.z;
+  vec3 col = base * (amb + 0.70 * wk + 0.22 * wf);
+  // membrane rim: a translucent bead brightens toward its silhouette (STYLE.cells.rimLight)
+  col += base * ${glf(STYLE.cells.rimLight)} * pow(1.0 - max(dot(N, normalize(vViewL)), 0.0), 3.0);
   col += spec * vec3(1.0);
   // ---- sub-cell detail (L3): nucleus, melanin cap, CPD marks, ray-cast inside the cell ----
   if (l3 > 0.0 && vLook.z > 0.5 && vLook2.x > 0.0) {
@@ -446,12 +487,14 @@ void main() {
       float th = clamp((tn.y - max(0.0, tn.x)) * 0.8, 0.0, 1.0);
       bool dark = kind == ${CELL.atypicalKeratinocyte} || kind == ${CELL.sunburnCell} || kind == ${CELL.mitotic};
       vec3 ncol = he ? ${v3(linHe('nuclei'))} : ${v3(lin('cellNucleus'))} * (dark ? 0.55 : 0.85);
-      float na = (he ? 0.92 : ${glf(0.62)}) * th;
+      float na = (he ? 0.92 : ${glf(STYLE.cells.nucleusAlpha)}) * th;
       col = mix(col, ncol * (amb + 0.5 * wk), na * l3);
       if (vLook.y > 0.0) {
         // CPD marks: symbolic yellow kinks in the nucleus (SPEC §3.4)
         vec3 hp = lp + d * max(0.0, tn.x);
-        float kpd = step(1.0 - 0.9 * min(1.0, vLook.y), sdm_fh((hp - nc) / nr * 3.0, 56u)); // proportional to epi.cpd
+        // short kinks: elongated hash cells (bent dashes, not round dots), density proportional to the weighted CPD
+        vec3 kq = (hp - nc) / nr * vec3(3.0, 6.0, 3.0);
+        float kpd = step(1.0 - 0.9 * min(1.0, vLook.y), sdm_fh(kq, 56u)) * step(0.25, abs(fract(kq.y + 0.5 * sin(kq.x * 3.0)) - 0.5));
         col = mix(col, ${v3(lin('serousCrust'))}, 0.9 * kpd * l3);
       }
     }

@@ -213,7 +213,8 @@ export function registerLabels(ctx, rows, sources = []) {
   for (const r of rows) {
     const row = SCENARIO_LABELS?.[r.id] ?? FALLBACK_LABELS[r.id]
     if (!row) throw new Error(`cut scenarios: no §3.4 label row '${r.id}'`)
-    out.push(ctx.labels.register({ priority: 5, sources, ...row, id: r.id, anchor: r.anchor, kind: r.kind }))
+    // r.def overrides the row's wording where the scenario's structure differs (scratch: a serous crust, QC CUT-13)
+    out.push(ctx.labels.register({ priority: 5, sources, ...row, ...(r.def ?? {}), id: r.id, anchor: r.anchor, kind: r.kind }))
   }
   return out
 }
@@ -265,14 +266,15 @@ export function publishCutAnchors(ctx, variants, coord) {
       const s = stateNow()
       const f = pathFields()
       if (!s?.wound || !f) return null
-      // the front stands on the wound bed (moist) or under the desiccated layer (dry), as woundFill draws it (§5.3.4)
+      // the front stands where woundFill draws the sheet (core/wound.js epitheliumTop, INT-open a): at the surface
+      // under the crust in an apposed wound (sutured laceration, incision), on the bed of an open moist wound, under
+      // the desiccated layer of a dry one. Sampled just inside the front so the column is covered.
       const hw0 = halfWidth(s.wound, f, 0)
       const [x, y] = facePoint(-hw0 * (1 - f.wound.reepi))
       const fl = sampleTissue(s, x, y)
       const c = woundColumn(x, y, s, fl)
       const half = EPITHELIUM_SHEET_MM / 2
-      const loss = fl.wound.plane === 'dry' ? fl.wound.depthLossUm / 1000 : 0
-      const z = !c.inFootprint ? c.zTop - half : c.scar ? c.zTop - half : loss > 0 ? c.bedZ - loss - half : c.bedZ + half
+      const z = !c.inFootprint ? c.zTop - half : c.epiTopZ - half
       return [x, y, z]
     }),
   )

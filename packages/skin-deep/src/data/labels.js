@@ -205,6 +205,37 @@ const META = {
   's-epidermidis': { group: 'surface', focusH: 0.02, values: [['sEpidermidisPerCm2', 'Per cm\u00b2']], sources: ['grice2009'] },
 }
 
+/**
+ * WP5 display metadata the overlay merges under a label's def by id (the §3 rows themselves stay verbatim):
+ * - nudgeUm [right, down]: drawn this far (um) from the instance anchor, screen-right and down in z (QC UX-20: the
+ *   lipid mortar at a corneocyte plate's overlapping edge, corneodesmosomes part way along its underside; both are in
+ *   the 0.6 um gap under the plate; the corneocyte itself keeps the plate centre). True positions on the same cell, so
+ *   labels sharing one `brick:` anchor (§3.3) no longer share one dot.
+ * - where { path, min }: a `brick:` instance qualifies only where the tissue field exceeds min (QC F24: parakeratosis
+ *   names nucleated corneocytes of the plaque, not the orthokeratotic SC around it).
+ * - focusParam: a chip click flies to the anchor family's point at this parameter (QC UX-13: hairs at 0.2 mm along
+ *   the shaft, where they leave the skin, not mid-shaft in the air).
+ * - midChain: the label is drawn at the arc-length middle of its capsule chain `Fxx.<midChain>` (QC A8: the
+ *   arrector pili between bulge and insertion; the published Fxx.apm point sits beside the sebaceous gland).
+ */
+export const LABEL_DISPLAY = Object.freeze({
+  'lipid-lamellae': Object.freeze({ nudgeUm: Object.freeze([14, 0.6]) }),
+  corneodesmosome: Object.freeze({ nudgeUm: Object.freeze([-9, 0.6]) }),
+  // the same for the other shared cell anchors: on a basal cell the melanin cap sits over the nucleus (3 um up) and the
+  // basement membrane under the cell's base (6 um down, half of basalCellUm h 12); on a spinous cell a desmosome sits
+  // at the cell border (9 um, half of spinousLowerCellUm w 18); on a granular cell (granularCellUm 25 x 3) lamellar
+  // bodies gather under its upper border and the tight-junction seal is at its upper lateral border (12 um aside)
+  'melanin-cap': Object.freeze({ nudgeUm: Object.freeze([0, -3]) }),
+  'basement-membrane': Object.freeze({ nudgeUm: Object.freeze([0, 6]) }),
+  desmosome: Object.freeze({ nudgeUm: Object.freeze([9, 0]) }),
+  'lamellar-body': Object.freeze({ nudgeUm: Object.freeze([5, -1]) }),
+  'tight-junction': Object.freeze({ nudgeUm: Object.freeze([-12, -1]) }),
+  parakeratosis: Object.freeze({ where: Object.freeze({ path: 'sc.parakeratosis', min: 0.1 }) }),
+  'hair-terminal': Object.freeze({ focusParam: 0.2 }),
+  'hair-vellus': Object.freeze({ focusParam: 0.1 }),
+  'arrector-pili': Object.freeze({ midChain: 'apm' }),
+})
+
 const BAND_OVERRIDE = /\(\[([\d.]+), ([\d.]+)\]\)/
 
 function makeLabel([id, text, description, anchor, kind, priority, owner, band]) {

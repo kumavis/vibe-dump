@@ -13,9 +13,18 @@ import { val, DERIVED } from '../../data/anatomy.js'
 import { LIVING, HE } from '../../data/palette.js'
 import { STYLE } from '../../data/style.js'
 import { KIND, KIND_NAMES } from '../../core/contract.js'
-import { PAPILLA } from '../../core/relief.js'
+import * as RELIEF_JS from '../../core/relief.js'
+
+const { PAPILLA } = RELIEF_JS
+// core A1 (QC): the DEJ follows a broad trough under each furrow (relief.js dejRelief / GLSL sd_dejRelief) when present
+const DEJ_RELIEF = typeof RELIEF_JS.dejRelief === 'function'
 import { glf } from '../../core/glsl/hash.glsl.js'
-import { ROW5 } from '../../core/pack.js'
+import { ROW5, PACK_INDEX, slotTexel, META_TEXEL } from '../../core/pack.js'
+
+const VES = (() => {
+  const i = PACK_INDEX['surface.vesiclesPerCm2']
+  return { texel: slotTexel(Math.floor(i / 4)), ch: 'xyzw'[i % 4] }
+})()
 
 /** linear-RGB GLSL vec3 literal of an sRGB hex colour (three r160 Color converts sRGB -> linear working space). */
 export function glc(hex) {
@@ -32,7 +41,7 @@ const LIVING_KEYS = [
   'cellCytoplasm', 'cellNucleus', 'interstitialFluid', 'erythemaTint', 'psoriasisPlaque', 'psoriasisScale',
   'serousCrust', 'clotFresh', 'scab', 'serum', 'fibrinBase', 'pus', 'granulation', 'scarImmature', 'scarMature',
   'naevus', 'akScale', 'hyphae', 'skinSurfaceVolarRef', 'filmHumectant', 'filmOcclusive', 'filmCeramide',
-  'filmSunscreen', 'filmLather', 'neutrophilLiving',
+  'filmSunscreen', 'filmLather', 'neutrophilLiving', 'scarMatureSection', 'hairVellus',
 ]
 const macro = (k) => 'SDA_L_' + k.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()
 
@@ -106,24 +115,40 @@ float sda_line(float d, float hw, float px) {
 // candidate sites kept with probability density x cell area, so the pattern is continuous across zone feathers.
 // Returns (rho = distance / radius, dome height factor 0..1; 0 outside a vesicle).
 #define SDA_VESICLE_CELL_MM ${glf(VESICLE_CELL_MM)}
+// (QC F20) a vesicle is a whole dome or nothing: whether a site carries one and its size are decided from the zone
+// fields at the SITE CENTRE (one extra zone sample for the nearest candidate), not per fragment, so a dome near a
+// zone's feather is never sliced by a straight seam where the fragment's density crosses the site's threshold.
+// any zone of the state carrying vesicles (unblended zone rows): domes centred inside a zone reach past its outer
+// feather, so the per-fragment density cannot be the early-out
+bool sda_anyVesicles() {
+  for (int z = 0; z < 5; z++) {
+    if (z > 0 && sd_stateTexel(z, ${META_TEXEL}).z < 0.5) continue;
+    if (sd_stateTexel(z, ${VES.texel}).${VES.ch} > 0.0) return true;
+  }
+  return false;
+}
 vec2 sda_vesicle(vec2 xy, ZoneF f) {
-  float dens = ZF_SURFACE_VESICLES_PER_CM2(f);
-  if (dens <= 0.0) return vec2(9.0, 0.0);
-  float keep = dens * SDA_VESICLE_CELL_MM * SDA_VESICLE_CELL_MM / 100.0;
+  if (!sda_anyVesicles()) return vec2(9.0, 0.0);
+  float rMax = 0.5 * max(${glf(1.5)}, ZF_SURFACE_VESICLE_MM(f)) * 1.25 * 1.05; // largest dome (x 1.25 size jitter), margin
   vec2 g = floor(xy / SDA_VESICLE_CELL_MM);
   vec2 best = vec2(9.0, 0.0);
+  int samples = 0;
   for (int j = -1; j <= 1; j++)
     for (int i = -1; i <= 1; i++) {
       vec2 c = g + vec2(float(i), float(j));
       uvec3 h = sd_pcg3d(uvec3(uint(int(c.x)), uint(int(c.y)), SD_GLOBAL_SEED ^ 0xA0F1u));
-      if (float(h.z >> 8u) / 16777216.0 >= keep) continue;
       // jitter 0.6 of the cell: scattered, sometimes grouped vesicles rather than a visible lattice
       vec2 o = (c + 0.5 + 0.6 * (vec2(float(h.x >> 8u), float(h.y >> 8u)) / 16777216.0 - 0.5)) * SDA_VESICLE_CELL_MM;
-      float r = 0.5 * ZF_SURFACE_VESICLE_MM(f) * (0.75 + 0.5 * float((h.x >> 3u) & 255u) / 255.0);
-      float rho = length(xy - o) / max(r, 1e-4);
+      float d = length(xy - o);
+      if (d >= rMax || samples >= 3) continue;
+      samples++;
+      ZoneF fc = sd_sampleZones(o);
+      if (float(h.z >> 8u) / 16777216.0 >= ZF_SURFACE_VESICLES_PER_CM2(fc) * SDA_VESICLE_CELL_MM * SDA_VESICLE_CELL_MM / 100.0) continue;
+      float r = 0.5 * ZF_SURFACE_VESICLE_MM(fc) * (0.75 + 0.5 * float((h.x >> 3u) & 255u) / 255.0);
+      float rho = d / max(r, 1e-4);
       if (rho < best.x) best = vec2(rho, sqrt(max(0.0, 1.0 - rho * rho)));
     }
-  return best;
+  return best.x < 1.0 ? best : vec2(9.0, 0.0);
 }
 
 // ---- surface coverings (crust, film, scale) shared by the section and the surface ----
@@ -160,44 +185,31 @@ vec3 sda_scaleColour(ZoneF f) {
 
 // ---- live <-> baseline tissue mapping ---------------------------------------------------------------
 // Baseline geometry (layout.js, h = 3.5, baseline fields) is mapped onto the live layer stack: below dermBot by
-// sd_remapDepth (hypodermis slider), in the dermis by the fraction of the live dermal thickness (oedema, dermal
-// elevation), in the epidermis by the fraction of the live dejMid..zTop column. The relief (dermBot) is static.
-struct SdaLive { float dermBot; float dejMid; float zTop; };
-SdaLive sda_live(float dermBotBase, ZoneF f) {
-  SdaLive l;
-  float edema = ZF_DERMIS_EDEMA(f);
-  float ret = ZF_DERMIS_RETICULAR_MM(f) * (1.0 + 0.15 * edema);
-  float pap = ZF_DERMIS_PAPILLARY_UM(f) / 1000.0 * (1.0 + 0.3 * edema);
-  float elev = ZF_SURFACE_EXTRA_ELEV_UM(f);
-  float elevDerm = min(max(0.0, ZF_ELEV_DERM_UM(f)), elev);
-  float elevBlis = min(max(0.0, ZF_ELEV_BLISTER_UM(f)), elev - elevDerm);
-  l.dermBot = dermBotBase;
-  l.dejMid = dermBotBase + ret + pap + (elevDerm + elevBlis) / 1000.0;
-  l.zTop = l.dejMid + (ZF_EPI_VIABLE_UM(f) + ZF_SC_THICKNESS_UM(f) + elev - elevDerm - elevBlis) / 1000.0;
-  return l;
-}
-// m = (mode, a, b): mode 0 deep (remap by h), 1 dermis (a = baseline dermBot z), 2 epidermis (a = baseline dejMid z,
-// b = baseline zTop z). Returns the live position of baseline centre c (anatomy/tube.js mapMode is the JS twin).
+// sd_remapDepth (hypodermis slider), in the dermis by the fraction of the live dermal column [dermBot, dejMid minus a
+// blister cleft] (oedema, dermal elevation; a subepidermal blister never stretches it, QC F3 / LR-1), in the epidermis
+// by the fraction of the live dejMid..zTop column. The baseline interfaces travel with each vertex (aMap: anatomy/
+// tube.js mapMode, from core's baseline stack), so the mapping is the identity at baseline whatever relief core uses.
+// m = (mode, a, b): mode 0 deep, 1 dermis (a = baseline dermBot, b = baseline dejMid), 2 epidermis (a = baseline
+// dejMid, b = baseline zTop). Returns the live position of baseline centre c (tube.js mapToLive is the JS twin).
 vec3 sda_mapToLive(vec3 c, vec3 m, ZoneF f) {
   int mode = int(m.x + 0.5);
   if (mode == 0) return vec3(c.xy, sd_remapDepth(c.z, sd_hypodermisMm()));
-  if (mode == 1) {
-    SdaLive l = sda_live(m.y, f);
-    float s = (c.z - m.y) / SDA_DERMIS_MM;
-    return vec3(c.xy, l.dermBot + s * (l.dejMid - l.dermBot));
-  }
-  SdaLive l = sda_live(m.y - SDA_DERMIS_MM, f);
-  float s = (c.z - m.y) / max(1e-6, m.z - m.y);
-  return vec3(c.xy, l.dejMid + s * (l.zTop - l.dejMid));
+  LayerStack s = sd_layers(c.xy, f);
+  float t = (c.z - m.y) / max(1e-6, m.z - m.y);
+  if (mode == 1) return vec3(c.xy, s.dermBot + t * (s.dejMid - (s.dej - s.dermTop) - s.dermBot));
+  return vec3(c.xy, s.dejMid + t * (s.zTop - s.dejMid));
 }
+// baseline interfaces at xy for the section's inverse mapping: dermBot is field-independent (live == baseline);
+// baseline zTop is the relief surface; baseline mid-DEJ ${DEJ_RELIEF ? 'follows core\'s DEJ trough (sd_dejRelief, QC A1)' : 'lies 75 um under the surface'}
+float sda_baseDejMid(vec2 xy) { return ${DEJ_RELIEF ? '-SDA_EPI_MM + sd_dejRelief(xy)' : 'sd_surfaceHeight(xy) - SDA_EPI_MM'}; }
 // inverse for a live point in a known stack: baseline z for capsule lookups (deep z stays live: sd_capsuleFetch
 // remaps the capsules instead)
 float sda_toBaseZ(vec3 p, LayerStack s) {
   if (p.z <= s.dermBot) return p.z;
   float dejMidDerm = s.dejMid - (s.dej - s.dermTop); // without the blister cleft
-  if (p.z <= dejMidDerm) return s.dermBot + (p.z - s.dermBot) / max(1e-6, dejMidDerm - s.dermBot) * SDA_DERMIS_MM;
-  float baseMid = s.dermBot + SDA_DERMIS_MM;
-  return baseMid + (p.z - s.dejMid) / max(1e-6, s.zTop - s.dejMid) * SDA_EPI_MM;
+  float bMid = sda_baseDejMid(p.xy);
+  if (p.z <= dejMidDerm) return s.dermBot + (p.z - s.dermBot) / max(1e-6, dejMidDerm - s.dermBot) * (bMid - s.dermBot);
+  return bMid + (p.z - s.dejMid) / max(1e-6, s.zTop - s.dejMid) * (sd_surfaceHeight(p.xy) - bMid);
 }
 
 // ---- dermal papillae and capillary loops ---------------------------------------------------------------
@@ -287,8 +299,10 @@ float sda_kindDilation(int k, vec3 pb, ZoneF f) {
 // the pixel coverage (px = pixel footprint in mm). Among the containing capsules of that priority the one whose axis
 // is nearest (smallest rn) wins, so the joints of a polyline (vein, coils, plexus edges) section as one round tube
 // instead of overlapping rings of two segments.
-int sda_capsuleAt(vec3 pb, float h, ZoneF f, float px, out float rn, out float idh, out vec3 axis, out float cov) {
+// rad: the winning capsule's (dilated) radius at pb (mm): tells a vellus shaft (10 um) from a terminal one (22.5 um)
+int sda_capsuleAt(vec3 pb, float h, ZoneF f, float px, out float rn, out float idh, out vec3 axis, out float cov, out float rad) {
   rn = 1.0;
+  rad = 0.0;
   cov = 0.0;
   idh = 0.0;
   axis = vec3(0.0, 0.0, 1.0);
@@ -327,6 +341,7 @@ int sda_capsuleAt(vec3 pb, float h, ZoneF f, float px, out float rn, out float i
       axis = l2 > 0.0 ? d / sqrt(l2) : vec3(0.0, 0.0, 1.0);
       found = kind;
       foundPri = meta.z;
+      rad = r;
     }
   }
   return found;

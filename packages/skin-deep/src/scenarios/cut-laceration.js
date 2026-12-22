@@ -14,7 +14,6 @@ import {
   registerLabels, removeAll, publishCutAnchors, PROP_COLOURS, bladeTransected, carryForward } from './cut-shared.js'
 import { pulse } from '../core/timeline-math.js'
 import { closestOnPath } from '../core/wound.js'
-import { domeProfile } from '../core/rng.js'
 import { LOD } from '../core/contract.js'
 import { getLayout } from '../core/layout.js'
 import { layerStack } from '../core/layers.js'
@@ -26,9 +25,10 @@ const GAPE_MM = { 'along-arm': 3.0, 'around-arm': 1.0 } // §4.3.3 (wounds §2 C
 const SUTURED_GAPE_MM = 0.02 // §4.3.3 "gape -> 0.02 mm"
 const HALO_EXTRA_MM = 6 // §4.3.3 "woundBand(6 mm)"
 const SCAR_W_MM = { sutured: 1, open: 4 } // §4.3.3, 365 d
-// hypertrophic ridge confined to the original gaping wound (3 mm, SPEC-ERRATA WP8-5); the dome reaches 0 at 1.6 mm so
-// its scaled peak stays inside the FIELDS range of extraElevUm (SPEC-ERRATA WP8-R1)
-const RIDGE_W_MM = 3.2
+// hypertrophic scar confined to the original gaping wound (3 mm, SPEC-ERRATA WP8-5; wounds §7 "raised (1-3 mm), red,
+// firm ridge confined to the wound line"). QC CUT-11: the ridge IS the scar (one zone, hairless, smooth, glossy, red,
+// a rounded dome), not normal skin lifted into a mesa around a 1 mm scar.
+const RIDGE_W_MM = 3
 const STITCH_AT = [-2.2, 2.2] // §4.3.3: 2 stitches at x = -2.2 and 2.2
 const BITE_MM = 2.5 // §4.3.3 bite from the edge
 const SUTURE_LOOP_DEPTH_MM = 2.9 // design: a simple interrupted loop through the full dermis into the fat
@@ -101,7 +101,16 @@ function z0Tracks(sutured, gapeMm) {
     'wound.gape': sutured ? [[0, 1], [T.m50, 1], [T.h1, closedGape]] : 1,
     'wound.bleed': [[0, 0], [T.s5, 1], [T.m3, 0.4], [T.m10, 0]], // stops in ~8 min with pressure (robbins)
     'wound.clot': [[0, 0], [T.s5, 0], [T.m3, 0.5], [T.m10, 1]],
-    'wound.retract': [[0, 0], [T.m3, 0], [T.m10, 0.3], [T.h1, 0.5]],
+    // A sutured seam's clot fills it regardless (core, INT-open a). An open wound's clot retracts at 10 min (§4.3.3) but
+    // serum and fibrin keep the gap plugged to the surface: "at 1 h open: thick fibrin plug" (wounds §7 C). Retraction
+    // pulls the clot in from the walls; it does not leave the plug 1 mm under an empty trench for two weeks (QC CUT-06).
+    'wound.retract': sutured ? [[0, 0], [T.m3, 0], [T.m10, 0.3], [T.h1, 0.5]] : [[0, 0], [T.m3, 0], [T.m10, 0.3], [T.h1, 0.1], [T.h24, 0]],
+    // the open wound's plug dries into a dark scab from day 1; the epithelium runs under it over the granulating bed,
+    // and the scab is shed as re-epithelialisation completes (wounds §4.3, §7 C; QC CUT-06)
+    ...(sutured ? {} : {
+      'wound.crust': [[0, 0], [T.h1, 0], [T.h24, 1], [T.d14, 1], [T.d21, 0]],
+      'wound.crustUm': [[0, 0], [T.h1, 0], [T.h24, 400]],
+    }),
   }
 }
 
@@ -148,19 +157,25 @@ const SCAR_TRACKS = {
   'surface.pigment.amount': [[0, 0], [T.d90, 0], [T.d365, 0.2]],
 }
 const SCAR_ERYTHEMA = [[0, 0], [T.d5, 0.2], [T.d21, 0.5], [T.d90, 0.3], [T.d365, 0]] // red line -> pink -> pale
+// sutured: a pink line at 5 d, a thin red line at 7-10 d, a raised red line at 21 d (wounds §7 C storyboard). The 1 mm
+// band needs erythema 0.6-0.7 to read at the 9 mm block view (QC CUT-18); the young scar stands ~40 um proud.
+const SUTURED_SCAR_ERYTHEMA = [[0, 0], [T.d3, 0.3], [T.d5, 0.6], [T.d10, 0.7], [T.d21, 0.65], [T.d90, 0.3], [T.d365, 0]]
+const SUTURED_SCAR_ELEV = [[0, 0], [T.d10, 0], [T.d21, 40], [T.d90, 20], [T.d365, 0]]
 
-// Hypertrophic ridge (SPEC-ERRATA WP8-5, WP8-R1). Height on the wound line: 0 at 21 d -> 1500 um at 6-12 wk -> 1000 um
-// at 365 d (partial regression, wounds §5; design). The ridge zone is authored BEFORE the scar zone so the hairless
-// scar band always wins on the line, while the dome's flanks (raised margin skin, not scar) keep their hairs ("normal
-// hairs persist right up to the scar margins", wounds §8.7). The scar band carries the line height flat; the dome
-// is scaled so that its value at the scar-band edge equals it, which keeps the surface continuous across the feather.
+// Hypertrophic scar (SPEC-ERRATA WP8-5; QC CUT-11). The scar band itself overgrows: from 21 d it widens from the 1 mm
+// line to the 3 mm of the original gaping wound and rises as a rounded dome (cos^2 across the band) to 1500 um at 6-12
+// wk, 1000 um at 365 d (partial regression, wounds §5). All of it is scar: hairless (the follicles it spreads over are
+// replaced, those beside it keep their hair, wounds §8.7), no skin markings, red and shiny. Before 21 d the band is
+// the ordinary 1 mm line.
 const RIDGE_ELEV = [[0, 0], [T.d21, 0], [T.w6, 1500], [T.w12, 1500], [T.d365, 1000]]
-const RIDGE_EDGE_FACTOR = domeProfile(SCAR_W_MM.sutured / RIDGE_W_MM) // dome height factor at the scar-band edge
+const RIDGE_WIDTH = [[0, SCAR_W_MM.sutured], [T.d21, SCAR_W_MM.sutured], [T.w6, RIDGE_W_MM]]
 const RIDGE_TRACKS = {
   'surface.elevDermal': 1, // a dermal collagen ridge (SPEC-ERRATA RV-2)
   'wound.myofib': [[0, 0], [T.d21, 0.2], [T.w6, 0.6], [T.w12, 0.6], [T.d365, 0.3]],
+  'surface.reliefDepth': [[0, 1], [T.d21, 1], [T.w6, 0]], // smooth: no furrows over a hypertrophic scar
+  'surface.gloss': [[0, 0], [T.d21, 0], [T.w6, 0.45]], // shiny
 }
-const RIDGE_ERYTHEMA = [[0, 0], [T.d21, 0.3], [T.w6, 0.5], [T.w12, 0.5], [T.d365, 0.3]]
+const RIDGE_ERYTHEMA = [[0, 0], [T.d21, 0.5], [T.w6, 0.7], [T.w12, 0.7], [T.d365, 0.4]]
 
 function flags(variants) {
   const sutured = variants.closure !== 'open'
@@ -195,19 +210,20 @@ function update(state, sec, env, variants) {
     halo.fields.microbes.sAureus = track(sec, INFECTION_ON)
   }
 
-  let scarBase = halo.fields
-  if (hypertrophic) {
-    const ridge = derivedZone(state, { id: 'Z2', label: 'Hypertrophic ridge', mask: scarBandMask(w, RIDGE_W_MM), feather: 0.3, profile: 'dome' }, halo.fields)
-    applyTracks(ridge.fields, RIDGE_TRACKS, sec)
-    ridge.fields.surface.extraElevUm = r4(track(sec, RIDGE_ELEV) / RIDGE_EDGE_FACTOR)
-    raise(ridge.fields, 'surface.erythema', track(sec, RIDGE_ERYTHEMA))
-    scarBase = ridge.fields
-  }
   const scarW = SCAR_W_MM[sutured ? 'sutured' : 'open']
-  const scar = derivedZone(state, { id: hypertrophic ? 'Z3' : 'Z2', label: 'Scar', mask: scarBandMask(w, scarW), feather: 0.2 }, scarBase)
+  const bandW = hypertrophic ? r4(track(sec, RIDGE_WIDTH)) : scarW
+  const scar = derivedZone(state, { id: 'Z2', label: hypertrophic ? 'Hypertrophic scar' : 'Scar', mask: scarBandMask(w, bandW), feather: hypertrophic ? 0.3 : 0.2, profile: sutured ? 'dome' : 'flat' }, halo.fields)
   applyTracks(scar.fields, SCAR_TRACKS, sec)
-  if (hypertrophic) scar.fields.surface.extraElevUm = track(sec, RIDGE_ELEV) // the line itself, flat across the band
-  raise(scar.fields, 'surface.erythema', track(sec, SCAR_ERYTHEMA))
+  raise(scar.fields, 'surface.erythema', track(sec, sutured ? SUTURED_SCAR_ERYTHEMA : SCAR_ERYTHEMA))
+  if (sutured) {
+    scar.fields.surface.extraElevUm = track(sec, SUTURED_SCAR_ELEV) // a slightly raised young scar line
+    scar.fields.surface.elevDermal = 1
+  }
+  if (hypertrophic) {
+    applyTracks(scar.fields, RIDGE_TRACKS, sec)
+    scar.fields.surface.extraElevUm = r4(Math.max(track(sec, RIDGE_ELEV), track(sec, SUTURED_SCAR_ELEV)))
+    raise(scar.fields, 'surface.erythema', track(sec, RIDGE_ERYTHEMA))
+  }
 
   // follicles the blade cut across below the bulge whose orifice lies beside the scar band lose their hair too
   // (the ones inside it already have); WP8 acceptance, wounds §6.5
@@ -252,13 +268,13 @@ function keyframes(variants) {
     { sec: 0, label: '0 s', caption: 'Through all 1.2 mm of dermis into the fat; the edges spring apart.', view: main, magnifier: cells(1.25, 0.6), highlights: ['dermis', 'hypodermis', 'sup-plexus', 'deep-plexus', 'rstl'] },
     { sec: T.s5, label: '5 s', caption: 'Steady, not spurting: these are small vessels, not a named artery.', highlights: ['deep-plexus', 'vein'] },
     { sec: T.m3, label: '3 min', caption: 'Pressure, vessel spasm and platelets slow the bleeding.', magnifier: cells(0.6, 0.2), highlights: ['clot'] },
-    { sec: T.m10, label: '10 min', caption: '', highlights: ['clot'] },
+    { sec: T.m10, label: '10 min', caption: 'A clot of fibrin and red cells plugs the wound.', highlights: ['clot'] },
     { sec: T.h1, label: '1 h', caption: sutured ? 'Stitches bring the edges together.' : 'Left open, the gap must fill from below.', view: top, highlights: sutured ? ['suture'] : ['clot'] },
-    { sec: T.h24, label: '24 h', caption: '', magnifier: cells(0.5, 0.25), highlights: ['macrophage'] },
+    { sec: T.h24, label: '24 h', caption: sutured ? 'Neutrophils flood the margins; the edges redden and swell.' : 'The plug dries into a dark scab; neutrophils flood the margins.', magnifier: cells(0.5, 0.25), highlights: ['macrophage'] },
     { sec: T.d3, label: '3 d', caption: infected ? infection : 'Macrophages clear debris and spent neutrophils.', highlights: sutured ? ['macrophage', 'epithelial-tongue'] : ['macrophage'] },
-    { sec: T.d5, label: '5 d', caption: infected ? infection : sutured ? '' : 'Beefy red granulation tissue fills from the base.', view: main, magnifier: cells(0.5, 0.6), highlights: sutured ? ['fibroblast'] : ['granulation'] },
-    { sec: T.d8, label: '8 d', caption: sutured ? 'Stitches out: the wound holds only about 5 % of normal strength.' : '', highlights: sutured ? ['collagen'] : ['myofibroblast', 'epithelial-tongue'] },
-    { sec: T.d21, label: '21 d', caption: '', highlights: ['collagen'] },
+    { sec: T.d5, label: '5 d', caption: infected ? infection : sutured ? 'Fibroblasts and new vessels fill the sealed seam.' : 'Beefy red granulation tissue fills from the base.', view: main, magnifier: cells(0.5, 0.6), highlights: sutured ? ['fibroblast'] : ['granulation'] },
+    { sec: T.d8, label: '8 d', caption: sutured ? 'Stitches out: the wound holds only about 5 % of normal strength.' : 'Myofibroblasts pull the edges in while the bed fills.', highlights: sutured ? ['collagen'] : ['myofibroblast', 'epithelial-tongue'] },
+    { sec: T.d21, label: '21 d', caption: sutured ? 'A raised red line: collagen is still being laid down.' : 'The scab is shed over new epidermis; the scar is still red.', highlights: ['collagen'] },
     { sec: T.d90, label: '90 d', caption: 'Three months: about 70 % of original strength.', highlights: ['scar'] },
     { sec: T.d365, label: '365 d', caption: 'A scar has no hair, glands or papillae, and stays weaker.', view: top, magnifier: cells(0.3, 0.6), highlights: ['scar', 'hair-terminal'] },
   ]

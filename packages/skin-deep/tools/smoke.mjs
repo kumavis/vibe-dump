@@ -273,6 +273,34 @@ async function scenarioMatrix(page, label, ids) {
     check(minH <= 0.0127 * 1.25, `${label}: wheel zoom reaches the minimum (d 0.02 mm, H 0.0126 mm)`, `min H ${minH.toPrecision(3)} mm`)
     await shot(page, `${label}-02-zoom-min`)
 
+    // QC UX-1: zoom-to-cursor towards a cut face (cursor off-centre) must keep approaching the face, and the claimed
+    // mm/px must match the picture: pick two face points 100 px apart around the centre (face-on: no foreshortening)
+    await ev(page, () => window.__skin.view({ target: [0, -5, -0.6], dir: [0, -1, 0], H: 1.5 }))
+    await settle(page)
+    await page.mouse.move(832, 560)
+    let ux1Min = Infinity
+    for (let k = 0; k < 40; k++) {
+      await page.mouse.wheel(0, -300)
+      await ev(page, () => window.__skin.frame(2))
+      const v = await ev(page, () => window.__skin.viewInfo())
+      if (v.H >= ux1Min * 0.999 && k > 3) break
+      ux1Min = Math.min(ux1Min, v.H)
+    }
+    const ux1 = await ev(page, () => {
+      const k = window.__skin
+      const host = document.getElementById('canvas-host').getBoundingClientRect()
+      const cx = host.left + host.width / 2
+      const cy = host.top + host.height / 2
+      const a = k.pick(cx - 50, cy)
+      const b = k.pick(cx + 50, cy)
+      const v = k.viewInfo()
+      return { a: a?.point ?? null, b: b?.point ?? null, mmPerPx: v.mmPerPx, H: v.H, target: v.target }
+    })
+    const ux1True = ux1.a && ux1.b ? Math.hypot(ux1.a[0] - ux1.b[0], ux1.a[1] - ux1.b[1], ux1.a[2] - ux1.b[2]) / 100 : NaN
+    check(ux1Min <= 0.05, `${label}: wheel zoom towards a cut face (cursor off-centre) reaches cell scale`, `min H ${ux1Min.toPrecision(3)} mm, target y ${ux1.target[1].toFixed(4)}`)
+    check(Number.isFinite(ux1True) && Math.abs(ux1True / ux1.mmPerPx - 1) < 0.2, `${label}: after the zoom the claimed mm/px matches the picture (face-on, within 20 %)`, `picked ${ux1True.toPrecision(3)} vs claimed ${ux1.mmPerPx.toPrecision(3)} mm/px`)
+    await shot(page, `${label}-02-zoom-face`)
+
     // acceptance 6: camera 0.05 mm outside the -y face, target 2 mm inside
     await ev(page, () => window.__skin.view({ target: [0, -3, -3], dir: [0, -1, 0], H: 2 * 2.05 * Math.tan((17.5 * Math.PI) / 180) }))
     await settle(page)

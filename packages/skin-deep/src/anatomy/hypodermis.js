@@ -12,6 +12,7 @@ import { LIVING } from '../data/palette.js'
 import { INVENTORY, LOD } from '../core/contract.js'
 import { createMesher, vec } from './tube.js'
 import { tubeMaterial } from './materials.js'
+import { STYLE } from '../data/style.js'
 
 const HALF = 5
 const B = DERIVED.boundaryDepthMm
@@ -147,7 +148,7 @@ export function buildHypodermis(ctx, group, data) {
   const deep = () => [0, 0, 0]
   const m = createMesher()
   for (const s of data.septa) m.polygon(s.pts, { color: LIVING.septumFascia.hex, mapFn: deep })
-  const septa = new Mesh(m.build(), tubeMaterial(ctx, { vertexColors: true, roughness: 0.35, transparent: true, opacity: 0.16, depthWrite: false, key: 'septa' }))
+  const septa = new Mesh(m.build(), tubeMaterial(ctx, { vertexColors: true, roughness: 0.35, transparent: true, opacity: STYLE.glass.sheetOpacity[0], depthWrite: false, key: 'septa' }))
   septa.name = 'fat-septa'
   septa.renderOrder = 4
   // fascial sheets at the live deep boundaries (aMap mode 3: k = boundary index of sd_deepBoundary)
@@ -166,7 +167,7 @@ export function buildHypodermis(ctx, group, data) {
   }
   const sf = sheet(1, LIVING.septumFascia.hex)
   const sfGeo = sf.build()
-  const sfTop = new Mesh(sfGeo, tubeMaterial(ctx, { vertexColors: true, roughness: 0.3, transparent: true, opacity: 0.2, depthWrite: false, key: 'fascia' }))
+  const sfTop = new Mesh(sfGeo, tubeMaterial(ctx, { vertexColors: true, roughness: 0.3, transparent: true, opacity: STYLE.glass.sheetOpacity[1], depthWrite: false, key: 'fascia' }))
   sfTop.name = 'superficial-fascia'
   const sfBot = new Mesh(sheet(2, LIVING.septumFascia.hex).build(), sfTop.material)
   sfBot.name = 'superficial-fascia-bottom'
@@ -183,7 +184,7 @@ export function buildHypodermis(ctx, group, data) {
       const y1 = y0 + 10 / ND
       di.polygon([[x0, y0, -B.dermBot], [x1, y0, -B.dermBot], [x1, y1, -B.dermBot], [x0, y1, -B.dermBot]], { color: LIVING.reticularDermis.hex, mapFn: () => [0, 0, 0], normal: [0, 0, 1] })
     }
-  const dermFat = new Mesh(di.build(), tubeMaterial(ctx, { vertexColors: true, roughness: 0.5, transparent: true, opacity: 0.1, depthWrite: false, key: 'interface' }))
+  const dermFat = new Mesh(di.build(), tubeMaterial(ctx, { vertexColors: true, roughness: 0.5, transparent: true, opacity: STYLE.glass.sheetOpacity[2], depthWrite: false, key: 'interface' }))
   dermFat.name = 'dermis-fat-interface'
   const meshes = [septa, sfTop, sfBot, df, dermFat]
   for (const mesh of meshes) {

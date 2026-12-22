@@ -20,6 +20,7 @@ import { PATHOLOGY_GLSL } from '../micro/glsl/pathology.glsl.js'
 import { STRUCTURES_GLSL } from './glsl/structures.glsl.js'
 import { SECTION_GLSL } from './glsl/section.glsl.js'
 import { SKIN_LIGHT_GLSL } from './glsl/skin-light.glsl.js'
+import { STYLE } from '../data/style.js'
 
 /** GLSL prelude in the §5.1 include order. stage 'vertex' leaves out the WP4 chunks and SECTION_GLSL (they may use
  * derivatives, which vertex shaders cannot); section: null | 'full' | 'lite' (fragment only); skin: SKIN_LIGHT_GLSL. */
@@ -72,7 +73,9 @@ export function tubeMaterial(ctx, { color = '#ffffff', vertexColors = false, rou
   const m = new MeshStandardMaterial({
     color: new Color(color),
     vertexColors,
-    roughness,
+    // look-dev: the interior tubes are moist tissue seen through tissue, not plastic pipes; the caller's value
+    // orders them, the floor mattes them (translucent sleeves keep a softer floor)
+    roughness: Math.max(roughness, transparent ? STYLE.glass.tubeRoughness - 0.2 : STYLE.glass.tubeRoughness + 0.1 * (roughness - 0.4)),
     metalness,
     transparent,
     opacity,

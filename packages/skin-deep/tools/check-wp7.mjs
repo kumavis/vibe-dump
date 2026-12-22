@@ -222,9 +222,13 @@ function specCaptions(id) {
   }
   return caps
 }
+// SPEC captions amended by a QC decision (SPEC-ERRATA '## QC', scenario engineer): old -> new.
+const CAPTION_AMENDMENTS = {
+  'Same journey: 40 days in normal skin, 4 days in the plaque.': 'Same journey: 28 days in normal skin, 4 days in the plaque.', // QC F23
+}
 for (const def of DEFS) {
   const caps = new Set(combos(def).flatMap((v) => keyframesOf(def, v).map((k) => k.caption)))
-  const want = specCaptions(def.id)
+  const want = specCaptions(def.id).map((c) => CAPTION_AMENDMENTS[c] ?? c)
   check(`${def.id} SPEC table parsed`, want.length >= 3, `${want.length} captions`)
   for (const c of want) check(`${def.id} caption "${c.slice(0, 40)}..."`, caps.has(c))
 }
@@ -362,7 +366,9 @@ for (const def of DEFS) {
     const labels = ctx.labels.list()
     labels.forEach((id) => registered.add(`${def.id}:${id}`))
     check(`${vtag} labels registered`, labels.length > 0, labels.join(','))
-    check(`${vtag} labels are §3.4 WP7 rows`, labels.every((id) => WP7_LABEL_IDS.includes(id)), labels.join(','))
+    // plus the scenario-only chips on the measurement lines (QC UX-15)
+    const LINE_CHIPS = ['ak-2mm-line', 'mel-t-lines']
+    check(`${vtag} labels are §3.4 WP7 rows (or line chips)`, labels.every((id) => WP7_LABEL_IDS.includes(id) || LINE_CHIPS.includes(id)), labels.join(','))
     check(`${vtag} bricks pinned at magnifier targets`, ctx.micro.pins().length > 0)
     check(`${vtag} props on layers 4`, ctx.scenarioLayer.children.every((o) => o.layers.mask === 1 << LOD.PROPS))
     const st = eng.state
@@ -396,7 +402,8 @@ const P = DEF['cond-psoriasis']
   check('psoriasis wk8: loop apex ~85 um below the scale surface', near(f.sc.thicknessUm + f.epi.viableUm - f.dej.halfAmpUm, 85, 0, 1e-9))
   check('psoriasis wk8: rete tips ~350 um below the SC surface (diseases §3.3)', near(f.sc.thicknessUm + f.epi.viableUm + f.dej.halfAmpUm, 350, 0.1))
   check('psoriasis wk8: loop lumen ~20 um (6 um x 3.3)', near(val('capillaryLumenUm') * f.vessels.lumen, 20, 0.05))
-  check('psoriasis: transit 40 d normal vs 4 d plaque', near(zoneOf(s, 'Z0').fields.epi.transitDays, val('epidermalTurnoverDays'), 0) && f.epi.transitDays === 4)
+  // QC F23: the race's normal comparator is Weinstein & Van Scott's 28 d transit (diseases §0, §3.3), not the 40 d total turnover
+  check('psoriasis: transit 28 d normal vs 4 d plaque', zoneOf(s, 'Z0').fields.epi.transitDays === 28 && f.epi.transitDays === 4)
   check('psoriasis wk8: raised ~0.4 mm', near((f.epi.viableUm - 57 + f.sc.thicknessUm - 18 + f.surface.extraElevUm) / 1000, 0.4, 0.15))
   // the layer stack follows: DEJ excursions stay within +/- halfAmpUm, and the rete really are ~125 um deep
   let lo = Infinity
@@ -418,7 +425,13 @@ const P = DEF['cond-psoriasis']
     const zone = zoneOf(sr, p.zone).fields
     check(`psoriasis race ${p.zone}: ride time = transitDays (${zone.epi.transitDays} d)`, near((p.to - p.from) / D, zone.epi.transitDays, 1e-9))
   }
-  check('psoriasis race: 40 vs 4 days (10x)', ps.length === 2 && near((ps[0].to - ps[0].from) / (ps[1].to - ps[1].from), 10, 1e-9))
+  check('psoriasis race: 28 vs 4 days (7x)', ps.length === 2 && near((ps[0].to - ps[0].from) / (ps[1].to - ps[1].from), 7, 1e-9))
+  // QC F6: the tagged cells ride ON the radial face (sliced by it), so the section shows them; both done by week 14
+  check('psoriasis race: tagged cells centred on the y = -5 face', ps.every((p) => near(0.5 * (p.region.min[1] + p.region.max[1]), -5, 0, 1e-9) && p.region.max[1] - p.region.min[1] <= 0.002))
+  check('psoriasis race: both cells reach the surface before week 14', ps.every((p) => p.to <= 14 * W))
+  const rv = atSec(P, {}, race.from)
+  check('psoriasis race: the race view frames both cells (H <= 0.7, centred between them on the face)', rv.view?.H <= 0.7 && rv.view.target[0] === 1 && rv.view.target[1] === -5)
+  check('psoriasis race: day counters for both cells', ['race-Z0', 'race-Z1'].every((id) => atSec(P, {}, race.from + 2 * D).gauges.some((g) => g.id === id && near(g.value, 2, 1e-9))))
   check('psoriasis race fits the chronic plaque (Z1 cell done before week 14)', ps.every((p) => p.zone !== 'Z1' || p.to <= 14 * W))
   const s28 = atSec(P, {}, 28 * W)
   check('psoriasis treated: capillaries last (lumen still > 1 at week 28 while neutrophils 0)', zoneOf(s28, 'Z1').fields.vessels.lumen > 1 && zoneOf(s28, 'Z1').fields.epi.neutroSC === 0)
@@ -621,6 +634,51 @@ const MEL = DEF['cond-melanoma']
     if (onCap) check(`${name}: uncut block -> across the whole radial face`, s0.x0 === -5 && s0.x1 === 5 && s0.y0 < -5)
     eng.setScenario('anatomy-tour')
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// QC F1 / F2 / UX-3: a persistent caption never contradicts the live gauges. Dense sweep (every 1/400 of the clock).
+{
+  const T_OF_CAPTION = [
+    [/^Melanoma in situ/, 'Tis'], [/T1a\b/, 'T1a'], [/T1b\b/, 'T1b'], [/T2a\b/, 'T2a'], [/T3a\b/, 'T3a'], [/T3b\b/, 'T3b'], [/T4b\b/, 'T4b'],
+  ]
+  const mel = DEF['cond-melanoma']
+  let bad = []
+  let n = 0
+  for (let i = 0; i <= 400; i++) {
+    const s = engine.evaluate('cond-melanoma', { lesion: 'melanoma' }, i / 400)
+    const T = s.gauges.find((g) => g.id === 'ajcc-t')?.text
+    for (const [re, want] of T_OF_CAPTION) {
+      if (re.test(s.caption)) {
+        n++
+        if (T !== want) bad.push(`t=${(i / 400).toFixed(3)} caption '${s.caption}' vs gauge ${T}`)
+      }
+    }
+    if (/^Microinvasion/.test(s.caption) && !(T === 'T1a' || (T === 'Tis' && zoneOf(s, 'Z1').fields.tumour.depthMm === 0))) bad.push(`t=${i / 400} microinvasion vs ${T}`)
+  }
+  check(`melanoma: every staged caption matches the live AJCC gauge (${n} frames)`, bad.length === 0 && n > 200, bad.slice(0, 3).join('; '))
+  check('melanoma: in-situ phase holds Breslow 0 / Tis until microinvasion', atSec(mel, {}, 5.9 * MO).gauges.find((g) => g.id === 'ajcc-t').text === 'Tis')
+  bad = []
+  n = 0
+  for (const v of [{ path: 'progress' }, { path: 'cryotherapy' }]) {
+    for (let i = 0; i <= 800; i++) {
+      const s = engine.evaluate('cond-ak-scc', v, i / 800)
+      const inv = s.gauges.find((g) => g.id === 'invasion').value
+      const bm = zoneOf(s, 'Z1').fields.epi.bm
+      if (/above the membrane|membrane intact/.test(s.caption)) {
+        n++
+        if (!(bm >= 1 && inv === 0)) bad.push(`${v.path} t=${(i / 800).toFixed(4)} '${s.caption.slice(0, 30)}' bm ${bm} invasion ${inv}`)
+      }
+    }
+  }
+  check(`AK: whenever the caption says the membrane is intact, bm = 1 and invasion 0 (${n} frames)`, bad.length === 0 && n > 100, bad.slice(0, 3).join('; '))
+  const ak = DEF['cond-ak-scc']
+  const s0 = atSec(ak, {}, 0)
+  check('AK background (QC F13): mottling applies (pigment amount > 0, kind lentigo) and the lentigines are near full strength', zoneOf(s0, 'Z0').fields.surface.pigment.amount > 0 && zoneOf(s0, 'Z0').fields.surface.pigment.kind === 'lentigo' && zoneOf(s0, 'Z0').fields.surface.pigment.spots.every((p) => p.amount >= 0.9))
+  const c5 = zoneOf(atSec(ak, CRYO, 2 * Y + 5 * D), 'Z1').fields.surface
+  const c7 = zoneOf(atSec(ak, CRYO, 2 * Y + 7 * D), 'Z1').fields.surface
+  check('AK cryo (QC F22): the blister has dried flat under a serous crust by day 7', c7.extraElevUm === 0 && c7.crustUm > 50 && c7.crustKind === 'serous' && c5.extraElevUm < 200)
+  check('AK cryo: crust shed by day 21', zoneOf(atSec(ak, CRYO, 2 * Y + 21 * D), 'Z1').fields.surface.crustUm === 0)
 }
 
 // ---------------------------------------------------------------------------------------------

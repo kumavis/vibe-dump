@@ -113,8 +113,19 @@ export const COMPARE_VIEW = view('face:-y:x=0:d=1.5', DIRS.COMPARE, 9)
 /** Magnifier on the epidermis of the radial face (§4.1.3 `face:-y:x=0.5:d=0.05`, H 0.16). */
 export const EPIDERMIS_MAG = (x = 0.5, d = 0.05, H = 0.16) => view(`face:-y:x=${x}:d=${d}`, DIRS.FACE_ON, H)
 
-/** Magnifier on the stratum corneum from above (the "SC zoom", ~50 um field; skincare §10). */
+/** Magnifier on the stratum corneum from above (the "SC zoom", ~50 um field; skincare §10). Seen from above the SC is
+ * a plane: rivets, lamellar bodies and the mortar lie inside it, so the scenarios use SC_FACE_MAG and keep this
+ * only as an optional toggle (QC SC-09). */
 export const SC_MAG = (x, y, H = 0.06) => view(`surf:${x},${y}`, DIRS.SURF_OBLIQUE, H)
+
+/** Face-on SC magnifier on the radial face: the 18 um stack of corneocytes with their mortar, SG1 below, edge curl
+ * and flakes in profile (QC SC-09). */
+export const SC_FACE_MAG = (x, H = 0.06) => view(`face:-y:x=${x}:d=0.012`, DIRS.FACE_ON, H)
+
+/** Main view for a CELLULAR lesson of a split-block scenario (QC UX-9): the radial face across the Z1 | Z2 boundary
+ * (x = 0), face-on at H 0.45 mm, so both halves' stratum corneum and living epidermis stand side by side in the main
+ * view (soap left, syndet right; label dose left, real-world right) instead of only in a 5 % inset. */
+export const SPLIT_VIEW = (d = 0.05, H = 0.45) => view(`face:-y:x=0:d=${d}`, DIRS.FACE_ON, H)
 
 /** Free-form prop the UI may offer as a magnifier toggle (SPEC-ERRATA WP6-1): JSON only. */
 export const magnifierToggle = (options) => ({ options })
@@ -161,7 +172,8 @@ export function sunErythemaAt(sec) {
 /** Sunburn cells per mm of section after the 2.1-MED dose (§4.1.3; peak sunburnCellsPeakH 24 h after). */
 export function sunSunburnAt(sec) {
   const E = SUN_EXPOSURE_SEC
-  return kf(sec, [[E + 1 * H_, 0], [E + val('sunburnCellsPeakH') * H_, val('sunburnCellsPerMm')], [3 * DAY, 2], [8 * DAY, 0]])
+  // first sunburn cells at ~8 h, peak 24 h (skincare §3b): the ramp starts at +6 h, value 0 (QC SC-19; it rose from +1 h)
+  return kf(sec, [[E + 6 * H_, 0], [E + val('sunburnCellsPeakH') * H_, val('sunburnCellsPerMm')], [3 * DAY, 2], [8 * DAY, 0]])
 }
 /** The same time courses as unit shapes of the time since a (smaller) exposure ended, = 1 at +24 h. Used to scale
  * the sub-burn responses of §4.1.4 to the values the table gives at +24 h. */
@@ -186,9 +198,10 @@ const LABEL_ROWS = {
 export function registerLabels(ctx, list, sources = []) {
   const out = []
   if (!ctx?.labels?.register) return out
-  for (const { id, anchor } of list) {
+  for (const { id, anchor, def } of list) {
     const row = SCENARIO_LABELS?.[id] ?? {}
-    out.push(ctx.labels.register({ id, ...LABEL_ROWS[id], ...row, anchor, sources: row.sources ?? sources }))
+    // def: a scenario-only label (text, description, band, kind) that no §3.4 row covers
+    out.push(ctx.labels.register({ id, ...LABEL_ROWS[id], ...row, ...(def ?? {}), anchor, sources: row.sources ?? sources }))
   }
   return out
 }

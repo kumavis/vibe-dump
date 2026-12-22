@@ -40,6 +40,9 @@ export function createTimeline(ctx) {
   let def = null
   let variants = {}
   let tickList = []
+  let tickEls = []
+  let bandEls = [] // [{ t0, t1, els: [band, name tag] }]
+  let paintKey = ''
   let playing = false
   let t = 0
   let dragging = false
@@ -55,43 +58,87 @@ export function createTimeline(ctx) {
   function build() {
     clear(ticks)
     clear(bands)
+    tickEls = []
+    bandEls = []
+    paintKey = ''
     if (!def) return
     tickList = tickPositions(def, variants)
     const stops = clockOf(def, variants).kind === 'stops'
     root.classList.toggle('stops', stops)
-    for (const tk of tickList) {
-      const b = h('button', {
-        class: 'tick',
-        text: stops ? String(tk.index + 1) : '',
-        attrs: { type: 'button', tabindex: '-1', title: tk.label, 'aria-label': `Jump to ${tk.label || `keyframe ${tk.index + 1}`}` },
-        style: { left: `${(tk.t * 100).toFixed(3)}%` },
-        dataset: { t: tk.t.toFixed(6) },
-        on: { click: () => jumpTo(tk) },
-      })
+    // QC UX-23: on touch the stop ticks were 8-13 px wide; each tick's hit area now runs to the midpoints between
+    // its neighbours (at most 10 % of the track each side), its number and mark stay at the stop (--at)
+    tickList.forEach((tk, i) => {
+      // the first and last ticks reach as far outward as inward (a few px into the timeline's padding)
+      const n = tickList.length
+      const prev = i > 0 ? tickList[i - 1].t : n > 1 ? 2 * tk.t - tickList[1].t : tk.t - 0.05
+      const next = i < n - 1 ? tickList[i + 1].t : n > 1 ? 2 * tk.t - tickList[n - 2].t : tk.t + 0.05
+      const a = tk.t - Math.min(0.1, (tk.t - prev) / 2)
+      const z = tk.t + Math.min(0.1, (next - tk.t) / 2)
+      const w = Math.max(1e-4, z - a)
+      const b = h(
+        'button',
+        {
+          class: 'tick wide',
+          attrs: { type: 'button', tabindex: '-1', title: tk.label, 'aria-label': `Jump to ${tk.label || `keyframe ${tk.index + 1}`}` },
+          style: { left: `${(a * 100).toFixed(3)}%`, width: `${(w * 100).toFixed(3)}%` },
+          dataset: { t: tk.t.toFixed(6) },
+          on: { click: () => jumpTo(tk) },
+        },
+        stops ? h('span', { class: 'tk', text: String(tk.index + 1) }) : null,
+      )
+      b.style.setProperty('--at', `${(((tk.t - a) / w) * 100).toFixed(2)}%`)
       ticks.append(b)
-    }
+      tickEls.push(b)
+    })
     const phases = typeof def.phases === 'function' ? def.phases(variants) : Array.isArray(def.phases) ? def.phases : []
     bands.hidden = !(def.mode === 'cuts' && phases.length)
     if (!bands.hidden) {
       const clock = clockOf(def, variants)
+      const spans = []
       for (const ph of phases) {
         const t0 = clock.toT(Math.max(clock.startSec, ph.fromSec))
         const t1 = clock.toT(Math.min(clock.endSec, ph.toSec))
-        if (!(t1 > t0)) continue
+        if (t1 > t0) spans.push({ ph, t0, t1 })
+      }
+      for (const { ph, t0, t1 } of spans) {
         const row = Math.max(0, PHASE_ROWS.indexOf(ph.id))
-        bands.append(
-          h('span', {
-            class: `band band-${ph.id}`,
-            text: ph.label,
-            attrs: { title: `${ph.label}: ${clock.format(ph.fromSec)} to ${clock.format(Math.min(clock.endSec, ph.toSec))}` },
-            style: { left: `${(t0 * 100).toFixed(3)}%`, width: `${((t1 - t0) * 100).toFixed(3)}%`, top: `${row * 25}%` },
-          }),
-        )
+        const band = h('span', {
+          class: `band band-${ph.id}`,
+          text: ph.label,
+          attrs: { title: `${ph.label}: ${clock.format(ph.fromSec)} to ${clock.format(Math.min(clock.endSec, ph.toSec))}` },
+          style: { left: `${(t0 * 100).toFixed(3)}%`, width: `${((t1 - t0) * 100).toFixed(3)}%`, top: `${row * 25}%` },
+        })
+        // presentation only: the phase's name above the bands where the phase starts, as wide as the gap to the next
+        // phase's start (it ellipsises rather than run into its neighbour); shown on desktop by the stylesheet
+        const next = Math.min(1, ...spans.filter((o) => o.t0 > t0 + 1e-9).map((o) => o.t0))
+        const tag = h('span', { class: `band-label band-label-${ph.id}`, text: ph.label, style: { left: `${(t0 * 100).toFixed(3)}%`, width: `${((next - t0) * 100).toFixed(3)}%` } })
+        bands.append(band, tag)
+        bandEls.push({ t0, t1, els: [band, tag] })
       }
     }
     const clock = clockOf(def, variants)
     setText(endEl, stops ? '' : `\u2192 ${clock.format(clock.endSec)}`)
     scrub.setAttribute('aria-valuetext', '')
+    paint()
+  }
+
+  /** Presentation only: ticks the clock has passed, the stop it is on and the phase band(s) it is in get a class
+   * (the DOM is touched only when one of them changes). */
+  function paint() {
+    let cur = -1
+    for (let i = 0; i < tickList.length; i++) if (tickList[i].t <= t + 1e-6) cur = i
+    let key = String(cur)
+    for (const b of bandEls) key += t >= b.t0 - 1e-9 && t <= b.t1 + 1e-9 ? '1' : '0'
+    if (key === paintKey) return
+    paintKey = key
+    tickEls.forEach((el, i) => {
+      el.classList.toggle('passed', i <= cur)
+      el.classList.toggle('current', i === cur)
+    })
+    for (const b of bandEls) {
+      const now = t >= b.t0 - 1e-9 && t <= b.t1 + 1e-9
+      for (const el of b.els) el.classList.toggle('now', now)
+    }
   }
 
   function emitTime(tt) {
@@ -143,6 +190,7 @@ export function createTimeline(ctx) {
     scrub.setAttribute('aria-valuetext', p.label)
     setPlaying(p.playing)
     root.style.setProperty('--t', String(p.t))
+    paint()
   })
 
   setPlaying(false)

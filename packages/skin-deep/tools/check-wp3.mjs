@@ -34,7 +34,7 @@ import { registerAll } from '../src/scenarios/index.js'
 import { buildPilo, updatePilo, piloDebug } from '../src/anatomy/pilo/index.js'
 import { posePoint, THETA_MAX, ambientApm, follicleStates } from '../src/anatomy/pilo/hair-state.js'
 import { hairColours, shaftModel } from '../src/anatomy/pilo/hair-shaft.js'
-import { COL, shellRadius } from '../src/anatomy/pilo/follicle.js'
+import { COL, shellRadius, clubTopT } from '../src/anatomy/pilo/follicle.js'
 import { PILO_POSE_GLSL, HAIR_VERT, HAIR_FRAG, HAIR_DEPTH_FRAG, followerVsDecl, FOLLICLE_VS_BEGIN, FOLLICLE_FS_COLOR, LENS_VS_BEGIN } from '../src/anatomy/pilo/glsl/hair.glsl.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -148,6 +148,7 @@ check('1 terminal mean length 10 mm', near(meanT, val('terminalLengthMm'), 0.05)
 notes.push(`tips: max ${fmt(tipMax, 2)} um; terminal mean length ${fmt(meanT, 2)} mm`)
 
 // ---- 2. geometry --------------------------------------------------------------------------------
+const hairLie = []
 for (const m of P.models) {
   const f = m.f
   const tilt = Math.asin(-m.a[2]) * DEG
@@ -172,6 +173,32 @@ for (const m of P.models) {
     minClear = Math.min(minClear, p[2] - layerStack(Math.max(-5, Math.min(5, p[0])), Math.max(-5, Math.min(5, p[1])), base).zTop)
   }
   check(`2 ${f.id} shaft above the skin`, minClear > 0, `min clearance ${fmt(minClear)} mm`)
+  // QC A6: "shaft leaves surface at 25 deg then curves toward skin" (§2.3), "body hair lies close to the skin",
+  // "long arm hairs bend back to lie nearly flat" (hair-pilosebaceous §2): the crest is well inside the hair and low,
+  // and the distal half lies close to the skin
+  {
+    let hMax = -Infinity
+    let sMax = 0
+    let distalMax = -Infinity
+    const hAt = (s) => {
+      const p = sm.pointAt(s)
+      return p[2] - surfaceHeight(Math.max(-5, Math.min(5, p[0])), Math.max(-5, Math.min(5, p[1])))
+    }
+    for (let s = 0; s <= sm.L; s += 0.05) {
+      const h = hAt(s)
+      if (h > hMax) {
+        hMax = h
+        sMax = s
+      }
+      if (s >= sm.L / 2) distalMax = Math.max(distalMax, h)
+    }
+    const hTip = hAt(sm.L)
+    if (f.terminal) {
+      check(`2 ${f.id} hair crest 0.5-1.0 mm above the skin, 2-5 mm out`, hMax >= 0.5 && hMax <= 1.0 && sMax >= 2 && sMax <= 5, `${fmt(hMax)} mm at ${fmt(sMax, 2)} mm`)
+      check(`2 ${f.id} distal half within 0.9 mm of the skin, tip below the crest`, distalMax <= 0.9 && hTip < hMax - 0.1, `distal max ${fmt(distalMax)}, tip ${fmt(hTip)} mm`)
+    } else check(`2 ${f.id} vellus hair within 0.6 mm of the skin`, hMax <= 0.6, `${fmt(hMax)} mm`)
+    hairLie.push({ id: f.id, terminal: f.terminal, hMax, sMax, hTip })
+  }
   // in the canal the shaft runs on the follicle axis
   const pc = sm.pointAt(-Math.min(0.2, sm.root / 2))
   const t = dot(sub(pc, m.o), m.a)
@@ -204,8 +231,14 @@ for (const m of P.models) {
   check(`2 ${f.id} orifice on the skin surface`, near(f.orifice[2], st.zTop, 1e-6))
 }
 
+{
+  const T = hairLie.filter((h) => h.terminal)
+  notes.push(`hair lie (QC A6): terminal crest ${fmt(Math.min(...T.map((h) => h.hMax)), 2)}-${fmt(Math.max(...T.map((h) => h.hMax)), 2)} mm at ${fmt(Math.min(...T.map((h) => h.sMax)), 1)}-${fmt(Math.max(...T.map((h) => h.sMax)), 1)} mm, tips ${fmt(Math.min(...T.map((h) => h.hTip)), 2)}-${fmt(Math.max(...T.map((h) => h.hTip)), 2)} mm above the skin; ${P.shafts.filter((q) => q.restedMm > 0).length} hairs rest on the skin`)
+}
+
 // ---- 3. gland, APM, IRS, pigment, medulla -------------------------------------------------------
 const papAt = (p) => layerAt(p[0], p[1], p[2], base).layer
+const apmChord = []
 for (const m of P.models) {
   const f = m.f
   const lay = [f.layDir[0], f.layDir[1], 0]
@@ -227,6 +260,14 @@ for (const m of P.models) {
   check(`3 ${f.id} APM length ${apmLen}`, near(a.length, apmLen, 0.01 * apmLen), fmt(a.length))
   check(`3 ${f.id} APM clears the gland`, a.clearanceMm > 0, fmt(a.clearanceMm))
   check(`3 ${f.id} gland between follicle and APM (side view)`, a.belowGlandMm > 0, `APM ${fmt(a.belowGlandMm)} mm below the gland centre`)
+  // QC A11: the strand leaves the bulge level and rises to its insertion; it never sags below its origin
+  let sag = 0
+  for (const p of a.pts) sag = Math.max(sag, a.start[2] - p[2])
+  check(`3 ${f.id} APM never dips below its bulge origin`, sag <= 1e-6, `${fmt(sag * 1000, 2)} um`)
+  let rising = true
+  for (let k = 1; k < a.pts.length; k++) if (a.pts[k][2] < a.pts[k - 1][2] - 1e-9) rising = false
+  check(`3 ${f.id} APM rises monotonically from the bulge to the papillary dermis`, rising)
+  apmChord.push({ vellus: m.vellus, chord: a.chordDeg })
   // the insertion lies on the obtuse side outside the follicle, and the strand never runs through its own follicle
   check(`3 ${f.id} APM insertion on the obtuse side, outside the follicle`, dot(sub(a.end, m.o), m.n) >= m.orsR + m.cts, `${fmt(dot(sub(a.end, m.o), m.n))} mm from the axis plane`)
   let fClr = Infinity
@@ -245,6 +286,11 @@ for (const m of P.models) {
   const ductT = dot(sub(g.duct[0], m.o), m.a)
   check(`3 ${f.id} duct opens 250 um along the axis`, near(ductT, val('infundibulumLengthUm') / 1000, 0.002), fmt(ductT))
   check(`3 ${f.id} gland in the dermis (not the epidermis, not fat)`, [LAYER.PAPILLARY, LAYER.RETICULAR].includes(papAt(g.centre)))
+}
+{
+  const T = apmChord.filter((c) => !c.vellus).map((c) => c.chord)
+  const V = apmChord.filter((c) => c.vellus).map((c) => c.chord)
+  notes.push(`APM chord (QC A11, no sag): terminal ${fmt(Math.min(...T), 1)}-${fmt(Math.max(...T), 1)} deg, vellus ${fmt(Math.min(...V), 1)}-${fmt(Math.max(...V), 1)} deg (a straight 0.6 mm strand from the bulge sheath to a 0.11 mm insertion cannot be much shallower than ~26-28 deg)`)
 }
 // IRS / pigment / club colours measured on the geometry
 function verts(name, colour) {
@@ -282,6 +328,40 @@ const pigFols = new Set(pig.map((v) => P.models[v.fol].id))
 check('3 every anagen bulb has its matrix cap', P.models.filter((m) => m.phase === 'anagen').every((m) => pigFols.has(m.id)))
 const club = verts('pilo-inner', COL.club)
 check('3 white clubs only in telogen / catagen', club.length > 0 && club.every((v) => P.models[v.fol].phase !== 'anagen'))
+// QC A16: the club end of a resting shaft is white in section (CLUB outranks HAIR_SHAFT over the unpigmented end) and
+// on the 3D shaft (aHairClub); anagen shafts keep their pigment to the keratogenous zone
+{
+  let secOk = 0
+  let secN = 0
+  const secBad = []
+  for (const m of P.models) {
+    if (m.phase === 'anagen') continue
+    const top = clubTopT(m)
+    const probe = (t) => {
+      const p = m.axis(t)
+      return Math.abs(p[0]) <= 5 && Math.abs(p[1]) <= 5 ? ctx.capsules.query(...p) : 'out'
+    }
+    const a = probe(m.tClub - 0.25 * (m.tClub - top))
+    const b = probe(top - 0.03)
+    if (a === 'out' || b === 'out') continue
+    secN++
+    if (a === `${m.id}.club` && b === `${m.id}.shaft`) secOk++
+    else secBad.push(`${m.id}: ${a} / ${b}`)
+  }
+  check('3 resting shafts end in a white club in section (club over its lowest 0.12 mm, brown shaft above)', secN >= 20 && secOk === secN, `${secOk}/${secN} ${secBad.slice(0, 3).join('; ')}`)
+  const ha = hairGeo.attributes
+  let clubV = 0
+  let clubBad = 0
+  for (let v = 0; v < ha.aHairClub.count; v++) {
+    const w = ha.aHairClub.array[v]
+    if (w <= 0) continue
+    clubV++
+    const sm = P.shafts[Math.round(ha.aHair.array[v * 4 + 1])]
+    if (P.models[sm.f.index].phase === 'anagen' || ha.aHair.array[v * 4] > sm.clubS + 0.0041) clubBad++
+  }
+  check('3 3D shaft: white club end only on catagen / telogen roots', clubV > 0 && clubBad === 0, `${clubV} club vertices, ${clubBad} misplaced`)
+  check('3 hair shader takes the club colour from the palette (hairClub)', /uHairClub/.test(HAIR_FRAG) && hairColours().uHairClub.every((v, i) => near(v, linearRgb('hairClub')[i], 1e-9)))
+}
 check('3 no medulla (SPEC medulla absent, no medulla geometry or kind)', val('medulla') === 'absent' && !KIND_NAMES.some((k) => /MEDULLA/i.test(k)) && !/medulla\s*[=(]/i.test(HAIR_FRAG))
 
 // ---- capsules, anchors -------------------------------------------------------------------------

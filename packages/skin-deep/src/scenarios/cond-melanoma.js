@@ -30,13 +30,18 @@ const NAEVUS = {
   'tumour.maturation': [[10 * Y, 0], [25 * Y, 0.5], [50 * Y, 1]],
   'surface.extraElevUm': [[10 * Y, 0], [25 * Y, 150]], // compound naevus: dermal nests raise the skin (elevDermal 1)
 }
-const NAEVUS_PIGMENT = [[10 * Y, 0.6], [25 * Y, 0.6], [50 * Y, 0.3]] // uniform medium brown, paler with age
+// uniform medium brown, held through the compound years and fading only in the dermal decade (§4.2.6 age 50: 0.3;
+// QC F25: smoothstep 25 -> 50 left the age-37 mole at 0.46, a faint smudge beside the melanoma)
+const NAEVUS_PIGMENT = [[10 * Y, 0.6], [25 * Y, 0.6], [40 * Y, 0.6], [50 * Y, 0.3]]
 const naevusKind = (sec) => (sec < 17.5 * Y ? 'naevus-j' : sec < 37.5 * Y ? 'naevus-c' : 'naevus-d')
 
 // Melanoma (§4.2.6), months.
+// The radial (in situ) phase holds depth 0 until MICROINVASION_MO, so the in-situ caption is never shown beside a
+// Breslow depth or a T1 stage (QC F2); invasion then runs through the §4.2.6 values at months 12, 24 and 36.
+const MICROINVASION_MO = 6
 const MELANOMA = {
   'tumour.radiusMm': [[0, 3], [12 * MO, 4]],
-  'tumour.depthMm': [[0, 0], [12 * MO, 0.6], [24 * MO, 1.5], [36 * MO, 4.5]],
+  'tumour.depthMm': [[0, 0], [MICROINVASION_MO * MO, 0], [12 * MO, 0.6], [24 * MO, 1.5], [36 * MO, 4.5]],
   'tumour.pagetoid': [[0, 0.6]],
   'tumour.exoUm': [[12 * MO, 0], [24 * MO, 200], [36 * MO, 1500]],
   'tumour.mitoses': [[12 * MO, 0], [24 * MO, 1]],
@@ -57,10 +62,41 @@ const KF_NAEVUS = fillForward([
   { sec: 25 * Y, label: 'Age 25', caption: 'Cells drop into the dermis and get smaller as they go deeper.', magnifier: mag(0.15, 0.6), highlights: ['naevus-nest', 'papillary-dermis'] },
   { sec: 50 * Y, label: 'Age 50', caption: 'Older moles fade; benign cells mature with depth.', magnifier: mag(0.3, 0.8), highlights: ['naevus-nest', 'hair-terminal'] },
 ])
+/** Time (sec, within [a, b]) at which a monotone track first reaches `v` (bisection; deterministic). */
+function crossing(track, v, a, b) {
+  let lo = a
+  let hi = b
+  for (let i = 0; i < 60; i++) {
+    const mid = 0.5 * (lo + hi)
+    if (trackValue(track, mid) < v) lo = mid
+    else hi = mid
+  }
+  return hi
+}
+// Keyframes at every AJCC T change of the live gauge, so a persistent caption never names a stage the gauges have
+// left (§5.10 rule 3; QC UX-3, F2). Breslow is recorded to 0.1 mm (ajccT), so T1b starts at 0.75 mm, T2 at 1.05 mm,
+// T3 at 2.05 mm, T4 at 4.05 mm; the ulcer passes 0.5 (the 'b' suffix) at month 30.
+const DEPTH = MELANOMA['tumour.depthMm']
+const ULCER_SEC = crossing(MELANOMA['tumour.ulcer'], 0.5, 24 * MO, 36 * MO)
+export const MELANOMA_T_TIMES = Object.freeze({
+  T1b: crossing(DEPTH, 0.75, 12 * MO, 24 * MO),
+  T2a: crossing(DEPTH, 1.05, 12 * MO, 24 * MO),
+  T3a: crossing(DEPTH, 2.05, 24 * MO, 36 * MO),
+  T3b: ULCER_SEC,
+  T4b: crossing(DEPTH, 4.05, 24 * MO, 36 * MO),
+})
+const TT = MELANOMA_T_TIMES
+const moLabel = (sec) => `Month ${Math.round(sec / MO)}`
 const KF_MELANOMA = fillForward([
   { sec: 0, label: 'Month 0', caption: 'Melanoma in situ: single cells climbing upward, above the membrane.', view: VIEW, magnifier: mag(0.06, 0.15), overrides: CUT, highlights: ['pagetoid', 'basement-membrane'] },
+  { sec: MICROINVASION_MO * MO, label: `Month ${MICROINVASION_MO}`, caption: 'Microinvasion: a few cells cross the membrane into the papillary dermis.', magnifier: mag(0.1, 0.3), highlights: ['breslow', 'basement-membrane'] },
   { sec: 12 * MO, label: 'Month 12', caption: 'Breslow 0.6 mm: thin melanoma, T1a.', magnifier: mag(0.35, 0.8), highlights: ['breslow', 'reticular-dermis'] },
+  { sec: TT.T1b, label: moLabel(TT.T1b), caption: 'Past 0.8 mm the thin melanoma is staged T1b.', highlights: ['breslow', 'reticular-dermis'] },
+  { sec: TT.T2a, label: moLabel(TT.T2a), caption: 'Deeper than 1 mm: now T2a. The tumour grows down, not just out.', magnifier: mag(0.5, 1.4), highlights: ['breslow', 'reticular-dermis'] },
   { sec: 24 * MO, label: 'Month 24', caption: '1.5 mm, T2a: on this thin skin it already touches the fat.', magnifier: mag(0.6, 1.8), highlights: ['breslow', 'hypodermis'] },
+  { sec: TT.T3a, label: moLabel(TT.T3a), caption: 'Past 2 mm: T3a. A raised nodule grows in the vertical phase.', highlights: ['breslow', 'hypodermis'] },
+  { sec: TT.T3b, label: moLabel(TT.T3b), caption: 'The skin over the nodule breaks down: ulceration makes it T3b.', magnifier: mag(0.8, 3), highlights: ['breslow', 'hypodermis'] },
+  { sec: TT.T4b, label: moLabel(TT.T4b), caption: 'Past 4 mm and ulcerated: T4b, the highest T category.', magnifier: mag(1.0, 4), highlights: ['breslow', 'hypodermis', 'lymphatic'] },
   { sec: 36 * MO, label: 'Month 36', caption: '4.5 mm and ulcerated: T4b. Depth decides prognosis.', magnifier: mag(1.0, 4), highlights: ['breslow', 'hypodermis', 'lymphatic'] },
 ])
 
@@ -102,11 +138,18 @@ export default {
       ? [
         { id: 'pagetoid', anchor: 'brick:melanomaCell', kind: 'cell' },
         {
-          id: 'breslow', kind: 'interior',
+          // the x-ray probe is drawn at block zoom too, so its chip may show up to the H 9 main view (QC UX-15)
+          id: 'breslow', kind: 'interior', def: { maxH: 12 },
           anchor: () => {
             const b = ctx.state?.props?.breslow
             return b && b.depthMm > 0 ? [b.c[0], b.c[1], (b.topZ + b.bottomZ) / 2] : null
           },
+        },
+        {
+          // the four AJCC lines on the radial face carry their own chip (QC UX-15)
+          id: 'mel-t-lines', kind: 'face', priority: 7,
+          def: { text: 'Lines at 0.8, 1, 2 and 4 mm: AJCC T limits', description: 'Breslow depth thresholds of the AJCC 8th T categories, measured from the granular layer.', band: 'macro', minH: 1.5 },
+          anchor: () => tLines?.pointOn(2, 0.93) ?? null,
         },
       ]
       : [{ id: 'naevus-nest', anchor: 'brick:naevusCell', kind: 'cell' }], this.sources)
@@ -169,7 +212,8 @@ export default {
     }
     if (tLines) tLines.obj.visible = tLines.fit(microtomeOf(ctx, state)) // radial face, trimmed to the kept half
     const f = fieldsOf(state, 'Z1')
-    if (f) showLabels(handles, { pagetoid: f.tumour.pagetoid > 0.1, breslow: !!b && b.depthMm > 0, 'naevus-nest': f.tumour.nests > 0.1 })
+    if (f) showLabels(handles, { pagetoid: f.tumour.pagetoid > 0.1, breslow: !!b && b.depthMm > 0, 'naevus-nest': f.tumour.nests > 0.1, 'mel-t-lines': !!tLines?.obj.visible })
+    handles?.['mel-t-lines']?.highlight?.(!!tLines?.obj.visible)
   },
 
   exit() {

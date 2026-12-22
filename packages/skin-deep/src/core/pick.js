@@ -204,21 +204,34 @@ export function createPick(ctx) {
       best = { t: a.t, point: a.point, normal: a.normal, layer: la ? LAYER_NAMES[la.layer] : null, structureId: la?.structureId ?? null, provider: 'analytic', kind: a.kind }
     }
     if (providersToo) {
+      // Glass mode (INT-open f, SPEC-ERRATA WP2-9): the analytic shell is translucent, so structures seen through it
+      // must win. Providers are offered the whole ray through the block (to its far side) and any provider hit
+      // beats the shell, which stays the fallback; hits in the microtome's removed half are not drawn, so skipped.
+      const glass = !!ctx.display?.glass && !!a
+      const shell = best
+      let maxT = best ? best.t : Infinity
+      if (glass) {
+        const span = rayBox(o, d, solid.zTopMax)
+        maxT = span ? span[1] : Infinity
+        best = null
+      }
       for (const fn of providers) {
         let h = null
         try {
-          h = fn(ray, best ? best.t : Infinity)
+          h = fn(ray, best ? best.t : maxT)
         } catch (e) {
           console.error('[skin-deep] pick provider failed', e)
         }
         if (!h) continue
         const p = h.point ? (Array.isArray(h.point) ? h.point : h.point.toArray()) : null
         const t = h.t ?? h.distance ?? (p ? Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) : null)
-        if (t === null || !(t >= 0) || (best && t >= best.t)) continue
+        if (t === null || !(t >= 0) || t >= (best ? best.t : maxT)) continue
         const point = p ?? [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t]
+        if (glass && microtomeRemoved(point, micro)) continue
         const n = h.normal ? (Array.isArray(h.normal) ? h.normal : h.normal.toArray()) : d.map((v) => -v)
         best = { t, point, normal: n, layer: h.layer ?? null, structureId: h.structureId ?? null, provider: h.provider ?? 'provider' }
       }
+      if (glass && !best) best = shell
     }
     return best
   }

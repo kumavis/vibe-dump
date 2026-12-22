@@ -57,7 +57,10 @@ const Z0_TRACKS = {
   'wound.collagen': [[0, 0], [T.d2, 0], [T.d5, 0.3], [T.d10, 0.6], [T.d30, 0.8], [T.d365, 1]],
   'wound.typeIII': [[0, REPAIR.collagenIIIAdult], [T.d2, REPAIR.collagenIIIAdult], [T.d5, REPAIR.collagenIIIEarly], [T.d30, 0.25], [T.d365, REPAIR.collagenIIIAdult]],
   'wound.maturity': [[0, 0], [T.d10, 0], [T.d30, 0.3], [T.d365, 1]],
-  'wound.tensile': [[0, 0], [T.d10, 0.08], [T.d30, 0.3], [T.d365, 0.78]], // §4.3.2 (robbins, levenson1965)
+  // §4.3.2 points (10 d 0.08, 30 d 0.3, 365 d 0.78) on the §2.8 tensileStrength curve (7 d 0.05, 21 d 0.2, 90 d 0.7;
+  // robbins, levenson1965), as cut-laceration uses it: without the 90 d point the smoothstep held 30-31 % from 30 to
+  // 60 d and read 34 % at 3 months against the laceration's 70 % (QC CUT-05)
+  'wound.tensile': [[0, 0], ...REPAIR.tensilePairs.filter(([t]) => t < T.d10), [T.d10, 0.08], ...REPAIR.tensilePairs.filter(([t]) => t > T.d10 && t < T.d30), [T.d30, 0.3], ...REPAIR.tensilePairs.filter(([t]) => t > T.d30 && t < T.d365), [T.d365, 0.78]],
 }
 
 const HALO_TRACKS = {
@@ -68,10 +71,13 @@ const HALO_TRACKS = {
   'dermis.infiltrate.macro': [[0, 0], [T.h2, 0], [T.h24, 0.3], [T.h36, 0.8], [REPAIR.macrophagePeakSec, 1], [T.d10, 0.3], [T.d30, 0]],
 }
 
+// The scar of a 0.35 mm cut is the cleft itself: the wound model's SCAR fill class replaces the V cavity (papillary
+// and upper reticular dermis, wounds §7 B "narrow scar band ... 0.1-0.2 mm wide"). The zone leaves dermis.scar and
+// dermis.elastic shade the WHOLE dermal column of the band (1.2 mm, to the fat; zone fields have no depth), which drew
+// a paper cut scarring the full dermis, 3.5 x too deep (QC CUT-02, true scale). So the band zone only flattens the
+// rete over the scar and pales the surface line; the §4.3.2 'scar 1, elastic 0.3' lives in the cleft's SCAR class.
 const SCAR_TRACKS = {
   'dej.flatten': [[0, 0], [T.d5, 0], [T.d30, 1]], // no papillae over the band from 30 d (§4.3.2)
-  'dermis.scar': [[0, 0], [T.d10, 0], [T.d30, 0.4], [T.d365, 1]],
-  'dermis.elastic': [[0, 1], [T.d10, 1], [T.d365, 0.3]],
   'surface.pallor': [[0, 0], [T.d90, 0], [T.d365, 0.1]], // "barely visible pale line" (wounds §4.4: whiter than skin)
 }
 const SCAR_ERYTHEMA = [[0, 0], [T.d5, 0], [T.d10, 0.4], [T.d30, 0.25], [T.d90, 0.1], [T.d365, 0]] // pink line, fading
@@ -136,12 +142,12 @@ function keyframes(variants) {
     { sec: T.s8, label: '8 s', caption: 'Cut capillaries bead with blood within seconds.', highlights: ['capillary-loop'] },
     { sec: T.m3, label: '3 min', caption: 'Platelets plug the capillaries; bleeding stops in minutes.', highlights: ['clot'] },
     { sec: T.m10, label: '10 min', caption: 'Fibrin threads knit a clot.', highlights: ['clot'] },
-    { sec: T.h2, label: '2 h', caption: '', highlights: ['sup-plexus'] },
+    { sec: T.h2, label: '2 h', caption: 'Neutrophils pour in from the cut vessels; the edges redden and swell.', highlights: ['sup-plexus'] },
     { sec: T.h24, label: '24 h', caption: 'Edges and the cut follicle send keratinocytes under the scab.', magnifier: surfaceEdge, highlights: ['scab', 'epithelial-tongue', 'infundibulum'] },
     { sec: T.h36, label: '36 h', caption: 'The two tongues meet: the surface is sealed in about a day and a half.', highlights: ['epithelial-tongue', 'macrophage'] },
     { sec: T.d5, label: '5 d', caption: 'Fibroblasts lay a first collagen bridge.', magnifier: edge, highlights: ['fibroblast', 'collagen'] },
-    { sec: T.d10, label: '10 d', caption: '', highlights: [] },
-    { sec: T.d30, label: '30 d', caption: '', highlights: ['scar'] },
+    { sec: T.d10, label: '10 d', caption: 'The crust is gone; new collagen keeps knitting the cleft.', highlights: ['collagen'] },
+    { sec: T.d30, label: '30 d', caption: 'A pink line of young scar, still under a third as strong.', highlights: ['scar'] },
     { sec: T.d365, label: '365 d', caption: 'A year on: a faint line, never quite as strong as before.', view: main, highlights: ['scar', 'hair-terminal'] },
   ]
 }

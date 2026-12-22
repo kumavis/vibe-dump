@@ -98,10 +98,13 @@ const COMMON = {
   'dermis.infiltrate.neut': [[0, 0], [T.m10, 0.1], [T.h24, 0.6], [T.d4, 0.2], [T.d8, 0]],
   'dermis.infiltrate.macro': [[0, 0], [T.h24, 0.2], [REPAIR.macrophagePeakSec, 0.6], [T.d8, 0.2], [T.d21, 0]],
 }
-const REGEN_DRY = [[0, 0], [T.d8, 0], [T.d14, 0.7], [T.d21, 1]]
+// nearly flush when the scab is shed at ~14 d (a 30 um pit was left under air before, QC CUT-10), fully by 21 d
+const REGEN_DRY = [[0, 0], [T.d8, 0], [T.d14, 0.95], [T.d21, 1]]
 const DRY = {
   'wound.plane': 'dry',
-  'wound.clot': [[0, 0], [T.m10, 0.3]], // clotted dots, then dried under the scab
+  // clotted dots at 10 min, then dried INTO the scab by 24 h: no red clot flecks are left on the new epithelium once the
+  // scab is shed (QC CUT-10)
+  'wound.clot': [[0, 0], [T.m10, 0.3], [T.h24, 0]],
   'wound.crust': [[0, 0], [T.m10, 0], [T.h24, 1], [T.d8, 1], [T.d14, 0]], // still attached at 8 d, shed by ~2 weeks
   'wound.crustUm': [[0, 0], [T.m10, 0], [T.h24, DRY_CRUST_UM]],
   'surface.crustKind': 'scab',
@@ -188,12 +191,12 @@ function keyframes(variants) {
   const cells = view(surf(0, CENTRE - HALF_W_MM + 0.1), dir(-0.1, -0.7, 0.7), 0.25)
   return [
     { sec: 0, label: '0', caption: 'A graze removes the epidermis; pinpoint bleeds mark the capillary loops.', view: main, magnifier: edge, highlights: ['capillary-loop', 'papillary-dermis', 'rstl'] },
-    { sec: T.m10, label: '10 min', caption: '', highlights: ['clot'] },
+    { sec: T.m10, label: '10 min', caption: 'Plasma and platelets seal the raw surface within minutes.', highlights: ['clot'] },
     { sec: T.h24, label: '24 h', caption: 'Dry, the scab forms and cells must tunnel beneath dead dermis. Moist, they glide across.', magnifier: cells, highlights: ['scab', 'epithelial-tongue'] },
     { sec: T.d2, label: '2 d', caption: 'New skin grows from the edges and from follicles and sweat ducts.', magnifier: edge, highlights: ['infundibulum', 'sweat-pore', 'epithelial-tongue'] },
-    { sec: T.d4, label: '4 d', caption: '', highlights: ['epithelial-tongue'] },
+    { sec: T.d4, label: '4 d', caption: 'Moist, the new skin glides across; dry, it lags beneath the scab.', highlights: ['epithelial-tongue'] },
     { sec: T.d8, label: '8 d', caption: 'Moist healing closed the graze about twice as fast.', view: main, highlights: ['scab'] },
-    { sec: T.d21, label: '21 d', caption: '', highlights: [] },
+    { sec: T.d21, label: '21 d', caption: 'Both halves healed without a scar; the dry side stays a little redder.', highlights: [] },
   ]
 }
 

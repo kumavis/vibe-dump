@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { createEngine, clockOf, keyframesOf, resolveVariants, makeEnv } from '../src/core/engine.js'
 import { createHeadlessContext } from '../src/core/headless.js'
-import { registerAll } from '../src/scenarios/index.js'
+import { registerAll, getScenario } from '../src/scenarios/index.js'
 import { baselineState, finalizeState, hashState, DEFAULT_SETTINGS, cloneJson } from '../src/core/state.js'
 import { FIELDS_BY_PATH, PARTICLE_NAMES, ZONE_MASK_NAMES, MAX_ZONES } from '../src/core/contract.js'
 import { parseRef, parseFace } from '../src/core/anchors.js'
@@ -515,7 +515,9 @@ for (const id of IDS) {
     const want = SCENARIO_LABELS_34[id] ?? []
     const have = ctx.labels.list()
     ok(want.every((l) => have.includes(l)), `${tag}: §3.4 labels ${want} not all registered (have ${have})`)
-    ok(have.every((l) => LABEL_IDS.has(l)), `${tag}: registered a label id outside §3`)
+    // scenario-only chips (SPEC-ERRATA QC, scenario engineer): the twenty-summers AK patch (QC SC-14)
+    const SCENARIO_ONLY = ['tw-ak']
+    ok(have.every((l) => LABEL_IDS.has(l) || SCENARIO_ONLY.includes(l)), `${tag}: registered a label id outside §3`)
     ok(ctx.micro.pins().length > 0, `${tag}: no bricks pinned for the magnifier`)
     eng.setTime(0.5)
     eng.setScenario('anatomy-tour')
@@ -634,6 +636,50 @@ section('5b. independent review probes (SPEC-ERRATA WP6-R1..R7)')
 }
 
 // ---------------------------------------------------------------------------------------------
+section('5c. scenario QC (SPEC-ERRATA QC, scenario engineer)')
+{
+  const S = (id, v, sec) => evalAt(id, v, sec).s
+  // SC-09: the SC magnifiers look at the stack face-on in section
+  for (const sec of [30, 10 * MIN, 30 * MIN, 3 * HOUR, 12 * DAY]) ok(/^face:-y:x=-0\.6:d=0\.012$/.test(S('care-wash', {}, sec).magnifier?.target ?? ''), `SC-09 care-wash ${sec}s: face-on SC magnifier`)
+  ok(S('care-wash', {}, 30).props.magnifierToggle.options.some((o) => o.view.target === 'face:-y:x=0.6:d=0.012'), 'SC-09 care-wash: syndet toggle face-on at x = 0.6')
+  for (const product of ['humectant', 'occlusive', 'ceramide']) ok(S('care-winter-moisturize', { product }, 14 * DAY + HOUR).magnifier?.target === 'face:-y:x=0.3:d=0.012', `SC-09 winter ${product}: face-on SC magnifier`)
+  // SC-15: flakes lie flat within the hour for every product; occlusive water swells the outer cells a little
+  for (const product of ['humectant', 'occlusive', 'ceramide']) {
+    const f = S('care-winter-moisturize', { product }, 14 * DAY + HOUR).zones[0].fields
+    ok(f.sc.flakes <= 0.08 + 1e-9, `SC-15 winter ${product} +1 h: flakes flat (${f.sc.flakes})`)
+  }
+  ok(Math.abs(S('care-winter-moisturize', { product: 'occlusive' }, 14 * DAY + HOUR).zones[0].fields.sc.swelling - 1.1) < 1e-9, 'SC-15 winter occlusive +1 h: swelling 1.1')
+  // SC-13: retinoid main view shows the surface and the radial face
+  ok(S('care-retinoid', {}, 14 * DAY).view.H >= 4 && Array.isArray(S('care-retinoid', {}, 14 * DAY).view.target), 'SC-13 retinoid: oblique block-corner main view')
+  // SC-20: no lather particles before the wash; retinoid vapour follows TEWL
+  ok(S('care-wash', {}, 0).particles.every((p) => p.from >= 1 || !['micelle', 'steam'].includes(p.kind)), 'SC-20 care-wash: micelles and steam start with the wash')
+  const rv = (sec) => S('care-retinoid', {}, sec).particles.find((p) => p.kind === 'water-vapour')?.rate ?? 0
+  ok(rv(14 * DAY) > 1.5 * rv(0) && rv(0) > 0, `SC-20 retinoid: vapour rate follows TEWL (${rv(0)} -> ${rv(14 * DAY)})`)
+  // SC-14: the twenty-summers AK patch sits on an erythematous base
+  const z3 = S('care-twenty-summers', {}, 20 * YEAR).zones.find((z) => z.id === 'Z3').fields
+  ok(z3.surface.erythema >= 0.3 && z3.vessels.lumen > 1.2, `SC-14 twenty-summers year 20: AK erythema ${z3.surface.erythema}, lumen ${z3.vessels.lumen.toFixed(2)}`)
+  // SC-16: the summer keyframe sits where the MMP envelope is on, and the scissors are on the radial face
+  const kfSummer = keyframesOf(getScenario('care-twenty-summers'), {}).find((k) => k.label === 'Summer')
+  const sS = S('care-twenty-summers', {}, kfSummer.sec)
+  ok(sS.zones.find((z) => z.id === 'Z1').fields.dermis.mmp === 1, 'SC-16 twenty-summers: summer keyframe at full MMP induction')
+  ok(sS.particles.filter((p) => p.kind === 'mmp-scissor').every((p) => p.region.min[1] >= -5.01 && p.region.max[1] <= -4.99), 'SC-16 twenty-summers: MMP scissors on the radial face')
+  // SC-18: both films are washed off by the evening after the last sun
+  for (const swim of ['reapply', 'no-reapply']) {
+    const end = swim === 'reapply' ? 75 * MIN : 195 * MIN
+    const s24 = S('care-sunscreen', { swim }, end + 24 * HOUR)
+    ok(s24.zones.slice(1).every((z) => z.fields.surface.film.kind === 'none' && z.fields.surface.film.dryUm === 0), `SC-18 sunscreen ${swim} +24 h: films gone`)
+    ok(S('care-sunscreen', { swim }, end).zones.slice(1).every((z) => z.fields.surface.film.kind === 'sunscreen'), `SC-18 sunscreen ${swim}: films still on at the end of the sun`)
+  }
+  // SC-19: the CPD gauge says "formed" during the exposure; sunburn cells only from +6 h
+  ok(/formed/.test(S('care-sun-unprotected', {}, 15 * MIN).gauges.find((g) => g.id === 'cpd').label) && /unrepaired/.test(S('care-sun-unprotected', {}, 2 * HOUR).gauges.find((g) => g.id === 'cpd').label), 'SC-19 sun: CPD gauge formed / unrepaired')
+  ok(S('care-sun-unprotected', {}, 60 * MIN + 5.9 * HOUR).zones[0].fields.epi.sunburnPerMm === 0, 'SC-19 sun: no sunburn cells before +6 h')
+  // UX-9: the cellular keyframes of the split scenarios frame both halves on the radial face at x = 0
+  for (const [id, label] of [['care-wash', 'Wash'], ['care-wash', '3 h'], ['care-sunscreen', 'Applied'], ['care-twenty-summers', 'Year 10']]) {
+    const k = keyframesOf(getScenario(id), resolveVariants(getScenario(id), {})).find((x) => x.label === label)
+    ok(/^face:-y:x=0:/.test(k.view.target) && k.view.H <= 1, `UX-9 ${id} '${label}': split main view on the boundary (H ${k.view.H})`)
+  }
+}
+
 section('6. source hygiene and budget')
 
 for (const f of FILES) {
