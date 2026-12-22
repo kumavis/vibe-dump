@@ -222,6 +222,9 @@ export function createTimeline(ctx) {
   })
   ctx.bus.on(EVENTS.TIME_CHANGED, (p) => {
     t = p.t
+    // The next scenario can be on a different face at a completely
+    // different scale. Fade through the background during the hold.
+    byId('app').classList.toggle('section-break', !!p.nextScenario && !ctx.settings?.reducedMotion)
     if (!dragging || p.playing) scrub.value = String(Math.round(p.t * 1000))
     setText(clockEl, p.label)
     scrub.setAttribute('aria-valuetext', p.label)

@@ -4,7 +4,7 @@
 // basal layer rebuilds the epidermis from below. No dermal injury, so no scar.
 
 import {
-  MIN, HOUR, DAY, DIRECTION_VARIANT, cutPath, cutFaceRef, cutFaceDir, view, BLOCK_VIEW, applyTracks, derivedZone,
+  MIN, HOUR, DAY, DIRECTION_VARIANT, cutPath, cutFaceRef, cutFaceDir, view, applyTracks, derivedZone,
   woundBandMask, scarBandMask, raise, track, r4, REPAIR, coverGauge, emitter, pushActive, PK, phase, registerLabels, removeAll,
   publishCutAnchors, carryForward } from './cut-shared.js'
 import { DERIVED } from '../data/anatomy.js'
@@ -108,17 +108,17 @@ function update(state, sec, env, variants) {
 
 function keyframes(variants) {
   const dry = variants.care !== 'moist'
-  const faceMain = view(cutFaceRef(variants, PATH_COORD, 0.3), cutFaceDir(variants, 0.7, 0.45), 3)
+  const faceMain = view(cutFaceRef(variants, PATH_COORD, 0.08), cutFaceDir(variants, 0.32, 0.2), 1.05, 0.92)
   const cellMag = (d, H = 0.16) => view(cutFaceRef(variants, PATH_COORD, d), cutFaceDir(variants, 0.25, 0.2), H)
   return [
     { sec: 0, label: '0 s', caption: 'Only the epidermis is scraped: no vessels, so no blood, but nerves sting.', view: faceMain, magnifier: cellMag(0.04), highlights: ['ienf', 'stratum-corneum', 'rstl'] },
     { sec: T.s10, label: '10 s', caption: 'A red line: capillaries widen along the scratch.', magnifier: cellMag(0.07, 0.25), highlights: ['capillary-loop'] },
-    { sec: T.s45, label: '45 s', caption: 'The flare: a nerve reflex widens vessels around it.', view: BLOCK_VIEW, highlights: ['sup-plexus'] },
-    { sec: T.m3, label: '3 min', caption: 'Plasma leaks out; the line swells into a weal.', view: faceMain, magnifier: cellMag(0.12, 0.3), highlights: ['papillary-dermis'] },
-    { sec: T.h1, label: '1 h', caption: 'Histamine from mast cells fades; the weal settles.', highlights: ['mast-cell'] },
-    { sec: T.h24, label: '24 h', caption: 'The surviving basal layer rebuilds the missing layers from below.', magnifier: cellMag(0.05), highlights: dry ? ['scab', 'basal-cell'] : ['basal-cell', 'epithelial-tongue'] },
+    { sec: T.s45, label: '45 s', caption: 'The flare: a nerve reflex widens vessels around it.', view: view(cutFaceRef(variants, PATH_COORD, 0.25), cutFaceDir(variants, 0.95, 0.3), 5.5), highlights: ['sup-plexus'] },
+    { sec: T.m3, label: '3 min', caption: 'Plasma leaks out; the line swells into a weal.', view: cellMag(0.18, 2), magnifier: cellMag(0.12, 0.3), highlights: ['papillary-dermis'] },
+    { sec: T.h1, label: '1 h', caption: 'Histamine from mast cells fades; the weal settles.', view: faceMain, highlights: ['mast-cell'] },
+    { sec: T.h24, label: '24 h', caption: 'The surviving basal layer rebuilds the missing layers from below.', view: view(cutFaceRef(variants, PATH_COORD, 0.046, -0.22), cutFaceDir(variants, 0.24, 0.13), 0.42), magnifier: cellMag(0.05), highlights: dry ? ['scab', 'basal-cell'] : ['basal-cell', 'epithelial-tongue'] },
     { sec: T.d3, label: '3 d', caption: 'Kept moist, it closes about twice as fast.', highlights: dry ? ['scab', 'epithelial-tongue'] : ['epithelial-tongue'] },
-    { sec: T.d7, label: '7 d', caption: dry ? 'The crust lifts off a full, thin-skinned epidermis.' : 'A full epidermis again, with a thin new dead layer.', highlights: ['stratum-corneum'] },
+    { sec: T.d7, label: '7 d', caption: dry ? 'The crust lifts off a full, thin-skinned epidermis.' : 'A full epidermis again, with a thin new dead layer.', view: faceMain, highlights: ['stratum-corneum'] },
     { sec: T.d28, label: '28 d', caption: 'Only the epidermis was hurt, not the dermis, so no scar forms.', view: faceMain, magnifier: cellMag(0.05), highlights: variants.pih === 'on' ? ['melanocyte'] : ['basal-cell'] },
   ]
 }

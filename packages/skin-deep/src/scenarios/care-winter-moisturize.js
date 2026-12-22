@@ -6,7 +6,7 @@
 import { MIN, HOUR, DAY } from '../core/timeline-math.js'
 import { PARTICLE } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
-import { trk, logKernel, setFields, gauge, emitter, surfaceRegion, view, DIRS, SC_MAG, SC_FACE_MAG, magnifierToggle, scLayersFor, pinRefs, releaseAll } from './care-shared.js'
+import { trk, logKernel, setFields, gauge, emitter, surfaceRegion, view, DIRS, CARE_SECTION, SC_MAG, SC_FACE_MAG, magnifierToggle, scLayersFor, pinRefs, releaseAll } from './care-shared.js'
 
 let handles = []
 
@@ -154,13 +154,14 @@ export default {
   ],
   keyframes: (v) => [
     { sec: 0, label: 'Day 0', caption: 'Indoor winter air at 25 % humidity starts drying the outer layers.', highlights: ['stratum-corneum'] },
-    { sec: 7 * DAY, label: 'Day 7', caption: 'Dry cells cannot shed singly: their rivets fail to dissolve.', highlights: ['corneodesmosome', 'corneocyte'] },
-    { sec: T_APPLY, label: 'Day 14', caption: 'Flakes mean shedding failed, not that skin sheds too fast.', highlights: ['corneocyte'] },
-    { sec: T_SPREAD, label: 'Applied', caption: 'A cream film about as thick as half the stratum corneum.', highlights: ['stratum-corneum'] },
-    { sec: at(10 * MIN), label: '+10 min', caption: 'Most of a lotion is water that evaporates within minutes.', highlights: ['stratum-corneum'] },
-    { sec: at(HOUR), label: '+1 h', caption: ONE_HOUR_CAPTION[v.product], highlights: v.product === 'ceramide' ? ['lipid-lamellae'] : ['corneocyte'] },
-    { sec: at(DAY), label: '+24 h', caption: 'Without reapplication, much of the effect fades within a day.', highlights: ['corneocyte'] },
-    { sec: T_END, label: 'Day 28', caption: 'Two weeks of daily moisturiser: cells shed one by one again.', highlights: ['corneocyte', 'corneodesmosome'] },
+    { sec: 7 * DAY, label: 'Day 7', caption: 'Dry cells cannot shed singly: their rivets fail to dissolve.', view: CARE_SECTION(0.3, 0.012, 0.076), highlights: ['corneodesmosome', 'corneocyte'] },
+    { sec: T_APPLY, label: 'Day 14', caption: 'Flakes mean shedding failed, not that skin sheds too fast.', view: CARE_SECTION(0.3, 0.012, 0.076), highlights: ['corneocyte'] },
+    { sec: T_SPREAD, label: 'Applied', caption: 'A cream film about as thick as half the stratum corneum.', view: CARE_SECTION(0.3, 0.012, 0.076), highlights: ['stratum-corneum'] },
+    { sec: at(10 * MIN), label: '+10 min', caption: 'Most of a lotion is water that evaporates within minutes.', view: CARE_SECTION(0.3, 0.012, 0.076), highlights: ['stratum-corneum'] },
+    { sec: at(HOUR), label: '+1 h', caption: ONE_HOUR_CAPTION[v.product], view: CARE_SECTION(0.3, 0.012, 0.045), highlights: v.product === 'ceramide' ? ['lipid-lamellae'] : ['corneocyte'] },
+    { sec: at(DAY), label: '+24 h', caption: 'Without reapplication, much of the effect fades within a day.', view: CARE_SECTION(0.3, 0.012, 0.076), highlights: ['corneocyte'] },
+    { sec: 21 * DAY, label: 'Day 21', caption: 'Watch the edges of the outer cells flatten as the skin retains more water.', view: CARE_SECTION(0.3, 0.012, 0.052), highlights: ['corneocyte', 'stratum-corneum'] },
+    { sec: T_END, label: 'Day 28', caption: 'Two weeks of daily moisturiser: cells shed one by one again.', view: MACRO, highlights: ['corneocyte', 'corneodesmosome'] },
   ].map((k) => ({ view: MACRO, magnifier: MAG, ...k })),
   sources: ['rawlings2004', 'ghadially1992', 'man1993', 'fluhr1999', 'heinrich2003', 'caspers2001'],
   caveats: [

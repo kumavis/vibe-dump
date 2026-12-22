@@ -220,18 +220,9 @@ export function createZoneOverlay(ctx) {
     }
     // orientation compass along the base of the visible faces (§ zonePlace: -x wrist, +x elbow, -y thumb, +y little
     // finger); when the base is out of view, at the lowest depth of the face that is on screen above the timeline
-    // (both ends inside the canvas area the panels leave free and off the magnifier inset)
+    // (both ends inside the canvas area the panels leave free)
     const free = visibleRect({ narrow: matchMedia('(max-width: 899px)').matches }) ?? { x0: 0, y0: 50, x1: r.w, y1: r.h - 80 }
-    const mag = byId('magnifier')
-    const mr = mag && !mag.hidden ? mag.getBoundingClientRect() : null
-    const hostR = ctx.host?.getBoundingClientRect?.()
-    const inView = (p) => {
-      if (!p || !(p[0] > free.x0 + 30 && p[0] < free.x1 - 30 && p[1] > free.y0 + 10 && p[1] < free.y1 - 24)) return false
-      if (!mr || !hostR) return true
-      const x = p[0] + hostR.left
-      const y = p[1] + hostR.top
-      return !(x > mr.left - 40 && x < mr.right + 40 && y > mr.top - 20 && y < mr.bottom + 20)
-    }
+    const inView = (p) => p && p[0] > free.x0 + 30 && p[0] < free.x1 - 30 && p[1] > free.y0 + 10 && p[1] < free.y1 - 24
     const along = (f, a, b, la, lb) => {
       const facing = (camPos.x - (f.k === 0 ? f.c : 0)) * f.n[0] + (camPos.y - (f.k === 1 ? f.c : 0)) * f.n[1] > 0
       if (!facing) return
@@ -279,20 +270,6 @@ export function createZoneOverlay(ctx) {
     along(faces[3], -4.6, 4.6, 'wrist', 'elbow')
     along(faces[0], -4.6, 4.6, 'thumb', 'little finger')
     along(faces[1], -4.6, 4.6, 'thumb', 'little finger')
-    // never over the magnifier inset (its picture is the same canvas; the frame's interior is transparent)
-    if (mr) {
-      const b = mr
-      const W = base.width
-      const Hh = base.height
-      const x = b.left - base.left
-      const y = b.top - base.top
-      const defs = el('defs', {})
-      const cp = el('clipPath', { id: 'zo-clip' })
-      cp.append(el('path', { 'clip-rule': 'evenodd', d: `M0 0H${W.toFixed(0)}V${Hh.toFixed(0)}H0Z M${x.toFixed(1)} ${y.toFixed(1)}h${b.width.toFixed(1)}v${b.height.toFixed(1)}h${(-b.width).toFixed(1)}Z` }))
-      defs.append(cp)
-      svg.append(defs)
-      frag.setAttribute('clip-path', 'url(#zo-clip)')
-    }
     svg.append(frag)
   }
 

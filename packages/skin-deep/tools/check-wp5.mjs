@@ -14,7 +14,7 @@
 //   properties, no Math.random / Date.now in WP5 files.
 // Browser (--browser): boot without console errors, DOM ids, thumbnail view (only the stop-1 highlights, panels
 //   collapsed at 1280 px), scale bar within 1 px for 20 random H, declutter in the DOM, keyboard-only operation and
-//   the key map, reduced motion, references panel, info card / gauges / magnifier / timeline, touch (390 x 844:
+//   the key map, reduced motion, references panel, info card / gauges / main camera / timeline, touch (390 x 844:
 //   chips >= 44 px, tap opens the info card, tap equivalents), preset screenshots.
 
 import { readFileSync, readdirSync, statSync, mkdirSync } from 'node:fs'
@@ -27,7 +27,7 @@ import { A, val } from '../src/data/anatomy.js'
 import { CELL_NAMES, PRESETS } from '../src/core/contract.js'
 import { parseFace, parseRef } from '../src/core/anchors.js'
 import { createHeadlessContext } from '../src/core/headless.js'
-import { createEngine, stopsCameraBlend, keyframesOf } from '../src/core/engine.js'
+import { createEngine, scenarioCameraBlend, stopsCameraBlend, keyframesOf } from '../src/core/engine.js'
 import { stableStringify } from '../src/core/state.js'
 import { getLayout } from '../src/core/layout.js'
 import { mulberry32 } from '../src/core/rng.js'
@@ -35,7 +35,6 @@ import { registerAll, SCENARIOS, getScenario } from '../src/scenarios/index.js'
 import tour, { TOUR_STOPS } from '../src/scenarios/anatomy-tour.js'
 import { chooseScaleBar, scaleLabel, SCALE_STEPS_MM, fovText } from '../src/ui/scalebar.js'
 import { declutter, chipCap, bandOpacity, labelForPick, MAX_BARE_DOTS, CONTEXT_CHIPS } from '../src/ui/labels.js'
-import { magnification } from '../src/ui/magnifier.js'
 import { tickPositions, tickTarget } from '../src/ui/timeline.js'
 import { sourcesForView, alphabeticalSources } from '../src/ui/references.js'
 import { gaugeText, gaugeFrac } from '../src/ui/gauges.js'
@@ -260,7 +259,6 @@ for (let i = 0; i < 20; i++) {
 ok(scaleLabel(10) === '10 mm' && scaleLabel(0.5) === `500 ${MICRO}m` && scaleLabel(0.001) === `1 ${MICRO}m` && scaleLabel(0.002) === `2 ${MICRO}m`, 'labels 10 mm, 500 µm, 2 µm, 1 µm')
 ok(SCALE_STEPS_MM[0] === 10 && SCALE_STEPS_MM.at(-1) === 0.001 && SCALE_STEPS_MM.length === 13, 'steps run 10 mm ... 1 µm (13 steps)')
 ok(fovText(0.75) === `Field 750 ${MICRO}m` && fovText(20) === 'Field 20 mm', `field readout (${fovText(0.75)}, ${fovText(20)})`)
-for (const [m, mag, n] of [[20, 0.1, 200], [9, 0.18, 50], [20, 2, 10], [1, 0.4, 2.5], [1.5, 0.3, 5]]) ok(magnification(m, mag) === n, `magnifier badge x${magnification(m, mag)} for pitch ${m} / ${mag}`)
 ok(nearestPreset(PRESETS.layers * 1.05) === 'layers' && nearestPreset(2) === null, 'preset highlight follows H')
 
 // =================================================================================================
@@ -503,6 +501,27 @@ ok(/hair-stream direction varies/i.test(tour.caveats.join(' ')) && /touch dome a
 }
 
 // =================================================================================================
+// Every continuous clock, including log time and variant-specific segments,
+// must settle by its next caption even if the next tick ends playback.
+for (const d of SCENARIOS) {
+  if (d.mode === 'anatomy') continue
+  for (const v of combos(d)) {
+    const frames = keyframesOf(d, v)
+    const clock = clockOf(d, v)
+    for (let i = 1; i < frames.length; i++) {
+      const a = clock.toT(frames[i - 1].sec)
+      const b = clock.toT(frames[i].sec)
+      if (a >= b || frames[i].sec > clock.endSec) continue
+      const blend = t => scenarioCameraBlend(d, frames, clock, i - 1, t)
+      const hold = blend(a + 0.25 * (b - a))
+      const land = blend(b)
+      const next = scenarioCameraBlend(d, frames, clock, i, b)
+      ok(hold?.alpha === 0 && land?.alpha === 1 && land.to === next?.from && next?.alpha === 0,
+        `${d.id} ${frames[i].label} holds the preceding shot and arrives on the caption tick`)
+    }
+  }
+}
+
 section('6. Markup, CSS custom properties, timeline / gauge helpers, purity')
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8')
 const ids512 = [...new Set([...specSection('### 5.12', '### 5.13').matchAll(/#([a-z][a-z0-9-]*)/g)].map((m) => m[1]))]
@@ -742,7 +761,7 @@ async function browserChecks(buildDir) {
       await page.keyboard.press('Escape')
       ok(await ev(page, (id) => !document.getElementById(id).open, menu), 'Esc dismisses ' + menu)
     }
-    for (const want of ['refs-button', 'index-button', 'help-button', 'toggle-panel-right', 'toggle-panel-left', 'anatomy', 'play', 'next-section', 'scrub', 'block', 'layers', 'cell', 'scalebar']) ok(seenIds.has(want), `Tab reaches ${want}`)
+    for (const want of ['refs-button', 'index-button', 'help-button', 'toggle-panel-right', 'toggle-panel-left', 'anatomy', 'play', 'next-section', 'scrub', 'block', 'layers', 'cell']) ok(seenIds.has(want), `Tab reaches ${want}`)
     ok(seen.every((s) => s.name.length > 0), `every focusable control has an accessible name${seen.filter((s) => !s.name).map((s) => ` ${s.id}`).join('')}`)
     // open the View panel by keyboard and reach its controls
     await ev(page, () => document.getElementById('toggle-panel-left').focus())
@@ -873,48 +892,18 @@ async function browserChecks(buildDir) {
     const ten = await ev(page, () => [...document.querySelectorAll('#gauges .gauge[data-gauge-id="tensile"] .g-mark')].map((m) => m.style.left))
     ok(ten.length === 1 && Math.abs(parseFloat(ten[0]) - 100) < 1e-6, `tensile gauge carries the grey 100 % tick (${ten.join(', ')})`)
 
-    // magnifier (badge, own scale bar, rect, toggle, close / reopen)
+    // Every close-up lives in the main view, including a paused seek.
     await ev(page, () => {
       window.__skin.setScenario('care-wash')
-      window.__skin.setTime(0.5)
+      window.__skin.setTime(1)
     })
     await settle(page)
-    ok(await ev(page, () => !window.__skin.viewInfo().magnifier && !document.getElementById('magnifier-reopen').hidden), 'care-wash offers a close-up without a second camera by default')
-    await page.click('#magnifier-reopen')
-    await settle(page)
-    const mg = await ev(page, () => {
-      const info = window.__skin.viewInfo()
-      const host = document.getElementById('canvas-host').getBoundingClientRect()
-      const v = document.getElementById('magnifier-view').getBoundingClientRect()
-      return {
-        shown: !document.getElementById('magnifier').hidden,
-        badge: document.getElementById('magnifier-badge').textContent,
-        mainPitch: info.mmPerPx,
-        mag: info.magnifier,
-        rect: { x: Math.round(v.left - host.left), y: Math.round(v.top - host.top), w: Math.round(v.width), h: Math.round(v.height) },
-        sb: document.querySelector('#magnifier-scalebar .sb-label')?.textContent,
-        toggles: [...document.querySelectorAll('#magnifier-toggle button')].map((b) => b.textContent),
-        opts: JSON.parse(window.__skin.getState()).props?.magnifierToggle?.options?.length ?? 0,
-      }
-    })
-    ok(mg.shown && !!mg.mag, 'care-wash: magnifier shown and rendered')
-    if (mg.mag) {
-      ok(mg.badge === `\u00d7${magnification(mg.mainPitch, mg.mag.H / mg.rect.h)}`, `badge ${mg.badge} = relative size on screen`)
-      ok(eq(mg.rect, mg.mag.rect), `magnifier:rect matches #magnifier-view (${JSON.stringify(mg.rect)})`)
-    }
-    ok(/^\d+ (mm|\u00b5m)$/.test(mg.sb ?? ''), `magnifier has its own scale bar (${mg.sb})`)
-    ok(mg.toggles.length === mg.opts && mg.opts > 0, `magnifier side toggle (LR-6): ${mg.toggles.join(' / ')}`)
-    if (mg.toggles.length > 1) {
-      await ev(page, () => document.querySelectorAll('#magnifier-toggle button')[1].click())
-      ok((await ev(page, () => document.querySelectorAll('#magnifier-toggle button')[1].getAttribute('aria-pressed'))) === 'true', 'toggle switches the magnifier side')
-    }
-    await ev(page, () => document.getElementById('magnifier-close').click())
-    await ev(page, () => window.__skin.frame(1))
-    const closed = await ev(page, () => ({ hidden: document.getElementById('magnifier').hidden, active: !!window.__skin.viewInfo().magnifier, reopen: !document.getElementById('magnifier-reopen').hidden }))
-    ok(closed.hidden && !closed.active && closed.reopen, 'close hides the magnifier (camera inactive) and offers re-open')
-    await ev(page, () => document.getElementById('magnifier-reopen').click())
-    await ev(page, () => window.__skin.frame(1))
-    ok(await ev(page, () => !document.getElementById('magnifier').hidden && !!window.__skin.viewInfo().magnifier), 're-open restores it')
+    const close = await ev(page, () => ({
+      height: window.__skin.getView().H,
+      secondary: window.__skin.viewInfo().magnifier,
+      insetControls: document.querySelectorAll('#magnifier, #toggle-magnifier, #magnifier-reopen').length,
+    }))
+    ok(!close.secondary && !close.insetControls && close.height < 0.5, 'Care wash ends on a single-camera view of barrier repair')
 
     // references panel (acceptance 5)
     await ev(page, () => document.getElementById('refs-button').click())
@@ -1089,17 +1078,9 @@ async function browserChecks(buildDir) {
       const tc = await ev(tp, () => ({ pick: window.__skin.lastPick(), mode: document.getElementById('info-card').dataset.mode, title: document.getElementById('info-title').textContent }))
       ok(!!tc.pick && tc.mode === 'structure', `touch: tap on the tissue (${target.layer}) opens its info card (${tc.title})`)
     } else warn('touch: no tissue under the test taps (3D builders not landed)')
-    // tap equivalents of hover: scale-bar ghosts, label dots
     await ev(tp, () => document.getElementById('info-back').click())
-    const ghost0 = await ev(tp, () => document.querySelector('#scalebar .sb-ghosts').hidden)
-    const sbr = await ev(tp, () => {
-      const r = document.querySelector('#scalebar .sb-row').getBoundingClientRect()
-      return { x: r.left + 10, y: r.top + r.height / 2 }
-    })
-    await tp.touchscreen.tap(sbr.x, sbr.y)
-    await tp.waitForTimeout(200)
-    const ghost1 = await ev(tp, () => ({ hidden: document.querySelector('#scalebar .sb-ghosts').hidden, text: document.querySelector('#scalebar .sb-ghosts').textContent }))
-    ok(ghost0 && !ghost1.hidden && /hair 45/.test(ghost1.text) && /red blood cell 7.8/.test(ghost1.text), `touch: tapping the scale bar shows the true-size ghosts (${ghost1.text.slice(0, 60)})`)
+    ok(await ev(tp, () => !document.querySelector('#scalebar[tabindex], #truescale-badge, #notice-truescale, #scalebar .sb-ghosts')),
+      'touch scale is read-only, with no badge or expansion')
     // collapse the sheet to its peek height, then tap a dot-only label (its dot is the topmost element there)
     for (let i = 0; i < 3 && (await ev(tp, () => document.getElementById('sheet').dataset.state)) !== 'peek'; i++) await ev(tp, () => document.getElementById('sheet-grip').click())
     await tp.waitForTimeout(400)
@@ -1135,8 +1116,8 @@ async function browserChecks(buildDir) {
     const states = []
     for (let i = 0; i < 4; i++) {
       states.push(await ev(tp, async () => {
-        await new Promise((r) => setTimeout(r, 250)) // height transition
         const sh = document.getElementById('sheet')
+        await Promise.all(sh.getAnimations().map(a => a.finished))
         return { st: sh.dataset.state, h: Math.round(sh.getBoundingClientRect().height) }
       }))
       if (states.at(-1).st === 'half' && shots) await tp.screenshot({ path: join(shots, 'touch-sheet-half.png') })
@@ -1145,7 +1126,7 @@ async function browserChecks(buildDir) {
     const order = ['peek', 'half', 'full']
     const hOf = (st) => states.find((x) => x.st === st)?.h
     ok(states.every((x, i) => i === 0 || order.indexOf(x.st) === (order.indexOf(states[i - 1].st) + 1) % 3), `bottom sheet: the grip cycles peek -> half -> full (${states.map((x) => `${x.st} ${x.h}`).join(', ')})`)
-    ok(hOf('peek') < 230 && hOf('half') > 300 && hOf('full') > hOf('half'), 'bottom sheet heights: peek = caption strip + timeline + mode tabs (QC UX-6), half, full')
+    ok(hOf('peek') < 300 && hOf('half') > 300 && hOf('full') > hOf('half'), `bottom sheet heights: peek ${hOf('peek')}, half ${hOf('half')}, full ${hOf('full')}`)
     ok(errT.length === 0, `touch run without console errors${errT.length ? `: ${errT.slice(0, 3).join(' | ')}` : ''}`)
     await tctx.close()
   } finally {

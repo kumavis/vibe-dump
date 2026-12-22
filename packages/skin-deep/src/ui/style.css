@@ -61,16 +61,9 @@
   --leader: rgba(250, 246, 240, 0.92);
   --leader-hl: #ffffff;
   --leader-halo: rgba(0, 0, 0, 0.45);
-  /* scale bar and magnifier */
+  /* scale bar */
   --scalebar: #f4efe7;
   --scalebar-bg: rgba(22, 20, 18, 0.86); /* QC UX-14: >= 4.5:1 for the 11 px readouts over pale dermis / fat */
-  --ghost-hair: rgba(226, 178, 120, 0.9); /* strawberry-blonde hair reference */
-  --ghost-rbc: rgba(196, 58, 52, 0.85);
-  --mag-frame: rgba(244, 239, 231, 0.92);
-  --mag-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 10px 30px rgba(0, 0, 0, 0.45);
-  --mag-lens: inset 0 0 12px rgba(0, 0, 0, 0.2); /* the frame's inner edge only: the middle of the inset keeps its true colour */
-  --mag-badge-bg: #f4efe7;
-  --mag-badge-fg: #1b1917;
   --notice-bg: rgba(40, 33, 20, 0.78);
   --notice-fg: #f1dca8;
   --he-bg: rgba(46, 20, 34, 0.9); /* the H&E stain notice (QC A9): opaque enough to read over stained tissue */
@@ -101,6 +94,7 @@
   --fs-xs: 11px;
   --fs-s: 12px;
   --fs-m: 13px;
+  --fs-subtitle: 16px;
   --fs-caption: 14px; /* the narration is the most important text on screen */
   --fs-l: 15px;
   --fs-title: 17px;
@@ -118,8 +112,6 @@
   --touch: 44px;
   --chip-h: 26px;
   --chip-touch-h: 30px; /* the pill drawn inside a 44 px touch box */
-  --mag-w: 300px;
-  --mag-h: 210px;
   --sheet-peek: 142px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
@@ -132,9 +124,7 @@
   --dur-slow: 320ms; /* the sheet */
   /* derived tints */
   --topbar-fade: rgba(14, 13, 12, 0.12); /* barely there: every top-bar control has its own plate, and a heavier fade left a dirty band over pale tissue */
-  --ghost-rbc-fill: rgba(196, 58, 52, 0.35);
   --notice-border: rgba(232, 194, 106, 0.3);
-  --mag-button-bg: rgba(22, 20, 18, 0.78);
   --chip-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   --chip-hl-ghost-bg: rgba(244, 239, 231, 0.86);
   --dot-hl-halo: rgba(255, 255, 255, 0.35);
@@ -171,11 +161,11 @@ kbd { font: 600 var(--fs-s) / 1 var(--font); padding: 4px 6px; border-radius: 5p
 #canvas-host canvas { display: block; }
 
 /* ---------------------------------------------------------------- shared controls */
-.tb, .toggle, #presets button, .scn, .mag-opt, #info-back, #magnifier-reopen, .dialog-close, .src, .truescale-badge {
+.tb, .toggle, #presets button, .scn, #info-back, .dialog-close, .src {
   border: 1px solid var(--button-border); background: var(--button-bg); border-radius: var(--radius-s); padding: 5px 10px;
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.tb:hover, #info-back:hover, #magnifier-reopen:hover, .dialog-close:hover, .src:hover { background: var(--button-bg-hover); }
+.tb:hover, #info-back:hover, .dialog-close:hover, .src:hover { background: var(--button-bg-hover); }
 /* toggled on = teal outline + soft teal fill (style brief §4.3; the old bare [aria-pressed] rule lost to `.seg button`) */
 .scn[aria-current='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
 .panel-head { font-size: var(--fs-s); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 8px; }
@@ -228,41 +218,54 @@ kbd { font: 600 var(--fs-s) / 1 var(--font); padding: 4px 6px; border-radius: 5p
 #sheet-grip { display: none; }
 #chapters {
   position: absolute; left: calc(var(--gap) + var(--safe-l)); bottom: calc(var(--timeline-h) + var(--gap) * 2 + var(--safe-b));
-  width: clamp(360px, 32vw, 448px); padding: 5px; z-index: 15;
+  display: flex; flex-direction: column; gap: 2px; width: 168px; padding: 5px; z-index: 15;
+  font-size: var(--fs-s); white-space: nowrap;
   background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius); box-shadow: var(--panel-shadow);
   backdrop-filter: var(--panel-filter); -webkit-backdrop-filter: var(--panel-filter);
 }
-#mode-tabs, .chapter-items { display: flex; gap: 2px; font-size: var(--fs-s); white-space: nowrap; }
+/* On wide screens the list sits directly beneath the active tab. */
+#mode-tabs { display: contents; }
 #mode-tabs button {
-  flex: 1 0 auto; border: 0; background: transparent; border-radius: var(--radius-s); padding: 5px 8px;
+  display: flex; align-items: center; justify-content: space-between; min-height: 32px;
+  border: 0; background: transparent; border-radius: var(--radius-s); padding: 4px 10px;
   font-weight: 600; color: var(--text-dim); transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+#mode-tabs button::after, .browse::before {
+  content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg);
 }
 #mode-tabs button:hover, .browse:hover:not(:disabled), .scn:hover { color: var(--text); background: var(--button-bg-hover); }
 #mode-tabs button[aria-selected='true'] { background: var(--chip-hl-bg); color: var(--chip-hl-fg); }
-.chapter-items { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--panel-border); }
-#scenario-list {
-  position: relative; display: flex; flex: 1; min-width: 0; gap: 2px;
-  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+#mode-tabs button[aria-selected='true']::after, .browse::before { transform: rotate(45deg); }
+#mode-tabs button[aria-selected='true'] ~ button { order: 1; }
+.chapter-items {
+  display: grid; grid-template-rows: 1fr 1fr; grid-template-columns: minmax(0, 1fr) auto;
+  margin: 2px 0 2px 7px; padding-left: 4px; border-left: 1px solid var(--panel-border);
 }
-.scn { flex: 1 0 auto; padding: 5px 9px; background: transparent; border-color: transparent; }
-.scn:focus-visible { outline-offset: -3px; }
-.chapter-items:has(#browse-forward:disabled):has(#browse-back:disabled) .browse { visibility: hidden; }
-.chapter-items:has(#browse-forward:enabled) #scenario-list { --fade-right: 18px; }
-.chapter-items:has(#browse-back:enabled) #scenario-list { --fade-left: 18px; }
-#scenario-list { mask-image: linear-gradient(to right, transparent, black var(--fade-left, 0px), black calc(100% - var(--fade-right, 0px)), transparent); }
-.browse { display: grid; place-items: center; width: 26px; padding: 0; border: 0; border-radius: var(--radius-s); background: transparent; }
-.browse::before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
-#browse-back::before { transform: rotate(135deg); }
+#scenario-list, #mode-tabs {
+  position: relative; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none;
+}
+#scenario-list {
+  display: flex; flex-direction: column; grid-area: 1 / 1 / 3 / 2;
+  max-height: clamp(84px, calc(100dvh - 352px), 196px);
+}
+.scn { flex: none; text-align: left; min-height: 28px; padding: 3px 7px; background: transparent; border-color: transparent; }
+.scn:focus-visible, #mode-tabs button:focus-visible { outline-offset: -3px; }
+.chapter-items:has(#browse-forward:disabled):has(#browse-back:disabled) .browse { display: none; }
+.browse { display: grid; place-items: center; width: 24px; padding: 0; border: 0; border-radius: var(--radius-s); background: transparent; }
+#browse-back::before { transform: rotate(225deg); }
 .browse:disabled { opacity: 0.3; }
-@media (pointer: coarse), (max-width: 899px) {
+@media (min-width: 900px) {
+  #sheet:has(#panel-left.open) #chapters { visibility: hidden; }
+}
+@media (pointer: coarse) {
+  #chapters { width: 208px; }
   .browse { width: var(--touch); }
-  .scn, #mode-tabs button { min-height: var(--touch); }
 }
 
 /* ---------------------------------------------------------------- side panels */
 #panel-right, #panel-left {
   position: absolute; top: calc(var(--topbar-h) + var(--safe-t) + 6px); z-index: 15; display: flex; flex-direction: column; gap: var(--gap);
-  max-height: calc(100% - var(--topbar-h) - var(--safe-t) - var(--timeline-h) - 64px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--track) transparent;
+  max-height: calc(100% - var(--topbar-h) - var(--safe-t) - var(--timeline-h) - var(--safe-b) - 92px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--track) transparent;
 }
 #panel-right { right: calc(var(--gap) + var(--safe-r)); width: var(--panel-right-w); }
 /* the View panel stops above the chapter strip */
@@ -283,8 +286,21 @@ kbd { font: 600 var(--fs-s) / 1 var(--font); padding: 4px 6px; border-radius: 5p
 /* info card */
 #info-card { display: flex; flex-direction: column; gap: 5px; }
 #info-title { font-size: var(--fs-title); font-weight: 620; letter-spacing: -0.005em; line-height: 1.22; }
-#info-caption { color: var(--text); font-size: var(--fs-caption); line-height: 1.45; }
-#info-card[data-mode='structure'] #info-caption { color: var(--text); }
+#structure-caption { color: var(--text); font-size: var(--fs-caption); line-height: 1.45; }
+#info-caption {
+  color: var(--text); text-align: center; text-wrap: balance;
+  font-size: clamp(17px, 1.45vw, 22px); font-weight: 530; line-height: 1.35;
+}
+@media (min-width: 900px) {
+  #info-caption {
+    position: absolute; bottom: calc(var(--timeline-h) + 2 * var(--gap) + var(--safe-b)); z-index: 15;
+    left: calc(226px + var(--safe-l)); right: calc(226px + var(--safe-r));
+    margin-inline: auto; width: fit-content; max-width: min(66ch, 100% - 452px - var(--safe-l) - var(--safe-r));
+    padding: 8px 17px; border-radius: var(--radius); background: var(--panel); box-shadow: var(--panel-shadow);
+    backdrop-filter: var(--panel-filter); -webkit-backdrop-filter: var(--panel-filter); pointer-events: none;
+  }
+  #info-caption:empty, #panel-right:not(.open) #info-card[data-mode='scenario'] { display: none; }
+}
 #info-zones { display: flex; flex-direction: column; gap: 4px; margin-top: 3px; font-size: var(--fs-s); line-height: 1.35; color: var(--text-dim); }
 .zone { display: flex; align-items: flex-start; gap: 7px; }
 .zone-key { width: 9px; height: 9px; margin-top: 3px; border-radius: 2px; background: var(--zone-1); flex: none; }
@@ -312,7 +328,6 @@ kbd { font: 600 var(--fs-s) / 1 var(--font); padding: 4px 6px; border-radius: 5p
 /* Keep the caption while browsing. Open Details for measurements and controls. */
 @media (min-width: 900px) {
   #panel-right:not(.open) :is(#gauges, #variant-controls) { display: none; }
-  #app:not(.right-open) :is(#magnifier, #magnifier-reopen) { right: calc(var(--gap) + var(--safe-r)); }
 }
 #app.panels-collapsed #info-more, #panel-right:not(.open) #info-more { display: none; }
 #panel-right:not(.open) #info-card[data-mode='structure'] #info-more { display: block; }
@@ -429,39 +444,20 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 
 /* ---------------------------------------------------------------- scale bar, notices */
 #scalebar {
-  width: max-content; max-width: calc(100% - 16px);
-  position: absolute; left: 50%; transform: translateX(-50%); top: calc(6px + var(--safe-t)); z-index: 18;
-  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 10px; border-radius: var(--radius-s); color: var(--scalebar); cursor: default;
-  background: var(--scalebar-bg); border: 1px solid var(--panel-border);
+  position: absolute; right: calc(var(--safe-r) + var(--gap)); bottom: calc(var(--timeline-h) + var(--gap) * 2 + var(--safe-b));
+  z-index: 18; pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  padding: 6px 5px 4px; border: 1px solid var(--panel-border); border-radius: var(--radius-s);
+  background: var(--scalebar-bg); color: var(--scalebar); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-.sb-row { display: flex; align-items: center; gap: 8px; }
-.sb-sub { font-size: var(--fs-xs); color: var(--text); gap: 10px; } /* QC UX-14: #fov in --text */
-#scalebar-bar, .sb-bar { height: 6px; border: 2px solid var(--scalebar); border-top: 0; flex: none; }
-#scalebar-label { font-size: var(--fs-m); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#fov { font-variant-numeric: tabular-nums; }
-.truescale-badge { padding: 0 7px; font-size: var(--fs-xxs); line-height: 18px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; border-radius: 999px; color: var(--text-dim); text-shadow: none; }
-.truescale-badge:hover { color: var(--text); background: var(--button-bg-hover); }
-.sb-ghosts { display: flex; align-items: flex-end; gap: 14px; padding: 6px 2px 2px; }
-.sb-ghost { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; font-size: var(--fs-xs); color: var(--text-dim); }
-.sb-ghost-frame { display: flex; align-items: flex-end; max-width: 150px; max-height: 150px; overflow: hidden; }
-.sb-ghost-hair { display: block; height: 40px; background: var(--ghost-hair); border-radius: 1px; }
-.sb-ghost-rbc { display: block; border-radius: 50%; border: 1px solid var(--ghost-rbc); background: radial-gradient(circle, transparent 35%, var(--ghost-rbc-fill) 70%); }
+.sb-row { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 12px; }
+#scalebar-bar { height: 6px; border: 2px solid var(--scalebar); border-top: 0; flex: none; }
+#scalebar-label { font-size: var(--fs-m); font-weight: 600; }
+#fov { font-size: var(--fs-xs); color: var(--text); }
 
 #notices {
   position: absolute; top: calc(62px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 16; max-width: min(520px, 70vw);
   display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
 }
-#notice-truescale { font-size: var(--fs-xxs); color: var(--text-dim); max-width: 32em; text-align: center; }
-@media (min-width: 900px) {
-  #scalebar { display: grid; grid-template-columns: auto auto; gap: 2px 12px; }
-  #scalebar .sb-row { justify-content: center; }
-  #notice-truescale, .sb-ghosts { grid-column: 1 / -1; justify-content: center; }
-}
-@media (min-width: 900px) and (max-width: 969px) {
-  #scalebar:not(.ghosts-on) .truescale-badge { display: none; }
-  #app.right-open #magnifier { --mag-w: 240px; --mag-h: 168px; }
-}
-
 #notice-he { padding: 4px 12px; font-size: var(--fs-s); text-align: center; border-radius: 999px; background: var(--notice-bg); color: var(--notice-fg); border: 1px solid var(--notice-border); }
 #notice-he { background: var(--he-bg); color: var(--he-fg); border-color: var(--he-border); font-weight: 600; }
 
@@ -486,34 +482,9 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 .compass-line { stroke: var(--text); stroke-width: 1.5; opacity: 0.85; }
 .compass-text { fill: var(--text); font: 600 var(--fs-xs) / 1 var(--font); paint-order: stroke; stroke: var(--zone-line-halo); stroke-width: 3px; letter-spacing: 0.03em; }
 
-/* ---------------------------------------------------------------- magnifier */
-#magnifier {
-  position: absolute; z-index: 12; right: calc(var(--panel-right-w) + var(--gap) * 2 + var(--safe-r)); bottom: calc(var(--timeline-h) + var(--gap) * 2 + var(--safe-b)); width: var(--mag-w); height: var(--mag-h);
-  border: 2px solid var(--mag-frame); border-radius: 8px; box-shadow: var(--mag-shadow); touch-action: none; cursor: grab; animation: fade-in var(--dur-in) var(--ease);
-}
-#magnifier.dragging { cursor: grabbing; }
-#magnifier-view { position: absolute; inset: 0; }
-/* lens feel without a render pass: a soft inner edge on the frame (the GL inset under it is a plain rectangle) */
-#magnifier::after { content: ''; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; box-shadow: var(--mag-lens); }
-#magnifier-badge { position: absolute; z-index: 1; left: 6px; top: 6px; padding: 1px 8px; font-size: var(--fs-s); font-weight: 700; border-radius: 999px; background: var(--mag-badge-bg); color: var(--mag-badge-fg); font-variant-numeric: tabular-nums; }
-#magnifier-badge:empty { display: none; }
-#magnifier-he { position: absolute; z-index: 1; left: 6px; top: 30px; max-width: calc(100% - 12px); padding: 1px 6px; font-size: var(--fs-xxs); font-weight: 600; line-height: 1.3; border-radius: 6px; background: var(--he-bg); color: var(--he-fg); border: 1px solid var(--he-border); pointer-events: none; }
-/* the inset's scale bar sits on the same plate as the main one (readable over pale tissue) */
-#magnifier-scalebar { position: absolute; z-index: 1; left: 6px; bottom: 6px; display: flex; align-items: center; gap: 6px; padding: 3px 7px; border-radius: 6px; background: var(--scalebar-bg); font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--scalebar); pointer-events: none; }
-#magnifier-scalebar:empty { display: none; }
-#magnifier-scalebar .sb-bar { height: 5px; }
-#magnifier-scalebar .sb-label { white-space: nowrap; } /* never wraps outside the inset (INT-open g) */
-#magnifier-close { position: absolute; z-index: 1; right: 5px; top: 5px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; background: var(--mag-button-bg); font-size: var(--fs-icon); line-height: 1; transition: background var(--dur) var(--ease); }
-#magnifier-close:hover { background: var(--panel-solid); }
-/* the scenario's side toggle: one tray, like the segmented controls */
-#magnifier-toggle { position: absolute; z-index: 1; right: 36px; top: 5px; display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--mag-button-bg); }
-.mag-opt { padding: 1px 9px; font-size: var(--fs-xs); min-height: 22px; border: 0; border-radius: 999px; background: transparent; color: var(--text-dim); white-space: nowrap; }
-.mag-opt:hover { background: var(--button-bg); color: var(--text); }
-.mag-opt[aria-pressed='true'] { background: var(--accent-soft); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent); }
-#magnifier-reopen { position: absolute; z-index: 12; right: calc(var(--panel-right-w) + var(--gap) * 2 + var(--safe-r)); bottom: calc(var(--timeline-h) + var(--gap) * 2 + var(--safe-b)); font-size: var(--fs-s); border-radius: 999px; background: var(--chip-bg); border-color: var(--chip-border); }
-#magnifier-reopen:hover { background: var(--panel-solid); border-color: var(--text-faint); }
-
 /* ---------------------------------------------------------------- labels */
+#app :is(#canvas-host, #labels, #leaders, #zone-overlay) { transition: opacity 280ms ease; }
+#app.section-break :is(#canvas-host, #labels, #leaders, #zone-overlay) { opacity: 0; transition-delay: 1680ms; }
 #labels { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 #leaders { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; }
 /* every leader is drawn twice: a dark halo under an ivory line, so it survives pale dermis and fat (no CSS filter:
@@ -606,7 +577,7 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 
 /* ---------------------------------------------------------------- touch and narrow: 44 px hit boxes, smaller pills
    Whatever floats over the specimen keeps its >= 44 px touch box (§5.9, §5.19) but draws its visible pill inside
-   it, so the labels, the true-scale badge and the magnifier's buttons stop covering the tissue. */
+   it, so the labels stop covering the tissue. */
 @media (pointer: coarse), (max-width: 899px) {
   .chip { min-height: var(--touch); padding: 0 12px; background: none; border-color: transparent; box-shadow: none; isolation: isolate; }
   .chip::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: var(--chip-touch-h); transform: translateY(-50%); border-radius: 999px; background: var(--chip-bg); border: 1px solid var(--chip-border); box-shadow: var(--chip-shadow); z-index: -1; }
@@ -623,7 +594,7 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 }
 
 @media (pointer: coarse) {
-  .toggle, .seg button, #presets button, .scn, #info-back, #magnifier-reopen, .src, .index-item, .tick, #mode-tabs button, .dialog-close { min-height: var(--touch); }
+  .toggle, .seg button, #presets button, .scn, #info-back, .src, .index-item, .tick, #mode-tabs button, .dialog-close { min-height: var(--touch); }
   .dialog-close { min-width: var(--touch); }
   #play { width: var(--touch); height: var(--touch); }
   .dot::after { inset: -10px; }
@@ -638,26 +609,12 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
   .tb:hover { background: none; border-color: transparent; }
   .tb[aria-expanded='true'] { background: none; border-color: transparent; }
   .tb[aria-expanded='true']::before { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--chip-bg); border-color: var(--accent); }
-  /* true-scale badge: a 20 px pill; its 44 px box overlaps the rows around it instead of stretching the plate */
-  .truescale-badge { position: relative; isolation: isolate; display: inline-flex; align-items: center; min-height: var(--touch); margin: -13px 0; background: none; border-color: transparent; }
-  .truescale-badge::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 20px; transform: translateY(-50%); border-radius: 999px; background: var(--button-bg); border: 1px solid var(--button-border); z-index: -1; }
-  .truescale-badge:hover { background: none; }
-  /* magnifier close: a 28 px disc in the frame's corner inside a 44 px box */
-  #magnifier-close { width: var(--touch); height: var(--touch); right: -3px; top: -3px; background: none; isolation: isolate; }
-  #magnifier-close::before { content: ''; position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--mag-button-bg); z-index: -1; }
-  #magnifier-close:hover { background: none; }
-  /* magnifier side toggle: one joined 30 px control inside 44 px boxes */
-  #magnifier-toggle { right: 40px; top: -3px; padding: 0; gap: 0; background: none; isolation: isolate; }
-  #magnifier-toggle::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 30px; transform: translateY(-50%); border-radius: 999px; background: var(--mag-button-bg); border: 1px solid var(--chip-border); z-index: -1; }
-  .mag-opt { position: relative; min-height: var(--touch); padding: 0 12px; background: none; box-shadow: none; }
-  .mag-opt:hover { background: none; }
-  .mag-opt[aria-pressed='true'] { background: none; box-shadow: none; }
-  .mag-opt[aria-pressed='true']::before { content: ''; position: absolute; left: 3px; right: 3px; top: 50%; height: 24px; transform: translateY(-50%); border-radius: 999px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); z-index: -1; }
+
 }
 
 /* ---------------------------------------------------------------- narrow screens: bottom sheet (§5.19) */
 @media (max-width: 899px) {
-  :root { --timeline-h: 52px; --sheet-peek: 226px; }
+  :root { --timeline-h: 52px; --sheet-peek: 244px; }
   .top-actions .tb { padding: 4px 11px; }
   #toggle-panel-left, #toggle-panel-right { display: none; }
   #sheet {
@@ -666,11 +623,12 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
     background: var(--panel-solid); border-top: 1px solid var(--panel-border); border-radius: 18px 18px 0 0; box-shadow: var(--sheet-shadow);
     transition: height var(--dur-slow) var(--ease); scrollbar-width: none;
   }
+  #sheet[data-state='peek'] { overflow: clip; }
   #sheet[data-state='half'] { --sheet-h: 52vh; overflow-y: auto; }
   #sheet[data-state='full'] { --sheet-h: calc(100% - var(--topbar-h) - var(--safe-t) - 8px); overflow-y: auto; }
   #sheet-grip { display: grid; place-items: center; flex: none; height: 18px; width: 100%; border: 0; background: transparent; order: 0; touch-action: none; }
   #sheet-grip span { width: 36px; height: 4px; border-radius: 2px; background: var(--text-faint); opacity: 0.7; }
-  /* QC UX-6: the sheet reads caption (peek: title + caption, two lines), chapters, timeline, then gauges, variants
+  /* QC UX-6: the sheet reads details (expanded), chapters, caption, timeline, then gauges, variants
      and the View panel. #panel-right lends its blocks to the sheet (display: contents) so the
      caption can sit above the timeline. QC UX-2: the View panel (Glass, microtome, H&E, fat, quality ...) is the
      sheet's last section on phones: '#panel-left:not(.open)' must not hide it here. */
@@ -694,9 +652,30 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
     #timeline.stops .clock-wrap { min-width: 48px; }
     #timeline.stops #clock { width: 48px; white-space: normal; text-wrap: balance; text-align: right; }
   }
-  #chapters { position: static; order: 2; flex: none; width: 100%; padding: 0; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  #mode-tabs button { padding: 4px clamp(3px, 1.5vw, 10px); }
-  .chapter-items { margin: 0; padding: 0; border: 0; }
+  #chapters {
+    position: static; order: 2; flex: none; width: 100%; padding: 0; background: transparent; border: 0;
+    box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+    display: grid; grid-template-columns: clamp(106px, 34%, 168px) 1fr; gap: 6px; height: 176px;
+  }
+  #sheet[data-state='peek'] #chapters { height: 88px; }
+  @media (min-height: 760px) {
+    :root { --sheet-peek: 288px; }
+    #sheet[data-state='peek'] #chapters { height: 132px; }
+  }
+
+  #mode-tabs, #scenario-list { scroll-snap-type: y proximity; }
+  #mode-tabs button, .scn { min-height: var(--touch); scroll-snap-align: start; }
+  #sheet[data-state='peek'] #mode-tabs { padding-right: 5px; }
+  #sheet[data-state='peek'] #mode-tabs::before {
+    content: ''; position: absolute; top: 0; right: 0; width: 3px; height: 176px; border-radius: 2px;
+    background: linear-gradient(to bottom, var(--track), var(--text-faint) 25%, var(--text-faint) 75%, var(--track));
+  }
+  #mode-tabs { display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
+  #mode-tabs button { padding: 4px 8px; flex: none; }
+  #mode-tabs button[aria-selected='true']::after { transform: rotate(-45deg); }
+  .chapter-items { margin: 0; min-height: 0; min-width: 0; }
+  #scenario-list { max-height: none; }
+  .browse { width: var(--touch); }
   #gauges { order: 4; flex: none; }
   #variant-controls { order: 5; flex: none; }
   #panel-left { position: static; width: auto; max-height: none; overflow: visible; flex: none; }
@@ -713,24 +692,25 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
   /* peek: only the strip, the timeline and the tabs show; the sections cut off below them draw no rule */
   #sheet[data-state='peek'] :is(#gauges, #layers-panel, #variant-controls) { border-top-color: transparent; }
 
-  /* peek: the card is one two-line strip "Title · caption" */
-  #sheet[data-state='peek'] #info-card { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; padding: 0 6px; margin: 5px 0; font-size: var(--fs-s); line-height: 1.4; max-height: calc(2 * 1.4 * var(--fs-s)); }
-  #sheet[data-state='peek'] #info-card > * { display: inline; font-size: var(--fs-s); line-height: 1.4; letter-spacing: 0; }
-  #sheet[data-state='peek'] #info-card #info-kicker, #sheet[data-state='peek'] #info-card #info-zones, #sheet[data-state='peek'] #info-card #info-more, #sheet[data-state='peek'] #info-card #info-back { display: none !important; }
-  #sheet[data-state='peek'] #info-title { font-weight: 650; }
-  #sheet[data-state='peek'] #info-title:has(+ #info-caption:not(:empty))::after { content: ' \00b7 '; font-weight: 400; color: var(--text-dim); }
-  #scalebar { top: calc(var(--topbar-h) + var(--safe-t) + 4px); padding: 5px 9px; }
-  #magnifier { top: calc(var(--topbar-h) + var(--safe-t) + 92px); bottom: auto; right: calc(8px + var(--safe-r)); width: max(140px, 40vw); height: auto; aspect-ratio: 4 / 3; }
-  #magnifier-reopen { top: auto; bottom: calc(var(--sheet-peek) + var(--safe-b) + 10px); right: calc(8px + var(--safe-r)); }
-  /* Dock below the scale bar and place the comparison switch below the frame. */
-  #notices { top: auto; bottom: calc(var(--sheet-peek) + var(--safe-b) + 8px); left: 8px; right: 136px; transform: none; max-width: none; }
+  #sheet[data-state='peek'] #info-card { display: none; }
+  /* The fixed subtitle slot keeps the transport stationary as the text wraps. */
+  #info-caption {
+    order: 2; flex: none; padding-inline: 4px; display: grid; align-content: safe center;
+    font-size: var(--fs-subtitle); line-height: 1.3; min-height: 68px;
+  }
+  #sheet[data-state='peek'] #info-caption { height: 68px; overflow-y: auto; }
+  @media (max-width: 410px) {
+    #info-caption { font-size: var(--fs-caption); line-height: 1.2; }
+  }
+  #scalebar { right: calc(var(--safe-r) + 8px); bottom: calc(var(--sheet-peek) + var(--safe-b) + 8px); transition: bottom var(--dur-slow) var(--ease); }
+  #sheet[data-state='half'] ~ #scalebar { bottom: calc(52vh + 8px); }
+  #notices { top: calc(var(--topbar-h) + var(--safe-t) + 4px); max-width: calc(100vw - 16px); width: max-content; }
   #notice-he { font-size: var(--fs-xs); padding: 3px 10px; border-radius: 10px; }
   #coach { bottom: auto; top: calc(var(--topbar-h) + var(--safe-t) + 92px); left: 12px; right: 12px; transform: none; width: fit-content; margin: 0 auto; white-space: normal; font-size: var(--fs-s); }
-  #magnifier-toggle { top: 100%; right: -2px; width: max-content; max-width: calc(100vw - 16px); }
   .dialog { top: calc(var(--topbar-h) + var(--safe-t)); right: 0; left: 0; width: auto; bottom: 0; max-height: none; border-radius: 18px 18px 0 0; }
   /* (polish 2) the specimen is framed in the part of the screen the sheet never covers: the canvas ends under the
      sheet's rounded top edge instead of running the full height behind it. The Block view was centred on the whole
-     screen, so on a phone the block's lower corner sat under the true-scale notice and the preset pill with empty
+     screen, so on a phone the block's lower corner sat under the sheet with empty
      backdrop above it; the same view now centres between the top bar and the sheet (and ~20 % fewer pixels are
      drawn). Static: the canvas never resizes with the sheet's state (§5.12). */
   #canvas-host { bottom: calc(var(--sheet-peek) + var(--safe-b) - 18px); }
@@ -738,21 +718,18 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 /* In landscape, share the first row with the menus and the chapter row with the short caption. */
 @media (max-width: 899px) and (max-height: 520px) and (orientation: landscape) {
   :root { --sheet-peek: 174px; }
-  #scalebar { top: calc(var(--safe-t) + 6px); }
-  #scalebar:not(.ghosts-on) :is(.sb-sub, #notice-truescale) { display: none; }
+  #scalebar { flex-direction: row; align-items: center; gap: 12px; padding-block: 3px; }
   #sheet[data-state='peek'] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(326px, 55%); grid-template-rows: 18px 88px var(--timeline-h); }
+  #sheet[data-state='peek'] #chapters { height: 88px; }
   #sheet[data-state='peek'] :is(#sheet-grip, #timeline) { grid-column: 1 / -1; }
-  #sheet[data-state='peek'] #info-card { align-self: center; -webkit-line-clamp: 4; line-clamp: 4; max-height: calc(4 * 1.4 * var(--fs-s)); }
+  #sheet[data-state='peek'] #info-caption { order: 1; height: 88px; font-size: clamp(var(--fs-caption), 2vw, var(--fs-subtitle)); line-height: 1.22; }
   #sheet[data-state='peek'] :is(#panel-left, #variant-controls, #gauges) { display: none; }
-  #magnifier { top: calc(var(--topbar-h) + var(--safe-t)); width: min(30vw, calc((100dvh - var(--sheet-peek) - 66px) * 1.33)); min-width: 124px; }
   #coach { top: calc(var(--topbar-h) + var(--safe-t)); }
-  #notices { left: calc(8px + var(--safe-l)); right: auto; align-items: flex-start; max-width: min(320px, 40vw); }
+  #notices { left: calc(8px + var(--safe-l)); transform: none; right: auto; align-items: flex-start; max-width: min(320px, 40vw); }
 }
 
 @media (max-width: 642px) and (max-height: 520px) and (orientation: landscape) {
-  #scalebar { left: 55%; }
-  #sheet[data-state='peek'] #info-card { display: none; }
-  #sheet[data-state='peek'] #chapters { grid-column: 1 / -1; }
+  #sheet[data-state='peek'] { grid-template-columns: minmax(0, 1fr) 302px; }
 }
 
 /* ---------------------------------------------------------------- reduced motion */

@@ -4,7 +4,7 @@
 // applyKeyframeMeta(s); finalizeState(s); dirty = diffState(prev, s); def.pose?.(ctx, s, sec, variants) (browser
 // only); emit('state:changed', {state: s, dirty}). evaluate() is the same pipeline minus pose and events.
 
-import { MODES, EVENTS } from './contract.js'
+import { MODES, EVENTS, SCENARIO_IDS } from './contract.js'
 import { A, val, DERIVED } from '../data/anatomy.js'
 import { P } from '../data/palette.js'
 import * as tm from './timeline-math.js'
@@ -18,6 +18,7 @@ import { layerStack } from './layers.js'
 // Registry (module level; scenarios/index.js re-exports these)
 
 const REGISTRY = new Map()
+const SECTION_PAUSE_MS = 2000
 
 function validateDef(def) {
   const bad = (m) => {
@@ -107,8 +108,25 @@ export function applyKeyframeMeta(state, kfs, sec) {
   return state
 }
 
+// Approach the next subject before its caption appears. A day of healing
+// and a minute of washing can occupy equal screen time on a nonlinear clock.
+export function scenarioCameraBlend(def, frames, clock, index, t) {
+  const a = frames[index]
+  if (!a?.view || clock.kind === 'stops') return null
+  const b = frames[index + 1]
+  if (!b?.view || b.sec > clock.endSec) return { from: a.view, to: a.view, alpha: 0 }
+  const end = clock.toT(b.sec)
+  const duration = Math.min((end - clock.toT(a.sec)) * 0.5, 3.8 / (def.playSeconds ?? 45))
+  const alpha = duration > 0 ? smoothstep(end - duration, end, t) : 0
+  return { from: a.view, to: b.view, alpha }
+}
+
 /** Pure evaluation of a def at normalised time t (no events, no ctx). */
-export function evaluateScenario(def, variants, t, { env = makeEnv(), settings = DEFAULT_SETTINGS } = {}) {
+export function evaluateScenario(def, variants, t, options) {
+  return evaluateFrame(def, variants, t, options).state
+}
+
+function evaluateFrame(def, variants, t, { env = makeEnv(), settings = DEFAULT_SETTINGS } = {}) {
   const vars = resolveVariants(def, variants)
   const clock = clockOf(def, vars)
   const tc = Math.min(1, Math.max(0, Number(t) || 0))
@@ -118,6 +136,18 @@ export function evaluateScenario(def, variants, t, { env = makeEnv(), settings =
   def.update(s, sec, env, vars)
   const frames = keyframesOf(def, vars)
   applyKeyframeMeta(s, frames, sec)
+  const blend = scenarioCameraBlend(def, frames, clock, s.keyframeIndex, tc)
+  if (blend?.alpha > 0 && !settings.reducedMotion && settings.autoCamera !== false) {
+    const prev = s.overrides.microtome
+    const next = frames[s.keyframeIndex + 1].overrides?.microtome
+    if ((prev || next) && (!prev || !next || prev.axis === next.axis)) {
+      // Expose a new section before descending into it. On the return,
+      // withdraw the camera before filling the section back in.
+      const phase = smoothstep(prev ? 0.56 : 0, next ? (prev ? 0.96 : 0.44) : 1, blend.alpha)
+      const pos = (prev?.pos ?? -5) * (1 - phase) + (next?.pos ?? -5) * phase
+      s.overrides.microtome = pos > -5 ? { axis: (prev ?? next).axis, pos } : null
+    }
+  }
   if (clock.kind === 'stops' && !settings.reducedMotion && s.keyframeIndex > 0) {
     // Move the section with the camera. Write the live plane into state so
     // the clipping planes, packed GPU data, picker and labels always agree.
@@ -133,7 +163,7 @@ export function evaluateScenario(def, variants, t, { env = makeEnv(), settings =
       s.overrides.microtome = pos > -5 ? { axis: (prev ?? next).axis, pos } : null
     }
   }
-  return finalizeState(s)
+  return { state: finalizeState(s), blend }
 }
 
 /**
@@ -242,6 +272,8 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
   let scope = null
   let state = null
   let pending = false
+  let seeking = false
+  let handoff = null
   let scheduled = false
   let lastKf = -2
   const offs = []
@@ -300,7 +332,10 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
   function evaluateNow(opening = false) {
     pending = false
     if (!cur.def) return null
-    const s = evaluateScenario(cur.def, cur.variants, cur.t, { env: ENV, settings: settingsObj })
+    const { state: s, blend } = evaluateFrame(cur.def, cur.variants, cur.t, { env: ENV, settings: settingsObj })
+    const seek = seeking
+    seeking = false
+    const advanced = state?.clock.t !== cur.t
     cur.sec = s.clock.sec
     const dirty = diffState(state, s)
     // ctx.display and ctx.state are resolved BEFORE pose, so pose sees this evaluation's overrides (LEAD RESOLUTION
@@ -313,12 +348,13 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
     state = DEV ? deepFreeze(s) : s
     if (ctx) ctx.state = state
     emit(EVENTS.STATE_CHANGED, { state, dirty, opening })
-    emit(EVENTS.TIME_CHANGED, { t: cur.t, sec: cur.sec, label: s.clock.label, playing: cur.playing })
+    // Resolve moving targets only after the state listeners have posed
+    // the tissue. Play/pause-only time notifications have no camera cue.
+    emit(EVENTS.TIME_CHANGED, { t: cur.t, sec: cur.sec, label: s.clock.label, playing: cur.playing, nextScenario: handoff?.id, camera: { opening, seek, advanced, blend } })
     if (s.keyframeIndex !== lastKf) {
       lastKf = s.keyframeIndex
       if (s.keyframeIndex >= 0) emit(EVENTS.SCENARIO_KEYFRAME, { index: s.keyframeIndex, kf: keyframesOf(cur.def, cur.variants)[s.keyframeIndex] })
     }
-    // STATE_CHANGED carries the suggested inset. The viewer opts in before activating a second camera.
     return state
   }
 
@@ -335,7 +371,7 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
     return null
   }
 
-  function setScenario(id, variants = {}) {
+  function setScenario(id, variants = {}, autoplay = false) {
     const def = REGISTRY.get(id)
     if (!def) throw new Error(`engine: unknown scenario '${id}'`)
     const leak = exitCurrent()
@@ -343,7 +379,8 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
     cur.def = def
     cur.variants = resolveVariants(def, variants)
     cur.t = 0
-    cur.playing = false
+    handoff = null
+    cur.playing = autoplay
     lastKf = -2
     resetInspection()
     enterCurrent()
@@ -355,6 +392,7 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
 
   function setVariant(key, value) {
     if (!cur.def) return null
+    if (handoff) pause()
     const next = resolveVariants(cur.def, { ...cur.variants, [key]: value })
     const leak = exitCurrent()
     cur.variants = next
@@ -367,6 +405,8 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
   }
 
   function setTime(t) {
+    if (handoff) pause()
+    seeking = true
     cur.t = Math.min(1, Math.max(0, Number(t) || 0))
     return request()
   }
@@ -387,6 +427,7 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
 
   function pause() {
     if (!cur.playing) return
+    handoff = null
     cur.playing = false
     emit(EVENTS.TIME_CHANGED, { t: cur.t, sec: cur.sec, label: state?.clock.label ?? '', playing: false })
   }
@@ -394,9 +435,38 @@ export function createEngine({ env = null, bus = null, ctx = null, settings = nu
   /** Advance playback by wall-clock dtMs (rule 6a); returns true when a new state was evaluated. */
   function tick(dtMs) {
     if (!cur.playing || !cur.def) return false
+    // Advance only from playback. Pausing, seeking or manual navigation
+    // cancels the handoff, with no timer left behind in another scenario.
+    if (handoff) {
+      handoff.remaining -= dtMs
+      if (handoff.remaining > 0) return false
+      const { id, t } = handoff
+      handoff = null
+      if (id) setScenario(id, {}, true)
+      else {
+        cur.t = t
+        evaluateNow()
+      }
+      return true
+    }
     const span = cur.def.playSeconds ?? 45
-    cur.t = Math.min(1, cur.t + (dtMs / 1000 / span) * cur.rate)
-    if (cur.t >= 1) cur.playing = false
+    const next = cur.t + (dtMs / 1000 / span) * cur.rate
+    const count = cur.def.clock.kind === 'stops' ? cur.def.clock.count : 0
+    const boundary = count ? (Math.floor(cur.t * count + 1e-9) + 1) / count : 1
+    if (boundary < 1 && next >= boundary - 1e-9) {
+      // Hold the outgoing caption and camera one nominal frame before the
+      // boundary. The incoming stop owns the exact boundary value.
+      cur.t = Math.max(cur.t, boundary - 1 / (60 * span))
+      handoff = { remaining: SECTION_PAUSE_MS, t: boundary }
+    } else {
+      cur.t = next >= 1 - 1e-9 ? 1 : next
+      if (cur.t >= 1) {
+        const index = SCENARIO_IDS.indexOf(cur.id)
+        const id = index >= 0 && SCENARIO_IDS[index + 1]
+        if (id && REGISTRY.has(id)) handoff = { remaining: SECTION_PAUSE_MS, id }
+        else cur.playing = false
+      }
+    }
     evaluateNow()
     return true
   }

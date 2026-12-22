@@ -130,6 +130,16 @@ export function declutter(cands, { cap = 12, ctxCap = Infinity, bounds, obstacle
         const x = clamp(targetX, bounds.x0, bounds.x1 - k.w)
         const y = clamp(targetY, bounds.y0, bounds.y1 - k.h)
         consider(x, y)
+        // Clamping a diagonal label against the screen shortens its
+        // leader. Slide it along that edge before trying a new slot.
+        if (!slot && x !== targetX) {
+          consider(x, k.ay + radius)
+          consider(x, k.ay - radius - k.h)
+        }
+        if (!slot && y !== targetY) {
+          consider(k.ax + radius, y)
+          consider(k.ax - radius - k.w, y)
+        }
         if (!slot) {
           const desired = { x, y, w: k.w, h: k.h }
           for (const o of [...placed, ...obstacles]) {
@@ -285,7 +295,7 @@ const CELL_SC_SLACK_MM = 0.001
 const DOT_RIM = 5.5 // px: a leader starts at the rim of its anchor dot (8 px dot + 1.5 px ring), not under it
 const ALT_TESTS = 8 // nearest-instance fallback: visibility tests on the instances nearest the screen centre
 /** QC UX-8: labels that lost the chip competition keep a bare dot only up to this many in the main view (the
- * highest-priority ones); the magnifier inset shows dots of highlighted labels only. */
+ * highest-priority ones). */
 export const MAX_BARE_DOTS = 5
 /** QC UX-8: in a scenario's own view the lesson's labels (highlighted / §3.4 scenario labels) take the chips; other
  * labels get at most this many, and none while two or more highlighted chips are already on screen. */
@@ -356,7 +366,6 @@ export function createLabels(ctx) {
   let dirty = true
   let stateVersion = 0
   let shownMain = []
-  let shownAll = []
   let obstacles = []
   let obstaclesAt = -1e9
   // Only the last frame of each viewport is retained.
@@ -367,7 +376,6 @@ export function createLabels(ctx) {
   const warned = new Set()
   const tmp = new Vector3()
   const camPosMain = new Vector3()
-  const camPosMag = new Vector3()
   layer.setAttribute('role', 'group')
   layer.setAttribute('aria-label', 'Structure labels')
 
@@ -642,8 +650,8 @@ export function createLabels(ctx) {
     },
     /** ids of the chips shown after declutter in the main view (LEAD RESOLUTION LR-5) */
     visible: () => [...shownMain],
-    /** ids of all chips shown (main view + magnifier) */
-    visibleAll: () => [...shownAll],
+    /** ids of all chips shown (main view) */
+    visibleAll: () => [...shownMain],
     highlights: () => [...highlights],
   }
 
@@ -1169,9 +1177,7 @@ export function createLabels(ctx) {
   }
 
   // ---- layout obstacles (UI panels the chips must not sit under) -------------------------------
-  // 'magnifier-toggle' is listed apart from 'magnifier': in the bottom-sheet layout it hangs below the frame;
-  // 'magnifier-reopen' (the "Show magnifier" button left where a closed inset was) is a control too (FF-6)
-  const OBSTACLE_IDS = ['topbar', 'chapters', 'panel-right', 'info-card', 'gauges', 'variant-controls', 'panel-left', 'timeline', 'scalebar', 'presets', 'magnifier', 'magnifier-toggle', 'magnifier-reopen', 'notice-truescale', 'notice-he', 'coach', 'sheet', 'refs-panel', 'structure-index', 'help']
+  const OBSTACLE_IDS = ['topbar', 'chapters', 'panel-right', 'info-card', 'gauges', 'variant-controls', 'panel-left', 'info-caption', 'timeline', 'scalebar', 'presets', 'notice-he', 'coach', 'sheet', 'refs-panel', 'structure-index', 'help']
   function refreshObstacles(base) {
     obstacles = []
     for (const el of [...OBSTACLE_IDS.map(byId), document.querySelector('#more-menu[open] .menu-list')]) {
@@ -1224,28 +1230,27 @@ export function createLabels(ctx) {
     const state = ctx.state
     const settings = ctx.settings ?? {}
     const cap = chipCap({ tier: ctx.tier, width: base.width })
-    const vpMag = ctx.viewports.magnifier
-    const magOn = !!(vpMag?.active && vpMag.rect)
     const aspect = vpMain.rect.w / Math.max(1, vpMain.rect.h)
     const Hmain = Math.min(vpMain.H, vpMain.H * aspect) // portrait phones: the narrower visible extent (LR-11)
-    const Hmag = magOn ? Math.min(vpMag.H, vpMag.H * (vpMag.rect.w / Math.max(1, vpMag.rect.h))) : 0
     // while the camera is at the scenario's view (no user move, H within x1.6 of the keyframe's H), only highlighted
     // labels take chips; a zoom away from it (wheel, preset, __skin.view, flight) counts as exploring
-    const autoH = state?.view?.H ?? (vpMain.rect.w < vpMain.rect.h ? vpMain.H : 20)
+    // The camera fits a minimum width on portrait displays. A fitted
+    // close-up still belongs to the tour, even when it needs more height.
+    const H = state?.view?.H ?? (aspect < 1 ? vpMain.H : 20)
+    const autoH = aspect < 1 ? Math.max(H, (state?.view?.minWidth ?? 0) / aspect) : H
     const away = Math.abs(Math.log(vpMain.H / autoH)) > Math.log(1.6)
-    const scenarioView = !exploring && !away // the camera is where the scenario put it
+    const following = settings.autoCamera !== false && ctx.engine?.current?.playing
+    const scenarioView = !exploring && (!away || following)
     const viewMain = { viewport: 'main', target: vpMain.target, H: vpMain.H }
-    const viewMag = magOn ? { viewport: 'magnifier', target: vpMag.target, H: vpMag.H } : null
     const candMain = []
-    const candMag = []
+    // Leave room for a small pan when choosing between repeated structures.
+    // The tabled instance and a retained alternate can both be near clipping.
+    const r = vpMain.rect
+    const nearEdge = ({ ax, ay }) => Math.min(ax - offX - r.x, offX + r.x + r.w - ax,
+      ay - offY - r.y, offY + r.y + r.h - ay) < 22
     let pendingNull = false
     vpMain.camera.updateMatrixWorld()
     camPosMain.setFromMatrixPosition(vpMain.camera.matrixWorld)
-    if (magOn) {
-      vpMag.camera.updateMatrixWorld()
-      camPosMag.setFromMatrixPosition(vpMag.camera.matrixWorld)
-    }
-
     for (const e of entries.values()) {
       e.next = null
       const d = e.def
@@ -1257,20 +1262,18 @@ export function createLabels(ctx) {
       // scenario highlights it, so a wound at 5 h is never labelled "Scar" (INTEGRATION, SPEC-ERRATA INT-12)
       if (!hl && Object.prototype.hasOwnProperty.call(SCENARIO_LABELS, e.id)) continue
       let opMain = bandOpacity(Hmain, d.minH, d.maxH)
-      const opMag = magOn ? bandOpacity(Hmag, d.minH, d.maxH) : 0
-      let vpId = 'main'
-      if (opMain < 0.15 && opMag >= 0.15) vpId = 'magnifier'
-      else if (opMain < 0.15) {
+      const vpId = 'main'
+      if (opMain < 0.15) {
         // (FF-V2) ... in the scenario's own view; once the user explores to a zoom outside the label's band (the
         // Cell preset from stop 1) a scenario highlight no longer forces it ("Hair shaft" pinned on a 25 um field)
         if (!hl || !(scenarioView || e.manual || selected === e.id)) continue
         opMain = 1 // a highlighted label always shows in the main view (scenario asked for it)
       }
-      const vp = vpId === 'main' ? vpMain : vpMag
-      const camPos = vpId === 'main' ? camPosMain : camPosMag
+      const vp = vpMain
+      const camPos = camPosMain
       const last = placements.get(e.id)
       const prev = last?.viewport === vpId && Math.abs(Math.log(last.H / vp.H)) < 0.25 ? last : null
-      const p0 = resolve(e, vpId, vpId === 'main' ? viewMain : viewMag)
+      const p0 = resolve(e, vpId, viewMain)
       // a cell / loop anchor may resolve once its bricks stream in; named anchors change only with the state
       const dynRef = typeof d.anchor === 'function' || /^(brick|loop):/.test(d.anchor)
       // Reproject the same instance as long as it remains visible. Always
@@ -1281,15 +1284,15 @@ export function createLabels(ctx) {
         if (q) {
           const v = visibility(e, adjustAnchor(e, prev.altRef, q), null, camPos, display, hl, prev.altRef)
           const scr = v.vis === 'show' && project(v.p, vp.camera, vp.rect, offX, offY)
-          if (scr && (vpId !== 'main' || !underObstacle(scr.ax, scr.ay))) pl = { ...scr, ...v, ref: prev.altRef }
+          if (scr && !underObstacle(scr.ax, scr.ay)) pl = { ...scr, ...v, ref: prev.altRef }
         }
       }
       e.altUsed = !!pl
-      if (!pl && p0) pl = placeAnchor(e, p0, vp, camPos, display, hl, offX, offY, aspect, vpId === 'main', prev)
+      if (!pl && p0) pl = placeAnchor(e, p0, vp, camPos, display, hl, offX, offY, aspect, true, prev)
       // a structure with many instances (follicles, glands, vessels) whose tabled instance is not visible here is
       // labelled at its nearest visible instance (data/labels.js `alt`; e.g. F00's bulb lies outside the block)
-      if ((!pl || pl.vis !== 'show') && d.alt) {
-        const a = bestAlt(e, vp, camPos, display, hl, offX, offY, vpId === 'main')
+      if (d.alt && (!pl || pl.vis !== 'show' || nearEdge(pl))) {
+        const a = bestAlt(e, vp, camPos, display, hl, offX, offY, true)
         if (a && (!pl || a.vis === 'show')) {
           pl = a
           e.altUsed = true
@@ -1297,7 +1300,7 @@ export function createLabels(ctx) {
       }
       // a cell label whose nearest instance is buried moves to the nearest exposed live instance of that kind
       if ((!pl || pl.vis !== 'show') && d.kind === 'cell' && typeof d.anchor === 'string' && d.anchor.startsWith('brick:')) {
-        const a = bestCell(e, vp, vpId === 'main' ? viewMain : viewMag, camPos, display, hl, offX, offY, vpId === 'main')
+        const a = bestCell(e, vp, viewMain, camPos, display, hl, offX, offY, true)
         if (a) pl = a
       }
       if (!pl) {
@@ -1309,12 +1312,12 @@ export function createLabels(ctx) {
       if (d.nudgeUm && pl.vis === 'show') {
         const q = nudged(pl.p, d.nudgeUm, vp.camera)
         const s2 = project(q, vp.camera, vp.rect, offX, offY)
-        if (s2 && (vpId !== 'main' || !underObstacle(s2.ax, s2.ay))) pl = { ...pl, p: q, ax: s2.ax, ay: s2.ay }
+        if (s2 && (!underObstacle(s2.ax, s2.ay))) pl = { ...pl, p: q, ax: s2.ax, ay: s2.ay }
       }
       e.world = pl.p
       e.worldRef = pl.ref ?? (typeof d.anchor === 'string' ? d.anchor : null)
       const { ax, ay, vis } = pl
-      const op = vpId === 'main' ? (hl ? 1 : opMain) : hl ? 1 : opMag
+      const op = hl ? 1 : opMain
       if (op < 0.15) continue
       if (!e.measured || e.measuredHl !== hl) {
         e.els.chip.classList.toggle('hl', hl)
@@ -1323,44 +1326,26 @@ export function createLabels(ctx) {
       const cand = { id: e.id, ax, ay, w: e.w, h: e.h, priority: d.priority, highlighted: hl, chip: true, context: !hl, op, ghost: vis === 'ghost' }
       // (FF-V7) at cell zooms a cell is 100+ px wide and the 22 px leader set the chip on the cell it names (stop 10:
       // the Melanocyte chip covered the melanocyte): the leader of a cell label grows to ~4 um on screen, 22-48 px
-      if (vpId === 'main' && d.kind === 'cell' && vp.mmPerPx > 0) cand.gap = Math.min(48, Math.max(22, 0.004 / vp.mmPerPx))
+      if (d.kind === 'cell' && vp.mmPerPx > 0) cand.gap = Math.min(48, Math.max(22, 0.004 / vp.mmPerPx))
       cand.inset = e.inset
       cand.viewport = vpId
       cand.H = vp.H
       if (prev) cand.previous = prev
       e.next = cand
-      ;(vpId === 'main' ? candMain : candMag).push(cand)
+      candMain.push(cand)
     }
 
     // QC UX-8: in the scenario's own view the lesson's labels take the chips: context labels get none while two or
     // more highlighted labels are on screen (the default tour view shows exactly its stop-1 highlights), else at
     // most CONTEXT_CHIPS; once the user explores, every label in band competes up to the cap
-    const hlMag = candMag.filter((c) => c.highlighted).length
     const hlMain = candMain.filter((c) => c.highlighted).length
     const ctxMain = scenarioView ? (hlMain >= 2 ? 0 : CONTEXT_CHIPS) : Infinity
-    const ctxMag = scenarioView ? 0 : 2
     const bounds = { x0: 4, y0: 4, x1: base.width - 4, y1: base.height - 4 }
     const centre = blockCentre(offX, offY) ?? { x: base.width / 2, y: base.height / 2 }
     // chips also keep off every other label's anchor dot
     const dotObs = (list, context) => list.filter((k) => context || k.highlighted).map((k) => ({ x: k.ax - 6, y: k.ay - 6, w: 12, h: 12, id: k.id }))
-    // highlighted labels in the inset keep their chips ahead of the main view's unhighlighted ones (same total cap)
-    const capMain = Math.max(candMain.filter((c) => c.highlighted).length, cap - Math.min(4, hlMag))
-    const resMain = declutter(candMain, { cap: Math.min(cap, capMain), ctxCap: ctxMain, bounds, obstacles: obstacles.concat(dotObs(candMain, ctxMain)), centre })
-    const nMain = resMain.filter((r) => r.placed).length
-    let resMag = []
-    if (candMag.length && magOn) {
-      const r = vpMag.rect
-      const mb = { x0: offX + r.x + 2, y0: offY + r.y + 2, x1: offX + r.x + r.w - 2, y1: offY + r.y + r.h - 2 }
-      const badge = byId('magnifier-badge')
-      const mobs = []
-      for (const el of [badge, byId('magnifier-he'), byId('magnifier-scalebar'), byId('magnifier-close'), byId('magnifier-toggle')]) {
-        if (!el || el.hidden || el.offsetParent === null) continue
-        const b = el.getBoundingClientRect()
-        mobs.push({ x: b.left - base.left, y: b.top - base.top, w: b.width, h: b.height })
-      }
-      resMag = declutter(candMag, { cap: Math.max(0, Math.min(4, cap - nMain)), ctxCap: ctxMag, bounds: mb, obstacles: mobs.concat(dotObs(candMag, ctxMag)) })
-    }
-    render(resMain, resMag, scenarioView)
+    const resMain = declutter(candMain, { cap, ctxCap: ctxMain, bounds, obstacles: obstacles.concat(dotObs(candMain, ctxMain)), centre })
+    render(resMain, scenarioView)
     // An absent cell stays absent once streaming has finished. Camera and
     // tissue changes already mark the overlay dirty, even in frozen views.
     if (pendingNull && ctx.frozen) dirty = !ctx.micro?.idle?.()
@@ -1546,28 +1531,23 @@ export function createLabels(ctx) {
     return { x: offX + vp.rect.x + ((tmp.x + 1) / 2) * vp.rect.w, y: offY + vp.rect.y + ((1 - tmp.y) / 2) * vp.rect.h }
   }
 
-  function render(resMain, resMag, scenarioView) {
+  function render(resMain, scenarioView) {
     placements = new Map()
     const dotIds = new Map()
     shownMain = []
-    shownAll = []
     // QC UX-8: bare dots (labels that got no chip) only for the MAX_BARE_DOTS highest-ranked labels in the main view
-    // and for highlighted labels in the inset; the rest of the dots are not drawn at all
     let bare = 0
-    for (const [list, main] of [[resMain, true], [resMag, false]]) {
-      for (const r of list) {
-        if (!r.placed) {
-          const hl = entries.get(r.id)?.next?.highlighted
-          if (!hl && (scenarioView || !main || bare >= MAX_BARE_DOTS)) continue
-          if (!hl) bare++
-        }
-        dotIds.set(r.id, r)
-        if (r.placed) {
-          const e = entries.get(r.id)
-          placements.set(r.id, { ...r, rank: placements.size, viewport: e.next.viewport, H: e.next.H, face: e.drawFace, altRef: e.altUsed ? e.worldRef : null })
-          shownAll.push(r.id)
-          if (main) shownMain.push(r.id)
-        }
+    for (const r of resMain) {
+      if (!r.placed) {
+        const hl = entries.get(r.id)?.next?.highlighted
+        if (!hl && (scenarioView || bare >= MAX_BARE_DOTS)) continue
+        if (!hl) bare++
+      }
+      dotIds.set(r.id, r)
+      if (r.placed) {
+        const e = entries.get(r.id)
+        placements.set(r.id, { ...r, rank: placements.size, viewport: e.next.viewport, H: e.next.H, face: e.drawFace, altRef: e.altUsed ? e.worldRef : null })
+        shownMain.push(r.id)
       }
     }
     for (const e of entries.values()) {
@@ -1637,9 +1617,8 @@ export function createLabels(ctx) {
     dirty = true
   })
   ctx.bus.on(EVENTS.VIEW_CHANGED, () => (dirty = true))
-  ctx.bus.on(EVENTS.MAGNIFIER_RECT, () => {
-    obstaclesAt = -1e9
-    dirty = true
+  ctx.bus.on(EVENTS.TIME_SET, () => {
+    if (ctx.settings?.autoCamera !== false) exploring = false
   })
   ctx.bus.on(EVENTS.SCENARIO_CHANGED, () => {
     exploring = false
@@ -1680,7 +1659,7 @@ export function createLabels(ctx) {
   const roleOf = (fid) => ctx.layout?.follicles?.find((f) => f.id === fid)?.role ?? null
 
   function pickToLabel(hit) {
-    const vp = hit?.viewport === 'magnifier' ? ctx.viewports.magnifier : ctx.viewports.main
+    const vp = ctx.viewports.main
     return labelForPick(hit, { H: vp?.H ?? 20, has: (id) => entries.has(id), kindOf, roleOf })
   }
 

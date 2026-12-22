@@ -38,4 +38,12 @@ for (let x = 550; x <= 610; x++) {
   if (prev) assert.ok(Math.hypot(a.x - prev.x, a.y - prev.y) <= 4)
   prev = a
 }
+// A diagonal leader shortens as a phone label reaches the left edge.
+// Keep the label on this edge instead of re-centring it under the pin.
+last.set('pore', { ax: 110, ay: 336, x: 4, y: 351.5 })
+const [pore] = frame([{ ...label('pore', 108, 337), w: 96, h: 44 }], {
+  bounds: { x0: 4, y0: 4, x1: 386, y1: 570 },
+})
+assert.equal(pore.x, 4)
+assert.ok(Math.abs(pore.y - 351.5) < 10)
 console.log('Label motion, priority, panel clearance and collision checks passed')

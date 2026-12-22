@@ -62,8 +62,8 @@ export function cutFaceDir(variants, lift = 0.35, skew = 0.3) {
   return isAlong(variants) ? unit([-1, -skew, lift]) : unit([-skew, -1, lift])
 }
 
-export function view(target, dir, H) {
-  return { target, dir: unit(dir), H }
+export function view(target, dir, H, minWidth) {
+  return { target, dir: unit(dir), H, ...(minWidth ? { minWidth } : {}) }
 }
 
 /** Default whole-block view (§1.5). */

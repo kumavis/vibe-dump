@@ -1857,20 +1857,21 @@ Lifecycle rules:
    the same pipeline minus `pose` and events.
 3. `applyKeyframeMeta`: caption/highlights/view/magnifier/overrides of the last keyframe with `kf.sec <= sec`
    (at exactly `kf.sec` the new keyframe applies). Before the first keyframe: empty caption, no overrides.
-4. Camera: on `play`, crossing a keyframe with a `view` triggers `flyTo` unless the user interacted with the
-   camera in the last 5 s or auto-camera is off. Scrubbing a continuous clock never flies; it updates the
-   magnifier. **Exception (`stops` clocks, the anatomy tour):** the camera pose is a pure function of `sec`:
-   during the first 25 % of stop k it interpolates from stop k-1's view to stop k's view (log d, slerp), then
-   holds; so scrubbing backward "flies back" deterministically and `getState()`/screenshots stay reproducible.
-   User interaction within 5 s suspends this until the next stop change.
+4. In continuous scenarios the main camera approaches each keyframe during the last half of the preceding
+   interval, for up to 3.8 seconds of normal-speed playback. Seeking samples that same path immediately.
+   The Anatomy tour uses the first quarter of each stop for arrival (3/8 at stops 9–12), then holds or
+   swings gently before returning to the authored pose. Reduced motion lands directly on each subject.
+   Manual camera input suspends automatic flights for at least five seconds. Auto camera can be turned off.
+   The viewer has one camera. Legacy magnifier coordinates remain available to rendering tests and detail pins.
 5. Changing scenario: `old.exit(ctx)` -> assert `ctx.scenarioLayer` is empty and all pins/labels/anchors were
    released (dev error otherwise) -> `new.enter(ctx, variants)` -> evaluate at t = 0. Changing a variant:
    `exit` + `enter` + re-evaluate at the **same normalised t** (the clock may change with the variant).
    Switching back to the previous variant MUST reproduce the identical state (checked by WP1 acceptance 4).
 6. Scenario props in `ctx.scenarioLayer` MUST be posed only in `pose` (from `state` and `sec`, never from
    wall time or previous pose), true-scale, and disposed in `exit`. Props go on `layers` 4 (§5.6).
-6a. Playback is owned by the engine (WP1): `t += dtWall / playSeconds * rate`, clamped at 1 (then pauses).
-   `dtWall` is wall-clock, so SwiftShader at 4 fps still finishes in `playSeconds`. `__skin.freeze(true)`
+6a. Playback uses `t += dtWall / playSeconds * rate`, clamped at 1. At each Anatomy stop and scenario end,
+   the engine holds for two seconds before continuing to the next section. The last scenario ends playback.
+   `dtWall` is wall-clock, with holds excluded from `playSeconds`. `__skin.freeze(true)`
    pauses, zeroes `animT` and completes brick fades.
 6b. Anything that should loop on wall-clock time (tour stop 6 goosebumps, ambient particle motion) is driven
    by `animT` in the renderer from a declarative state field (`hair.apmAmbient`, particle emitters), never by
@@ -1911,13 +1912,12 @@ Lifecycle rules:
 
 `#app`, `#canvas-host` (WebGL canvas parent, full bleed), `#boot` (removed when ready), `#topbar`,
 `#mode-tabs` (buttons `[data-mode=anatomy|care|conditions|cuts]`), `#scenario-list` (buttons
-`[data-scenario=<id>]`), `#variant-controls`, `#info-card` (`#info-title`, `#info-caption`, `#info-more`,
+`[data-scenario=<id>]`), `#variant-controls`, `#info-caption` (subtitle above playback), `#info-card` (`#info-title`, `#info-more`,
 `#info-caveats`, `#info-sources`), `#timeline` (`#play`, `#scrub` input[type=range] 0..1000, `#clock`, `#ticks`,
 `#phase-bands`), `#gauges`, `#scalebar` (`#scalebar-bar`, `#scalebar-label`, `#fov`), `#labels`, `#leaders`
 (svg), `#presets` (buttons `[data-preset=block|surface|layers|epidermis|cell]`), `#layers-panel`,
 `#toggle-glass`, `#toggle-microtome`, `#microtome-slider`, `#toggle-palette`, `#hypodermis-slider`,
-`#toggle-rare`, `#magnifier` (`#magnifier-view` rect used by the renderer viewport, `#magnifier-badge`,
-`#magnifier-scalebar`), `#notice-truescale`, `#refs-button`, `#refs-panel`, `#structure-index`, `#live`
+`#toggle-rare`, `#refs-button`, `#refs-panel`, `#structure-index`, `#live`
 (aria-live polite), `#estimate-badge` template, `#toggle-autocam` (auto-camera on/off, §5.10 rule 4; default
 on), `#gl-lost` (hidden; WP1 un-hides it on context loss and fills `#gl-lost-reload`).
 Layout per render-tech §9 (desktop side panels 220 px, timeline 56 px; mobile bottom sheet). Anatomy mode:
@@ -2540,7 +2540,7 @@ Skin structure and thickness
 | grice2009 | Grice et al. 2009. Science. (skin microbiome; volar forearm dry site) | knowledge |
 | lambers2006 | Lambers et al. 2006. Int J Cosmet Sci. (skin surface pH) | knowledge |
 | pinnagoda1990 | Pinnagoda et al. 1990. (TEWL measurement guidelines) | knowledge |
-| rawlings2004 | Rawlings, Harding. 2004. Dermatol Ther. (moisturisation and NMF) | knowledge |
+| rawlings2004 | Rawlings, Harding. 2004. Dermatol Ther. (moisturisation and NMF) | web |
 
 Vessels, nerves, receptors, adnexa, hair
 
@@ -2564,7 +2564,7 @@ Vessels, nerves, receptors, adnexa, hair
 | pare2003 | Paré et al. 2003. (Ruffini endings scarce in human glabrous skin) | knowledge |
 | taylor2013 | Taylor NAS, Machado-Moreira CA. 2013. Extreme Physiol Med. (regional sweat gland density) | web |
 | sato1989 | Sato et al. 1989. (eccrine gland structure and function) | knowledge |
-| rittie2013 | Rittié et al. 2013. (eccrine glands in human re-epithelialisation) | knowledge |
+| rittie2013 | Rittié et al. 2013. (eccrine glands in human re-epithelialisation) | web |
 | otberg2004 | Otberg N et al. 2004. J Invest Dermatol 122:14-19. | web (secondary) |
 | jonsson2017 | Jönsson EH et al. 2017. Sci Rep 7. doi 10.1038/s41598-017-02308-9 | knowledge |
 | seago1985 | Seago SV, Ebling FJ. 1985. Br J Dermatol 113:9-16. | web |
@@ -2587,7 +2587,7 @@ Skin care, UV
 
 | id | cite | verified |
 |---|---|---|
-| ananthapadmanabhan2004 | Ananthapadmanabhan et al. 2004. (cleanser-skin interactions) | knowledge |
+| ananthapadmanabhan2004 | Ananthapadmanabhan et al. 2004. (cleanser-skin interactions) | web |
 | hachem2003 | Hachem et al. 2003. (pH and barrier) | knowledge |
 | warner2003 | Warner et al. 2003. (water-induced SC disruption) | knowledge |
 | menon1992 | Menon et al. 1992. (lamellar body secretion after barrier insult) | knowledge |
@@ -2601,27 +2601,27 @@ Skin care, UV
 | anderson1981 | Anderson, Parrish. 1981. J Invest Dermatol. (optics of human skin) | knowledge |
 | bruls1984 | Bruls et al. 1984. (epidermal UV transmission) | knowledge |
 | meinhardt2008 | Meinhardt et al. 2008. (UV transmission of epidermis) | knowledge |
-| mouret2006 | Mouret et al. 2006. (CPD in human skin) | knowledge |
+| mouret2006 | Mouret et al. 2006. (CPD in human skin) | web |
 | bykov1999 | Bykov et al. 1999. (in-vivo repair of CPD and 6-4PP) | knowledge |
 | premi2015 | Premi et al. 2015. (dark CPDs, chemiexcitation) | knowledge |
 | schreier2007 | Schreier et al. 2007. Science. (picosecond CPD formation) | knowledge |
 | cui2007 | Cui et al. 2007. Cell. (p53-POMC tanning) | knowledge |
 | sheehan1998 | Sheehan et al. 1998. J Invest Dermatol. (tan protection) | knowledge |
 | harrison2002 | Harrison, Young. 2002. (MED and skin type) | knowledge |
-| faurschou2007 | Faurschou, Wulf. 2007. Br J Dermatol 156:716. | knowledge |
+| faurschou2007 | Faurschou, Wulf. 2007. Br J Dermatol 156:716. | web |
 | bechthomsen1992 | Bech-Thomsen, Wulf. 1992. (sunscreen use amount) | knowledge |
 | autier2001 | Autier et al. 2001. (sunscreen use amount) | knowledge |
 | cole2016 | Cole et al. 2016. (ZnO/TiO2 absorb ~95 %) | knowledge |
 | matta2019 | Matta et al. 2019/2020. JAMA. (systemic absorption of filters) | knowledge |
 | green1999 | Green et al. 1999. Lancet. (Nambour trial, SCC) | knowledge |
 | green2011 | Green et al. 2011. J Clin Oncol 29:257. (melanoma) | web |
-| hughes2013 | Hughes et al. 2013. (sunscreen and photoageing) | knowledge |
+| hughes2013 | Hughes et al. 2013. (sunscreen and photoageing) | web |
 | kang1995 | Kang et al. 1995. (retinol vs retinoic acid) | knowledge |
 | weiss1988 | Weiss et al. 1988. (topical tretinoin photoageing) | knowledge |
-| griffiths1993 | Griffiths et al. 1993. N Engl J Med. (collagen I formation +80 %) | knowledge |
+| griffiths1993 | Griffiths et al. 1993. N Engl J Med. (collagen I formation +80 %) | web |
 | kafi2007 | Kafi et al. 2007. (retinol 0.4 %, upper inner arm) | knowledge |
 | fisher1996 | Fisher et al. 1996. Nature. (UV, MMPs, retinoic acid) | knowledge |
-| fisher1997 | Fisher et al. 1997. N Engl J Med. (photoageing pathophysiology) | knowledge |
+| fisher1997 | Fisher et al. 1997. N Engl J Med. (photoageing pathophysiology) | web |
 | varani2006 | Varani et al. 2006. (fibroblast collapse in aged skin) | knowledge |
 | ditre1996 | Ditre et al. 1996. (alpha-hydroxy acids) | knowledge |
 | kaidbey2003 | Kaidbey et al. 2003. (glycolic acid and UV sensitivity) | knowledge |
@@ -2638,12 +2638,12 @@ Diseases
 | palmer2006 | Palmer et al. 2006. Nat Genet. (filaggrin) | knowledge |
 | totte2016 | Totté et al. 2016. Br J Dermatol 175:687-695. | web |
 | leyden1974 | Leyden, Marples, Kligman. 1974. Br J Dermatol. | knowledge |
-| lowes2007 | Lowes, Bowcock, Krueger. 2007. Nature. (psoriasis) | knowledge |
+| lowes2007 | Lowes, Bowcock, Krueger. 2007. Nature. (psoriasis) | web |
 | criscione2009 | Criscione et al. 2009. Cancer. (AK progression) | knowledge |
 | werner2013 | Werner et al. 2013. Br J Dermatol. (AK regression) | knowledge |
 | brantsch2008 | Brantsch et al. 2008. Lancet Oncol. (SCC thickness and metastasis) | knowledge |
 | schmults2013 | Schmults et al. 2013. (SCC outcomes) | knowledge |
-| gershenwald2017 | Gershenwald et al. 2017. CA Cancer J Clin. (AJCC 8th melanoma) | knowledge |
+| gershenwald2017 | Gershenwald et al. 2017. CA Cancer J Clin. (AJCC 8th melanoma) | web |
 | pampena2017 | Pampena et al. 2017. J Am Acad Dermatol. (naevus-associated melanoma) | knowledge |
 | tsao2003 | Tsao et al. 2003. Arch Dermatol. (naevus transformation risk) | knowledge |
 | abbasi2004 | Abbasi et al. 2004. JAMA. (ABCDE) | knowledge |
@@ -2658,7 +2658,7 @@ Wounds
 | singer1999 | Singer, Clark. 1999. N Engl J Med. (cutaneous wound healing) | knowledge |
 | gurtner2008 | Gurtner et al. 2008. Nature. (wound repair and regeneration) | knowledge |
 | martin1997 | Martin. 1997. Science. (wound healing) | knowledge |
-| winter1962 | Winter. 1962. Nature. (moist healing, pig) | knowledge |
+| winter1962 | Winter. 1962. Nature. (moist healing, pig) | web |
 | hinman1963 | Hinman, Maibach. 1963. Nature. (moist healing, human) | knowledge |
 | field1994 | Field, Kerstein. 1994. (moist wound healing) | knowledge |
 | robson1973 | Robson et al. 1973. (10^5 organisms/g) | knowledge |

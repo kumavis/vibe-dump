@@ -262,24 +262,28 @@ function keyframes(variants) {
   const { sutured, infected, hypertrophic } = flags(variants)
   const main = view(cutFaceRef(variants, PATH_COORD, 2.0), cutFaceDir(variants, 0.5, 0.45), 9)
   const top = view(cutFaceRef(variants, PATH_COORD, 0.3), cutFaceDir(variants, 1.0, 0.6), 7)
+  // Look down the length of the seam so both stitches fit even in portrait.
+  const stitchLine = isAlong(variants) ? [0, PATH_COORD, 0] : [PATH_COORD, 0, 0]
+  const sutures = view(stitchLine, cutFaceDir(variants, 1.4, 0.17), 6.6, 6.8)
+  const margin = view(cutFaceRef(variants, PATH_COORD, 0.66, -0.44 * gapeMmOf(variants)), cutFaceDir(variants, 0.3, 0.12), 1.9, 1.5)
   const cells = (d, H) => view(cutFaceRef(variants, PATH_COORD, d), cutFaceDir(variants, 0.25, 0.2), H)
   const infection = 'Infection: bacteria and dead neutrophils stall healing.'
   const kfs = [
     { sec: 0, label: '0 s', caption: 'Through all 1.2 mm of dermis into the fat; the edges spring apart.', view: main, magnifier: cells(1.25, 0.6), highlights: ['dermis', 'hypodermis', 'sup-plexus', 'deep-plexus', 'rstl'] },
     { sec: T.s5, label: '5 s', caption: 'Steady, not spurting: these are small vessels, not a named artery.', highlights: ['deep-plexus', 'vein'] },
-    { sec: T.m3, label: '3 min', caption: 'Pressure, vessel spasm and platelets slow the bleeding.', magnifier: cells(0.6, 0.2), highlights: ['clot'] },
+    { sec: T.m3, label: '3 min', caption: 'Pressure, vessel spasm and platelets slow the bleeding.', view: margin, magnifier: cells(0.6, 0.2), highlights: ['clot'] },
     { sec: T.m10, label: '10 min', caption: 'A clot of fibrin and red cells plugs the wound.', highlights: ['clot'] },
-    { sec: T.h1, label: '1 h', caption: sutured ? 'Stitches bring the edges together.' : 'Left open, the gap must fill from below.', view: top, highlights: sutured ? ['suture'] : ['clot'] },
-    { sec: T.h24, label: '24 h', caption: sutured ? 'Neutrophils flood the margins; the edges redden and swell.' : 'The plug dries into a dark scab; neutrophils flood the margins.', magnifier: cells(0.5, 0.25), highlights: ['macrophage'] },
+    { sec: T.h1, label: '1 h', caption: sutured ? 'Stitches bring the edges together.' : 'Left open, the gap must fill from below.', view: sutured ? sutures : top, highlights: sutured ? ['suture'] : ['clot'] },
+    { sec: T.h24, label: '24 h', caption: sutured ? 'Neutrophils flood the margins; the edges redden and swell.' : 'The plug dries into a dark scab; neutrophils flood the margins.', view: cells(0.45, sutured ? 1.85 : 4.8), magnifier: cells(0.5, 0.25), highlights: ['macrophage'] },
     { sec: T.d3, label: '3 d', caption: infected ? infection : 'Macrophages clear debris and spent neutrophils.', highlights: sutured ? ['macrophage', 'epithelial-tongue'] : ['macrophage'] },
-    { sec: T.d5, label: '5 d', caption: infected ? infection : sutured ? 'Fibroblasts and new vessels fill the sealed seam.' : 'Beefy red granulation tissue fills from the base.', view: main, magnifier: cells(0.5, 0.6), highlights: sutured ? ['fibroblast'] : ['granulation'] },
-    { sec: T.d8, label: '8 d', caption: sutured ? 'Stitches out: the wound holds only about 5 % of normal strength.' : 'Myofibroblasts pull the edges in while the bed fills.', highlights: sutured ? ['collagen'] : ['myofibroblast', 'epithelial-tongue'] },
-    { sec: T.d21, label: '21 d', caption: sutured ? 'A raised red line: collagen is still being laid down.' : 'The scab is shed over new epidermis; the scar is still red.', highlights: ['collagen'] },
-    { sec: T.d90, label: '90 d', caption: 'Three months: about 70 % of original strength.', highlights: ['scar'] },
+    { sec: T.d5, label: '5 d', caption: infected ? infection : sutured ? 'Fibroblasts and new vessels fill the sealed seam.' : 'Beefy red granulation tissue fills from the base.', view: cells(0.6, sutured ? 3.2 : 5.8), magnifier: cells(0.5, 0.6), highlights: sutured ? ['fibroblast'] : ['granulation'] },
+    { sec: T.d8, label: '8 d', caption: sutured ? 'Stitches out: the wound holds only about 5 % of normal strength.' : 'Myofibroblasts pull the edges in while the bed fills.', view: cells(0.55, sutured ? 3.2 : 5.8), highlights: sutured ? ['collagen'] : ['myofibroblast', 'epithelial-tongue'] },
+    { sec: T.d21, label: '21 d', caption: sutured ? 'A raised red line: collagen is still being laid down.' : 'The scab is shed over new epidermis; the scar is still red.', view: cells(0.35, sutured ? 2.35 : 3.6), highlights: ['collagen'] },
+    { sec: T.d90, label: '90 d', caption: 'Three months: about 70 % of original strength.', view: cells(0.55, 3.8), highlights: ['scar'] },
     { sec: T.d365, label: '365 d', caption: 'A scar has no hair, glands or papillae, and stays weaker.', view: top, magnifier: cells(0.3, 0.6), highlights: ['scar', 'hair-terminal'] },
   ]
-  if (infected) kfs.push({ sec: T.d2, label: '2 d', caption: infection, view: top, highlights: ['clot'] })
-  if (hypertrophic) kfs.push({ sec: T.w6, label: '6 wk', caption: 'Under tension the scar overgrows, but stays within the wound.', view: top, highlights: ['scar', 'myofibroblast'] })
+  if (infected) kfs.push({ sec: T.d2, label: '2 d', caption: infection, highlights: ['clot'] })
+  if (hypertrophic) kfs.push({ sec: T.w6, label: '6 wk', caption: 'Under tension the scar overgrows, but stays within the wound.', view: cells(0.55, 3.8), highlights: ['scar', 'myofibroblast'] })
   return kfs.sort((a, b) => a.sec - b.sec)
 }
 

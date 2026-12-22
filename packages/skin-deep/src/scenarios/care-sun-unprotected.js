@@ -8,7 +8,7 @@ import { MIN, HOUR, DAY } from '../core/timeline-math.js'
 import { PARTICLE } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
 import {
-  trk, setFields, gauge, emitter, surfaceRegion, view, DIRS, EPIDERMIS_MAG, scLayersFor,
+  trk, setFields, gauge, emitter, surfaceRegion, view, DIRS, EPIDERMIS_MAG, CARE_SECTION, scLayersFor,
   SUN_EXPOSURE_SEC, sedPerSec, medOf, cpdRemaining, pp64Remaining, sunErythemaAt, sunSunburnAt,
   registerLabels, pinRefs, releaseAll, UV_LEGEND,
 } from './care-shared.js'
@@ -83,6 +83,11 @@ function update(state, sec) {
   )
 }
 
+// The same radial cut as the Anatomy pigment stop crosses a melanocyte.
+// Stay over this site from UV exposure to the delayed pigment response.
+const PIGMENT = CARE_SECTION(1.347, 0.052, 0.068)
+const DAMAGE = CARE_SECTION(1.347, 0.035, 0.085)
+const CAPILLARIES = CARE_SECTION(1.407, 0.082, 0.21, 0.23)
 const MAIN = view([0.5, -3, -0.8], DIRS.DEFAULT, 6)
 // (FF-V5) the two keyframes whose lesson is the DNA-damage marks: at the 160 um inset field a mark is ~1 px and the
 // caption pointed at nothing; an 80 um field (nuclei ~16 px in the inset) shows the marks in the nuclei
@@ -104,20 +109,20 @@ export default {
   playSeconds: 45,
   variants: [],
   keyframes: [
-    { sec: 0, label: 'Sun', caption: 'UVB stops mostly in the epidermis; UVA reaches the dermis.', highlights: ['epidermis', 'cpd'] },
-    { sec: T.ipd, label: '15 min', caption: 'Existing melanin darkens within minutes; no new pigment yet.', highlights: ['melanin-cap'] },
-    { sec: T.end, label: '60 min', caption: '6.3 standard erythema doses: about twice what burns this skin.', highlights: ['cpd'], magnifier: CPD_MAG },
+    { sec: 0, label: 'Sun', caption: 'UVB stops mostly in the epidermis; UVA reaches the dermis.', view: CARE_SECTION(1.347, 0.095, 0.42), highlights: ['epidermis', 'cpd'] },
+    { sec: T.ipd, label: '15 min', caption: 'Existing melanin darkens within minutes; no new pigment yet.', view: PIGMENT, highlights: ['melanin-cap'] },
+    { sec: T.end, label: '60 min', caption: '6.3 standard erythema doses: about twice what burns this skin.', view: DAMAGE, highlights: ['cpd'], magnifier: CPD_MAG },
     // FF-3: the SPEC caption ("Melanocytes keep making DNA damage for hours after the sun is gone") is not drawn: the
     // section cannot read the melanocyte-only "dark CPD" (state.props.melanocyteCpd reaches only the 3D cells, which
     // the face hides), so the caption says what the marks show
-    { sec: T.h3, label: '+3 h', caption: 'Hours later almost all the DNA damage is still unrepaired, most in the upper layers.', highlights: ['cpd'], magnifier: CPD_MAG },
-    { sec: T.h4, label: '+4 h', caption: 'Redness starts as capillary loops widen.', highlights: ['capillary-loop'] },
-    { sec: T.h18, label: '+18 h', caption: 'Peak redness at about 18 hours.', highlights: ['capillary-loop', 'papillary-dermis'] },
-    { sec: T.h24, label: '+24 h', caption: 'Sunburn cells: keratinocytes that killed themselves rather than keep damaged DNA.', highlights: ['sunburn-cell', 'langerhans'] },
-    { sec: T.d3, label: '+3 d', caption: 'Melanocytes enlarge and grow more branches.', highlights: ['melanocyte'] },
-    { sec: T.d8, label: '+8 d', caption: 'A tan gives protection worth only about SPF 3.', highlights: ['melanin-cap', 'basal-cell'] },
-    { sec: T.d42, label: '+42 d', caption: 'Six weeks later the tanned cells have been shed.', highlights: ['stratum-corneum'] },
-  ].map((k) => ({ view: MAIN, magnifier: EPIDERMIS_MAG(), ...k })),
+    { sec: T.h3, label: '+3 h', caption: 'Hours later almost all the DNA damage is still unrepaired, most in the upper layers.', view: CAPILLARIES, highlights: ['cpd'], magnifier: CPD_MAG },
+    { sec: T.h4, label: '+4 h', caption: 'Redness starts as capillary loops widen.', view: CAPILLARIES, highlights: ['capillary-loop'] },
+    { sec: T.h18, label: '+18 h', caption: 'Peak redness at about 18 hours.', view: CAPILLARIES, highlights: ['capillary-loop', 'papillary-dermis'] },
+    { sec: T.h24, label: '+24 h', caption: 'Sunburn cells: keratinocytes that killed themselves rather than keep damaged DNA.', view: CAPILLARIES, highlights: ['sunburn-cell', 'langerhans'] },
+    { sec: T.d3, label: '+3 d', caption: 'Melanocytes enlarge and grow more branches.', view: PIGMENT, highlights: ['melanocyte'] },
+    { sec: T.d8, label: '+8 d', caption: 'A tan gives protection worth only about SPF 3.', view: PIGMENT, highlights: ['melanin-cap', 'basal-cell'] },
+    { sec: T.d42, label: '+42 d', caption: 'Six weeks later the tanned cells have been shed.', view: MAIN, highlights: ['stratum-corneum'] },
+  ].map((k) => ({ magnifier: EPIDERMIS_MAG(), ...k })),
   sources: SOURCES,
   caveats: [
     'Sunburn-cell density, Langerhans depletion, tan magnitude and single-dose thickening are unverified estimates.',

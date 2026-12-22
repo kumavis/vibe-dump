@@ -27,6 +27,21 @@ async function checkChapters(page, screen, tap = false) {
   }
   const chapter = id => chapters.locator(`[data-mode="${id}"]`)
   const scenarios = chapters.locator('#scenario-list')
+  const checkSelection = async action => {
+    const visible = await chapters.evaluate(root => {
+      const tabs = root.querySelector('#mode-tabs')
+      const tab = tabs.querySelector('[aria-selected="true"]')
+      const row = root.querySelector('.scn[aria-current="true"]')
+      const inBounds = el => {
+        if (!el) return false
+        const box = el.getBoundingClientRect()
+        const clip = (el.parentElement.clientHeight ? el.parentElement : root).getBoundingClientRect()
+        return box.height > 0 && box.top >= clip.top - 1 && box.bottom <= clip.bottom + 1
+      }
+      return tabs.getAttribute('aria-orientation') === 'vertical' && inBounds(tab) && inBounds(row)
+    })
+    check(visible, `${screen}: active chapter and item must stay visible after ${action}`)
+  }
   const scenario = id => scenarios.locator(`[data-scenario="${id}"]`)
   const stop = index => scenarios.locator(`[data-stop="${index}"]`)
   const previous = page.locator('#timeline #prev-section')
@@ -34,8 +49,14 @@ async function checkChapters(page, screen, tap = false) {
 
   const scale = await page.locator('#scalebar').boundingBox()
   const viewport = page.viewportSize()
-  check(scale && Math.abs(scale.x + scale.width / 2 - viewport.width / 2) < 0.12 * viewport.width && scale.y < viewport.height / 3,
-    `${screen}: scale must be visible near the top center (${JSON.stringify(scale)})`)
+  const timeline = await page.locator('#timeline').boundingBox()
+  const canvas = await page.locator('#canvas-host').boundingBox()
+  const subtitle = await page.locator('#info-caption').boundingBox()
+  check(scale && scale.x + scale.width >= viewport.width - 48 && scale.y > canvas.height * 0.6 && scale.y + scale.height <= timeline.y,
+    `${screen}: scale must sit at the lower right of the canvas (${JSON.stringify(scale)})`)
+  check(subtitle && subtitle.y + subtitle.height <= timeline.y + 1 && timeline.y - subtitle.y - subtitle.height < 64,
+    `${screen}: caption must be directly above playback (${JSON.stringify(subtitle)})`)
+  check(await page.locator('#info-caption').innerText() === TOUR_STOPS[0].caption, `${screen}: opening caption must match the first stop`)
   check(await chapter('anatomy').getAttribute('aria-selected') === 'true', `${screen}: Anatomy is not selected on boot`)
   check(await stop(0).isVisible(), `${screen}: Anatomy stops are not expanded on boot`)
   check(await previous.isDisabled(), `${screen}: Previous is enabled before the first stop`)
@@ -60,13 +81,16 @@ async function checkChapters(page, screen, tap = false) {
   }
   await revealEnd()
   await activate(final)
+  await checkSelection('selecting the last cut')
   check(await next.isDisabled(), `${screen}: Next is enabled after last Cuts scenario`)
 
   await activate(chapter('anatomy'))
   await revealEnd()
   await activate(stop(12))
+  await checkSelection('selecting the final Anatomy stop')
   check(await stop(12).getAttribute('aria-current') === 'true', `${screen}: selecting the last stop did not update the current chapter item`)
   await activate(next)
+  await checkSelection('Next to Skin care')
   check(await chapter('care').getAttribute('aria-selected') === 'true' && await scenario('care-wash').getAttribute('aria-current') === 'true',
     `${screen}: Next did not cross from Anatomy to the first Skin care scenario`)
   await activate(next)
@@ -74,6 +98,7 @@ async function checkChapters(page, screen, tap = false) {
   await activate(previous)
   check(await scenario('care-wash').getAttribute('aria-current') === 'true', `${screen}: Previous did not return to the first Skin care scenario`)
   await activate(previous)
+  await checkSelection('Previous to Anatomy')
   check(await chapter('anatomy').getAttribute('aria-selected') === 'true' && await stop(12).getAttribute('aria-current') === 'true',
     `${screen}: Previous did not return from Skin care to the last Anatomy stop`)
   const current = await page.evaluate(() => window.__skin.current())
@@ -194,7 +219,7 @@ try {
       await skin.settle()
       const view = skin.getView()
       const labels = skin.labelsVisible()
-      const pip = !document.getElementById('magnifier').hidden
+      const pip = !!document.querySelector('#magnifier:not([hidden])')
       const insetTriangles = skin.stats().trianglesMag
       const nudge = 0.005 * view.H
       skin.view({ ...view, target: view.target.map((value, index) => index === 0 ? value + nudge : value) })
@@ -223,34 +248,17 @@ try {
     window.__skin.setScenario('care-wash')
     await window.__skin.settle()
   })
-  const pip = page.locator('#magnifier')
-  const reopen = page.locator('#magnifier-reopen')
-  const pipStart = await pip.isVisible()
-  const reopenStart = await reopen.isVisible()
-  check(!pipStart && reopenStart, 'Care wash: PIP should wait for activation')
-  if (reopenStart) await reopen.click()
-  await page.evaluate(() => window.__skin.frame(5))
-  const pipOpened = await pip.isVisible()
-  check(pipOpened, 'Care wash: user could not open PIP')
-  await page.evaluate(() => window.__skin.freeze(false))
-  await play.click()
-  await page.evaluate(() => window.__skin.frame(10))
-  check(await pip.isVisible(), 'Care wash: open PIP reset during playback')
-  await page.evaluate(async () => {
-    window.__skin.setTime(0.65)
-    await window.__skin.settle()
+  const singleView = await page.evaluate(async () => {
+    const skin = window.__skin
+    skin.setTime(1)
+    await skin.settle()
+    return {
+      H: skin.getView().H, secondary: skin.viewInfo().magnifier,
+      controls: document.querySelectorAll('#magnifier, #magnifier-reopen, #toggle-magnifier').length,
+    }
   })
-  const pipAfterSeek = await pip.isVisible()
-  check(pipAfterSeek, 'Care wash: open PIP reset after seeking')
-  if (pipAfterSeek) await page.locator('#magnifier-close').click()
-  await page.evaluate(async () => {
-    window.__skin.setTime(0.86)
-    await window.__skin.settle()
-  })
-  const pipAfterClose = await pip.isVisible()
-  check(!pipAfterClose, 'Care wash: closed PIP reopened after seeking')
-  rows.push({ scenario: 'care-wash', pipStart, reopenStart, pipOpened, pipAfterSeek, pipAfterClose })
-
+  check(singleView.H < 0.5 && !singleView.secondary && !singleView.controls, 'Care wash: expected a main-camera close-up')
+  rows.push({ scenario: 'care-wash', ...singleView })
 
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })
   phone.on('pageerror', error => problems.push(error.message))

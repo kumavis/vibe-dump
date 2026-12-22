@@ -1,9 +1,9 @@
-// src/ui/infocard.js — WP5. The short info card (§5.12 #info-card): in scenario mode the title, the live caption
-// (<= 18 words, written by the scenario keyframes), a legend of the named zones (which part of the block is which
+// src/ui/infocard.js — WP5. A live subtitle above the timeline and an info card for scenario details
+// with a legend of the named zones (which part of the block is which
 // condition) and an "About this scenario" disclosure with the caveats and sources; in structure mode (after a chip
 // click, a dot tap, a tap on the tissue or the structure index: `label:select`) the label's plain-language
 // description (<= 25 words), its §2 numbers with "estimate" badges for low-confidence values (§7.4) and its
-// sources. Show, not tell: collapsed, the card is a title and one caption.
+// sources.
 
 import { EVENTS } from '../core/contract.js'
 import { A } from '../data/anatomy.js'
@@ -56,6 +56,7 @@ export function createInfoCard(ctx, { labels, openRefs }) {
   const kicker = byId('info-kicker')
   const title = byId('info-title')
   const caption = byId('info-caption')
+  const description = byId('structure-caption')
   const more = byId('info-more')
   const summary = byId('info-summary')
   const values = byId('info-values')
@@ -93,6 +94,7 @@ export function createInfoCard(ctx, { labels, openRefs }) {
     mode = 'scenario'
     structure = null
     card.dataset.mode = 'scenario'
+    description.hidden = true
     back.hidden = true
     if (!def) return
     setText(kicker, MODE_NAMES[def.mode] ?? '')
@@ -120,7 +122,8 @@ export function createInfoCard(ctx, { labels, openRefs }) {
     setText(kicker, [group, BAND_NAMES[d.band]].filter(Boolean).join(' \u00b7 '))
     setText(title, d.text)
     title.title = ''
-    setText(caption, d.description)
+    description.hidden = false
+    setText(description, d.description)
     setText(summary, 'Numbers and sources')
     clear(values)
     const vs = (d.values ?? []).filter(([k]) => A[k])
@@ -180,7 +183,7 @@ export function createInfoCard(ctx, { labels, openRefs }) {
     def = p.def
     showScenario()
   })
-  // A selected structure must not hide the next stop's narration.
+  // Resume playback with the scenario details restored.
   ctx.bus.on(EVENTS.PLAY, () => {
     if (mode === 'structure') ctx.bus.emit(EVENTS.LABEL_SELECT, { id: null })
   })
@@ -193,8 +196,8 @@ export function createInfoCard(ctx, { labels, openRefs }) {
 
   return {
     update(state, dirty) {
-      if (mode === 'scenario' && def && (!dirty || dirty.caption)) {
-        setText(title, scenarioTitle(state))
+      if (def && (!dirty || dirty.caption)) {
+        if (mode === 'scenario') setText(title, scenarioTitle(state))
         setText(caption, state.caption ?? '')
       }
       if (mode === 'scenario' && (!dirty || dirty.zones?.length || dirty.any)) renderZones(state)

@@ -6,7 +6,7 @@
 import { DAY, WEEK, MONTH, formatSec } from '../core/timeline-math.js'
 import { PARTICLE } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
-import { trk, setFields, gauge, emitter, surfaceRegion, view, DIRS, EPIDERMIS_MAG, scLayersFor, pinRefs, releaseAll } from './care-shared.js'
+import { trk, setFields, gauge, emitter, surfaceRegion, view, DIRS, EPIDERMIS_MAG, CARE_SECTION, scLayersFor, pinRefs, releaseAll } from './care-shared.js'
 
 let handles = []
 
@@ -71,9 +71,8 @@ function update(state, sec, env, variants) {
   )
 }
 
-// Oblique block corner: the top surface (week-2 pink scale, month-6 evener colour, month-12 finer texture) AND the
-// radial face (thicker epidermis, papillary collagen) in one frame, as care-sun-unprotected (QC SC-13). The epidermis
-// magnifier keeps the cell lesson.
+// At peak irritation, pull back to include the flaky surface and the cut
+// edge. Return to the exact starting field to compare epidermal thickness.
 const MAIN = view([0.5, -3, -0.5], DIRS.DEFAULT, 5)
 
 export default {
@@ -89,13 +88,13 @@ export default {
     { key: 'start', label: 'Starting skin', options: [{ value: 'photoaged', label: 'Photoaged' }, { value: 'young', label: 'Young' }], default: 'photoaged' },
   ],
   keyframes: [
-    { sec: 0, label: 'Day 0', caption: 'Retinoic acid enters keratinocyte nuclei and switches on new genes.', highlights: ['basal-cell', 'spinous-cell'] },
-    { sec: T.d4, label: 'Day 4', caption: 'Within days, basal cells divide faster.', highlights: ['mitosis', 'basal-cell'] },
-    { sec: T.w2, label: 'Week 2', caption: 'It often gets worse before better: irritation peaks around two weeks.', highlights: ['stratum-corneum', 'capillary-loop'] },
-    { sec: T.w6, label: 'Week 6', caption: 'The skin accommodates.', highlights: ['epidermis'] },
-    { sec: T.m6, label: 'Month 6', caption: 'Living epidermis thicker by about 30 %; the dead layer thinner and tidier.', highlights: ['spinous-cell', 'granular-cell', 'stratum-corneum'] },
-    { sec: T.m12, label: 'Month 12', caption: 'New collagen formation rose about 80 % in photodamaged skin.', highlights: ['fibroblast', 'collagen', 'papillary-dermis'], magnifier: EPIDERMIS_MAG(0.5, 0.12, 0.25) },
-  ].map((k) => ({ view: MAIN, magnifier: EPIDERMIS_MAG(), ...k })),
+    { sec: 0, label: 'Day 0', caption: 'Retinoic acid enters keratinocyte nuclei and switches on new genes.', view: CARE_SECTION(0.5, 0.045, 0.15), highlights: ['basal-cell', 'spinous-cell'] },
+    { sec: T.d4, label: 'Day 4', caption: 'Within days, basal cells divide faster.', view: CARE_SECTION(0.5, 0.06, 0.078), highlights: ['mitosis', 'basal-cell'] },
+    { sec: T.w2, label: 'Week 2', caption: 'It often gets worse before better: irritation peaks around two weeks.', view: MAIN, highlights: ['stratum-corneum', 'capillary-loop'] },
+    { sec: T.w6, label: 'Week 6', caption: 'The skin accommodates.', view: CARE_SECTION(0.5, 0.045, 0.15), highlights: ['epidermis'] },
+    { sec: T.m6, label: 'Month 6', caption: 'Living epidermis thicker by about 30 %; the dead layer thinner and tidier.', view: CARE_SECTION(0.5, 0.045, 0.15), highlights: ['spinous-cell', 'granular-cell', 'stratum-corneum'] },
+    { sec: T.m12, label: 'Month 12', caption: 'New collagen formation rose about 80 % in photodamaged skin.', view: CARE_SECTION(0.5, 0.175, 0.225), highlights: ['fibroblast', 'collagen', 'papillary-dermis'], magnifier: EPIDERMIS_MAG(0.5, 0.12, 0.25) },
+  ].map((k) => ({ magnifier: EPIDERMIS_MAG(), ...k })),
   sources: ['kang1995', 'weiss1988', 'griffiths1993', 'kafi2007', 'fisher1996'],
   caveats: [
     'Retinoids partly, not fully, repair photoaging.',

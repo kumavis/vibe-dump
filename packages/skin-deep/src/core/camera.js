@@ -1,6 +1,6 @@
 // src/core/camera.js — WP1. Main + magnifier cameras, OrbitControls (§5.7), dynamic near/far per camera,
-// keep-outside, presets (§1.3), flyTo, the auto-camera rules of §5.10 rule 4 (keyframe flights while playing,
-// the stops-clock pose as a pure function of sec), tap / double-tap (§5.19) and `view:changed` (§5.11).
+// keep-outside, presets (§1.3), flyTo, the clock-driven camera of §5.10 rule 4, tap / double-tap (§5.19)
+// and `view:changed` (§5.11).
 // World frame §1.5: z is up (out of the skin), 1 unit = 1 mm.
 
 import { PerspectiveCamera, Vector3, Quaternion, TOUCH, MOUSE } from 'three'
@@ -119,6 +119,9 @@ export function createCameraRig(ctx) {
 
   let flight = null // { from, to, t0, ms, resolve }
   let lastUser = -Infinity
+  let manualView = false
+  let manualFrame = -1
+  let rejoin = null
   let stopsSuspendedAt = -1 // stop index during which the user took over (§5.10 rule 4)
   let lastStop = -1
   let magView = null // last magnifier:set payload
@@ -233,6 +236,9 @@ export function createCameraRig(ctx) {
 
   function markUserInteraction() {
     lastUser = now()
+    manualView = true
+    manualFrame = ctx.state?.keyframeIndex ?? -1
+    rejoin = null
     stopsSuspendedAt = lastStop
     endFlight(false)
   }
@@ -494,13 +500,47 @@ export function createCameraRig(ctx) {
     }
   }
 
+  // Continuous clocks arrive at a subject on its tick, including the last
+  // frame. The same pose works for playback, a paused seek and a reversal.
+  function applyScenarioCamera(blend, index, seek) {
+    if (seek) {
+      lastUser = -Infinity
+      manualView = false
+      rejoin = null
+    }
+    if (userRecently()) return
+    const instant = reducedMotion()
+    const alpha = instant ? 0 : blend.alpha
+    if (instant && index !== manualFrame) manualView = false
+    if (manualView) {
+      // A gesture holds the chosen view through the rest of the current
+      // shot. Rejoin from the actual eye position at the next approach.
+      if (!alpha || alpha > 0.15 || flight) return
+      rejoin = { pose: currentPose(), index, start: alpha }
+      manualView = false
+    }
+    if (rejoin && (instant || rejoin.index !== index)) rejoin = null
+    const from = rejoin?.pose ?? resolveView(blend.from)
+    if (!from) return
+    const to = alpha ? resolveView(blend.to, from) : from
+    const t = rejoin ? (alpha - rejoin.start) / (1 - rejoin.start) : alpha
+    endFlight(false)
+    setPose(camera, controls, tourPose(from, to ?? from, t, tmpPose))
+    controls.update()
+  }
+
   let scenarioChanged = false
-  ctx.bus.on(EVENTS.STATE_CHANGED, ({ state, opening }) => {
+  ctx.bus.on(EVENTS.TIME_CHANGED, ({ camera: cue }) => {
+    if (!cue) return
+    const { opening, blend, seek, advanced } = cue
     const eng = ctx.engine
+    const state = eng.state
     if (opening) {
       // Entry/replay is a direct navigation request. Discard a pending
       // preset flight and flush OrbitControls inertia before the new pose.
       lastUser = -Infinity
+      manualView = false
+      rejoin = null
       stopsSuspendedAt = -1
       stopsRetry = 0
       endFlight(false)
@@ -511,7 +551,9 @@ export function createCameraRig(ctx) {
       else if (state.view) flyTo(state.view, { ms: 0 }).catch((e) => console.error('[skin-deep] opening view:', e))
     } else if (autoCamera() && eng?.current?.def) {
       if (eng.stopsBlend()) applyStopsCamera()
-      else if (scenarioChanged && state.view && !userRecently()) {
+      else if (blend && (seek || advanced || scenarioChanged)) {
+        applyScenarioCamera(blend, state.keyframeIndex, seek)
+      } else if (scenarioChanged && state.view && !userRecently()) {
         // A variant change keeps the current time and the manual camera hold.
         flyTo(state.view).catch((e) => console.error('[skin-deep] variant view:', e))
       }
@@ -519,22 +561,13 @@ export function createCameraRig(ctx) {
     scenarioChanged = false
     magDirty = true
   })
-  // an explicit time change (scrub, stop tick, [ / ] keys; the test API's setTime) is a request to see that moment:
-  // on a stops clock it lifts the hold of an earlier camera gesture and flies to the stop's pose (QC UX-21: after a
-  // preset, re-selecting stop 1 left the Cell close-up under the "1 cm cube" caption). The 5 s user hold still
-  // governs automatic keyframe flights during Play.
+  // An explicit seek requests the authored view even after a manual gesture.
   ctx.bus.on(EVENTS.TIME_SET, () => {
     stopsSuspendedAt = -1
-    const eng = ctx.engine
-    if (autoCamera() && eng?.current?.def && eng.stopsBlend()) applyStopsCamera()
-  })
-  ctx.bus.on(EVENTS.SCENARIO_KEYFRAME, ({ kf }) => {
-    const eng = ctx.engine
-    if (!kf?.view || !eng?.current?.playing || eng.current.t === 0 || eng.stopsBlend()) return
-    if (autoCamera() && !userRecently()) flyTo(kf.view).catch((e) => console.error('[skin-deep] keyframe flight:', e))
   })
   ctx.bus.on(EVENTS.SCENARIO_CHANGED, () => {
     lastStop = -1
+    rejoin = null
     stopsSuspendedAt = -1
     scenarioChanged = true
   })

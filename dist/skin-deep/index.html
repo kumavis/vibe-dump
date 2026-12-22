@@ -7,8 +7,8 @@
     <meta name="description" content="A true-to-scale 1 cm block of forearm skin: zoom from the whole block to single cells and watch skin care, conditions and cuts change the tissue." />
     <title>Skin Deep</title>
     <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="./assets/index-CkY-BUVD.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BWQDqZ6C.css">
+    <script type="module" crossorigin src="./assets/index-MvtHJI9a.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BqdyNZke.css">
   </head>
   <body>
     <!-- WP5 owns this markup (SPEC §5.12). Every id of §5.12 is here; other packages only use these ids. -->
@@ -47,7 +47,7 @@
         <button id="sheet-grip" type="button" aria-controls="sheet" aria-expanded="false" aria-label="Expand panel"><span aria-hidden="true"></span></button>
 
         <section id="chapters" aria-label="Chapters and scenarios">
-          <nav id="mode-tabs" role="tablist" aria-label="Chapters">
+          <nav id="mode-tabs" role="tablist" aria-orientation="vertical" aria-label="Chapters">
             <button type="button" role="tab" aria-controls="scenario-list" data-mode="anatomy" aria-selected="true">Anatomy</button>
             <button type="button" role="tab" aria-controls="scenario-list" data-mode="care" aria-selected="false" tabindex="-1">Skin care</button>
             <button type="button" role="tab" aria-controls="scenario-list" data-mode="conditions" aria-selected="false" tabindex="-1">Conditions</button>
@@ -64,7 +64,7 @@
           <section id="info-card" aria-labelledby="info-title" data-mode="scenario">
             <p id="info-kicker" class="kicker"></p>
             <h2 id="info-title"></h2>
-            <p id="info-caption"></p>
+            <p id="structure-caption" hidden></p>
             <div id="info-zones" hidden></div>
             <details id="info-more">
               <summary id="info-summary">About this scenario</summary>
@@ -78,6 +78,7 @@
           <div id="variant-controls" class="panel-variants"></div>
         </aside>
 
+        <p id="info-caption"></p>
         <div id="timeline" role="group" aria-label="Timeline">
           <div class="transport">
             <button id="prev-section" class="section-step" type="button" aria-label="Previous section" disabled>
@@ -136,7 +137,6 @@
               <button id="toggle-autocam" class="toggle" type="button" aria-pressed="true" title="Let scenarios move the camera">Auto camera</button>
             </div>
             <div class="row">
-              <button id="toggle-magnifier" class="toggle" type="button" aria-pressed="false" title="Open a magnifier on what you are looking at">Magnifier</button>
             </div>
             <div class="row">
               <button id="toggle-motion" class="toggle" type="button" aria-pressed="false" title="Cut camera flights and animation">Reduce motion</button>
@@ -154,21 +154,10 @@
         </aside>
       </div>
 
-      <div id="scalebar" role="group" aria-label="Scale bar" tabindex="0" title="Scale at the focus point. Tap or hover for true-size references.">
-        <div class="sb-row"><div id="scalebar-bar"></div><span id="scalebar-label"></span></div>
-        <div class="sb-row sb-sub"><span id="fov"></span><button id="truescale-badge" class="truescale-badge" type="button" title="Everything in this block is drawn at its real size. Zoom in to find the smaller structures.">True scale</button></div>
-        <div id="notice-truescale" role="status" hidden></div>
+      <div id="scalebar" role="group" aria-label="Scale at the focus point">
+        <div id="scalebar-bar"></div>
+        <div class="sb-row"><span id="scalebar-label"></span><span id="fov"></span></div>
       </div>
-
-      <div id="magnifier" tabindex="0" role="group" aria-label="Magnifier: the same true-scale model seen closer. Arrow keys move the frame." hidden>
-        <div id="magnifier-view"></div>
-        <span id="magnifier-badge"></span>
-        <span id="magnifier-he" hidden>H&amp;E stain colours (not living colours)</span>
-        <div id="magnifier-scalebar" class="scalebar-mini" aria-hidden="true"></div>
-        <div id="magnifier-toggle" role="group" aria-label="Magnifier shows" hidden></div>
-        <button id="magnifier-close" type="button" aria-label="Close magnifier" title="Close magnifier">&times;</button>
-      </div>
-      <button id="magnifier-reopen" type="button" hidden>Inspect detail</button>
 
       <div id="notices">
         <!-- SPEC §2.11: the H&E palette is labelled as stain colours whenever it is on (QC A9) -->

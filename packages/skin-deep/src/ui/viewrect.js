@@ -32,10 +32,8 @@ export function visibleRect({ narrow = false, sheetState = null } = {}) {
     let sTop = sheet ? sheet.top - host.top : host.height
     if (sheetState === 'half') sTop = Math.min(sTop, host.height * (1 - SHEET_HALF_VH))
     y1 = Math.min(y1, sTop)
-    const sb = r('scalebar')
-    if (sb) y0 = Math.max(y0, Math.min(sb.bottom - host.top, y0 + 0.3 * (y1 - y0)))
   } else {
-    const tl = r('timeline')
+    const tl = r('info-caption') ?? r('timeline')
     if (tl) y1 = Math.min(y1, tl.top - host.top)
     const left = r('panel-left')
     const pre = r('presets')

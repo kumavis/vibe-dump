@@ -2366,3 +2366,11 @@ cell views (face -y, x 0.5), cond-folliculitis t 0.5 / 0.9. All at `?tier=2`.
 
 - Added `ueda2019` to Appendix A, the Anatomy tour and the reticular dermis, collagen and elastic fibre cards. [Ueda et al. (2019)](https://doi.org/10.1038/s41598-019-47213-5) observed multiple preferred orientations and local alignment of collagen and elastic fibres in excised, extended human thigh skin. This informs the arrangement of the bundles. The weave, crimp, optical contrast and colour of the simulated forearm section are illustrative.
 - The microscopic matrix is visible behind cross-sections of bundles and cells. Vessel walls, follicle sheaths, fat, muscle and fascia gain detail as the field narrows. The optical detail adds no new measurements or selectable cells. The existing Ross, Laforest and Stecco entries cover the underlying tissue anatomy.
+
+## Tour framing, subtitles and playback
+
+- The main camera now handles all tour views. Earlier instructions for displaying a magnifier, its ghost frame or its controls are superseded. Detail targets can still inform cell streaming. The diagnostic renderer can exercise a second viewport independently of the player.
+- Skin care, Conditions and Cuts alternate wider context with closer views of the area changing. The camera holds for at least half the interval and travels for up to 3.8 seconds before the next caption. Framing and time on screen are editorial choices. The scenario clock still gives simulated elapsed time.
+- Playback holds the current section for two seconds before continuing in chapter order. Pausing, seeking or choosing a section cancels the handoff. Playback ends at the last scenario.
+- The vertical chapter list shows the active chapter's sections. The current explanation sits above the player. Details retains the supporting material and links to Sources. The scale bar and field height occupy the lower right of the view and have no expansion control.
+- Corrected the PubMed destinations in Appendix A and the source registry for Hughes (2013), Griffiths (1993), Fisher (1997), Ananthapadmanabhan (2004), Faurschou (2007), Mouret (2006), Rawlings (2004), Rittié (2013), Winter (1962), Lowes (2007) and Gershenwald (2017). These corrections preserve the cited studies.

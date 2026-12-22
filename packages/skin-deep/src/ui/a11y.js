@@ -140,7 +140,7 @@ export function createA11y(ctx, { timeline, toggleSetting, openIndex, toggleHelp
     const onButton = t?.tagName === 'BUTTON' || t?.tagName === 'SUMMARY' || t?.tagName === 'A'
     const k = e.key
     if (k.startsWith('Arrow')) {
-      if (inSlider || inTabs || inList || t?.closest?.('#magnifier')) return
+      if (inSlider || inTabs || inList) return
       e.preventDefault()
       const d = { ArrowLeft: [-ORBIT_STEP, 0], ArrowRight: [ORBIT_STEP, 0], ArrowUp: [0, -ORBIT_STEP], ArrowDown: [0, ORBIT_STEP] }[k]
       cam()?.orbitBy(d[0], d[1])

@@ -31,15 +31,15 @@ const PIH = [[6 * D, 0], [10 * D, 0.15]]
 // ---------------------------------------------------------------------------------------------
 
 const F01 = orifice('F01')
-const VIEW = { target: 'F01.orifice', dir: [-0.45, -0.62, 0.64], H: 3 }
+const VIEW = { target: 'F01.orifice', dir: [-0.45, -0.62, 0.64], H: 1.9 }
 const MAG = { target: 'F01.infundibulum', dir: [-0.05, -0.97, 0.24], H: 0.4 }
 const CUT = { microtome: { axis: 'y', pos: F01[1] } } // section through F01's orifice, along its canal
 
 const KEYFRAMES = fillForward([
   { sec: 0, label: '0 h', caption: 'Bacteria slip into four hair openings.', view: VIEW, magnifier: MAG, overrides: CUT, highlights: ['infundibulum'] },
-  { sec: 18 * H, label: '18 h', caption: 'Neutrophils swarm to the upper follicle.', highlights: ['infundibulum', 'sup-plexus'] },
-  { sec: 48 * H, label: '48 h', caption: 'A pustule: hundreds of thousands of neutrophils, centred on the hair.', highlights: ['pustule', 'hair-terminal'] },
-  { sec: 6 * D, label: 'Day 6', caption: 'The pustules dry and crust over.', highlights: ['pustule'] },
+  { sec: 18 * H, label: '18 h', caption: 'Neutrophils swarm to the upper follicle.', view: { ...MAG, H: 0.8 }, highlights: ['infundibulum', 'sup-plexus'] },
+  { sec: 48 * H, label: '48 h', caption: 'A pustule: hundreds of thousands of neutrophils, centred on the hair.', view: { target: VIEW.target, dir: MAG.dir, H: 1, minWidth: 0.75 }, highlights: ['pustule', 'hair-terminal'] },
+  { sec: 6 * D, label: 'Day 6', caption: 'The pustules dry and crust over.', view: VIEW, highlights: ['pustule'] },
   { sec: 10 * D, label: 'Day 10', caption: 'The follicles survive; only faint marks remain.', highlights: ['follicle-anagen', 'hair-terminal'] },
 ])
 
