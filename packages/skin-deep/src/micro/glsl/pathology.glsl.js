@@ -12,8 +12,8 @@ import { ZONEF_MACROS, MASK_TEXEL, META_TEXEL, ROW5, slotTexel, PACK } from '../
 import { glf, glu } from '../../core/glsl/hash.glsl.js'
 import { PATH, PATH_SEEDS } from '../pathology.js'
 import { DERMIS_CONST as D } from '../dermis-cells.js'
-import { gl, glHe, v3, lin, mixc, alphaOf } from '../colors.js'
-import { LATTICE_CONST as LC, ROW_LATTICES } from '../lattice.js'
+import { gl, glHe, v3, lin, linHe, mixc, alphaOf } from '../colors.js'
+import { LATTICE_CONST as LC, ROW_LATTICES, LAT3, MAST_UM, MAC_UM } from '../lattice.js'
 
 const M = ZONEF_MACROS
 const TUMOUR_TEXEL = slotTexel(PACK.find((r) => r[0] === 'tumour.kind')[1])
@@ -106,6 +106,26 @@ float sdm_kinks(vec3 dUm, float P, float prob, uint salt, float aa, float mean) 
   float g = on * (1.0 - smoothstep(w - aa, w + aa, d));
   return mix(g, mean, smoothstep(0.25 * P, 0.6 * P, aa));
 }
+// CPD marks drawn IN the cut plane (FF-3): the 3D kinks above are thin lines, and a plane slices a thin line only at a
+// point, so on a section they read as rare 1-px dots. Here d (um) is projected onto the face (u along the face, z up)
+// and each grid cell of pitch P carries one bent dash ("kink", symbolic) with probability prob. Returns (dash, rim).
+vec2 sdm_kinksFace(vec3 d, vec3 nf, float P, float prob, uint salt, float aa) {
+  vec3 u = normalize(cross(nf, vec3(0.0, 0.0, 1.0)));
+  vec2 q = vec2(dot(d, u), d.z) / P;
+  vec2 cell = floor(q);
+  float on = step(1.0 - prob, sdm_h01(vec3(cell, 7.0), salt));
+  vec2 l = (fract(q) - 0.5) * P;
+  float ang = sdm_h01(vec3(cell, 8.0), salt) * 6.2832;
+  vec2 dir = vec2(cos(ang), sin(ang)) * 0.3 * P;
+  vec2 apex = vec2(-dir.y, dir.x) * 0.55;
+  vec2 pa = l + dir; vec2 ba = apex + dir;
+  float d1 = length(pa - ba * clamp(dot(pa, ba) / max(1e-9, dot(ba, ba)), 0.0, 1.0));
+  vec2 pb = l - apex; vec2 bb = dir - apex;
+  float d2 = length(pb - bb * clamp(dot(pb, bb) / max(1e-9, dot(bb, bb)), 0.0, 1.0));
+  float dd = min(d1, d2);
+  float w = max(0.12 * P, 1.1 * aa); // >= ~1.5 px wide
+  return on * vec2(1.0 - smoothstep(w - aa, w + aa, dd), 1.0 - smoothstep(w + 0.6 * aa, w + 2.2 * aa, dd));
+}
 // 3D jittered Voronoi cell of pitch A (um) around e (um): xyz = offset to the cell centre, w = distance to the cell
 // border (bisector to the second nearest); id01 = hash of the cell
 vec4 sdm_vor3(vec3 e, float A, uint salt, out float id01) {
@@ -153,6 +173,112 @@ vec4 sdm_melanomaCell(vec3 d, float edge, float id, float rNuc, float mitP, bool
 // (they were drawn across follicles and glands as pale discs).
 float sdm_gStructCov = 0.0;
 
+// (FF) granules of a cell drawn on a cut face, on a jittered 2D grid in the face plane (uv, um): a 3D grid sliced by an
+// axis-aligned face samples every grid cell at the same offset, so whole cells came out nearly empty (or full)
+float sdm_granules2(vec2 uv, float P, float prob, uint salt, float aa, float mean) {
+  vec2 q = uv / P;
+  vec2 cell = floor(q);
+  float on = step(1.0 - prob, sdm_h01(vec3(cell, 7.0), salt));
+  vec2 jit = (vec2(sdm_h01(vec3(cell, 8.0), salt), sdm_h01(vec3(cell, 9.0), salt)) - 0.5) * 0.4;
+  float rad = (0.2 + 0.16 * sdm_h01(vec3(cell, 10.0), salt)) * P; // slices of granules cut at random heights
+  float r = length(fract(q) - 0.5 - jit) * P;
+  return mix(on * (1.0 - smoothstep(rad - aa, rad + aa, r)), mean, smoothstep(0.25 * P, 0.6 * P, aa));
+}
+// in-plane coordinates (um) of an offset e on the cut face through p
+vec2 sdm_faceUv(vec3 p, vec3 e) {
+  vec3 nf = sdm_faceNormal(p);
+  return nf.y > 0.5 ? e.xz : e.yz;
+}
+
+// (FF) dermal residents on a cut face: the exact slices of WP4's 3D mast cells and macrophages (immune-cells.js
+// genDermalImmune: same lattices, the same 12 / 20 um sizes, orientation and centre clamp), drawn on both sides of the
+// papillary / reticular border. Mast cell: round-ovoid, central round nucleus, cytoplasm packed with dark granules.
+// Macrophage: irregular outline, eccentric bean-shaped nucleus, vacuolated cytoplasm. occ = 1 inside a cell (the
+// collagen bundles and ground substance stay out of it). Premultiplied.
+vec4 sdm_resident(vec3 p, LayerStack s, float aa, bool he, float degran, out float occ) {
+  occ = 0.0;
+  vec4 acc = vec4(0.0);
+  for (int li = 0; li < 2; li++) {
+    bool pap = li == 0;
+    vec2 span = pap ? vec2(s.dermTop, s.papBot) : vec2(s.papBot, s.dermBot);
+    float T = span.x - span.y;
+    // only the layer holding p, and the neighbouring one within one cell radius of the border
+    if (!(T > 1e-7) || p.z > span.x + 0.011 || p.z < span.y - 0.011) continue;
+    float sv = (span.x - p.z) / T;
+    for (int c = 0; c < 2; c++) {
+      bool mast = c == 0;
+      float a = mast ? (pap ? ${glf(LAT3.MAST_PAP.a)} : ${glf(LAT3.MAST_RET.a)}) : (pap ? ${glf(LAT3.MAC_PAP.a)} : ${glf(LAT3.MAC_RET.a)});
+      int rows = mast ? (pap ? ${LAT3.MAST_PAP.rows} : ${LAT3.MAST_RET.rows}) : (pap ? ${LAT3.MAC_PAP.rows} : ${LAT3.MAC_RET.rows});
+      int lid = mast ? (pap ? ${LAT3.MAST_PAP.id} : ${LAT3.MAST_RET.id}) : (pap ? ${LAT3.MAC_PAP.id} : ${LAT3.MAC_RET.id});
+      float r = mast ? ${glf(MAST_UM / 2)} : ${glf(MAC_UM / 2)};
+      uint seed = sdm_latSeed(lid, 0, a).seed;
+      float w = sv * float(rows);
+      int i0 = int(floor(p.x / a - 0.5));
+      int j0 = int(floor(p.y / a - 0.5));
+      int k0 = int(floor(w - 0.5));
+      for (int dk = 0; dk <= 1; dk++)
+        for (int dj = 0; dj <= 1; dj++)
+          for (int di = 0; di <= 1; di++) {
+            int k = k0 + dk;
+            if (k < 0 || k >= rows) continue;
+            vec3 cc; vec3 u;
+            sdm_site3(a, seed, i0 + di, j0 + dj, k, cc, u);
+            float cs = clamp(cc.z / float(rows), 0.02, 0.98); // the vertex shader's centre clamp
+            vec3 e = vec3(p.xy - cc.xy, (cs - sv) * T) * 1000.0;
+            if (dot(e, e) > 1.6 * r * r) continue;
+            float ang = u.x * 6.2831853;
+            vec3 X = vec3(cos(ang), sin(ang), 0.0);
+            vec3 Y = normalize(vec3(-X.y, X.x, 0.15 * (u.y - 0.5)));
+            vec3 Z = cross(X, Y);
+            vec3 l = vec3(dot(e, X) / (r * (0.9 + 0.2 * u.z)), dot(e, Y) / r, dot(e, Z) / (0.9 * r));
+            float q = length(l);
+            vec3 nl = l / max(q, 1e-4);
+            if (!mast) {
+              // ruffled membrane and short pseudopods (+/- 12 % of the radius)
+              float irr = 0.5 * (sd_valueNoise2(nl.xy * 1.8 + u.z * 37.0, 0x0a61u) + sd_valueNoise2(nl.yz * 1.8 - u.z * 23.0, 0x0a62u));
+              q *= 1.0 + 0.17 * irr;
+            }
+            float rUm = r * 0.9;
+            float body = 1.0 - smoothstep(1.0 - aa / rUm, 1.0 + aa / rUm, q);
+            if (body <= 0.0) continue;
+            occ = max(occ, body);
+            float rim = smoothstep(1.0 - 1.1 / rUm, 1.0 - 0.2 / rUm, q); // membrane, ~1 um
+            if (mast) {
+              // nucleus: central, round, ~0.45 of the cell (cells.glsl aE.z / aE.w)
+              float nuc = 1.0 - smoothstep(0.45 - aa / rUm, 0.45 + aa / rUm, q);
+              vec3 cyt = he ? mix(${glHe('cytoplasm')}, ${glHe('nuclei')}, 0.2) : ${v3(mixc(lin('cellCytoplasm'), lin('cellNucleus'), 0.35))};
+              acc = sdm_over(acc, cyt, 0.92 * body);
+              // metachromatic secretory granules (~0.6-0.9 um) packing the cytoplasm; fewer after degranulation
+              vec2 uv = sdm_faceUv(p, e);
+              float g = sdm_granules2(uv, 0.95, 0.9 * (1.0 - 0.7 * degran), 0x0a63u, aa, 0.5);
+              acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.75 : ${gl('cellNucleus')} * 0.36, 0.92 * g * body * (1.0 - nuc));
+              acc = sdm_over(acc, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.62, 0.92 * nuc);
+              acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.8 : ${gl('cellNucleus')} * 0.5, 0.6 * rim * body);
+            } else {
+              // vacuolated, finely granular cytoplasm with a few dark phagosomes
+              vec3 cyt = he ? ${glHe('cytoplasm')} * 0.95 : ${v3(mixc(lin('cellCytoplasm'), lin('cellNucleus'), 0.3))} * 0.97;
+              acc = sdm_over(acc, cyt, 0.92 * body);
+              vec2 uv = sdm_faceUv(p, e);
+              float fineG = sdm_granules2(uv + u.x * 19.0, 0.9, 0.35, 0x0a68u, aa, 0.1); // lysosomes
+              acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.9 : ${gl('cellNucleus')} * 0.55, 0.45 * fineG * body);
+              float vac = sdm_granules2(uv + u.z * 71.0, 3.2, 0.55, 0x0a64u, aa, 0.2);
+              acc = sdm_over(acc, he ? vec3(0.98, 0.96, 0.97) : vec3(0.93, 0.9, 0.88), 0.85 * vac * body);
+              float ph = sdm_granules2(uv + u.y * 53.0, 2.4, 0.14, 0x0a65u, aa, 0.05);
+              acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.8 : ${MEL_LIVING} * 0.85, 0.7 * ph * body);
+              // eccentric bean-shaped (reniform) nucleus: an ellipsoid with a notch bitten from its concave side
+              vec3 nc = vec3(-0.28, 0.05, 0.0);
+              float ne = length((l - nc) / vec3(0.40, 0.24, 0.26));
+              float notch = length((l - nc - vec3(0.0, 0.27, 0.0)) / vec3(0.15, 0.13, 0.3));
+              float nuc = (1.0 - smoothstep(1.0 - aa / (0.24 * rUm), 1.0 + aa / (0.24 * rUm), ne)) * smoothstep(1.0 - aa / (0.13 * rUm), 1.0 + aa / (0.13 * rUm), notch);
+              acc = sdm_over(acc, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.66, 0.92 * nuc);
+              acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.85 : ${gl('cellNucleus')} * 0.6, 0.55 * rim * body);
+            }
+          }
+    }
+  }
+  return acc;
+}
+
 vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
   vec4 acc = vec4(0.0);
   if (uTier == 0 && uViewH > ${glf(0.5)}) return acc;
@@ -179,7 +305,8 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
         float w = layer == SD_LAYER_SB ? 1.0 : (layer == SD_LAYER_SS ? (c.k == 0 ? 0.7 : (c.k == 1 ? 0.45 : (c.k == 2 ? 0.18 : 0.07))) : 0.04);
         vec3 q = d / vec3(ax.x * 1.5, ax.x * 1.5, ax.y + 1.6);
         float shell = (1.0 - smoothstep(0.92, 1.0, length(q))) * smoothstep(0.15 * ax.y, 0.7 * ax.y, d.z) * (1.0 - nucIn);
-        float speck = sdm_granules(d + vec3(c.o.id * 97.0), 0.7, 0.75, 21u, aa, 0.6); // melanosome clusters (~0.6 um)
+        // melanosome clusters (~0.6 um), on the face plane (FF: a 3D grid sliced by an axis-aligned face left some caps empty)
+        float speck = sdm_granules2(sdm_faceUv(p, d) + c.o.id * 97.0, 0.7, 0.75, 21u, aa, 0.6);
         capCover = clamp(0.65 * melanin * w, 0.0, 0.92);
         acc = sdm_over(acc, mel, capCover * shell * speck);
       }
@@ -188,8 +315,8 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
         // melanocyte: a pale "clear cell" (retracted cytoplasm) among the basal keratinocytes, fine melanin granules
         acc = sdm_over(acc, he ? vec3(0.97, 0.93, 0.95) : mix(${gl('viableEpidermis')}, vec3(1.0), 0.45), 0.4 * (1.0 - nucIn) * smoothstep(0.3, 1.2, c.edge));
         if (c.edge > 0.6) {
-          float speck = sdm_granules(d, 0.6, 0.6, 22u, aa, 0.45);
-          acc = sdm_over(acc, mel, 0.35 * min(1.5, melanin) * speck * (1.0 - nucIn));
+          float speck = sdm_granules2(sdm_faceUv(p, d), 0.6, 0.6, 22u, aa, 0.45);
+          acc = sdm_over(acc, mel, 0.8 * min(1.2, melanin) * speck * (1.0 - nucIn)); // (FF-V4) 0.35: the cell that MAKES the pigment showed paler granules than its neighbours' caps
         }
       }
       float cpd = ${M['epi.cpd']}(f);
@@ -202,8 +329,12 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
         float w = cpd * mix(1.0, 0.2, depthFrac) * (1.0 - 0.5 * capCover);
         if (melc && melCpd >= 0.0) w = cpd * mix(1.0, 0.2, depthFrac) + max(0.0, melCpd - cpd);
         w = min(1.0, w);
-        float k = sdm_kinks(d, 2.2, 0.95 * w, 23u, aa, 0.3 * w);
-        acc = sdm_over(acc, ${gl('serousCrust')}, 0.9 * k);
+        // in-plane marks on a grid that stays >= ~10 px (symbolic size, label "DNA damage marker"), a dark rim so the
+        // yellow reads on the pale nucleus; probability per grid cell = 0.95 x the depth-weighted CPD (FF-3)
+        float P = clamp(14.0 * aa, 1.6, 3.2);
+        vec2 kf = sdm_kinksFace(d + vec3(c.o.id * 31.0, 0.0, 0.0), sdm_faceNormal(p), P, 0.95 * w, 23u + uint(c.o.id * 977.0), aa);
+        acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.35 : ${gl('cellNucleus')} * 0.3, 0.75 * kf.y);
+        acc = sdm_over(acc, ${gl('serousCrust')} * 1.15, 0.97 * kf.x);
       }
       float sp = ${M['epi.spongiosis']}(f);
       if (c.kind == SDM_CELL_SUNBURN) {
@@ -509,7 +640,33 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
     if (lk > 0.0) acc = sdm_over(acc, fluid, lk * (layer == SD_LAYER_PAPILLARY ? 0.45 : 0.2));
   }
 
-  // ---------------- reticular collagen bundles: slice of the 3D basket weave (dermis-cells.js) ----------------
+  // ---------------- (FF) dermal cells at cell scale: fibroblasts, mast cells, macrophages ----------------
+  // Slices of the 3D cells, composited over the fibres and ground substance at the end of the dermis section (cells
+  // push the bundles aside: none is drawn through a cell). The fibroblast is the mosaic's exact spindle (lattice.js),
+  // redrawn here because the ground substance below would hide WP2's faint version of it.
+  bool sdmDerm = (layer == SD_LAYER_PAPILLARY || layer == SD_LAYER_RETICULAR) && !tumourSheet;
+  float cellVis = sdmDerm ? smoothstep(4.0, 9.0, 12.0 / (mmPerPx * 1000.0)) * (1.0 - sdm_gStructCov) : 0.0;
+  float occ = 0.0;
+  vec4 cells = vec4(0.0);
+  if (cellVis > 0.0) {
+    vec4 fm = sdm_dermisMosaic(p, layer, f, s, mmPerPx);
+    if (fm.w > -0.5) {
+      float body = smoothstep(0.0, 1.5 * aa, fm.y);
+      float rim = 1.0 - smoothstep(0.3, 0.9, fm.y);
+      cells = sdm_over(cells, he ? ${glHe('cytoplasm')} : ${v3(mixc(lin('cellCytoplasm'), lin('cellNucleus'), 0.3))}, 0.9 * body);
+      cells = sdm_over(cells, he ? ${glHe('nuclei')} * 0.85 : ${gl('cellNucleus')} * 0.55, 0.55 * rim * body);
+      cells = sdm_over(cells, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.62, 0.92 * fm.z);
+      occ = body;
+    }
+    float occR;
+    vec4 rc = sdm_resident(p, s, aa, he, ${optM('dermis.mastDegran', '0.0')}, occR);
+    cells = rc + cells * (1.0 - rc.a);
+    occ = max(occ, occR);
+    cells *= cellVis;
+    occ *= cellVis;
+  }
+
+  // ---------------- reticular collagen bundles + elastic fibres: slices of the 3D basket weave (dermis-cells.js) ----------------
   if (layer == SD_LAYER_RETICULAR && !tumourSheet && ${glf(D.BUNDLE_R * 2)} / mmPerPx >= 3.0) {
     float T = s.papBot - s.dermBot;
     float sv = clamp((s.papBot - p.z) / max(1e-6, T), 0.0, 1.0);
@@ -518,7 +675,10 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
     vec4 wa = sd_stateTexel(5, ${ROW5.WOUND_A});
     float wAng = atan(wa.w - wa.y, wa.z - wa.x);
     float best = 1e9;
+    float eBest = 1e9; // distance (um) to the surface of the nearest elastic fibre
+    vec4 bInfo = vec4(0.0); // nearest bundle: (dn, dz, tt) in um, crimp phase
     float coll = 0.7 * ${M['dermis.collagen']}(f);
+    bool fine = ${glf(2 * D.ELASTIC_R)} / mmPerPx > 1.0; // elastic fibres resolved (>= 1 px)
     for (int dm = -1; dm <= 1; dm++) {
       int m = m0 + dm;
       if (m < 0 || m >= ${D.SUB_ROWS}) continue;
@@ -529,9 +689,12 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
       float sp = scar ? ${glf(D.BUNDLE_SPACING * 0.55)} : ${glf(D.BUNDLE_SPACING)};
       float rad = (scar ? ${glf(D.BUNDLE_R * 0.55)} : ${glf(D.BUNDLE_R)}) * 1000.0;
       float ph = sd_hash01(uvec3(uint(m), 5u, 0x0a52u));
-      float zc = s.papBot - (float(m) + 0.5) / ${glf(D.SUB_ROWS)} * T;
+      float sm = (float(m) + 0.5) / ${glf(D.SUB_ROWS)};
+      float zc = s.papBot - sm * T;
       float dz = (p.z - zc) * 1000.0;
       if (abs(dz) > rad) continue;
+      // elastic fibre bend point: 0.3 sub-layer deeper (dermis-cells.js reticularFibres)
+      float zM = s.papBot - min(0.99, sm + ${glf(0.3 / D.SUB_ROWS)}) * T;
       int q0 = int(floor(dot(p.xy, nn) / sp - ph - 0.5 + 0.5));
       for (int dq = -1; dq <= 1; dq++) {
         int q = q0 + dq;
@@ -540,26 +703,66 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
         for (int dp = -1; dp <= 1; dp++) {
           int pp = p0 + dp;
           float u = sd_hash01(uvec3(uint(m * 7919 + q), uint(pp), 0x0a54u));
-          if (u > 0.95 || u / 0.95 >= coll) continue;
+          if (u > 0.95) continue;
           float tc = (float(pp) + 0.5 + 0.4 * (ph2 - 0.5)) * ${glf(D.BUNDLE_LEN)};
           float half_ = ${glf(D.BUNDLE_LEN)} * (0.42 + 0.1 * sd_hash01(uvec3(uint(pp), uint(q), uint(m))));
           float tt = dot(p.xy, t) - tc;
-          if (abs(tt) > half_) continue;
+          // one elastic fibre per ~4 bundles, running alongside in an A - M - B polyline (Uitto 1979); the 3D rule
+          // (RULE.ELASTIC u1 = 2.4 u < 0.65 x dermis.elastic) shows all of them at baseline (dermis.elastic is not packed)
+          if (fine && !scar && u < 0.25 && abs(tt) < half_ + 0.003) {
+            vec2 cxy = tc * t + (float(q) + ph + 0.5) * sp * nn;
+            float off = 0.6 * sp;
+            vec3 eA = vec3(cxy - t * half_ + nn * off, zc);
+            vec3 eM = vec3(cxy + nn * (off + 0.004), zM);
+            vec3 eB = vec3(cxy + t * half_ + nn * off, zc);
+            eBest = min(eBest, min(sdm_segDist3(p, eA, eM), sdm_segDist3(p, eM, eB)) * 1000.0 - ${glf(D.ELASTIC_R * 1000)});
+          }
+          if (u / 0.95 >= coll || abs(tt) > half_) continue;
           float phase = sd_hash01(uvec3(uint(q), uint(pp), 0x0a55u)) * 6.28;
           float w = ${glf(0.08 * D.CRIMP)} * sin(tt / ${glf(D.CRIMP)} * 6.28318 + phase);
           float dn = (dot(p.xy, nn) - (float(q) + ph + 0.5) * sp - w) * 1000.0;
-          best = min(best, length(vec2(dn, dz)) - rad);
+          // (FF) a bundle that dives to another plane tapers over its last radius (was a flat, sawn-off end on the face)
+          float endUm = max(0.0, abs(tt) * 1000.0 - (half_ * 1000.0 - rad));
+          float radE = rad * sqrt(max(0.0, 1.0 - (endUm / rad) * (endUm / rad)));
+          float bd = length(vec2(dn, dz)) - radE;
+          if (bd < best) { best = bd; bInfo = vec4(dn, dz, tt * 1000.0, phase); }
         }
       }
     }
+    float bPx = ${glf(D.BUNDLE_R * 2)} / mmPerPx;
+    // (FF) at cell zoom the ground substance between the bundles (proteoglycan gel, fine fibrils, capillary blood) is
+    // drawn here, a warmer, pinker shade than the pearly bundles, so the exact bundle slices stand off it; it replaces
+    // the layer's coarse weave shading (concentric seam lines) and noise elastic fibres, which are not the slice.
+    float gvis = smoothstep(10.0, 40.0, bPx) * (1.0 - sdm_gStructCov);
+    if (gvis > 0.0) {
+      vec3 ground = he ? ${v3(mixc(linHe('collagen'), [1, 1, 1], 0.55))} : ${v3(mixc(lin('reticularDermis'), lin('papillaryDermis'), 0.55))} * 0.9;
+      vec2 guv = sdm_faceUv(p, p * 1000.0);
+      float mott = sd_valueNoise2(guv / 7.0, 0x0a67u) * 0.6 + sd_valueNoise2(guv / 2.3, 0x0a69u) * 0.4; // gel and fine fibrils, unresolved
+      acc = sdm_over(acc, ground * (1.0 + 0.035 * mott), 0.95 * gvis);
+    }
     if (best < 1.0) {
-      // bundle: silky white, fibrillar striation along the bundle, a soft darker rim
-      // (polish) the slices fade in between 3 and 8 px per bundle instead of popping at 3 px (pale 3-5 px dots on the
-      // dermis read as 'snow' at 3-6 mm fields); in living colours a wider, deeper rim turns the flat pale disc into
-      // a cut cable (H&E keeps its flat stain)
-      float cov = (1.0 - smoothstep(-aa, aa, best)) * smoothstep(3.0, 8.0, ${glf(D.BUNDLE_R * 2)} / mmPerPx) * (1.0 - sdm_gStructCov);
-      float rim = he ? 0.12 * smoothstep(-2.5, 0.0, best) : 0.2 * smoothstep(-5.0, 0.0, best);
-      acc = sdm_over(acc, (he ? ${glHe('collagen')} : ${gl('collagenBundle')}) * (1.0 - rim), 0.85 * cov);
+      // bundle: a cream cable of ~2 um collagen fibres. Cut across, the fibre ends stipple the disc; cut along, they run
+      // as wavy streaks (crimp ~14 um); oblique cuts give ellipses with oblique streaks. Domed shading + a dark seam at
+      // its surface separate it from its neighbours and the ground.
+      float cov = (1.0 - smoothstep(-aa, aa, best)) * smoothstep(3.0, 8.0, bPx) * (1.0 - sdm_gStructCov) * (1.0 - occ);
+      vec2 xs = vec2(bInfo.x, bInfo.y + 0.8 * sin(bInfo.z / 14.0 * 6.2832 + bInfo.w));
+      vec2 fc = floor(xs / 1.8);
+      vec2 jit = (vec2(sdm_h01(vec3(fc, 1.0), 0x0a66u), sdm_h01(vec3(fc, 2.0), 0x0a66u)) - 0.5) * 0.6;
+      float fr = length(fract(xs / 1.8) - 0.5 - jit) * 1.8;
+      float fib = 1.0 - smoothstep(0.55 - aa, 0.8 + aa, fr);
+      fib = mix(fib, 0.5, max(smoothstep(0.3, 0.9, aa), 1.0 - gvis));
+      float rr = clamp(1.0 + best / max(1.0, length(bInfo.xy) - best), 0.0, 1.0); // 0 at the axis, 1 at the surface
+      float dome = sqrt(max(0.0, 1.0 - rr * rr));
+      vec3 bc = he ? ${glHe('collagen')} : ${gl('collagenBundle')};
+      vec3 bcol = bc * (0.86 + 0.14 * dome) * (1.0 + 0.07 * (fib - 0.5) * 2.0);
+      float seam = smoothstep(-1.2, -0.2, best);
+      bcol = mix(bcol, he ? ${glHe('collagen')} * 0.8 : ${v3(mixc(lin('reticularDermis'), lin('papillaryDermis'), 0.55))} * 0.78, 0.6 * seam * gvis);
+      acc = sdm_over(acc, bcol, (0.85 + 0.13 * gvis) * cov);
+    }
+    if (eBest < 1.0 && !he) {
+      // elastic fibre (2 um): refractile yellowish thread; a dot where cut across, a line where cut along
+      float ecov = (1.0 - smoothstep(-aa, aa, eBest)) * smoothstep(1.0, 2.5, ${glf(2 * D.ELASTIC_R)} / mmPerPx) * (1.0 - sdm_gStructCov) * (1.0 - occ);
+      acc = sdm_over(acc, ${gl('elasticFibre')} * (1.0 - 0.18 * smoothstep(-0.7, 0.0, eBest)), 0.9 * ecov);
     }
   }
 
@@ -610,6 +813,7 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
       acc = sdm_over(acc, he ? ${glHe('elastosis')} : ${gl('solarElastosis')}, 0.85 * cov);
     }
   }
+  if (cells.a > 0.0) acc = cells + acc * (1.0 - cells.a); // (FF) dermal cells over the fibres
 
   // ---------------- wound clot: fibrin mesh trapping RBCs and platelets ----------------
   if (texelFetch(uStateTex, ivec2(${ROW5.WOUND_C}, 5), 0).y > 0.5 && ${M['wound.clot']}(f) > 0.0) {

@@ -234,11 +234,15 @@ export default {
 
   pose(ctx, state, sec, variants) {
     const f = lesionOf(state)
-    // §4.2.5: the 2 mm line goes on the cut face (the microtome cap through the lesion when a keyframe cuts)
-    if (line) line.obj.visible = line.fit(microtomeOf(ctx, state), { preferCap: true }) && variants?.path !== 'cryotherapy'
+    // §4.2.5: the 2 mm line goes on the cut face (the microtome cap through the lesion when a keyframe cuts). It is the
+    // reference of the invasion-depth gauge, so it is drawn only once the lesion is a carcinoma (in situ from year 7,
+    // invasive from 7.5) and always with its "2 mm: high-risk depth" chip: during the AK years it crossed the fat face
+    // unlabelled (FF-7)
+    const scc = f?.tumour.kind === 'scc'
+    if (line) line.obj.visible = line.fit(microtomeOf(ctx, state), { preferCap: true }) && scc && variants?.path !== 'cryotherapy'
     if (f) showLabels(handles, { atypia: f.epi.atypia > 0.05, 'keratin-pearl': f.tumour.pearls > 0.5 })
-    // the line's chip is shown (and highlighted) while the line is drawn and invasion is under way
-    const lineOn = !!line?.obj.visible && (f?.tumour.depthMm ?? 0) > 0
+    // the line's chip is shown (and highlighted) whenever the line is drawn
+    const lineOn = !!line?.obj.visible
     showLabels(handles, { 'ak-2mm-line': lineOn })
     handles?.['ak-2mm-line']?.highlight?.(lineOn)
   },

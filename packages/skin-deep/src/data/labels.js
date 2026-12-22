@@ -155,7 +155,7 @@ const META = {
   'follicle-anagen': { alt: { from: 'follicles', where: 'anagen', part: 'infundibulum' }, group: 'adnexa', focusH: 2.5, values: [['anagenFollicleLengthMm', 'Length along its axis'], ['follicleTiltDeg', 'Tilt']] },
   'hair-bulb': { alt: { from: 'follicles', where: 'anagen', part: 'bulb' }, group: 'adnexa', focusH: 0.6, values: [['bulbDiameterUm', 'Diameter']] },
   'hair-papilla': { alt: { from: 'follicles', part: 'papilla' }, group: 'adnexa', focusH: 0.4, values: [['hairPapillaUm', 'Size (w, h)']], sources: ['elliott1999'] },
-  'follicle-telogen': { alt: { from: 'follicles', where: 'telogen', part: 'club' }, group: 'adnexa', focusH: 1, values: [['telogenFollicleLengthMm', 'Length'], ['telogenDays', 'Resting phase']] },
+  'follicle-telogen': { alt: { from: 'follicles', where: 'telogen', part: 'mid' }, group: 'adnexa', focusH: 1, values: [['telogenFollicleLengthMm', 'Length'], ['telogenDays', 'Resting phase']] },
   'club-hair': { alt: { from: 'follicles', where: 'telogen', part: 'club' }, group: 'adnexa', focusH: 0.6, values: [['telogenClubDepthMm', 'Club depth']] },
   'follicle-catagen': { alt: { from: 'follicles', where: 'catagen', part: 'mid' }, group: 'adnexa', focusH: 1.5, values: [['catagenFollicleLengthMm', 'Length'], ['catagenDays', 'Duration']] },
   bulge: { alt: { from: 'follicles', part: 'bulge' }, group: 'adnexa', focusH: 0.8, values: [['bulgeAlongAxisUm', 'Distance down the follicle']], sources: ['cotsarelis1990', 'ito2005'] },

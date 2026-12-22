@@ -38,6 +38,10 @@ function update(state, sec, env, variants) {
     // retinoid dermatitis: onset ~5 d, peak at 2 weeks, accommodated by 6 weeks (weiss1988)
     'surface.erythema': trk(sec, [[T.onset, 0], [T.w2, 0.3], [T.w6, 0.05]]),
     'surface.scale': trk(sec, [[T.onset, 0], [T.w2, 0.4], [T.w6, 0.05]]),
+    // §4.1.5 week 2 "pink, flaky ... surface scale lifts": the fine scale alone is drawn as a thin glaze over the pink
+    // (QC SC-10), so the lifting is carried by sc.flakes (pale edges at the skin-line polygons; lifted corneocyte plates
+    // at cell zoom). 0.15, under the winter day-7 value (0.2); gone with the accommodation by week 6 (FF-8)
+    'sc.flakes': trk(sec, [[T.onset, 0], [T.w2, 0.15], [T.w6, 0]]),
     'sc.tewl': trk(sec, [[T.onset, val('tewlGPerM2H')], [T.w2, 11], [T.w6, 6.5]]),
     'vessels.lumen': trk(sec, [[T.onset, 1], [T.w2, 1.2], [T.w6, 1]]),
     // viable epidermis +30 % (57 -> 74 um, weiss1988, kang1995); one more granular row; SC thinner and compact

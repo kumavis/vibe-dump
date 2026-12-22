@@ -501,7 +501,10 @@ vec3 sda_kindColour(int kind, float rn, float idh, vec3 p, vec3 axis, vec3 bg, f
   if (kind == SDA_K_FOLLICLE || kind == SDA_K_ISTHMUS || kind == SDA_K_BULGE || kind == SDA_K_CATAGEN_CORD) {
     // outer root sheath (pale, glycogen-rich) inside the connective-tissue sheath
     vec3 ors = sda_pal(mix(SDA_L_VIABLE_EPIDERMIS, SDA_L_CELL_CYTOPLASM, 0.35), mix(SDA_H_CYTOPLASM, SDA_H_FAT, 0.35));
-    return mix(ors, sda_pal(SDA_L_COLLAGEN_BUNDLE, SDA_H_COLLAGEN), smoothstep(0.88, 0.94, rn));
+    // (FF-V3, shading only) the sac was pale on pale against the dermis: the outermost (basal, palisaded) root-sheath
+    // cells and the connective-tissue sheath are toned down so the follicle's outline reads; H&E unchanged
+    float seam = he ? 0.0 : smoothstep(0.7, 0.86, rn);
+    return mix(ors * (1.0 - 0.14 * seam), sda_pal(SDA_L_COLLAGEN_BUNDLE, SDA_H_COLLAGEN) * (he ? 1.0 : 0.74), smoothstep(0.88, 0.94, rn));
   }
   if (kind == SDA_K_INFUNDIBULUM) {
     if (rn < 0.4) return sda_pal(mix(SDA_L_STRATUM_CORNEUM, SDA_L_SEBUM, 0.4), SDA_H_STRATUMCORNEUM);
@@ -512,7 +515,8 @@ vec3 sda_kindColour(int kind, float rn, float idh, vec3 p, vec3 axis, vec3 bg, f
     return rn < 0.75 ? sda_pal(SDA_L_HAIR_BULB, mix(SDA_H_CYTOPLASM, SDA_H_NUCLEI, 0.55)) : sda_pal(mix(SDA_L_VIABLE_EPIDERMIS, SDA_L_CELL_CYTOPLASM, 0.3), SDA_H_CYTOPLASM);
   }
   if (kind == SDA_K_HAIR_PAPILLA) return sda_pal(SDA_L_HAIR_PAPILLA, mix(SDA_H_COLLAGEN, SDA_H_NUCLEI, 0.2));
-  if (kind == SDA_K_CLUB) return sda_pal(SDA_L_HAIR_CLUB, SDA_H_STRATUMCORNEUM);
+  // (FF-V3, shading only) the club's keratin gets a toned rim so the pale club reads inside the pale sheath
+  if (kind == SDA_K_CLUB) return sda_pal(SDA_L_HAIR_CLUB, SDA_H_STRATUMCORNEUM) * (he ? 1.0 : 1.0 - 0.28 * smoothstep(0.72, 0.97, rn));
   if (kind == SDA_K_SEBACEOUS) {
     float lob = sda_voronoi2((p.xy + p.yz) / 0.015, 0xA504u).y;
     vec3 c = sda_pal(SDA_L_SEBACEOUS_GLAND, mix(SDA_H_FAT, SDA_H_CYTOPLASM, 0.4));

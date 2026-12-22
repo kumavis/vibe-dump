@@ -63,6 +63,11 @@ export const waterOuterAt = (z, sec) => Math.min(0.95, Math.max(0.02, WATER0 + s
 
 // ---------------------------------------------------------------------------------------------
 
+const SC_LAYERS = val('scLayers') // 16
+const SC_GAP_UM = val('scThicknessUm') / SC_LAYERS - val('corneocyteThicknessUm') // 1.125 - 1.05 = 0.075 um of lipid per layer
+/** SC thickness (um) when every corneocyte is `swelling` x its in-vivo thickness (FF-4); 18 um at swelling 1. */
+export const scSwollenUm = (swelling) => Math.round(SC_LAYERS * (val('corneocyteThicknessUm') * swelling + SC_GAP_UM) * 1e4) / 1e4
+
 const lather = (sec) => sec > 0 && sec < T_WASH_END
 const LATHER_UM = [[0, 0], [20, 30], [90, 30], [T_WASH_END, 0]] // wetUm 30 (§4.1.1), lathered up over 20 s, rinsed 1.5-2 min
 
@@ -99,6 +104,15 @@ function update(state, sec) {
     'sc.tewl': tewlAt('Z2', sec),
     'sc.waterOuter': waterOuterAt('Z2', sec),
   })
+
+  // FF-4: the swelling is a real thickness change of the section. sc.swelling scales each corneocyte's thickness
+  // (corneocyteThicknessUm 1.05 um; the ~0.075 um lipid gap of the 1.125 um pitch does not swell), so the stratum
+  // corneum is layers x (1.05 x swelling + 0.075) um: soap 1.8 -> ~31 um, syndet 1.2 -> ~21 um, over-dried 0.9 ->
+  // ~16 um, baseline 18 um. The corneocyte count stays 16 (sc.layers); WP4 does not swell the plates twice.
+  for (const z of [z1, z2]) {
+    z.fields.sc.thicknessUm = scSwollenUm(z.fields.sc.swelling)
+    z.fields.sc.layers = SC_LAYERS
+  }
 
   const t1 = z1.fields.sc.tewl
   const t2 = z2.fields.sc.tewl
@@ -137,7 +151,7 @@ function update(state, sec) {
 
 // ---------------------------------------------------------------------------------------------
 // Props: two pH indicator chips (1.2 x 0.8 x 0.05 mm, true size) lying on the skin near the radial edge, coloured
-// by each half's surface pH. Materials are shared for the session (never disposed) so re-entering the scenario
+// by each half's surface pH, each labelled "pH strip: <value>" (FF-5). Materials are shared for the session (never disposed) so re-entering the scenario
 // never compiles a new program; geometries are per enter.
 
 const CHIP = { w: 1.2, h: 0.8, t: 0.05, y: -4.2, x: 2.5 }
@@ -213,7 +227,7 @@ export default {
       ...pinRefs(ctx, ['face:-y:x=-0.6:d=0.012', 'face:-y:x=0.6:d=0.012', 'face:-y:x=-0.6:d=0.05', 'surf:-0.6,-2']),
       ...pinRefs(ctx, ['face:-y:x=0:d=0.05'], 0.3, 'wp6-split'), // the split main view (QC UX-9)
     ]
-    live = { chips, geometry, handles }
+    live = { chips, geometry, handles, strip: [{ text: '', h: null }, { text: '', h: null }] }
   },
   update,
   pose(ctx, state) {
@@ -226,11 +240,31 @@ export default {
       const st = ctx.env?.layerStack ? ctx.env.layerStack(x, CHIP.y, state) : null
       const zTop = st ? Math.max(st.zTop, st.filmTop ?? st.zTop) : 0
       c.position.set(x, CHIP.y, zTop + CHIP.t / 2)
+      // FF-5: each chip carries its own chip label, "pH strip" and the pH it shows, so it reads as a deliberate test
+      // strip at block zoom (not a rendering glitch); re-registered only when the shown value changes (0.1 steps)
+      const pH = zs[i].fields.sc.pH
+      const text = `pH strip: ${pH.toFixed(1)}`
+      const sl = live.strip[i]
+      if (text !== sl.text) {
+        sl.h?.remove()
+        const id = `ph-strip-${i ? 'Z2' : 'Z1'}`
+        const chip = c
+        ;[sl.h] = registerLabels(ctx, [{
+          id, anchor: () => [chip.position.x, chip.position.y, chip.position.z + CHIP.t / 2], kind: 'free',
+          def: {
+            text, kind: 'free', band: 'macro', minH: 2, priority: 8,
+            description: `Indicator strip on the ${i ? 'syndet' : 'soap'} side; its colour shows the surface pH: orange near 5, yellow near 6, green near 7.`,
+          },
+        }], SOURCES)
+        sl.h?.highlight?.(true)
+        sl.text = text
+      }
     })
   },
   exit(ctx) {
     if (!live) return
     for (const c of live.chips) ctx.scenarioLayer?.remove(c)
+    for (const st of live.strip) st.h?.remove()
     live.geometry.dispose()
     releaseAll(live.handles)
     live = null

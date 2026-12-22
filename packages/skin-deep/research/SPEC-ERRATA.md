@@ -2001,3 +2001,182 @@ high) of every finding's view. No §2 value, FIELDS range, PACK slot or palette 
   in front of it, unclipped), F14 (per-nest SCC pearl whorl dropped; WP2 draws pearls), WP5 note (brick admission clamps
   the target into the footprint). Not applied: SC-16 collagen loss under `dermis.mmp` in the section (not packed; 3D
   already applies it), F10 no 3D cells inside WP2's vesicles (needs a GLSL twin of `anatomy/vesicles.js` in core chunks).
+
+## FF
+
+Skin-care and condition scenario signals (care-*.js, cond-ak-scc.js, micro particles / CPD / flakes). Before/after
+shots under the session scratchpad `ffcare/{before,a1,a2}`.
+
+- **FF-1 (care-winter-moisturize flakes).** From above (magnifier "From above", any top-down cell view) the lifted
+  flakes drew as white ribbons and rings across the field: the corneocyte lift was RADIAL (r^2 rim curl on every top
+  plate, plus a centre lift of rows 0-3), so the opaque surface cut each plate leaving only its rim, and the 1.2 um
+  guard margin cut it again. Now (micro/glsl/cells.glsl.js + JS twin `corneocyteLiftUm`, check-wp4 cap test kept):
+  both lifts are HINGED and one-sided. A flake is a clump of 1-3 neighbouring OUTERMOST corneocytes (noise ~50 um,
+  cover ~0.9 x sc.flakes) sharing one hinge direction; each plate rests on the surface along its hinge edge (centre
+  0.85 um above zTop) and its free edge rises by min(4.4, 12.5 x flakes) um: a whole true-size 38 um x ~1 um plate
+  with one raised edge, anchored. Deeper rows no longer lift. Edge curl (non-flake outermost plates) is tw^2 x 3 um
+  at the free edge only. The fragment guard cuts a lifted edge at zTop + its own lift (no 1.2 um margin), and is lifted
+  clear of flake plates (a furrow under the flat fan punched holes in them). Plate top <= 5.8 um above zTop.
+- **FF-2 (UV rays).** UVB is magenta-violet #B42AD8, UVA sky blue #2B9FEF (design colours; one source
+  `care-shared.js UV_COLOURS` for the renderer and the key). The SPEC §4.1.3 words "violet UVB / lavender UVA" were
+  two violets that read as one colour; the hue split is deliberate. Key rows (`state.props.legend`, rendered under the
+  zone legend by ui/infocard.js) while the sun is on: "UVB ray: stopped mostly in the epidermis", "UVA ray: about half
+  reach the dermis". Depths checked against §2.8: UVB 90 % in the epidermis (15 % of the rest at the basal layer),
+  10 % upper papillary dermis; UVA 45 % into the dermis, now stopped within the PAPILLARY dermis (DEJ .. papBot, §4.1.3
+  "UVA reaches papillary dermis"); they were drawn to 80 um below papBot, under the superficial plexus.
+- **FF-3 (CPD marks).** On a section the 3D kinks (thin 3D lines) were sliced to rare 1-px dots. Now drawn in the cut
+  plane (`sdm_kinksFace`, pathology.glsl.js): bent dashes on a grid of pitch clamp(14 x aa, 1.6, 3.2) um (>= ~10 px,
+  symbolic), >= 1.5 px wide, a dark rim, probability 0.95 x cpd x (1 .. 0.2 from surface to DEJ) x melanin-cap shading.
+  At +3 h (field 80 um) upper spinous nuclei carry 3-6 marks, basal nuclei 0-1; the sunscreen halves (cpd 0.03 / 0.09)
+  show almost none. The melanocyte-only "dark CPD" (`state.props.melanocyteCpd`) reaches only the 3D cells (micro zone
+  texture), which the cut face hides; the section shader has no slot for it (a core pack slot would be needed), so it is
+  invisible. The +3 h caption (SPEC §4.1.3 "Melanocytes keep making DNA damage for hours after the sun is gone.") is
+  replaced by what the section shows: "Hours later almost all the DNA damage is still unrepaired, most in the upper
+  layers." (highlight `cpd` only; check-wp6 expectation updated). **Core request:** pack `props.melanocyteCpd` (or a leaf
+  `epi.cpdMelanocyte`, which pathology.glsl.js already reads through `optM`) to restore the SPEC caption.
+- **FF-4 (care-wash swelling).** The swelling is now a real thickness change: per zone `sc.thicknessUm = 16 x (1.05 x
+  sc.swelling + 0.075)` um (corneocyteThicknessUm 1.05, pitch 1.125; the lipid gap does not swell), `sc.layers` kept at
+  16: soap 1.8 -> 31.4 um, syndet 1.2 -> 21.4 um, over-dried 0.9 -> 16.3 um, baseline 18 um (macro-anatomy: SC swells
+  2-3x when hydrated). Both twins already carry thicknessUm (parity unchanged). WP4 corneocyte plates apply only the part
+  of sc.swelling the row height does not already express (`swEff`), so plates do not double.
+- **FF-5 (care-wash pH chips).** The two 1.2 x 0.8 mm indicator chips keep their universal-indicator colours and now each
+  carry a highlighted chip label "pH strip: <pH, 0.1>" (band macro, H >= 2 mm), re-registered only when the shown
+  value changes; the research (skincare §1 "A pH chip at the surface shifts ...") asks for the strip.
+- **FF-6 (labels vs magnifier controls).** `magnifier-reopen` ("Show magnifier") is a label obstacle like the inset,
+  its toggle, badge, close button and scale bar (ui/labels.js OBSTACLE_IDS). Probe shots at the wash 30 s cell views
+  (closed and open inset): no chip intersects a magnifier control.
+- **FF-7 (cond-ak-scc 2 mm line).** The pale line across the fat face at t ~ 0.45 was the 2 mm high-risk reference
+  (`makeFaceDepthLines([2])` on the cut face), drawn whenever the cut was on but labelled only once invasion began. It
+  is now drawn only from the carcinoma stage (tumour.kind 'scc', year 7) and always with its "2 mm: high-risk depth" chip.
+- **FF-8 (macro signals, measured).** Median-colour CIE76 dE on 1280 x 800 top views (H 12 mm, tier 2):
+  sunscreen no-reapply 48 h, left vs right half 6.5 (a* 13.3 -> 19.5); AK year 2, patch vs surround 9.7; tinea week 6,
+  ring vs cleared centre 6.1, ring vs outside 9.0, centre vs outside 3.4 (week 3, ring vs outside 9.5). Not changed.
+  Retinoid: day 0 vs week 2.4 dE 4.6, week 4.9 dE 1.4 (erythema 0.3 -> fading per the SPEC; the fine scale is drawn as a
+  thin glaze over pink, QC SC-10). The §4.1.5 "flaky ... surface scale lifts" now also sets `sc.flakes` 0 -> 0.15
+  (week 2) -> 0 (week 6): pale lifted edges at the skin-line polygons; the median colour is unchanged.
+
+Hair / pilosebaceous unit and framing (anatomy-tour.js stops 5-6, core/camera.js). Shots under the session scratchpad
+`ffhair/{before,after2,after3}`.
+
+- **FF-H1 (tour stop 5, resting follicle).** The old cut (y = -2.18 through F08) put F08's club centre 3 um on the
+  REMOVED side, so both labels fell back to a buried instance near the surface (hollow pins), and F08's |a_y| 0.30 gave
+  an oblique oval with no recognisable club. The microtome is axis-aligned and every follicle slants along its lay
+  direction, so no plane holds a whole axis: the stop now picks, from the seeded layout, the terminal telogen follicle
+  with the smallest axis y component that lies >= 0.5 mm inside the side faces (F15, |a_y| 0.18;
+  `restingSection()`, exported as `TOUR_RESTING`) and cuts y 20 um along its axis below the club centre (pos -0.475,
+  club centre kept, 4 um off the plane). The section shows the sac in near-longitudinal section, the pale club with
+  its unpigmented shaft tail, the epithelial germ below it and the papilla ball at the base (~0.46 mm deep), no bulb,
+  no IRS; both chips sit on the club with solid pins. H 0.6 -> 0.7 to keep the epidermis in frame. No anagen follicle
+  crosses this plane anywhere near F15 (nearest, F21, lies wholly in the removed half), so no side-by-side comparison.
+- **FF-H2 (tour stop 6, goosebumps) verified, not changed.** Frozen at apm 1 the erect hairs and the papule bump around
+  F01's orifice show. The arrector pili in the cut is only a ~0.15 mm stub at its bulge origin on the obtuse side: the
+  strand turns 20 deg off the lay plane and rises 0.1 mm in y, so any y plane holds 3-4 of its 13 stations (best of
+  all 20 terminal follicles: 38 %, and then the bulge is not cut). Also, the section shader draws follicle / APM
+  capsules at REST: in a cut the follicle does not tilt and the muscle does not shorten while the hair above does.
+  **Requests (WP2 / core):** pose the follicle-owned capsules in the section (inverse-rotate the sample point about the
+  orifice by theta, as sdp_posePoint does for the meshes; APM by its rigid weight), and/or an oblique (lay-plane)
+  microtome, so stop 6 can show the whole strand from bulge to papillary dermis.
+- **FF-H3 (Block framing, desktop).** At 1280 x 800 the block's near bottom corner projected ~90 px below the timeline's
+  top edge (bbox 185-829 px), hiding its contact shadow. A resolved view that IS the Block view (default target,
+  direction and H; stop 1, the Block preset, any keyframe with that view) now gets its target slid along screen-up so
+  the projected block outline is centred between the top bar and the timeline (ui/viewrect.js `visibleRect`, desktop
+  only): 1280 x 800 block 82-698 px (timeline at 736), 1440 x 900 95-788 (timeline at 836). H stays 20 mm (LR-11,
+  smoke), so the scale bar and "Field 20 mm" are unchanged; the hairs above the block now run under the top bar. Refitted
+  on resize while the camera still holds it. Phone layouts (max-width 899 px) keep LR-11 exactly (390 x 844 and
+  844 x 390 shots identical before/after; the 844 x 390 block still sits mostly behind the peek sheet, pre-existing).
+
+Cell-scale anatomy (src/micro/**, tour stops 10 / 12, core/testapi.js preset). Shots under the session scratchpad
+`ff-cell/{before,after1}`.
+
+- **FF-C1 (tour stop 12, dermis cells).** The -y face cannot show the lesson: the 69 um macrophage lattice
+  (`LAT3.MAC_*`, 3,000 /mm^3) never puts a cell centre within 8 um of x or y = +/-5, so no block side face cuts a
+  macrophage, and the face drew only WP2's weave (concentric seam lines, noise elastic squiggles) under pale bundle
+  discs. Stop 12 is now an x-microtome section (pos 0.0217, target (0.0217, 3.5595, -0.278), H 0.12, camera from -x a
+  little above), chosen on the seeded lattices so one field holds a macrophage cut through its nucleus, a mast cell
+  beside an arteriole, a fibroblast cut along its spindle and nucleus, collagen bundles cut along / obliquely / across,
+  and an elastic fibre, with no WP2 structure over any of them. `sdm_pathology` now draws at cell zoom (>= 4-9 px per
+  12 um): the exact slices of WP4's 3D mast cells (12 um, central round nucleus 0.45 r, cytoplasm packed with ~0.6-0.9 um
+  dark granules, fewer with `dermis.mastDegran` when packed) and macrophages (20 um, +/-17 % ruffled outline, eccentric
+  reniform nucleus, vacuoles, lysosomes, a few phagosomes) from the same lattices, sizes, orientation and centre clamp
+  as `immune-cells.js`; the fibroblast mosaic spindle redrawn opaque; reticular ground substance between the bundles
+  (reticularDermis/papillaryDermis mix, slightly darker) that replaces WP2's weave shading at cell zoom; bundles with
+  ~2 um fibre texture in their cross-section coordinates (stippled where cut across, wavy streaks with a ~14 um crimp
+  where cut along), domed shading and a dark seam, tapering over their last radius instead of a sawn-off end; and the
+  exact slices of the 3D elastic fibres (`reticularFibres` A-M-B polylines, 2 um, elasticFibre colour; not in H&E).
+  Cells are composited over fibres (a bundle is never drawn through a cell). Palette rows, sizes and counts unchanged.
+- **FF-C2 (3D cells z-fighting through cut faces).** A cell cut by a section plane met the opaque face at the face's own
+  depth and showed through it as dotted hexagon (collagen tubes) and circle outlines. The cell fragment shader now
+  discards within 0.6 um + 1.5 px behind every clip plane (no new program; the face draws the exact slice of the same
+  cell). The dotted lines on the stop-11 SC section are gone too.
+- **FF-C3 (`brick:` anchors on cut faces).** With the view target within 0.06 mm of a cut plane (microtome cap first,
+  then a block side face) the resolver returns the nearest instance the plane actually slices, at its slice: ellipsoids
+  when the plane is within ~0.55 of the semi-axis extent along the normal (slice >= ~85 % of the widest; spindles only
+  when their long axis lies within ~35 deg of the plane), fibres where they cross it, row cells when their own Voronoi
+  cell of the row lattice holds the projected centre (>= 1.5 um inside). Slices under a WP2 structure are skipped (as
+  labels.js siteOk). Elsewhere it is unchanged. Two resolver bugs fixed on the way: the anchor cache was not cleared when
+  bricks were placed / evicted (an anchor resolved while the view's bricks streamed kept a far pinned-brick instance),
+  and row-cell xy is float32 in the instance buffer (site comparisons now use 1e-5 mm).
+- **FF-C4 (tour stop 10, pigment).** 'brick:melanocyte' resolved against the PREVIOUS view's target, so the stop showed a
+  different melanocyte depending on where the tour came from, and the pin projected a buried cell onto a keratinocyte.
+  Stop 10 is now face-on to the radial face at `face:-y:x=1.347:d=0.04` (H 0.05), where the face cuts a basal
+  melanocyte through its middle (site 0.9 um behind the face, 4.4 um from its Voronoi edge); the Melanocyte pin sits on
+  the pale clear cell (with its dendrite) among the basal keratinocytes, Melanin cap on the neighbouring cap, Langerhans
+  on the Langerhans cell above. The melanin caps (and melanocyte granules) now use a jittered grid in the face plane: the
+  3D granule grid sliced by an axis-aligned face sampled every grid cell at the same offset and left some caps empty.
+  Stops 10 and 12 are pinned (`PIN_REFS`, array targets accepted). Both stop entries carry QC comments (check-wp5 warns,
+  as for the other amended stops).
+- **FF-C5 (Cell preset).** The UI's Cell button (ui/shell.js, QC UX-4) already flies to a cut face 30 um deep (granular
+  cells with keratohyalin, spinous keratinocytes with nuclei and melanin dust, 25 um field); `__skin.preset('cell')`
+  zoomed along the view direction onto the surface and could land inside one 38 um corneocyte. `__skin.preset` now
+  clicks the shell's button for layers / epidermis / cell (Block / Surface and a page without the shell unchanged), so
+  tests and graders see what a user sees (core/testapi.js, one small edit). From above at 25 um the surface (WP2 INT-6
+  outlines) shows corneocyte plate edges and junctions; no field change was needed.
+- **Open (FF-C).** The reticular bundles fill ~30 % of a section (45 um spacing of 20 um bundles per 25 um sub-layer,
+  design values), so a living reticular field reads as bundles in a pinker ground rather than densely packed bundles;
+  denser packing would change the 3D instance budget and was not attempted. Stop 12's target and stop 10's x are
+  numbers found on the seeded layout (GLOBAL_SEED): a new seed needs the search re-run. Nuclei of spinous cells that
+  reach past their Voronoi cell are clipped by the boundary on the face (pre-existing mosaic rule).
+
+### FF-V: visual finisher (final look pass; every entry checked in before/after screenshots, shots in scratchpad `shots-ff/`)
+
+- **FF-V1 (Surface preset regression from FF-H3).** From the fitted Block view the screen centre lies on the block's
+  near vertical corner, so the Surface zoom ray (core/camera.js `presetPose`) hit a side face: the Surface button showed
+  dermis, fat and muscle at a 3.2 mm field. The zoom presets now cast from the UNFITTED Block pose when the camera
+  holds the fitted one. Surface shows the skin top again (hairs, pores, relief).
+- **FF-V2 (labels pinned on nothing at cell zoom).** (a) A scenario highlight outside its zoom band is forced into
+  the main view only while the camera is at the scenario's view (or the label is selected / manual); once the user
+  explores (Cell preset from stop 1) "Hair shaft" no longer shows on a 25 um field. (b) `occludedFree` also samples the
+  camera end of the sight line geometrically (the 24 even steps jumped over the tens of um of tissue between a camera
+  on a cut face and a hair), so a free label behind the face is a ghost, not a solid pin (ui/labels.js).
+- **FF-V3 (tour stop 5, follicle pale on pale; shading only, living palette, H&E unchanged).** On the cut face the
+  outermost root-sheath cells are toned x0.86, the connective-tissue sheath x0.74, the club's rim x0.72
+  (anatomy/glsl/section.glsl.js `sda_kindColour`); no palette entry changed. 'Resting follicle' falls back to the
+  follicle's `mid` part instead of `club` (data/labels.js LABEL_DISPLAY alt), so its pin sits on the sac and no longer
+  shares the club's pin with 'Club hair'.
+- **FF-V4 (tour stop 10, melanocyte).** The melanocyte's own granules were drawn at 0.35 x melanin (paler than the caps
+  of the keratinocytes it feeds): 0.8 x min(1.2, melanin) (micro/glsl/pathology.glsl.js). Counts and sizes unchanged.
+- **FF-V5 (care-sun-unprotected '60 min' and '+3 h').** The two keyframes whose only highlight is the DNA-damage mark
+  use an 80 um inset field (was 160 um, where a mark is ~1 px and the caption pointed at nothing visible).
+- **FF-V6 (UV key, amends FF-2 wording).** Key rows are "UVB ray: most stop in the epidermis" / "UVA ray: half reach
+  the dermis": one line each in the 252 px card. With the longer FF-2 rows the sunscreen scenario's Swim control was
+  cut off at the bottom of the right panel at 1280 x 800.
+- **FF-V7 (chips on the cell they name).** In the main view the leader of a `cell` label is ~4 um on screen (22-48 px)
+  instead of a fixed 22 px, so at cell zooms the chip stands off the cell (ui/labels.js `declutter` takes a
+  per-candidate `gap`).
+- **Open (FF-V).** Smoke's "boot under SwiftShader <= 25 s" fails at 28.2 s on the final build; timed alone on an idle
+  machine the pre-FF build boots in 27.0-27.7 s and the final build in 25.0-25.7 s, so the limit is missed by today's
+  machine, not by an FF change. Not fixed: the Langerhans cell on the stop 10 face is two offset half-discs (clipped at
+  a lattice-cell border); the sun scenario's 'DNA damage marker' pin lands on a spinous cell whose nucleus is not in the
+  cut; the tinea "little finger / thumb" axis label runs under the timeline; the phone boot view's five chips cover
+  much of the block.
+
+### FF-G: release gate (no code changed; fresh build of the tree after FF-C / FF-H / FF-3 / FF-V)
+
+- **FF-G1 (results).** vite build: JS 1,383 kB min / 439.2 kB gz (over the §5.13 350 kB gz budget; INT-open (c) still
+  open). parity 123,709/123,709, `--gl` 123,754/123,754; check-wp2 130 (`--browser` 151, 2 warnings: boot 25.6 s, skin
+  swatch dE 5.1); wp3 1,045 (`--browser` 1,072); wp4 55 (`--browser` 66/66); wp5 2,409 / 20 warnings (`--browser`
+  2,560 / 21); wp6 3,122; wp7 4,530; wp8 958 (`--browser` 1,093). smoke full 210 passed / 1 failed, `--quick` 210 / 1,
+  `--touch` 231 / 2: the only failures are "boot under SwiftShader <= 25 s" (27.0-29.1 s in the runs; timed alone on an
+  idle machine 24.4-30.6 s for this build and for the identical FF-V build, i.e. borderline, not an FF regression). No
+  console / page errors or non-127.0.0.1 requests; program count constant after warm-up (tier 0 29 -> 29, tier 2 30).
+- **Open (FF-G).** Bundle size and the tier-0 boot limit are not met; both need work outside a release gate.

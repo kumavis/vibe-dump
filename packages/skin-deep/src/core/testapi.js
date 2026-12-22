@@ -84,7 +84,16 @@ export function installTestApi(ctx) {
       flush()
       return stableStringify(eng().state)
     },
-    preset: (name) => ctx.cameraApi.preset(name),
+    // (FF) the Layers / Epidermis / Cell presets are the UI's section presets (ui/shell.js, QC UX-4: a cut face, so the
+    // Cell preset shows keratinocytes with nuclei, not the inside of one 38 um corneocyte from above): drive the same
+    // button so tests and graders see what a user sees. Block / Surface (and a page without the shell) stay WP1 presets.
+    preset(name) {
+      const b = ['layers', 'epidermis', 'cell'].includes(name) ? document.querySelector(`#presets [data-preset="${name}"]`) : null
+      if (!b) return ctx.cameraApi.preset(name)
+      b.click()
+      flush()
+      return null
+    },
     presets: () => ({ ...PRESETS }),
     /** set the main view instantly ({ target: ref | [x,y,z], dir?, H? }); true when the target resolved */
     view(v) {

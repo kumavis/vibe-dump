@@ -15,6 +15,7 @@ import { CELL, CELL_NAMES, EVENTS, INVENTORY } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
 import { sampleTissue } from '../core/zones.js'
 import { layerStackF, layerFromStack } from '../core/layers.js'
+import { tissueToWorld } from '../core/tissue.js'
 import { createGeometries } from './geometries.js'
 import { createCellMaterial } from './material.js'
 import { createMicroTex, packMicro } from './zonetex.js'
@@ -217,6 +218,15 @@ export function onFrameMicro(ctx, dtMs, animT) {
   const frozen = !!ctx.frozen
   M.clockU.value = frozen ? M.clock + 1e6 : M.clock
   M.streamer.frame(M.clock, frozen)
+  // (FF) a brick placed or evicted changes which instances the `brick:` anchors can find: an anchor resolved while the
+  // view's bricks were still streaming had fallen back to a far pinned brick and stayed cached (a label pinned to a
+  // cell 0.5 mm away, or a ghost)
+  const sts = M.streamer.stats
+  const sig = `${M.streamer.live.size}|${sts.generated}|${sts.regenerated}|${sts.evicted}`
+  if (sig !== M.liveSig) {
+    M.liveSig = sig
+    M.anchorCache.clear()
+  }
   M.particles.frame(dtMs, animT)
   M.films.frame()
 }
@@ -304,8 +314,17 @@ function resolveBrick(rest, view) {
     return null
   }
   const T = view?.target ?? M.ctx.viewports?.main?.target ?? [0, 0, 0]
-  const key = `${kind}|${T.map((v) => Math.round(v * 200)).join(',')}`
+  const plane = cutPlaneAt(T)
+  const key = `${kind}|${T.map((v) => Math.round(v * 200)).join(',')}|${plane ? `${plane.k}:${plane.c}` : ''}`
   if (M.anchorCache.has(key)) return M.anchorCache.get(key)
+  // (FF) a target on a cut face (block side or microtome cap): the nearest instance that the face actually slices, at
+  // the point where it is cut, so the label pin sits on the drawn slice (a melanocyte's clear cell, a mast cell)
+  // instead of on a neighbour in front of a cell buried a few um behind the face
+  const onFace = plane ? slicedNearest(kind, T, plane) : null
+  if (onFace) {
+    M.anchorCache.set(key, onFace)
+    return onFace
+  }
   let best = null
   let bestD = Infinity
   let checks = 0
@@ -330,6 +349,123 @@ function resolveBrick(rest, view) {
     }
   }
   M.anchorCache.set(key, best)
+  return best
+}
+
+/** (FF) The cut plane a point lies on within `tol` mm (the microtome cap first, then the block side faces):
+ * { k: axis index 0 (x) | 1 (y), c: plane coordinate } or null. */
+function cutPlaneAt(T, tol = 0.06) {
+  const mt = M.ctx.display?.microtome ?? null
+  if (mt && mt.pos > -5 && mt.pos < 5) {
+    const k = mt.axis === 'y' ? 1 : 0
+    if (Math.abs(T[k] - mt.pos) < tol) return { k, c: mt.pos }
+  }
+  for (const k of [0, 1]) for (const c of [-5, 5]) if (Math.abs(T[k] - c) < tol) return { k, c }
+  return null
+}
+
+/** (FF) Where the plane slices instance i of a kind block, or null when it does not cut through the body (an
+ * ellipsoid at >= ~85 % of its widest slice): ellipsoids by their section centre (A A^T n), fibres by the point where they cross the plane, row
+ * cells when their own Voronoi cell of the row lattice holds the projected centre (what the face mosaic draws). */
+function sliceOf(kd, i, plane) {
+  const d = kd.data
+  const o = i * STRIDE
+  const p = instanceWorld(kd, i)
+  if (!p) return null
+  const { k, c } = plane
+  const mode = d[o + OFF.T + 3]
+  if (mode >= 40) {
+    const st = M.ctx.state
+    const A = tissueToWorld([d[o + OFF.T], d[o + OFF.T + 1], d[o + OFF.T + 2]], mode - 40, null, st)
+    const B = tissueToWorld([d[o + OFF.T2], d[o + OFF.T2 + 1], d[o + OFF.T2 + 2]], d[o + OFF.T2 + 3], null, st)
+    const r = Math.hypot(d[o], d[o + 1], d[o + 2])
+    const da = A[k] - c
+    const db = B[k] - c
+    let t
+    if (da * db <= 0) t = Math.abs(da - db) > 1e-12 ? da / (da - db) : 0.5
+    else if (Math.min(Math.abs(da), Math.abs(db)) < 0.5 * r) t = Math.abs(da) < Math.abs(db) ? 0 : 1
+    else return null
+    const q = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t]
+    q[k] = c
+    return q
+  }
+  if (mode >= 20 && mode < 40) {
+    const layer = mode - 20
+    const row = Math.round(d[o + OFF.T + 2])
+    const { a, S } = lat.rowLattice(layer, row)
+    const q = [...p]
+    q[k] = c
+    const nb = lat.nearest2(a, S, q[0], q[1])
+    // (instance xy is stored as float32: ~0.5 nm at |y| = 5; sites are >= 9 um apart)
+    if (Math.abs(nb.site.x - d[o + OFF.T]) > 1e-5 || Math.abs(nb.site.y - d[o + OFF.T + 1]) > 1e-5 || nb.edge < 1.5) return null
+    return q
+  }
+  // ellipsoid: columns of the instance matrix are its semi-axis vectors (mm); Sigma = A A^T
+  const col = (j) => [d[o + 4 * j], d[o + 4 * j + 1], d[o + 4 * j + 2]]
+  const C = [col(0), col(1), col(2)]
+  const sig = [0, 1, 2].map((r) => C.reduce((acc, v) => acc + v[r] * v[k], 0)) // Sigma[:, k]
+  const skk = sig[k]
+  if (!(skk > 0)) return null
+  const dk = c - p[k]
+  if (dk * dk > 0.3 * skk) return null // the section is at least ~85 % as wide as the widest slice
+  // an elongated cell (fibroblast spindle) is recognisable only when cut along: its long axis within ~35 deg of the plane
+  const lens = C.map((v) => Math.hypot(v[0], v[1], v[2]))
+  const iL = lens.indexOf(Math.max(...lens))
+  if (lens[iL] > 2.5 * Math.min(...lens) && Math.abs(C[iL][k]) / lens[iL] > 0.57) return null
+  const q = [p[0] + (sig[0] * dk) / skk, p[1] + (sig[1] * dk) / skk, p[2] + (sig[2] * dk) / skk]
+  q[k] = c
+  return q
+}
+
+/** (FF) The face draws a WP2 structure (vessel, nerve, gland, follicle) over the cells at q: the cell slice is hidden
+ * there (sdm_gStructCov), so an anchor on it would point at the structure. Fat lobules, septa, fasciae and the touch
+ * dome keep their cells. Mirrors labels.js siteOk. */
+const CELL_KEEPING = new Set(['FAT_LOBULE', 'SEPTUM', 'FASCIA', 'TOUCH_DOME'])
+function structureAt(q) {
+  const caps = M.ctx.capsules
+  if (!caps?.query) return false
+  let id = null
+  try {
+    id = caps.query(q[0], q[1], q[2], M.ctx.state?.settings?.hypodermisMm ?? 3.5)
+  } catch {
+    return false
+  }
+  if (id === null || id === undefined) return false
+  if (!M.capKinds || M.capKinds.n !== caps.count) M.capKinds = { n: caps.count, map: new Map(caps.list().map((c) => [c.id, c.kind])) }
+  return !CELL_KEEPING.has(M.capKinds.map.get(id))
+}
+
+/** (FF) Nearest live, visible instance of `kind` sliced by `plane`, measured in the plane from the target. */
+function slicedNearest(kind, T, plane) {
+  let best = null
+  let bestD = Infinity
+  let checks = 0
+  const inPlane = (x, y, z) => Math.hypot(plane.k === 0 ? 0 : x - T[0], plane.k === 1 ? 0 : y - T[1], z - T[2])
+  for (const { b, d } of bricksByDistance(T)) {
+    if (d - 0.08 > bestD || checks > 1500) break
+    const kd = b.centres.get(kind)
+    if (!kd) continue
+    const order = []
+    for (let i = 0; i < kd.n; i++) {
+      const o = i * STRIDE
+      // only instances whose stored centre is near the plane (fibres: the segment may reach it from 0.1 mm away)
+      const v = kd.data[o + OFF.T + plane.k]
+      const near = kd.data[o + OFF.T + 3] >= 40 ? 0.1 : 0.03
+      if (Math.abs(v - plane.c) > near && !(kd.data[o + OFF.T + 3] >= 40 && Math.abs(kd.data[o + OFF.T2 + plane.k] - plane.c) <= near)) continue
+      order.push([inPlane(kd.data[o + OFF.T], kd.data[o + OFF.T + 1], T[2]), i])
+    }
+    order.sort((a, c) => a[0] - c[0])
+    for (const [, i] of order) {
+      if (++checks > 1500) break
+      const q = sliceOf(kd, i, plane)
+      if (!q || structureAt(q)) continue
+      const dd = inPlane(q[0], q[1], q[2])
+      if (dd < bestD) {
+        bestD = dd
+        best = q
+      }
+    }
+  }
   return best
 }
 

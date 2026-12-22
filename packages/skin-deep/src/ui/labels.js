@@ -72,7 +72,7 @@ export function declutter(cands, { cap = 12, ctxCap = Infinity, bounds, obstacle
       const pref = Math.atan2(k.ay - c.y, k.ax - c.x)
       const angles = SLOT_ANGLES.slice().sort((a, b) => angDist(a, pref) - angDist(b, pref) || a - b)
       outer: for (const ring of RINGS) {
-        const r = gap * ring
+        const r = (k.gap ?? gap) * ring
         for (const ang of angles) {
           const cx = Math.cos(ang)
           const sy = Math.sin(ang)
@@ -941,11 +941,12 @@ export function createLabels(ctx) {
   function occludedFree(p, cam) {
     const solid = ctx.solid
     if (!solid?.inside) return false
+    const at = (t) => solid.inside(p[0] + (cam.x - p[0]) * t, p[1] + (cam.y - p[1]) * t, p[2] + (cam.z - p[2]) * t)
     const N = 24
-    for (let i = 1; i < N; i++) {
-      const t = i / N
-      if (solid.inside(p[0] + (cam.x - p[0]) * t, p[1] + (cam.y - p[1]) * t, p[2] + (cam.z - p[2]) * t)) return true
-    }
+    for (let i = 1; i < N; i++) if (at(i / N)) return true
+    // (FF-V2) a camera tens of um from a cut face looks through a sliver of tissue the 24 even steps jump over:
+    // sample the camera end geometrically as well
+    for (let k = 6; k <= 18; k++) if (at(1 - 0.5 ** k)) return true
     return false
   }
 
@@ -1076,8 +1077,9 @@ export function createLabels(ctx) {
   }
 
   // ---- layout obstacles (UI panels the chips must not sit under) -------------------------------
-  // 'magnifier-toggle' is listed apart from 'magnifier': in the bottom-sheet layout it hangs below the frame
-  const OBSTACLE_IDS = ['topbar', 'mode-tabs', 'panel-right', 'info-card', 'gauges', 'variant-controls', 'panel-left', 'timeline', 'scalebar', 'presets', 'magnifier', 'magnifier-toggle', 'notice-truescale', 'notice-he', 'coach', 'sheet', 'refs-panel', 'structure-index', 'help']
+  // 'magnifier-toggle' is listed apart from 'magnifier': in the bottom-sheet layout it hangs below the frame;
+  // 'magnifier-reopen' (the "Show magnifier" button left where a closed inset was) is a control too (FF-6)
+  const OBSTACLE_IDS = ['topbar', 'mode-tabs', 'panel-right', 'info-card', 'gauges', 'variant-controls', 'panel-left', 'timeline', 'scalebar', 'presets', 'magnifier', 'magnifier-toggle', 'magnifier-reopen', 'notice-truescale', 'notice-he', 'coach', 'sheet', 'refs-panel', 'structure-index', 'help']
   function refreshObstacles(base) {
     obstacles = []
     for (const id of OBSTACLE_IDS) {
@@ -1162,7 +1164,9 @@ export function createLabels(ctx) {
       let vpId = 'main'
       if (opMain < 0.15 && opMag >= 0.15) vpId = 'magnifier'
       else if (opMain < 0.15) {
-        if (!hl) continue
+        // (FF-V2) ... in the scenario's own view; once the user explores to a zoom outside the label's band (the
+        // Cell preset from stop 1) a scenario highlight no longer forces it ("Hair shaft" pinned on a 25 um field)
+        if (!hl || !(scenarioView || e.manual || selected === e.id)) continue
         opMain = 1 // a highlighted label always shows in the main view (scenario asked for it)
       }
       const vp = vpId === 'main' ? vpMain : vpMag
@@ -1207,6 +1211,9 @@ export function createLabels(ctx) {
         measure(e)
       }
       const cand = { id: e.id, ax, ay, w: e.w, h: e.h, priority: d.priority, highlighted: hl, chip: true, context: !hl, op, ghost: vis === 'ghost' }
+      // (FF-V7) at cell zooms a cell is 100+ px wide and the 22 px leader set the chip on the cell it names (stop 10:
+      // the Melanocyte chip covered the melanocyte): the leader of a cell label grows to ~4 um on screen, 22-48 px
+      if (vpId === 'main' && d.kind === 'cell' && vp.mmPerPx > 0) cand.gap = Math.min(48, Math.max(22, 0.004 / vp.mmPerPx))
       e.next = cand
       ;(vpId === 'main' ? candMain : candMag).push(cand)
     }

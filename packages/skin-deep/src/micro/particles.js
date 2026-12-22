@@ -25,7 +25,8 @@ import { val } from '../data/anatomy.js'
 import { glf } from '../core/glsl/hash.glsl.js'
 import { CORE_CHUNKS } from './material.js'
 import { MICRO_GLSL } from './zonetex.js'
-import { lin, v3, mixc } from './colors.js'
+import { lin, linHex, v3, mixc } from './colors.js'
+import { UV_COLOURS } from '../scenarios/care-shared.js'
 
 const UVB_EPI = val('uvbEpidermalAbsorbed') // 0.90
 const UVB_BASAL = val('uvbReachingBasal') // 0.15
@@ -39,9 +40,10 @@ const SYMBOLIC_MAX_H = 3
 
 /** Per-kind visual: [colour (linear), true size um or 0 = symbolic, period s (ambient loop), symbolic size factor]. */
 const KIND = {
-  // UVB a saturated deep violet, UVA a pale lavender (same palette rows, pushed apart in lightness: QC SC-03)
-  'uv-b': [lin('uvbPhoton').map((v) => v * 0.75), 0, 1.6, 1],
-  'uv-a': [mixc(lin('uvaPhoton'), [1, 1, 1], 0.35), 0, 1.6, 1],
+  // UVB magenta-violet, UVA sky blue: different HUES (FF-2; QC SC-03 had only pushed two violets apart in lightness,
+  // which read as one colour). The info-card key uses the same hexes (scenarios/care-shared.js UV_COLOURS).
+  'uv-b': [linHex(UV_COLOURS.uvb), 0, 1.6, 1],
+  'uv-a': [linHex(UV_COLOURS.uva), 0, 1.6, 1],
   'water-vapour': [lin('waterVapour'), 0, 4, 0.8],
   steam: [mixc(lin('waterVapour'), [1, 1, 1], 0.5), 0, 3, 1.6],
   micelle: [lin('filmLather'), 0, 3, 0.7],
@@ -218,7 +220,9 @@ void main() {
         else if (r2 < ${glf(UVB_BASAL)}) stopZ = mix(s.sbTop, s.dej, ph(i, seed, 23.0));
         else stopZ = mix(s.zTop, s.sbTop, expDepth(ph(i, seed, 23.0), 1.5));
       } else {
-        if (r1 < ${glf(UVA_DERMIS)}) stopZ = mix(s.dej, s.papBot - 0.08, expDepth(r2, 1.5));
+        // the 45 % that reach the dermis stop in the PAPILLARY dermis (SPEC §4.1.3 "UVA reaches papillary dermis"),
+        // Beer-Lambert from the DEJ down to its base; they were drawn to 80 um below it, under the plexus (FF-2)
+        if (r1 < ${glf(UVA_DERMIS)}) stopZ = mix(s.dej, s.papBot, expDepth(r2, 1.5));
         else stopZ = mix(s.zTop, s.dej, expDepth(r2, 1.0));
       }
       float startZ = s.filmTop + 0.35 * H;

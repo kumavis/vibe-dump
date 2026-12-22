@@ -144,17 +144,25 @@ export function createInfoCard(ctx, { labels, openRefs }) {
     // only zones that differ from the surrounding skin now (QC UX-7: no "Scar" band 8 h after the cut); the same
     // zones carry their legend colour on the model (zones-overlay.js)
     const named = namedZones(state)
-    const key = named.map((z) => `${z.id}:${z.label}:${z.mask?.kind}:${z.mask?.axis}:${z.mask?.sign}`).join('|')
+    // FF-2: symbol key rows a scenario writes while its symbolic markers are drawn (state.props.legend =
+    // [{ id, colour, text }], e.g. the UVB / UVA ray colours); listed under the zones with their own swatch
+    const legend = Array.isArray(state.props?.legend) ? state.props.legend : []
+    const key = named.map((z) => `${z.id}:${z.label}:${z.mask?.kind}:${z.mask?.axis}:${z.mask?.sign}`).join('|') + '#' + legend.map((l) => `${l.id}:${l.colour}:${l.text}`).join('|')
     if (key === lastZonesKey) return
     lastZonesKey = key
     clear(zones)
-    zones.hidden = !named.length
+    zones.hidden = !named.length && !legend.length
     const seen = new Set()
     for (const z of named) {
       const t = `${z.label}${zonePlace(z.mask) ? ` \u2014 ${zonePlace(z.mask)}` : ''}`
       if (seen.has(t)) continue
       seen.add(t)
       zones.append(h('span', { class: 'zone', dataset: { zone: z.id } }, h('span', { class: 'zone-key', attrs: { 'aria-hidden': 'true' } }), t))
+    }
+    for (const l of legend) {
+      // a short upright streak in the ray's colour (the markers are falling streaks)
+      const sw = h('span', { class: 'zone-key legend-ray', attrs: { 'aria-hidden': 'true' }, style: { background: l.colour, width: '4px', height: '12px', margin: '2px 2.5px 0', borderRadius: '2px' } })
+      zones.append(h('span', { class: 'zone legend', dataset: { legend: l.id } }, sw, l.text))
     }
   }
 

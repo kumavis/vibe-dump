@@ -133,6 +133,15 @@ export const magnifierToggle = (options) => ({ options })
 // ---------------------------------------------------------------------------------------------
 // UV dose, photoproducts, erythema (§2.8). Shared by care-sun-unprotected and care-sunscreen.
 
+/** UV ray colours (FF-2; design, not tissue colours): UVB a magenta-violet, UVA a sky blue, so the two bands differ
+ * in HUE, not only in lightness. One source for the photon renderer (micro/particles.js) and the info-card key. */
+export const UV_COLOURS = Object.freeze({ uvb: '#B42AD8', uva: '#2B9FEF' })
+/** Info-card key rows for the UV rays (state.props.legend, rendered by ui/infocard.js). */
+export const UV_LEGEND = Object.freeze([
+  Object.freeze({ id: 'uv-b', colour: UV_COLOURS.uvb, text: 'UVB ray: most stop in the epidermis' }),
+  Object.freeze({ id: 'uv-a', colour: UV_COLOURS.uva, text: 'UVA ray: half reach the dermis' }),
+])
+
 /** UV index of the midday sun in §4.1.3/§4.1.4 (scenario constant; src who2002). */
 export const UVI = 7
 /** Exposure of the unprotected scenario (§4.1.3; src fitzpatrick9 for the dose maths). */

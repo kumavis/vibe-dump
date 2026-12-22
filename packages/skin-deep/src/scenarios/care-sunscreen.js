@@ -10,7 +10,7 @@ import { val } from '../data/anatomy.js'
 import {
   trk, setFields, addHalfZones, gauge, emitter, surfaceRegion, COMPARE_VIEW, SPLIT_VIEW, DIRS, view, EPIDERMIS_MAG,
   magnifierToggle, sedPerSec, medOf, CPD_UNIT_SED, cpdRemaining, erythemaShape, sunburnShape,
-  registerLabels, pinRefs, releaseAll,
+  registerLabels, pinRefs, releaseAll, UV_LEGEND,
 } from './care-shared.js'
 
 // Films (§4.1.4): wet thickness = amount x 10 um per mg/cm^2 (sunscreenWetFilmUmPerMg, density 1).
@@ -108,6 +108,8 @@ function update(state, sec, env, variants) {
       gauge(`med-${z}`, `UV dose received, ${side}`, medOf(doseSed(z, sec, swim)), 'MED', 0, 2, { zone: z, marks: [{ v: 1, label: 'burn threshold' }] }),
     )
   }
+  // the ray colours are keyed in the info card while the sun is on (FF-2)
+  if (windowsOf(swim).some(([a, b]) => sec >= a && sec <= b)) state.props.legend = UV_LEGEND
   // transmitted fraction of burning UV per side (1/SPF), for the info card and the photon renderer
   state.props.transmission = { Z1: 1 / spfAt('Z1', sec, swim), Z2: 1 / spfAt('Z2', sec, swim) }
   const late = sec >= end

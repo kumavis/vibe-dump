@@ -17,19 +17,34 @@ import { lin, linHe, linHex, v3, mixc } from '../colors.js'
 import { HE } from '../../data/palette.js'
 import { STYLE } from '../../data/style.js'
 import { glu } from '../../core/glsl/hash.glsl.js'
+import { DERIVED } from '../../data/anatomy.js'
 
-/** Corneocyte lift above the live zTop (QC SC-01), shared with tools/check-wp4.mjs: rim curl r^2 x CURL_UM x edgeCurl
- * (capped), flake clumps FLAKE_PER_ROW_UM x (4 - row) x flakes x patch (capped); the sum never exceeds TOTAL_CAP_UM. */
+/** Corneocyte lift above the live zTop (QC SC-01; FF-1), shared with tools/check-wp4.mjs. Both are HINGED, one-sided
+ * lifts (a free edge rising, the opposite edge staying down), not radial rim lifts: a radial r^2 lift raised every
+ * plate's whole rim above the opaque surface, which from above drew rings and ribbons instead of plates.
+ * - edge curl (outermost row, k = 0): tw^2 x CURL_UM x edgeCurl (<= CURL_CAP_UM), tw = 0 at the hinge edge, 1 at the
+ *   free edge;
+ * - dry-skin flake (a clump of 1-3 neighbouring outer corneocytes that failed to shed, sharing one hinge direction):
+ *   the outermost plate rests ON the surface along its hinge edge (centre FLAKE_BASE_UM above zTop: half its ~1.1 um
+ *   thickness plus 0.3 um so the triangulated surface's chords never cut it) and its free edge rises by
+ *   tw x min(FLAKE_TILT_CAP_UM, FLAKE_TILT_PER_UM x flakes). Deeper rows do not lift (a lifted row-1 plate under an
+ *   unlifted outer one poked through the surface as a sliver). The plate top never exceeds TOTAL_CAP_UM above zTop. */
 export const LIFT = Object.freeze({
-  CURL_UM: 3, CURL_CAP_UM: 4, FLAKE_PER_ROW_UM: 1.2, FLAKE_CAP_UM: 4.8, TOTAL_CAP_UM: 6,
-  CURL_MM: 0.003, CURL_CAP_MM: 0.004, FLAKE_PER_ROW_MM: 0.0012, FLAKE_CAP_MM: 0.0048, TOTAL_CAP_MM: 0.006,
+  CURL_UM: 3, CURL_CAP_UM: 4, FLAKE_BASE_UM: 0.85, FLAKE_TILT_PER_UM: 12.5, FLAKE_TILT_CAP_UM: 4.4, TOTAL_CAP_UM: 6,
+  CURL_MM: 0.003, CURL_CAP_MM: 0.004, FLAKE_BASE_MM: 0.00085, FLAKE_TILT_PER_MM: 0.0125, FLAKE_TILT_CAP_MM: 0.0044, TOTAL_CAP_MM: 0.006,
+  PLATE_UM: 1.1, // plate thickness used for the top-of-plate bound (corneocyteThicknessUm 1.05, rounded up)
 })
-/** JS twin of the lift (um) of a corneocyte vertex at local radius^2 r2 in row k. */
+/** JS twin: lift (um) of the TOP of a corneocyte plate above zTop at edge coordinate tw = sqrt(r2) (0 hinge, 1 free
+ * edge) in row k; patch = 1 when the plate belongs to a flake clump. */
 export function corneocyteLiftUm(edgeCurl, flakes, k, r2, patch = 1) {
-  const flake = flakes > 0 && k < 4 ? Math.min(LIFT.FLAKE_CAP_UM, flakes * patch * (4 - k) * LIFT.FLAKE_PER_ROW_UM) : 0
-  const curl = Math.min(Math.max(0, Math.min(1, edgeCurl)), 1) * Math.max(0, 1 - k / 5)
-  const c = Math.min(Math.min(LIFT.CURL_CAP_UM, curl * r2 * LIFT.CURL_UM), Math.max(0, LIFT.TOTAL_CAP_UM - flake))
-  return flake + c
+  const tw = Math.sqrt(Math.min(1, Math.max(0, r2)))
+  if (flakes > 0 && patch > 0 && k === 0) {
+    const tilt = Math.min(LIFT.FLAKE_TILT_CAP_UM, flakes * LIFT.FLAKE_TILT_PER_UM) * tw
+    return Math.min(LIFT.TOTAL_CAP_UM, LIFT.FLAKE_BASE_UM + LIFT.PLATE_UM / 2 + tilt)
+  }
+  if (k !== 0) return 0
+  const curl = Math.min(1, Math.max(0, edgeCurl))
+  return Math.min(LIFT.CURL_CAP_UM, curl * tw * tw * LIFT.CURL_UM)
 }
 
 const M = ZONEF_MACROS
@@ -188,7 +203,11 @@ void main() {
   float melW = 0.0;
   float rowH = 0.0;
   float sdmLift = 0.0; // scenario-driven lift of a corneocyte above the live surface (edge curl, flakes)
-  float curlLift = 0.0; // world-space rim lift of a curling corneocyte (mm)
+  float curlLift = 0.0; // world-space free-edge lift of a curling corneocyte (mm)
+  float curlAmt = 0.0; // edge curl of an outermost corneocyte that is not part of a flake (0..1)
+  float flakeOn = 0.0; // 1 = this outermost corneocyte belongs to a lifting flake clump
+  float flakeTilt = 0.0; // free-edge lift of a flake plate (mm)
+  vec2 hingeDir = vec2(1.0, 0.0); // world xy direction from the hinge edge to the free edge
   float bend = 0.0;
   float cz = 0.0; // instance centre z (ulcer rule, same point as the JS twin)
   vZc = 0.0;
@@ -232,22 +251,26 @@ void main() {
     if (kind == ${CELL.corneocyte}) {
       float sw = ${M['sc.swelling']}(f);
       // swelling thickens each plate; compaction closes the lipid gaps (compact orthokeratosis)
-      Bm[2] *= clamp(sw, 0.6, 1.3) * (1.0 + 0.07 * ${MM['sc.compaction']}(m));
-      // shedding failure: clumps of the top layers lift together where flakes are (cells fail to shed singly)
+      // (FF-4) a scenario that also thickens the SC for the swelling (care-wash: thicknessUm = layers x swollen pitch)
+      // already carries it in the row height: only the part the rows do not express is applied, so plates never double
+      float swRow = rowH / ${glf(DERIVED.corneocytePitchUm / 1000)};
+      float swEff = sw > 1.0 ? max(1.0, sw / max(1.0, swRow)) : sw;
+      Bm[2] *= clamp(swEff, 0.6, 1.3) * (1.0 + 0.07 * ${MM['sc.compaction']}(m));
+      // shedding failure (FF-1): small clumps of 1-3 neighbouring outermost corneocytes (value noise over ~50 um, cover
+      // ~0.9 x flakes) fail to shed singly and lift TOGETHER at their free edges, sharing one hinge direction (noise
+      // over ~90 um); the lift itself is applied after draping (below, JS twin corneocyteLiftUm)
       float fl = ${M['sc.flakes']}(f);
-      float flakeLift = 0.0;
-      if (fl > 0.0 && k < 4) {
-        float patchv = smoothstep(0.1, 0.6, 0.5 + 0.5 * sd_valueNoise2(xy / 0.12, 0x0a21u));
-        flakeLift = min(${glf(LIFT.FLAKE_CAP_MM)}, fl * patchv * float(4 - k) * ${glf(LIFT.FLAKE_PER_ROW_MM)});
-        centre.z += flakeLift;
+      if (k == 0) {
+        float pn = 0.5 + 0.5 * sd_valueNoise2(xy / 0.05, 0x0a21u);
+        flakeOn = fl > 0.0 && pn > 1.0 - 0.9 * fl ? 1.0 : 0.0;
+        float ha = 12.566 * (0.5 + 0.5 * sd_valueNoise2((flakeOn > 0.5 ? xy / 0.09 : xy / 0.02), 0x0a23u));
+        hingeDir = vec2(cos(ha), sin(ha));
+        flakeTilt = flakeOn * min(${glf(LIFT.FLAKE_TILT_CAP_MM)}, fl * ${glf(LIFT.FLAKE_TILT_PER_MM)});
       }
-      // edge curl of the outer rows: a WORLD-space lift of the rim (r^2 x ${LIFT.CURL_UM} um x curl, <= ${LIFT.CURL_CAP_UM} um), applied
-      // after draping (QC SC-01: a local z offset went through the instance rotation / shear and the drape's span
-      // ratio, and blew plates up into shards tens of um above the skin). Total lift above zTop <= ${LIFT.TOTAL_CAP_UM} um.
-      float wTop = max(0.0, 1.0 - float(k) / 5.0);
-      float curl = clamp(${M['sc.edgeCurl']}(f), 0.0, 1.0) * wTop;
-      curlLift = min(min(${glf(LIFT.CURL_CAP_MM)}, curl * dot(pos.xy, pos.xy) * ${glf(LIFT.CURL_MM)}), max(0.0, ${glf(LIFT.TOTAL_CAP_MM)} - flakeLift));
-      sdmLift = flakeLift + curlLift;
+      // edge curl of the outermost row: a WORLD-space lift of the free edge (tw^2 x ${LIFT.CURL_UM} um x curl, <= ${LIFT.CURL_CAP_UM} um),
+      // applied after draping (QC SC-01: a local z offset went through the instance rotation / shear and the drape's
+      // span ratio, and blew plates up into shards tens of um above the skin). Total lift above zTop <= ${LIFT.TOTAL_CAP_UM} um.
+      curlAmt = k == 0 && flakeOn < 0.5 ? clamp(${M['sc.edgeCurl']}(f), 0.0, 1.0) : 0.0;
     }
     if (kind == ${CELL.fibroblast} || kind == ${CELL.myofibroblast}) {
       float act = clamp(${MM['dermis.fibroActivity']}(m) - 1.0, 0.0, 1.0);
@@ -266,7 +289,7 @@ void main() {
       // onto the live row surface at its own xy (furrow walls, papilla domes), so a plate never pokes out of the skin
       // or across a furrow; the plate's normal follows the row surface's secant slope over the plate radius.
       float sc = clamp(sv, 0.02, 0.98);
-      float zDelta = centre.z - (span.x + (span.y - span.x) * sc); // flakes lift
+      float zDelta = centre.z - (span.x + (span.y - span.x) * sc);
       vec2 vxy = xy + off.xy;
       LayerStack s2 = sd_layers(vxy, f);
       vec2 sp2 = sd_layerSpan(layer, s2);
@@ -274,6 +297,23 @@ void main() {
       // span ratio from spans clamped to >= 1 um and to [0.25, 4]: near pores and orifices the SC span collapses
       float hzs = instanceMatrix[3].w < 1.5 ? clamp(max(1e-3, sp2.x - sp2.y) / max(1e-3, span.x - span.y), 0.25, 4.0) : 1.0;
       world = vec3(vxy, sp2.x + (sp2.y - sp2.x) * sc + zDelta + off.z * hzs);
+      if (kind == ${CELL.corneocyte}) {
+        // FF-1: hinged lifts (JS twin corneocyteLiftUm). tw = 0 at the hinge edge .. 1 at the free edge of this plate
+        vec2 loc = (Bm * pos).xy;
+        float tw = clamp(0.5 + 0.5 * dot(loc, hingeDir) / max(1e-4, length(Bm[0].xy)), 0.0, 1.0);
+        if (flakeOn > 0.5) {
+          float tilt = flakeTilt * tw;
+          // the outer plate of a flake rests ON the skin along its hinge edge (bottom face at zTop) and its free edge
+          // stands up: from above a whole true-size plate (38 um, ~1 um thick) with one raised edge, anchored
+          world.z = s2.zTop + ${glf(LIFT.FLAKE_BASE_MM)} + off.z * hzs + tilt;
+          // the surface guard is for plates that should stay IN the stratum; a flake plate is meant to sit on top, and
+          // a furrow dipping under its flat fan between rim vertices punched holes in it, so its guard is lifted clear
+          sdmLift = ${glf(LIFT.TOTAL_CAP_MM + 0.006)};
+        } else if (curlAmt > 0.0) {
+          curlLift = min(${glf(LIFT.CURL_CAP_MM)}, curlAmt * tw * tw * ${glf(LIFT.CURL_MM)});
+          sdmLift = curlLift;
+        }
+      }
       float e = max(0.002, 0.5 * length(Bm[0].xy));
       vec2 spx = sd_layerSpan(layer, sd_layers(xy + vec2(e, 0.0), f));
       vec2 spy = sd_layerSpan(layer, sd_layers(xy + vec2(0.0, e), f));
@@ -388,6 +428,14 @@ vec2 sdm_rayEll(vec3 o, vec3 d, vec3 c, vec3 r) {
 
 void main() {
   #include <clipping_planes_fragment>
+  #if NUM_CLIPPING_PLANES > 0
+  // (FF) a cell cut by a section plane stops a hair (0.6 um + 1.5 px) behind it: its walls met the opaque face at the
+  // face's own depth and z-fought through it as dotted hexagon / circle outlines (collagen tubes at tour stop 12). The
+  // face draws the exact slice of the same cell (section mosaic + sdm_pathology), so nothing is lost.
+  for (int i = 0; i < UNION_CLIPPING_PLANES; i++) {
+    if (dot(vClipPosition, clippingPlanes[i].xyz) > clippingPlanes[i].w - (0.0006 + 1.5 * uMmPerPx)) discard;
+  }
+  #endif
   if (vK.w < 1.0 && vK.w < sd_bayer4(gl_FragCoord.xy + vec2(1.0, 3.0))) discard;
   int kind = int(vK.x + 0.5);
   // surface guard: a draped 38 um corneocyte (25 um granular cell) is flat between its rim vertices, so over a furrow
@@ -404,7 +452,8 @@ void main() {
     // them (QC SC-01). From above the top row is hidden by that surface anyway (INT-6 draws the corneocyte outlines on
     // it), so the guard keeps a 1.2 um margin under zTop; scenario lift beyond it (flakes) still shows.
     float margin = uGlass == 1 ? 0.0 : 0.0012;
-    if (vW.z > zt + max(0.0, vW.w) - margin + 2e-5) discard;
+    // a lifted free edge (curl, flake: vW.w >= margin) is cut at zTop + its own lift, not 1.2 um under it (FF-1)
+    if (vW.z > zt + max(0.0, vW.w) - margin * (1.0 - smoothstep(0.0, max(margin, 1e-6), vW.w)) + 2e-5) discard;
   }
   bool he = uPalette == 1;
   vec3 base = he ? SDM_HEC[kind] : SDM_LIV[kind];

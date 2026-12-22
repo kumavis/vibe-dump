@@ -10,7 +10,7 @@ import { val } from '../data/anatomy.js'
 import {
   trk, setFields, gauge, emitter, surfaceRegion, view, DIRS, EPIDERMIS_MAG, scLayersFor,
   SUN_EXPOSURE_SEC, sedPerSec, medOf, cpdRemaining, pp64Remaining, sunErythemaAt, sunSunburnAt,
-  registerLabels, pinRefs, releaseAll,
+  registerLabels, pinRefs, releaseAll, UV_LEGEND,
 } from './care-shared.js'
 
 const E = SUN_EXPOSURE_SEC
@@ -63,6 +63,8 @@ function update(state, sec) {
   })
   f.sc.layers = scLayersFor(f.sc.thicknessUm)
   state.props.melanocyteCpd = Math.round((f.epi.cpd + darkCpdAt(sec)) * 1e4) / 1e4
+  // the ray colours are keyed in the info card while the rays are drawn (FF-2)
+  if (sec <= E) state.props.legend = UV_LEGEND
 
   // UV photons while the sun is on: UVB mostly stops in the epidermis (90 %, 15 % reach the basal layer), UVA 45 %
   // reaches the dermis (§2.8; WP4 samples the stop depths). Same incident rate for both bands (visual).
@@ -82,6 +84,9 @@ function update(state, sec) {
 }
 
 const MAIN = view([0.5, -3, -0.8], DIRS.DEFAULT, 6)
+// (FF-V5) the two keyframes whose lesson is the DNA-damage marks: at the 160 um inset field a mark is ~1 px and the
+// caption pointed at nothing; an 80 um field (nuclei ~16 px in the inset) shows the marks in the nuclei
+const CPD_MAG = EPIDERMIS_MAG(0.5, 0.045, 0.08)
 const SOURCES = ['bruls1984', 'mouret2006', 'bykov1999', 'premi2015', 'schreier2007', 'cui2007', 'sheehan1998', 'fitzpatrick9', 'who2002', 'cie']
 let handles = []
 
@@ -101,8 +106,11 @@ export default {
   keyframes: [
     { sec: 0, label: 'Sun', caption: 'UVB stops mostly in the epidermis; UVA reaches the dermis.', highlights: ['epidermis', 'cpd'] },
     { sec: T.ipd, label: '15 min', caption: 'Existing melanin darkens within minutes; no new pigment yet.', highlights: ['melanin-cap'] },
-    { sec: T.end, label: '60 min', caption: '6.3 standard erythema doses: about twice what burns this skin.', highlights: ['cpd'] },
-    { sec: T.h3, label: '+3 h', caption: 'Melanocytes keep making DNA damage for hours after the sun is gone.', highlights: ['melanocyte', 'cpd'] },
+    { sec: T.end, label: '60 min', caption: '6.3 standard erythema doses: about twice what burns this skin.', highlights: ['cpd'], magnifier: CPD_MAG },
+    // FF-3: the SPEC caption ("Melanocytes keep making DNA damage for hours after the sun is gone") is not drawn: the
+    // section cannot read the melanocyte-only "dark CPD" (state.props.melanocyteCpd reaches only the 3D cells, which
+    // the face hides), so the caption says what the marks show
+    { sec: T.h3, label: '+3 h', caption: 'Hours later almost all the DNA damage is still unrepaired, most in the upper layers.', highlights: ['cpd'], magnifier: CPD_MAG },
     { sec: T.h4, label: '+4 h', caption: 'Redness starts as capillary loops widen.', highlights: ['capillary-loop'] },
     { sec: T.h18, label: '+18 h', caption: 'Peak redness at about 18 hours.', highlights: ['capillary-loop', 'papillary-dermis'] },
     { sec: T.h24, label: '+24 h', caption: 'Sunburn cells: keratinocytes that killed themselves rather than keep damaged DNA.', highlights: ['sunburn-cell', 'langerhans'] },

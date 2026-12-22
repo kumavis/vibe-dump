@@ -7,6 +7,7 @@ import { PerspectiveCamera, Vector3, Quaternion, TOUCH, MOUSE } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { PRESETS, EVENTS } from './contract.js'
 import { rayBox } from './pick.js'
+import { visibleRect } from '../ui/viewrect.js'
 
 export { PRESETS }
 
@@ -176,7 +177,7 @@ export function createCameraRig(ctx) {
     if (!target) return null
     const dir = resolveDir(view.dir, view.target, base.dir)
     const d = Math.min(MAX_D, Math.max(MIN_D, view.H ? dOfH(view.H) : view.d ?? base.d))
-    return { target, dir, d }
+    return fitBlock({ target, dir, d })
   }
 
   // ---- flights ----------------------------------------------------------------------------
@@ -226,13 +227,73 @@ export function createCameraRig(ctx) {
     const a = hostW / hostH
     return a < 1 ? Math.min(hOfD(MAX_D), Math.max(PRESETS.block, 25 / a)) : PRESETS.block // capped by the 60 mm orbit limit
   }
+  // FF framing: on a desktop layout the Block view (default target, direction and H) is slid on screen so the block's
+  // projected outline is centred between the top bar and the timeline bar: at 1280x800 the near bottom corner sat
+  // ~90 px below the timeline's top edge, hiding the block's contact shadow. Only the TARGET moves (along the
+  // camera's screen-up axis); H, the direction and so the scale bar / Field readout are unchanged and truthful. Phone
+  // layouts (max-width 899 px; the bottom sheet) keep LR-11's framing untouched. The shift is computed from the DOM
+  // free rect (ui/viewrect.js) when the pose is resolved, and again on resize while the camera holds the Block view.
+  const blockCam = new PerspectiveCamera(FOV_DEG, 1, 0.1, 100)
+  blockCam.up.set(0, 0, 1)
+  const cornerTmp = new Vector3()
+  function freeRectDesktop() {
+    if (typeof document === 'undefined' || typeof matchMedia !== 'function') return null
+    if (matchMedia('(max-width: 899px)').matches) return null
+    try {
+      return visibleRect({ narrow: false })
+    } catch {
+      return null
+    }
+  }
+  const isBlockPose = (pose) =>
+    pose.target.distanceToSquared(v3(DEFAULT_TARGET)) < 1e-10 && pose.dir.dot(v3(DEFAULT_DIR)) > 0.99999 && Math.abs(pose.d / dOfH(blockH()) - 1) < 1e-6
+  /** Block-view target whose projected block outline is vertically centred in the free part of the canvas. */
+  function blockFitTarget(dir, d) {
+    const T = v3(DEFAULT_TARGET)
+    const r = freeRectDesktop()
+    if (!r || !(r.h > 0)) return T
+    blockCam.aspect = r.w / r.h
+    blockCam.updateProjectionMatrix()
+    const up = new Vector3(0, 0, 1).sub(dir.clone().multiplyScalar(dir.z)).normalize() // screen-up at the target
+    const mmPerPx = hOfD(d) / r.h
+    for (let it = 0; it < 3; it++) {
+      blockCam.position.copy(T).addScaledVector(dir, d)
+      blockCam.lookAt(T)
+      blockCam.updateMatrixWorld()
+      let y0 = Infinity
+      let y1 = -Infinity
+      for (const x of [-5, 5]) for (const y of [-5, 5]) for (const z of [solid.zTopMax, -10]) {
+        cornerTmp.set(x, y, z).project(blockCam)
+        const sy = ((1 - cornerTmp.y) / 2) * r.h
+        y0 = Math.min(y0, sy)
+        y1 = Math.max(y1, sy)
+      }
+      const dy = (r.y0 + r.y1) / 2 - (y0 + y1) / 2 // px the block must move down on screen
+      if (Math.abs(dy) < 0.5) break
+      T.addScaledVector(up, dy * mmPerPx) // the target moves up -> the block moves down on screen, and vice versa
+    }
+    return T
+  }
+  /** A resolved pose that is exactly the Block view gets the desktop fit (resolveView, presets, stops base view). */
+  let lastBlockFit = null
+  function fitBlock(pose) {
+    if (pose && isBlockPose(pose)) {
+      pose.target.copy(blockFitTarget(pose.dir, pose.d))
+      lastBlockFit = pose.target.clone()
+    }
+    return pose
+  }
   function presetPose(name) {
     const H = PRESETS[name]
     if (H === undefined) throw new Error(`cameraApi.preset: unknown preset '${name}'`)
-    if (name === 'block') return { target: v3(DEFAULT_TARGET), dir: v3(DEFAULT_DIR), d: dOfH(blockH()) }
+    if (name === 'block') return fitBlock({ target: v3(DEFAULT_TARGET), dir: v3(DEFAULT_DIR), d: dOfH(blockH()) })
     const pose = currentPose()
     const dir = pose.dir.clone().negate()
-    const hit = ctx.pick?.intersect({ origin: camera.position, direction: dir }, { vp: vpMain, providersToo: false })
+    // (FF-V1) from the FITTED Block view the screen centre lies on the block's near vertical corner, so the zoom ray
+    // landed on a side face (Surface showed fat and muscle). The zoom presets start from the unfitted Block pose there.
+    const origin = camera.position.clone()
+    if (lastBlockFit && pose.target.distanceToSquared(lastBlockFit) < 1e-10 && pose.dir.dot(v3(DEFAULT_DIR)) > 0.99999) origin.copy(v3(DEFAULT_TARGET)).addScaledVector(pose.dir, pose.d)
+    const hit = ctx.pick?.intersect({ origin, direction: dir }, { vp: vpMain, providersToo: false })
     let target
     if (hit) target = v3(hit.point)
     else {
@@ -582,6 +643,15 @@ export function createCameraRig(ctx) {
     camera.updateProjectionMatrix()
     vpMain.rect.w = hostW // mutated in place: pick and lod hold this object
     vpMain.rect.h = hostH
+    // FF framing: a camera still holding the fitted Block view (not moved since) is refitted to the new layout
+    if (!flight && lastBlockFit) {
+      const pose = currentPose()
+      if (pose.target.distanceToSquared(lastBlockFit) < 1e-10 && pose.dir.dot(v3(DEFAULT_DIR)) > 0.99999) {
+        const fitted = fitBlock({ target: v3(DEFAULT_TARGET), dir: v3(DEFAULT_DIR), d: dOfH(blockH()) })
+        setPose(camera, controls, fitted)
+        controls.update()
+      }
+    }
   }
 
   // ---- cameraApi (§5.16) ----------------------------------------------------------------------

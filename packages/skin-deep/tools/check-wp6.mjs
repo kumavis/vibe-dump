@@ -135,7 +135,8 @@ for (const p of ['humectant', 'occlusive', 'ceramide']) {
     { id, sec: 15 * MIN, caption: 'Existing melanin darkens within minutes; no new pigment yet.', Z0: { 'epi.ipd': 0.5, 'epi.cpd': 0.25 } },
     { id, sec: E, caption: '6.3 standard erythema doses: about twice what burns this skin.', Z0: { 'epi.cpd': 1.0, 'epi.pp64': 0.33, 'epi.ipd': 0.5, 'gauge:uv-sed': 6.3, 'gauge:uv-med': 2.1 }, tol: { 'epi.pp64': PHYS } },
     { id, sec: E + HOUR, Z0: { 'epi.ipd': 0 } },
-    { id, sec: E + 3 * HOUR, caption: 'Melanocytes keep making DNA damage for hours after the sun is gone.', Z0: { 'epi.pp64': 0.17, 'epi.cpd': 0.94, 'props.melanocyteCpd': 0.94 + 0.2 }, tol: { 'epi.pp64': PHYS, 'epi.cpd': PHYS, 'props.melanocyteCpd': PHYS } },
+    // SPEC-ERRATA FF-3: the SPEC +3 h caption (melanocyte dark CPD) is replaced by what the section shows
+    { id, sec: E + 3 * HOUR, caption: 'Hours later almost all the DNA damage is still unrepaired, most in the upper layers.', Z0: { 'epi.pp64': 0.17, 'epi.cpd': 0.94, 'props.melanocyteCpd': 0.94 + 0.2 }, tol: { 'epi.pp64': PHYS, 'epi.cpd': PHYS, 'props.melanocyteCpd': PHYS } },
     { id, sec: E + 4 * HOUR, caption: 'Redness starts as capillary loops widen.', Z0: { 'surface.erythema': 0.15, 'vessels.lumen': 1.3, 'vessels.plexusDilation': 1.2 } },
     { id, sec: E + 18 * HOUR, caption: 'Peak redness at about 18 hours.', Z0: { 'surface.erythema': 0.7, 'vessels.lumen': 1.6, 'vessels.plexusDilation': 1.5, 'vessels.leak': 0.2, 'dermis.edema': 0.15 } },
     { id, sec: E + 24 * HOUR, caption: 'Sunburn cells: keratinocytes that killed themselves rather than keep damaged DNA.', Z0: { 'epi.sunburnPerMm': 20, 'epi.langerhans': 0.4, 'epi.cpd': 0.57 }, tol: { 'epi.cpd': PHYS } },
