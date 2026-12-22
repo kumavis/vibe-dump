@@ -99,12 +99,14 @@ varying vec3 vSdpViewPos;
 varying vec4 vSdpHair;
 varying float vSdpKind;
 varying float vSdpCoverage;
-varying float vSdpPhi;
+varying vec2 vSdpCirc;
 void main() {
   int i = int(aHair.y + 0.5);
   vSdpHair = aHair;
   vSdpKind = aHairB.x;
-  vSdpPhi = aHairB.z;
+  // Interpolate on the circle; a scalar phase would run backwards across
+  // the last side of every ring and compress all the scales into one seam.
+  vSdpCirc = vec2(cos(aHairB.z), sin(aHairB.z));
   vSdpClub = aHairClub;
   if (uSdpFolB[i].w * uSdpFolC[i].w < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vSdpCoverage = 0.0; return; }
   float rigid = aHair.x >= 0.0 ? 1.0 : 0.0;
@@ -163,9 +165,14 @@ varying vec3 vSdpViewPos;
 varying vec4 vSdpHair;
 varying float vSdpKind;
 varying float vSdpCoverage;
-varying float vSdpPhi;
+varying vec2 vSdpCirc;
 varying float vSdpClub;
 float sdp_h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float sdp_profile(float row, float fibre, float phi) {
+  float h1 = sdp_h1(vec2(row, fibre));
+  float h2 = sdp_h1(vec2(fibre, row + 17.0));
+  return 0.22 * sin(phi * 2.0 + h1 * 6.283) + 0.12 * sin(phi * 5.0 + h2 * 6.283) + 0.05 * sin(phi * 13.0 + h1 * 40.0);
+}
 void main() {
 ${HAIR_CLIP}
   vec3 T = normalize(vSdpTangentV);
@@ -173,7 +180,9 @@ ${HAIR_CLIP}
   vec3 V = normalize(-vSdpViewPos);
   float s = vSdpHair.x;
   float u = vSdpHair.z;
-  float phi = vSdpPhi;
+  float fibre = floor(vSdpHair.y + 0.5);
+  float tone = sdp_h1(vec2(fibre, 2.0));
+  float gloss = sdp_h1(vec2(fibre, 7.0));
   bool vellus = vSdpKind > 0.5;
   // root -> mid -> sun-bleached distal third (palette hairRoot / hairMid / hairTip); in the canal: root colour
   vec3 alb = vellus ? uHairVellus : (u <= 0.0 ? uHairRoot : mix(mix(uHairRoot, uHairMid, smoothstep(0.0, 0.22, u)), uHairTip, smoothstep(0.6, 0.9, u)));
@@ -186,18 +195,24 @@ ${HAIR_CLIP}
   float edge = 1.0;
   if (cut > 0.0) {
     // each scale row has its own irregular free edge (SEM: imbricate, jagged, roughly transverse)
-    float row = floor(s / ${glf(0.001 * 7)});
-    float h1 = sdp_h1(vec2(row, vSdpHair.y));
-    float h2 = sdp_h1(vec2(vSdpHair.y, row + 17.0));
-    float wob = 0.22 * sin(phi * 2.0 + h1 * 6.283) + 0.12 * sin(phi * 5.0 + h2 * 6.283) + 0.05 * sin(phi * 13.0 + h1 * 40.0);
-    float f = fract(s / ${glf(0.001 * 7)} + wob);
-    edge = mix(1.0, 0.95 + 0.06 * f - 0.14 * smoothstep(0.92, 0.995, f), cut);
-    N = normalize(N + T * (0.12 * cut * (f - 0.5)));
+    float phi = atan(vSdpCirc.y, vSdpCirc.x);
+    // Interpolate neighbouring edge profiles to avoid an extra straight
+    // discontinuity at each integral row.
+    float scale = s / ${glf(0.001 * 7)};
+    float row = floor(scale);
+    float wob = mix(sdp_profile(row, fibre, phi), sdp_profile(row + 1.0, fibre, phi), smoothstep(0.0, 1.0, fract(scale)));
+    float f = fract(scale + wob);
+    float lip = smoothstep(0.77, 0.98, f);
+    float under = 1.0 - smoothstep(0.0, 0.17, f);
+    edge = mix(1.0, 0.97 + 0.07 * f + 0.08 * lip - 0.25 * under, cut);
+    N = normalize(N + T * (cut * (0.07 * (f - 0.5) + 0.19 * lip - 0.08 * under)));
     float ccell = smoothstep(4.0, 12.0, ${glf(0.004)} / max(uMmPerPx, 1e-7));
     if (ccell > 0.0) {
       // spindle cortex cells (80 x 4 um) and sparse round pheomelanosomes (~0.5 um) under the translucent cuticle
       float streak = sdp_h1(vec2(floor(phi * 17.0), floor(s / ${glf(0.08)} + 0.37 * floor(phi * 17.0))));
-      alb *= mix(1.0, 0.95 + 0.08 * streak, ccell);
+      // Fine longitudinal variation within the spindle-shaped cortex.
+      float fibril = sin(145.0 * phi + 1.5 * sin(s * 48.0 + fibre)) * sin(49.0 * phi + s * 71.0);
+      alb *= mix(1.0, 0.92 + 0.16 * streak + 0.11 * fibril, ccell);
       vec2 g = vec2(phi * ${glf(0.0225 / 0.0018)}, s / ${glf(0.0018)});
       float gr = sdp_h1(floor(g) + vSdpHair.y);
       vec2 gc = fract(g) - 0.5 - 0.25 * (vec2(sdp_h1(floor(g) + 3.1), sdp_h1(floor(g) + 7.7)) - 0.5);
@@ -205,7 +220,10 @@ ${HAIR_CLIP}
       alb = mix(alb, uHairPheo, dotm * 0.45 * ccell);
     }
   }
-  float rough = uHairShade.x;
+  // The reflected lobe is narrow on a resolved fibre; integrate it over
+  // the pixel on distant strands so highlights remain continuous.
+  float resolved = 1.0 - smoothstep(0.003, 0.023, uMmPerPx);
+  float rough = uHairShade.x * mix(1.0, mix(0.56, 0.88, gloss), resolved);
   float expR = 2.0 / max(1e-3, rough * rough);
   float expT = expR * 0.35;
   vec3 col = vec3(0.0);
@@ -232,22 +250,24 @@ ${HAIR_CLIP}
     // normal meets the half vector (not as a sheet across its whole width)
     vec3 Hp = normalize(H - T * dot(T, H) + 1e-5);
     float azR = clamp(dot(N, Hp), 0.0, 1.0);
-    sR *= 0.3 + 1.9 * azR * azR * azR * azR;
+    float az4 = azR * azR * azR * azR;
+    sR *= mix(0.19 + 1.45 * az4, 0.035 + 2.15 * az4 * az4 * az4, resolved);
     // TRT lobe (light reflected inside the fibre: warm, broader)
     vec3 Tt = normalize(T + uHairShade.z * N);
     float ht = dot(Tt, H);
     float sT = pow(max(0.0, 1.0 - ht * ht), 0.5 * expT);
     // TT forward scattering: light passing through the translucent fibre toward the eye (Marschner TT lobe)
     float sinO = dot(T, V);
-    float longi = exp(-pow((TL + sinO) / 0.55, 2.0));
+    float deviation = (TL + sinO) / 0.55;
+    float longi = exp(-deviation * deviation);
     vec3 Lp = normalize(L - T * TL + 1e-5);
     vec3 Vp = normalize(V - T * sinO + 1e-5);
-    float tt = longi * smoothstep(-0.2, -1.0, dot(Lp, Vp));
+    float tt = longi * smoothstep(0.2, 1.0, -dot(Lp, Vp));
     // back-scatter translucency (§5.7): a pale, low-melanin fibre lit from behind glows with the warm TRT tint
     float bs = pow(clamp(0.5 - 0.5 * dot(V, L), 0.0, 1.0), 2.0);
-    col += lc * (uHairGlint * sR * uHairShade2.y + uHairTrt * alb * (sT * uHairShade2.x + tt) ) * 0.25;
+    col += lc * (uHairGlint * sR * uHairShade2.y + uHairTrt * alb * (sT * uHairShade2.x + tt)) * mix(0.22, 0.135, resolved);
     // the translucent cortex passes the light at the fibre's thin edges first: a bright rim, a quieter core
-    col += lc * uHairTrt * alb * bs * uHairShade.w * (1.0 + uHairShade3.x * sdpEdge * sdpEdge) * RECIPROCAL_PI;
+    col += lc * uHairTrt * alb * bs * uHairShade.w * (0.63 + uHairShade3.x * sdpEdge * sdpEdge) * RECIPROCAL_PI;
   }
 #endif
 #if NUM_HEMI_LIGHTS > 0
@@ -258,9 +278,11 @@ ${HAIR_CLIP}
   col += alb * uHairShade2.w;
   // The follicle lip masks the light near emergence. Slight variation in
   // transmission breaks up the glint along parallel shafts.
-  float escape = smoothstep(-0.03, 0.17, s);
-  float transmission = 0.78 + 0.28 * sdp_h1(vec2(floor(vSdpHair.y + 0.5), 2.0));
-  col *= edge * mix(1.0, transmission, escape) * mix(0.46, 1.0, escape);
+  float escape = smoothstep(0.04, 0.44, s);
+  vec3 transmission = mix(vec3(0.61, 0.52, 0.48), vec3(1.08, 1.13, 1.19), tone);
+  col *= edge * mix(vec3(0.23), transmission, escape);
+  // The club end is exposed in transparent and cutaway views.
+  col *= mix(1.0, 2.0, smoothstep(0.04, 0.22, -s));
   float a = vSdpCoverage * (vellus ? uHairAlpha.x : 1.0);
   // alpha taper over the last mm of an uncut tip (palette hairTip note); a cut end stays blunt and opaque
   a *= mix(uHairAlpha.y, 1.0, smoothstep(0.0, uSdpTipFade, vSdpHair.w));

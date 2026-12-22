@@ -31,7 +31,7 @@ export const SHAFT = Object.freeze({
   // until it runs level (2.9-4.2 mm out, 0.65-0.9 mm above the skin), then droops under its own weight toward a
   // gentle downward slope (gravity), so the distal half lies within ~0.2-0.8 mm of the skin and the longest hairs
   // come to rest on it (QC A6; design within the research ranges, never a thickening)
-  curvatureDegPerMm: [6, 8.5],
+  curvatureDegPerMm: [6.05, 8.5],
   droopDeg: [3, 6], // asymptotic downward slope of the distal shaft (per hair), reached ~1-2 mm past the crest
   restClearanceMm: 0.002, // a hair that reaches the skin rests on the relief crests (centre = crest + r + 2 um)
   bridgeMm: 0.2, // a 45 um shaft is stiff over a few tenths of a mm: it bridges furrows, resting on the crests
@@ -60,16 +60,29 @@ export function shaftModel(f, m) {
   const root = m.tRoot // axis parameter of the shaft's lower end (anagen: above the matrix cap; else the club)
   const sCrest = TR + emerge / kappa // the shaft runs level here
   const elev = (s) => {
-    if (s <= -TR) return tilt
-    if (s < TR) {
-      const x = (s + TR) / (2 * TR)
-      return tilt + (emerge - tilt) * x * x * (3 - 2 * x)
+    // Follow the canal all the way out of the depression before bending
+    // over its lip. Keep the distal arc unchanged.
+    if (s <= 0) return tilt
+    if (s < 2 * TR) {
+      const x = s / (2 * TR)
+      return tilt + (emerge - kappa * (s - TR) - tilt) * x * x * (3 - 2 * x)
     }
     if (s <= sCrest) return emerge - kappa * (s - TR)
     // past the crest the bending eases into the droop slope (elevation and curvature continuous at the crest)
     return -droop * (1 - Math.exp(-(s - sCrest) * (kappa / droop)))
   }
-  const head = (s) => (s <= 0 ? psi0 : psi0 + curl * s)
+  // Vary the bend plane slowly along each shaft. Integrating a unit tangent
+  // keeps arc length, the root axis and the skin-rest constraint intact.
+  // Two broad bends give the distal strand a slight change in curvature.
+  const sweep = (3 + 6 * rand01(f.seed, 11)) * DEG
+  const phase = 2 * Math.PI * rand01(f.seed, 12)
+  const freq = (0.62 + 0.51 * rand01(f.seed, 13)) * (f.terminal ? 1 : 2)
+  const head = (s) => {
+    if (s <= 0) return psi0
+    const t = Math.min(1, s / (f.terminal ? 1.7 : 0.75))
+    const bend = Math.sin(phase + freq * s) + 0.28 * Math.sin(2.1 * freq * s - phase)
+    return psi0 + curl * s + sweep * t * t * (3 - 2 * t) * bend
+  }
   const dir = (s) => {
     const a = elev(s)
     const p = head(s)
@@ -152,8 +165,8 @@ export function shaftStations(sm, cut = null) {
   const push = (s) => {
     if (!out.length || s > out[out.length - 1] + 1e-6) out.push(s)
   }
-  // the canal is straight; above the skin the curvature is <= 8.5 deg / mm, so 0.25 mm stations bend < 2.2 deg each
-  const step = sm.f.terminal ? 0.25 : 0.1
+  // Give the bending portion finer spacing than the straight canal needs.
+  const step = sm.f.terminal ? 0.18 : 0.1
   const stepTaper = sm.f.terminal ? 0.1 : 0.05
   for (let s = -sm.root; s < 0; s += s < -sm.root + 0.12 ? 0.04 : 0.1) push(s)
   push(0)

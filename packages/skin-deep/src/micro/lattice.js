@@ -5,7 +5,7 @@
 //   - Epidermal strata (SC, SG, SS, SB) are stacks of ROWS. Each row is a 2D jittered hexagonal lattice in (x, y)
 //     with its own hash seed and origin offset (rows are staggered, never tidy columns: cell-histology §9). The
 //     row's depth is not stored: the vertex shader (and the mosaic) place row k of n inside the live stratum,
-//     with n computed from the live fields (SC: sc.layers, SG: granularLayers, SS: local thickness / 9 um), so
+//     with n computed from the live fields (SC: sc.layers, SG: granularLayers, SS: nominal spinous thickness / 9 um), so
 //     thickening moves cells smoothly and only a change of the row CAPACITY regenerates a brick.
 //   - Dermal and fat cells sit on 3D jittered cubic lattices in (x, y, w), w = s * nRows (s = tissue depth inside
 //     the layer, §5.6), so oedema spreads them apart instead of making new cells.
@@ -16,7 +16,7 @@
 
 import { val } from '../data/anatomy.js'
 import { GLOBAL_SEED, LAYER, CELL } from '../core/contract.js'
-import { pcg3d } from '../core/rng.js'
+import { pcg3d, valueNoise2 } from '../core/rng.js'
 import { sat, dat } from '../core/layers.js'
 import { getLayout } from '../core/layout.js'
 
@@ -47,7 +47,7 @@ export const ROW_LATTICES = Object.freeze({
   SS_UP: Object.freeze({ id: 3, a: areaToA(SS_ROW_AREA_UM2 * (SS_UP_W / SS_MEAN_W) ** 2) }),
   SB: Object.freeze({ id: 4, a: Math.sqrt(1e6 / (SB_DENSITY * R3)) * UM }),
 })
-export const ROW_JITTER = 0.3 // design (as papillaJitter)
+export const ROW_JITTER = 0.36
 export const SS_LOW_ROWS = 2 // spinous rows 0-1 are "lower" (18 x 10 um), the rest "upper" (22 x 8 um) (§2.1)
 export const SS_ROW_H_MM = SS_ROW_H_UM * UM
 
@@ -89,6 +89,7 @@ export const LAT3 = Object.freeze({
   DDC_PAP: lat3(28, val('dermalDcPerMm2') / PAP_MM, PAP_MM), // dermal dendritic cells: upper dermis only (zaba2007)
   ADIPO: Object.freeze({ id: 30, a: cube(val('adipocytesPerMm3')), rows: 0 }), // rows from the live SAT/DAT thickness
 })
+const ADIPO_JITTER = 0.74 // fat uses a wider 3x3x3 Voronoi search
 export const LAT3_JITTER = 0.5 // sites stay within +/-0.25 a of their cell centre, so 2x2x2 taps find every cover
 
 /** Rows of an adipocyte lattice in SAT / DAT at hypodermis h (fat cells keep their true size under the slider). */
@@ -133,9 +134,10 @@ export function hexSite(a, S, i, j, o = {}) {
 /** 3D lattice site (i, j, k): { x, y, w, u1, u2, u3, id, rot }. */
 export function site3(L, S, i, j, k, o = {}) {
   const h = pcg3d(i, j, (k ^ S.seed) >>> 0)
-  o.x = (i + 0.5 + LAT3_JITTER * ((h[0] >>> 8) * U24 - 0.5)) * L.a
-  o.y = (j + 0.5 + LAT3_JITTER * ((h[1] >>> 8) * U24 - 0.5)) * L.a
-  o.w = k + 0.5 + LAT3_JITTER * ((h[2] >>> 8) * U24 - 0.5)
+  const jitter = L.id === LAT3.ADIPO.id ? ADIPO_JITTER : LAT3_JITTER
+  o.x = (i + 0.5 + jitter * ((h[0] >>> 8) * U24 - 0.5)) * L.a
+  o.y = (j + 0.5 + jitter * ((h[1] >>> 8) * U24 - 0.5)) * L.a
+  o.w = k + 0.5 + jitter * ((h[2] >>> 8) * U24 - 0.5)
   const g = pcg3d(h[0], h[1], (h[2] ^ HASH_K2) >>> 0)
   o.u1 = (g[0] >>> 8) * U24
   o.u2 = (g[1] >>> 8) * U24
@@ -193,25 +195,38 @@ export function forEachSite3(L, S, x0, y0, x1, y1, w0, w1, cb) {
 // ---------------------------------------------------------------------------------------------
 // Live row structure (shared by bricks, the vertex shader and the mosaic)
 
-/** Number of rows of an epidermal stratum for the fields `f` and a stack `s` at that xy (SS uses local thickness). */
-export function rowCount(layer, f, s) {
+// Keep the same rows over a rete ridge. Rounding the relief-modulated thickness
+// here used to replace whole columns of cells at arbitrary contours of the DEJ.
+const BASAL_UM = val('basalCellHeightUm')
+const GRANULAR_UM = val('granularCellUm')[1]
+export function rowCount(layer, f) {
   if (layer === LAYER.SC) return Math.max(1, Math.round(f.sc.layers))
   if (layer === LAYER.SG) return Math.max(0, Math.round(f.epi.granularLayers))
-  if (layer === LAYER.SS) return Math.max(1, Math.round((s.sgBot - s.sbTop) / SS_ROW_H_MM))
+  if (layer === LAYER.SS) return Math.max(2, Math.round((f.epi.viableUm - BASAL_UM - GRANULAR_UM * f.epi.granularLayers) / SS_ROW_H_UM))
   return 1
 }
 
-/** Tissue s (0 = top of the stratum) of row k of n. SC and SG count rows from the top, SS from the bottom (WP1a-12). */
-export function rowS(layer, k, n) {
+// A smooth warp in tissue space pins both faces and keeps neighbouring rows
+// ordered. Its inverse lets picking and the cut plane find the same cells.
+function rowBend(layer, n, x, y) {
+  if (n <= 1) return 0
+  const sc = layer === LAYER.SC
+  const w = sc ? 0.035 : 0.018
+  return Math.min(0.45, (sc ? 2.8 : 1.42) / n) *
+    (0.73 * valueNoise2(x / w, y / w, 0xac21) + 0.27 * valueNoise2(x / 0.008, y / 0.008, 0xac22))
+}
+const bendRow = (t, a) => t + a * t * (1 - t)
+const unbendRow = (u, a) => 2 * u / (1 + a + Math.sqrt((1 + a) ** 2 - 4 * a * u))
+
+/** Tissue s (0 at the top). Only SS counts from the bottom. */
+export function rowS(layer, k, n, x, y) {
   const c = (k + 0.5) / Math.max(1, n)
-  return layer === LAYER.SS ? 1 - c : c
+  return bendRow(layer === LAYER.SS ? 1 - c : c, rowBend(layer, n, x, y))
 }
 
-/** Row index and the fractional position inside the row of a tissue s. */
-export function rowOf(layer, s, n) {
-  const c = layer === LAYER.SS ? 1 - s : s
-  const v = Math.min(n - 1e-6, Math.max(0, c * n))
-  return Math.floor(v)
+export function rowOf(layer, s, n, x, y) {
+  const t = unbendRow(Math.min(1, Math.max(0, s)), rowBend(layer, n, x, y))
+  return Math.min(n - 1, Math.floor((layer === LAYER.SS ? 1 - t : t) * n))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -545,13 +560,14 @@ export function rowCellAt(x, y, z, layer, f, s, mmPerPx) {
   const span = layerSpanZ(layer, s)
   const T = span[0] - span[1]
   if (!(T > 1e-7)) return null
-  const n = rowCount(layer, f, s)
+  const n = rowCount(layer, f)
   if (n < 1) return null
-  const v = Math.min(1, Math.max(0, (span[0] - z) / T)) * n
+  const bend = rowBend(layer, n, x, y)
+  const v = unbendRow(Math.min(1, Math.max(0, (span[0] - z) / T)), bend) * n
   const r = Math.min(n - 1, Math.floor(v))
   const kOf = (rr) => (layer === LAYER.SS ? n - 1 - rr : rr)
   if (rowLattice(layer, kOf(r)).a / mmPerPx < MOSAIC_MIN_PX) return null
-  const rowH = T / n
+  const rowH = (T / n) * (1 + bend * (1 - (2 * r + 1) / n))
   let vEdge = Infinity
   // Langerhans bodies (spinous rows 0-2), before the row slots
   if (layer === LAYER.SS) {
@@ -600,7 +616,7 @@ export function rowCellAt(x, y, z, layer, f, s, mmPerPx) {
   }
   for (const mm of [rf, rf + 1]) if (mm !== exact) vEdge = Math.min(vEdge, (approx(mm) * rowH) / UM)
   const k = kOf(rf)
-  const zc = span[0] - ((rf + 0.5) / n) * T
+  const zc = span[0] - bendRow((rf + 0.5) / n, bend) * T
   if (res.sp) {
     // melanocyte (basal row)
     const b = melBody(span, rowH)
@@ -609,7 +625,7 @@ export function rowCellAt(x, y, z, layer, f, s, mmPerPx) {
     if (q < 1) return { site: res.sp, kind: CELL.melanocyte, layer, k, n, zc, rowH, edge: (1 - q) * bm, nc: [res.sp.x, res.sp.y, b.cz], resident: 1 }
     vEdge = Math.min(vEdge, (q - 1) * bm)
   }
-  const nSS = layer === LAYER.SS ? n : Math.max(1, Math.round((s.sgBot - s.sbTop) / SS_ROW_H_MM))
+  const nSS = layer === LAYER.SS ? n : rowCount(LAYER.SS, f)
   const nSG = Math.max(0, Math.round(f.epi.granularLayers))
   const kind = siteKind(layer, k, nSS, nSG, res.n1, f)
   return { site: res.n1, kind, layer, k, n, zc, rowH, edge: Math.min(res.edge, vEdge), nc: [res.n1.x, res.n1.y, zc], resident: 0 }
@@ -626,7 +642,8 @@ export function rowNucleusMask(c, x, y, z, aa) {
     const t = 6.2831853 * c.site.id
     m *= 1 - ellipsoidMask(dx - 2.6 * Math.cos(t), dy - 2.6 * Math.sin(t), dz, 1.6, 4, aa)
   }
-  return m
+  // Taper nuclei before the cell membrane so adjacent Voronoi owners never slice them flat.
+  return c.resident ? m : m * smooth(0, Math.max(0.65, aa), c.edge)
 }
 /** The mosaic runs inside WP2's section shader, which sees only the packed ZoneF (core/pack.js PACK). epi.melanocytes,
  * epi.langerhans, epi.mitosis and epi.lymphoExo have no PACK slot (SPEC-ERRATA WP4-2), so the mosaic (both twins)
@@ -730,7 +747,7 @@ function adipoMosaic(layer, x, y, w, dz, aa) {
 
 /** Constants the GLSL generator inlines. */
 export const LATTICE_CONST = Object.freeze({
-  R3, ROW_JITTER, LAT3_JITTER, SS_LOW_ROWS, SS_ROW_H_MM, MEL_FRAC, MITOTIC_INDEX, MERKEL_FRAC, LC_FRAC, LC_ROWS,
+  R3, ROW_JITTER, LAT3_JITTER, ADIPO_JITTER, BASAL_UM, GRANULAR_UM, SS_LOW_ROWS, SS_ROW_H_MM, MEL_FRAC, MITOTIC_INDEX, MERKEL_FRAC, LC_FRAC, LC_ROWS,
   TCELL_FRAC_PER_MM2, EPI_TCELLS_PER_MM2, SUNBURN_SECTION_MM, FR, FA, MOSAIC_MIN_PX, MOSAIC_TIER0_MAX_H,
   ROW_DENSITY_LOW: rowDensity(ROW_LATTICES.SS_LOW), ROW_DENSITY_UP: rowDensity(ROW_LATTICES.SS_UP),
 })

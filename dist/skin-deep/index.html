@@ -7,8 +7,8 @@
     <meta name="description" content="A true-to-scale 1 cm block of forearm skin: zoom from the whole block to single cells and watch skin care, conditions and cuts change the tissue." />
     <title>Skin Deep</title>
     <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="./assets/index-BQ8xE1H1.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-s-qyKXlc.css">
+    <script type="module" crossorigin src="./assets/index-Bs65eHma.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-AZGnz1z7.css">
   </head>
   <body>
     <!-- WP5 owns this markup (SPEC §5.12). Every id of §5.12 is here; other packages only use these ids. -->
@@ -46,12 +46,19 @@
       <div id="sheet" data-state="peek">
         <button id="sheet-grip" type="button" aria-controls="sheet" aria-expanded="false" aria-label="Expand panel"><span aria-hidden="true"></span></button>
 
-        <nav id="mode-tabs" role="tablist" aria-label="Mode">
-          <button type="button" role="tab" data-mode="anatomy" aria-selected="true">Anatomy</button>
-          <button type="button" role="tab" data-mode="care" aria-selected="false" tabindex="-1">Skin care</button>
-          <button type="button" role="tab" data-mode="conditions" aria-selected="false" tabindex="-1">Conditions</button>
-          <button type="button" role="tab" data-mode="cuts" aria-selected="false" tabindex="-1">Cuts</button>
-        </nav>
+        <section id="chapters" aria-label="Chapters and scenarios">
+          <nav id="mode-tabs" role="tablist" aria-label="Chapters">
+            <button type="button" role="tab" aria-controls="scenario-list" data-mode="anatomy" aria-selected="true">Anatomy</button>
+            <button type="button" role="tab" aria-controls="scenario-list" data-mode="care" aria-selected="false" tabindex="-1">Skin care</button>
+            <button type="button" role="tab" aria-controls="scenario-list" data-mode="conditions" aria-selected="false" tabindex="-1">Conditions</button>
+            <button type="button" role="tab" aria-controls="scenario-list" data-mode="cuts" aria-selected="false" tabindex="-1">Cuts</button>
+          </nav>
+          <div class="chapter-items">
+            <button id="browse-back" class="browse" type="button" aria-label="Show earlier items" aria-controls="scenario-list"></button>
+            <div id="scenario-list" role="tabpanel"></div>
+            <button id="browse-forward" class="browse" type="button" aria-label="Show later items" aria-controls="scenario-list"></button>
+          </div>
+        </section>
 
         <aside id="panel-right" aria-label="Scenario">
           <section id="info-card" aria-labelledby="info-title" data-mode="scenario">
@@ -69,14 +76,22 @@
           </section>
           <div id="gauges" role="group" hidden></div>
           <div id="variant-controls" class="panel-variants"></div>
-          <div class="panel-scenarios">
-            <h2 class="panel-head">Scenarios</h2>
-            <div id="scenario-list" role="list"></div>
-          </div>
         </aside>
 
         <div id="timeline" role="group" aria-label="Timeline">
-          <button id="play" type="button" aria-label="Play" aria-pressed="false"><span class="icon" aria-hidden="true"></span></button>
+          <div class="transport">
+            <button id="prev-section" class="section-step" type="button" aria-label="Previous section" disabled>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M4 4h2.5v12H4zM16 4v12l-9-6z" />
+              </svg>
+            </button>
+            <button id="play" type="button" aria-label="Play" aria-pressed="false"><span class="icon" aria-hidden="true"></span></button>
+            <button id="next-section" class="section-step" type="button" aria-label="Next section" disabled>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M13.5 4H16v12h-2.5zM4 4v12l9-6z" />
+              </svg>
+            </button>
+          </div>
           <div class="track">
             <div id="phase-bands" aria-hidden="true" hidden></div>
             <input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Scenario time" />

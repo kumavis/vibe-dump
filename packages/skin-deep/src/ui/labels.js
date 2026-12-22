@@ -1171,7 +1171,7 @@ export function createLabels(ctx) {
   // ---- layout obstacles (UI panels the chips must not sit under) -------------------------------
   // 'magnifier-toggle' is listed apart from 'magnifier': in the bottom-sheet layout it hangs below the frame;
   // 'magnifier-reopen' (the "Show magnifier" button left where a closed inset was) is a control too (FF-6)
-  const OBSTACLE_IDS = ['topbar', 'mode-tabs', 'panel-right', 'info-card', 'gauges', 'variant-controls', 'panel-left', 'timeline', 'scalebar', 'presets', 'magnifier', 'magnifier-toggle', 'magnifier-reopen', 'notice-truescale', 'notice-he', 'coach', 'sheet', 'refs-panel', 'structure-index', 'help']
+  const OBSTACLE_IDS = ['topbar', 'chapters', 'panel-right', 'info-card', 'gauges', 'variant-controls', 'panel-left', 'timeline', 'scalebar', 'presets', 'magnifier', 'magnifier-toggle', 'magnifier-reopen', 'notice-truescale', 'notice-he', 'coach', 'sheet', 'refs-panel', 'structure-index', 'help']
   function refreshObstacles(base) {
     obstacles = []
     for (const el of [...OBSTACLE_IDS.map(byId), document.querySelector('#more-menu[open] .menu-list')]) {

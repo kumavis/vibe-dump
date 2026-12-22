@@ -12,7 +12,7 @@ import { WOUND_FILL } from '../core/contract.js'
 import { woundFillAt } from '../core/wound.js'
 import {
   rowLattice, forEachRowSite, ROW_LATTICES, SS_LOW_ROWS, MERKEL_FRAC, inTouchDome, MITOTIC_INDEX, relHeight,
-  nucleusAxes, LC_FRAC, SS_ROW_H_MM, NUCLEUS,
+  nucleusAxes, LC_FRAC, rowCount, rowS, NUCLEUS,
 } from './lattice.js'
 import { RULE, MODE } from './rules.js'
 import { UM } from './writer.js'
@@ -77,11 +77,11 @@ export function genEpidermis(g, out, lv) {
     const hxy = a * 0.56
     forEachRowSite(a, S, x0, y0, x1, y1, (o) => {
       const st = g.stackNear(o.x, o.y)
-      const nLoc = Math.max(1, Math.round((st.sgBot - st.sbTop) / SS_ROW_H_MM))
+      const f = g.fAt(o.x, o.y)
+      const nLoc = rowCount(LAYER.SS, f)
       if (k > nLoc) return // beyond the local rows + one spare row (hidden anyway): skip
       const rowHUm = Math.max(2, (st.sgBot - st.sbTop) / nLoc / UM)
-      if (inWound(g, o.x, o.y, st.sbTop + (k + 0.5) * rowHUm * UM)) return
-      const f = g.fAt(o.x, o.y)
+      if (inWound(g, o.x, o.y, st.sgBot - rowS(LAYER.SS, k, nLoc, o.x, o.y) * (st.sgBot - st.sbTop))) return
       const t = [o.x, o.y, k, MODE.ROW + LAYER.SS]
       genEpidermalImmune(g, out, o, k, t, lv)
       if (k >= 1 && o.u2 < lv.sbCap) {

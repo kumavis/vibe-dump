@@ -513,16 +513,18 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
   // ---------------- stratum corneum ----------------
   if (layer == SD_LAYER_SC) {
     float T = s.zTop - s.scBot;
-    int n = sdm_rowCount(SD_LAYER_SC, f, s);
+    int n = sdm_rowCount(SD_LAYER_SC, f);
+    float bend = sdm_rowBend(SD_LAYER_SC, n, p.xy);
+    float rowDepth = sdm_unbendRow(clamp((s.zTop - p.z) / max(T, 1e-7), 0.0, 1.0), bend) * float(n);
     // lipid mortar between corneocyte layers (ochre lamellae), patchy as sc.lipidIntegrity falls
     if (T > 0.0 && T / float(n) / mmPerPx > 2.0) {
-      float rb = fract((s.zTop - p.z) / T * float(n));
+      float rb = fract(rowDepth);
       float dUm = min(rb, 1.0 - rb) * T / float(n) * 1000.0;
       float li = ${M['sc.lipidIntegrity']}(f);
-      float patchv = step(1.0 - li, sd_hash01(uvec3(uint(int(floor(p.x * 200.0))), uint(int(floor(p.y * 200.0))), uint(int(floor((s.zTop - p.z) / T * float(n) + 0.5))))));
+      float patchv = step(1.0 - li, sd_hash01(uvec3(uint(int(floor(p.x * 200.0))), uint(int(floor(p.y * 200.0))), uint(int(floor(rowDepth + 0.5))))));
       acc = sdm_over(acc, he ? ${glHe('stratumCorneum')} * 0.85 : ${gl('serousCrust')}, 0.55 * li * patchv * (1.0 - smoothstep(0.12, 0.12 + aa, dUm)));
       // corneodesmosomes (0.3 um rivets on the plate faces, fewer in the top 3 layers where they are degraded)
-      int rowK = int(floor((s.zTop - p.z) / T * float(n)));
+      int rowK = int(floor(rowDepth));
       float rv = sdm_granules(vec3(p.xy * 1000.0 + float(rowK) * vec2(17.3, 11.9), dUm * 6.0), 1.0, rowK < 3 ? 0.18 : 0.5, 25u, aa, 0.0);
       acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.8 : ${gl('cellNucleus')} * 0.55, 0.8 * rv * (1.0 - smoothstep(0.25, 0.25 + aa, dUm)));
       // water (QC SC-08): swollen, hydrated outer corneocytes (sc.swelling: soap or soaking +50-100 % while wet,
@@ -553,8 +555,8 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
     // hyphae between corneocyte layers (never below scBot), spores on the top layer
     float hp = min(1.0, ${M['microbes.hyphae']}(f) * ${glf(PATH.HYPHA_P)});
     if (hp > 0.0 && n >= 2 && T > 0.0) {
-      int b = clamp(int(floor((s.zTop - p.z) / T * float(n) + 0.5)), 1, n - 1);
-      float dz = abs(p.z - (s.zTop - float(b) / float(n) * T)) * 1000.0;
+      int b = clamp(int(floor(rowDepth + 0.5)), 1, n - 1);
+      float dz = abs(p.z - (s.zTop - sdm_bendRow(float(b) / float(n), bend) * T)) * 1000.0;
       if (dz < ${glf(PATH.HYPHA_R_UM)}) {
         uint seed = ${hyphaSeedExpr};
         int i0 = int(floor(p.x / ${glf(PATH.HYPHA_A)}));
@@ -873,7 +875,9 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
         float nv = sd_valueNoise2(vec2(dot(q, u1), dot(q, u2)) / 6.0, 0x0a31u + uint(k));
         float wpx = max(0.04, 0.6 * aa / 6.0);
         float line = 1.0 - smoothstep(0.05 * coll * coll, 0.05 * coll * coll + wpx, abs(nv)); // sparse when photoaged, dense when repaired
-        fib = max(fib, line);
+        // Thin the edges and transmit light through crossing fibrils.
+        if (!he) line *= 1.0 - 0.68 * smoothstep(0.0, 0.05 * coll * coll + wpx, abs(nv));
+        fib = he ? max(fib, line) : fib + (1.0 - fib) * line;
       }
       fib = mix(fib, 0.12 * coll, smoothstep(0.5, 1.5, aa));
       acc = sdm_over(acc, he ? ${glHe('collagen')} * 0.8 : ${gl('collagenBundle')}, 0.45 * fib);

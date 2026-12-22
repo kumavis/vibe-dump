@@ -97,6 +97,32 @@ console.log('== 1 determinism')
     if (ids.has(m[0])) hits++
   }
   ok(tested > 100 && hits / tested > 0.97, 'cut-face mosaic cells are 3D lattice instances (same cell id)', `${hits}/${tested}`)
+  // Traverse the furrow at the specimen edge. Relief should stretch the same rows
+  // through the fold. The cut face and the picker must recover each row's index.
+  let ordered = true
+  const offsets = []
+  for (let i = 0; i <= 120; i++) {
+    const x = 0.55 + i * 0.002
+    const y = -5
+    const f = sampleTissue(base, x, y)
+    const stack = layerStackF(x, y, f, base)
+    for (const layer of [LAYER.SC, LAYER.SG, LAYER.SS, LAYER.SB]) {
+      const n = lat.rowCount(layer, f)
+      const [top, bottom] = layerSpan(layer, stack)
+      const up = layer === LAYER.SS
+      let prev = up ? bottom : top
+      for (let k = 0; k < n; k++) {
+        const z = B.rowWorld(layer, k, f, stack, x, y)[2]
+        const depth = (top - z) / (top - bottom)
+        ordered &&= depth > 0 && depth < 1 && (up ? z > prev : z < prev) && lat.rowOf(layer, depth, n, x, y) === k
+        if (up && k === 1) offsets.push(depth)
+        prev = z
+      }
+    }
+  }
+  ok(ordered && offsets.length === 121, 'epidermal rows remain ordered and invertible across a furrow')
+  ok(Math.max(...offsets) - Math.min(...offsets) > 0.02 && offsets.every((v, i) => !i || Math.abs(v - offsets[i - 1]) < 0.05),
+    'spinous rows vary smoothly without a jump in local row count')
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -183,10 +209,10 @@ function worldOf(d, o, state) {
   if (mode >= MODE.ROW) {
     const L = mode - MODE.ROW
     const k = d[o + OFF.T + 2]
-    const n = lat.rowCount(L, f, s)
+    const n = lat.rowCount(L, f)
     if (k >= n) return null
     const [top, bot] = layerSpan(L, s)
-    const sv = Math.min(0.98, Math.max(0.02, lat.rowS(L, k, n)))
+    const sv = Math.min(0.98, Math.max(0.02, lat.rowS(L, k, n, x, y)))
     return { p: [x, y, top + (bot - top) * sv], layers: [L], s, f }
   }
   return { p: tissueToWorld([x, y, d[o + OFF.T + 2]], mode, f, state), layers: [mode], s, f }

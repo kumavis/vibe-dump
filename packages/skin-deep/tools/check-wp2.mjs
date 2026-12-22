@@ -36,7 +36,7 @@ import { buildLayout, getLayout } from '../src/core/layout.js'
 import { mulberry32 } from '../src/core/rng.js'
 import { val, DERIVED } from '../src/data/anatomy.js'
 import { registerMacro, macroData } from '../src/anatomy/index.js'
-import { loopApex } from '../src/anatomy/vessels.js'
+import { loopApex, plexusAttachments } from '../src/anatomy/vessels.js'
 import { STRUCTURES_GLSL } from '../src/anatomy/glsl/structures.glsl.js'
 import { SECTION_GLSL } from '../src/anatomy/glsl/section.glsl.js'
 import { SKIN_LIGHT_GLSL } from '../src/anatomy/glsl/skin-light.glsl.js'
@@ -122,6 +122,31 @@ ok(vtops.every((d) => near(d, 0.24, 1e-12)), 'vertical pairs join the superficia
 
 // eccrine
 const D = macroData(layout)
+// Compare the spatial index with an exhaustive XY projection onto each
+// vessel type, including near the specimen border and on bin boundaries.
+const attach = plexusAttachments(D.vessels.sup)
+let joinError = 0
+for (const type of ['arteriole', 'venule']) {
+  for (let i = 0; i <= 50; i++) {
+    const x = i / 5 - 5
+    const y = ((i * 19) % 51) / 5 - 5
+    const hit = attach(x, y, type)
+    let min = Infinity
+    let onVessel = false
+    for (const edge of D.vessels.sup) {
+      if (edge.type !== type) continue
+      for (let k = 1; k < edge.path.length; k++) {
+        const a = edge.path[k - 1], b = edge.path[k]
+        const dx = b[0] - a[0], dy = b[1] - a[1]
+        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)))
+        min = Math.min(min, Math.hypot(a[0] + t * dx - x, a[1] + t * dy - y))
+        if (hit.every((v, j) => near(v, a[j] + t * (b[j] - a[j]), 1e-8))) onVessel = true
+      }
+    }
+    joinError = onVessel ? Math.max(joinError, Math.abs(min - Math.hypot(hit[0] - x, hit[1] - y))) : Infinity
+  }
+}
+ok(joinError < 1e-8, 'Glass capillary stems meet the nearest matching superficial vessel', `max error ${joinError} mm`)
 const coils = D.eccrine
 ok(coils.length === 108, '108 eccrine glands')
 const R_GLOM = val('eccrineCoilDiameterMm') / 2

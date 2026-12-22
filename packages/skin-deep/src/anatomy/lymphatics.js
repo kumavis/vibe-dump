@@ -5,7 +5,7 @@
 import { val } from '../data/anatomy.js'
 import { LIVING } from '../data/palette.js'
 import { INVENTORY, LOD, KIND } from '../core/contract.js'
-import { createTiledMesher, mapToLive, resample, vec } from './tube.js'
+import { plexusPath, registerPath, createTiledMesher, mapToLive, resample, vec } from './tube.js'
 import { tubeMaterial, tileMeshes } from './materials.js'
 
 const INIT_R = val('lymphInitialOdUm') / 2000
@@ -14,7 +14,7 @@ const VALVE_BULGE = 1.25 // design: sinus widening at a valve (x radius)
 const VALVE_HALF_MM = 0.04 // design: half length of the bulge
 
 export function lymphaticsData(layout) {
-  const net = layout.lymphNet.edges.map((e) => ({ a: layout.lymphNet.nodes[e.a], b: layout.lymphNet.nodes[e.b] }))
+  const net = layout.lymphNet.edges.map((e) => ({ path: plexusPath(layout.lymphNet, e) }))
   const collectors = layout.lymphCollectors.map((c) => {
     const pts = resample(c.path, 0.02)
     let s = 0
@@ -33,7 +33,7 @@ export function lymphaticsData(layout) {
 }
 
 export function registerLymphatics(ctx, data, addCap) {
-  for (const e of data.net) addCap({ a: e.a, b: e.b, ra: INIT_R, rb: INIT_R, kind: KIND.LYMPH_INITIAL, id: 'lymphNet', priority: 5 })
+  for (const e of data.net) registerPath(addCap, e.path, { ra: INIT_R, rb: INIT_R, kind: KIND.LYMPH_INITIAL, id: 'lymphNet', priority: 5 })
   for (const c of data.collectors) {
     for (let i = 0; i + 1 < c.pts.length; i++) addCap({ a: c.pts[i], b: c.pts[i + 1], ra: c.radii[i], rb: c.radii[i + 1], kind: KIND.LYMPH_COLLECTOR, id: c.id, priority: 6 })
     ctx.anchors.set(c.id, () => mapToLive(c.pts[Math.floor(c.pts.length / 2)], ctx.state))
@@ -44,7 +44,7 @@ export function registerLymphatics(ctx, data, addCap) {
 
 export function buildLymphatics(ctx, group, data) {
   const m = createTiledMesher({ radial: (ctx.tier ?? 0) === 0 ? 3 : 6, radialLarge: (ctx.tier ?? 0) === 0 ? 5 : 8 })
-  for (const e of data.net) m.tube([e.a, e.b], INIT_R, { color: LIVING.lymphatic.hex, extend: INIT_R })
+  for (const e of data.net) m.tube(e.path, INIT_R, { color: LIVING.lymphatic.hex, caps: true })
   for (const c of data.collectors) m.tube(c.pts, c.radii, { color: LIVING.lymphatic.hex })
   const mat = tubeMaterial(ctx, { vertexColors: true, roughness: 0.25, transparent: true, opacity: LIVING.lymphatic.alpha, depthWrite: false, key: 'lymph' })
   ctx.lod.register(mat, 1)

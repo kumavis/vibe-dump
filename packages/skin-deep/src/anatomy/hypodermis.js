@@ -148,7 +148,7 @@ export function buildHypodermis(ctx, group, data) {
   const deep = () => [0, 0, 0]
   const m = createMesher()
   for (const s of data.septa) m.polygon(s.pts, { color: LIVING.septumFascia.hex, mapFn: deep })
-  const septa = new Mesh(m.build(), tubeMaterial(ctx, { vertexColors: true, roughness: 0.35, transparent: true, opacity: STYLE.glass.sheetOpacity[0], depthWrite: false, key: 'septa' }))
+  const septa = new Mesh(m.build(), tubeMaterial(ctx, { vertexColors: true, roughness: 0.35, transparent: true, opacity: 0.45 * STYLE.glass.sheetOpacity[0], depthWrite: false, key: 'septa' }))
   septa.name = 'fat-septa'
   septa.renderOrder = 4
   // fascial sheets at the live deep boundaries (aMap mode 3: k = boundary index of sd_deepBoundary)

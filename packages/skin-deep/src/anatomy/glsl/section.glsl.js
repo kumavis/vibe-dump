@@ -302,7 +302,10 @@ float sda_rbc(vec3 p, float px) {
     // biconcave half thickness: 1.1 um at the rim, ~0.5 um at the centre
     float hz = mix(0.5, 1.1, smoothstep(0.0, 0.75 * R, rr));
     float aaUm = max(0.15, 0.5 * px * 1000.0);
-    float m = (1.0 - smoothstep(R - aaUm, R + aaUm, rr)) * (1.0 - smoothstep(hz - aaUm, hz + aaUm, abs(zz)));
+    // Round the thick rim back into the disc in oblique cuts.
+    float dist = length(vec2(max(0.0, rr - (R - hz)), zz)) - hz;
+    float m = 1.0 - smoothstep(-aaUm, aaUm, dist);
+    if (uPalette != 1) m *= 0.72 + 0.28 * smoothstep(0.0, 0.80 * R, rr);
     cov = max(cov, m);
   }
   return mix(0.45, cov, vis);
@@ -318,6 +321,7 @@ vec3 sda_lumen(vec3 blood, vec3 p, float px) {
   float r = sda_rbc(p, min(px, 0.0014)); // raw disc coverage (its own low-pass stays off; vis fades the pattern)
   vec3 plasma = sda_pal(mix(SDA_L_SERUM, blood, 0.12), mix(SDA_H_SERUM, SDA_H_RBC, 0.15));
   vec3 cell = sda_pal(mix(SDA_L_RBC, blood, 0.4), SDA_H_RBC);
+  if (uPalette != 1) plasma = mix(plasma, b, 0.43);
   return mix(b, mix(plasma, cell, r), vis);
 }
 
@@ -1175,8 +1179,14 @@ SdaSec sda_section(vec3 p, float px) {
         float cov = clamp(0.5 - d / max(px, 1e-7), 0.0, 1.0) * min(1.0, 2.0 * r / max(px, 1e-7));
         vec3 lc = sda_pal(mix(SDA_L_CAPILLARY, SDA_L_VENULE, 0.35 * limb), SDA_H_RBC);
         // (QC A4) a 6 um lumen passes red cells single file: the discs show in the lumen at cell zoom
-        if (rn < 0.55) lc = sda_lumen(mix(SDA_L_CAPILLARY, SDA_L_VENULE, 0.35 * limb), p, px);
-        c = mix(c, rn < 0.55 ? lc : sda_pal(mix(SDA_L_CAPILLARY, SDA_L_PAPILLARY_DERMIS, 0.55), SDA_H_COLLAGEN * 0.85), cov);
+        vec3 wall = sda_pal(mix(SDA_L_CAPILLARY, SDA_L_PAPILLARY_DERMIS, 0.55), SDA_H_COLLAGEN * 0.85);
+        float blur = clamp(px / max(r, 1e-6), 0.06, 0.4);
+        if (rn < 0.55 + blur) lc = sda_lumen(mix(SDA_L_CAPILLARY, SDA_L_VENULE, 0.35 * limb), p, px);
+        if (uPalette != 1) {
+          wall *= 0.78 + 0.32 * smoothstep(0.52, 0.95, rn);
+          lc *= 0.86 + 0.20 * smoothstep(0.0, 0.52, rn);
+        }
+        c = mix(c, mix(lc, wall, smoothstep(0.55 - blur, 0.55 + blur, rn)), cov);
         sdaStructCov = max(sdaStructCov, cov);
       }
     }
@@ -1237,6 +1247,14 @@ SdaSec sda_section(vec3 p, float px) {
   // nest overlay shows only where WP2 draws a nest (its cells then fill the nest), not as a uniform field in the stroma
   pa *= mix(1.0, clamp(1.3 * ta, 0.0, 1.0), tEnv);
   c = c * (1.0 - pa.a) + pa.rgb;
+  // Fine matrix variation across the fibrils, vessel walls and ground substance.
+  if (layer == SD_LAYER_PAPILLARY && uPalette != 1 && px < 0.0015) {
+    vec2 uv = vec2(p.x + p.y, p.z) * 1000.0;
+    float cloud = sd_valueNoise2(uv / 4.6, 0xab03u);
+    float fibre = sd_valueNoise2(mat2(0.6, 0.8, -0.8, 0.6) * uv / vec2(0.46, 1.6), 0xab04u);
+    c *= 1.0 + 0.12 * cloud * (1.0 - smoothstep(0.0006, 0.0015, px))
+             + 0.14 * fibre * (1.0 - smoothstep(0.00015, 0.0005, px));
+  }
 #endif
   o.col = c;
   o.rough = rough;

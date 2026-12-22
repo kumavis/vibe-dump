@@ -226,13 +226,38 @@ kbd { font: 600 var(--fs-s) / 1 var(--font); padding: 4px 6px; border-radius: 5p
 
 #sheet { display: contents; }
 #sheet-grip { display: none; }
-#mode-tabs {
-  position: absolute; top: calc(6px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 21; display: flex; gap: 2px; padding: 3px;
-  background: var(--panel); border: 1px solid var(--panel-border); border-radius: 999px; backdrop-filter: var(--float-filter); -webkit-backdrop-filter: var(--float-filter); white-space: nowrap;
+#chapters {
+  position: absolute; left: calc(var(--gap) + var(--safe-l)); bottom: calc(var(--timeline-h) + var(--gap) * 2 + var(--safe-b));
+  width: clamp(360px, 32vw, 448px); padding: 5px; z-index: 15;
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius); box-shadow: var(--panel-shadow);
+  backdrop-filter: var(--panel-filter); -webkit-backdrop-filter: var(--panel-filter);
 }
-#mode-tabs button { border: 0; background: transparent; border-radius: 999px; padding: 4px 14px; font-size: var(--fs-s); color: var(--text-dim); transition: color var(--dur) var(--ease), background var(--dur) var(--ease); }
-#mode-tabs button:hover { color: var(--text); }
-#mode-tabs button[aria-selected='true'] { background: var(--chip-hl-bg); color: var(--chip-hl-fg); font-weight: 600; }
+#mode-tabs, .chapter-items { display: flex; gap: 2px; font-size: var(--fs-s); white-space: nowrap; }
+#mode-tabs button {
+  flex: 1 0 auto; border: 0; background: transparent; border-radius: var(--radius-s); padding: 5px 8px;
+  font-weight: 600; color: var(--text-dim); transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+#mode-tabs button:hover, .browse:hover:not(:disabled), .scn:hover { color: var(--text); background: var(--button-bg-hover); }
+#mode-tabs button[aria-selected='true'] { background: var(--chip-hl-bg); color: var(--chip-hl-fg); }
+.chapter-items { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--panel-border); }
+#scenario-list {
+  position: relative; display: flex; flex: 1; min-width: 0; gap: 2px;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.scn { flex: 1 0 auto; padding: 5px 9px; background: transparent; border-color: transparent; }
+.scn:focus-visible { outline-offset: -3px; }
+.chapter-items:has(#browse-forward:disabled):has(#browse-back:disabled) .browse { visibility: hidden; }
+.chapter-items:has(#browse-forward:enabled) #scenario-list { --fade-right: 18px; }
+.chapter-items:has(#browse-back:enabled) #scenario-list { --fade-left: 18px; }
+#scenario-list { mask-image: linear-gradient(to right, transparent, black var(--fade-left, 0px), black calc(100% - var(--fade-right, 0px)), transparent); }
+.browse { display: grid; place-items: center; width: 26px; padding: 0; border: 0; border-radius: var(--radius-s); background: transparent; }
+.browse::before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+#browse-back::before { transform: rotate(135deg); }
+.browse:disabled { opacity: 0.3; }
+@media (pointer: coarse), (max-width: 899px) {
+  .browse { width: var(--touch); }
+  .scn, #mode-tabs button { min-height: var(--touch); }
+}
 
 /* ---------------------------------------------------------------- side panels */
 #panel-right, #panel-left {
@@ -240,26 +265,18 @@ kbd { font: 600 var(--fs-s) / 1 var(--font); padding: 4px 6px; border-radius: 5p
   max-height: calc(100% - var(--topbar-h) - var(--safe-t) - var(--timeline-h) - 64px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--track) transparent;
 }
 #panel-right { right: calc(var(--gap) + var(--safe-r)); width: var(--panel-right-w); }
-/* the View panel stops above the scale bar's plate (bottom left) */
-#panel-left { left: calc(var(--gap) + var(--safe-l)); width: var(--panel-left-w); max-height: calc(100% - var(--topbar-h) - var(--safe-t) - var(--timeline-h) - 90px); }
+/* the View panel stops above the chapter strip */
+#panel-left { left: calc(var(--gap) + var(--safe-l)); width: var(--panel-left-w); max-height: calc(100% - var(--topbar-h) - var(--safe-t) - var(--timeline-h) - var(--safe-b) - 144px); }
 #panel-left:not(.open) { display: none; }
 #panel-left.open { animation: rise-in var(--dur-in) var(--ease); }
-#panel-right:not(.open) .panel-scenarios { display: none; }
 #panel-right > * { flex: none; } /* the panel scrolls; its blocks keep their height */
-.panel-scenarios, #info-card, #gauges, #layers-panel, #variant-controls {
+#info-card, #gauges, #layers-panel, #variant-controls {
   background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--panel-shadow);
   backdrop-filter: var(--panel-filter); -webkit-backdrop-filter: var(--panel-filter);
 }
 
-/* scenario picker: quiet rows; the current one carries the teal outline */
-#scenario-list { display: flex; flex-direction: column; gap: 2px; margin: 0 -6px -4px; }
-.scn { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 1px; padding: 6px 9px; background: transparent; border-color: transparent; }
-.scn:hover { background: var(--button-bg); }
-.scn-title { font-weight: 600; line-height: 1.3; }
-.scn-sub { font-size: var(--fs-xs); line-height: 1.35; color: var(--text-dim); }
 #variant-controls { display: flex; flex-direction: column; gap: 10px; }
 #variant-controls:empty { display: none; }
-.panel-scenarios.single { display: none !important; } /* QC UX-12: Anatomy's one-item list */
 .variant-label { display: block; font-size: var(--fs-s); color: var(--text-dim); margin-bottom: 4px; }
 .variant.disabled .variant-label { opacity: 0.6; }
 
@@ -292,10 +309,9 @@ kbd { font: 600 var(--fs-s) / 1 var(--font); padding: 4px 6px; border-radius: 5p
 .src { padding: 1px 8px; font-size: var(--fs-xs); border-radius: 999px; color: var(--text-dim); }
 .src:hover { color: var(--text); }
 #info-back { align-self: flex-start; font-size: var(--fs-s); padding: 4px 10px; margin-top: 4px; }
-/* Keep the caption while browsing. Open Scenarios for measurements and controls. */
+/* Keep the caption while browsing. Open Details for measurements and controls. */
 @media (min-width: 900px) {
   #panel-right:not(.open) :is(#gauges, #variant-controls) { display: none; }
-  #panel-right .panel-scenarios { order: 1; }
   #app:not(.right-open) :is(#magnifier, #magnifier-reopen) { right: calc(var(--gap) + var(--safe-r)); }
 }
 #app.panels-collapsed #info-more, #panel-right:not(.open) #info-more { display: none; }
@@ -353,7 +369,7 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 /* ---------------------------------------------------------------- timeline */
 #timeline {
   position: absolute; left: calc(var(--gap) + var(--safe-l)); right: calc(var(--gap) + var(--safe-r)); bottom: calc(var(--gap) + var(--safe-b)); height: var(--timeline-h); z-index: 15;
-  display: grid; grid-template-columns: 40px 1fr auto; align-items: end; gap: 14px; padding: 0 16px 0 8px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 14px; padding: 0 16px 0 6px;
   background: var(--timeline-bg); border: 1px solid var(--panel-border); border-radius: var(--radius); box-shadow: var(--panel-shadow); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 /* (polish) the strip under the floating timeline: at the Block view the specimen's lowest corner ran behind the bar
@@ -362,8 +378,13 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 @media (min-width: 900px) {
   #app::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--gap) + var(--safe-b) + 18px); z-index: 14; pointer-events: none; background: linear-gradient(to top, var(--bg) calc(var(--gap) + var(--safe-b)), transparent); }
 }
+.transport { display: flex; align-items: center; height: 54px; gap: 2px; }
+.section-step { display: grid; place-items: center; width: var(--touch); height: var(--touch); padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.section-step:hover:enabled { background: var(--button-bg-hover); }
+.section-step:active:enabled { color: var(--accent); }
+.section-step svg { pointer-events: none; }
 /* the single primary action gets the single ivory disc */
-#play { width: 40px; height: 40px; margin-bottom: 7px; border-radius: 50%; border: 0; background: var(--chip-hl-bg); display: grid; place-items: center; transition: background var(--dur) var(--ease), transform var(--dur) var(--ease); }
+#play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--chip-hl-bg); display: grid; place-items: center; transition: background var(--dur) var(--ease), transform var(--dur) var(--ease); }
 #play:hover { background: var(--dot-hl); }
 #play:active { transform: scale(0.94); }
 #play .icon { width: 0; height: 0; border-left: 12px solid var(--chip-hl-fg); border-top: 8px solid transparent; border-bottom: 8px solid transparent; margin-left: 3px; }
@@ -408,8 +429,9 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 
 /* ---------------------------------------------------------------- scale bar, notices */
 #scalebar {
-  position: absolute; left: calc(var(--gap) + var(--safe-l)); bottom: calc(var(--timeline-h) + var(--gap) * 2 + var(--safe-b)); z-index: 15;
-  display: flex; flex-direction: column; gap: 4px; padding: 7px 10px 6px; border-radius: var(--radius-s); color: var(--scalebar); cursor: default;
+  width: max-content; max-width: calc(100% - 16px);
+  position: absolute; left: 50%; transform: translateX(-50%); top: calc(6px + var(--safe-t)); z-index: 18;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 10px; border-radius: var(--radius-s); color: var(--scalebar); cursor: default;
   background: var(--scalebar-bg); border: 1px solid var(--panel-border);
 }
 .sb-row { display: flex; align-items: center; gap: 8px; }
@@ -426,17 +448,26 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 .sb-ghost-rbc { display: block; border-radius: 50%; border: 1px solid var(--ghost-rbc); background: radial-gradient(circle, transparent 35%, var(--ghost-rbc-fill) 70%); }
 
 #notices {
-  position: absolute; top: calc(var(--topbar-h) + var(--safe-t) + 4px); left: 50%; transform: translateX(-50%); z-index: 16; max-width: min(520px, 70vw);
+  position: absolute; top: calc(62px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 16; max-width: min(520px, 70vw);
   display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
 }
-#notice-truescale { font-size: var(--fs-xxs); color: var(--text-dim); max-width: 22em; }
+#notice-truescale { font-size: var(--fs-xxs); color: var(--text-dim); max-width: 32em; text-align: center; }
+@media (min-width: 900px) {
+  #scalebar { display: grid; grid-template-columns: auto auto; gap: 2px 12px; }
+  #scalebar .sb-row { justify-content: center; }
+  #notice-truescale, .sb-ghosts { grid-column: 1 / -1; justify-content: center; }
+}
+@media (min-width: 900px) and (max-width: 969px) {
+  #scalebar:not(.ghosts-on) .truescale-badge { display: none; }
+  #app.right-open #magnifier { --mag-w: 240px; --mag-h: 168px; }
+}
 
 #notice-he { padding: 4px 12px; font-size: var(--fs-s); text-align: center; border-radius: 999px; background: var(--notice-bg); color: var(--notice-fg); border: 1px solid var(--notice-border); }
 #notice-he { background: var(--he-bg); color: var(--he-fg); border-color: var(--he-border); font-weight: 600; }
 
 /* first-visit coach chip and Play pulse (QC UX-12) */
 #coach {
-  position: absolute; z-index: 17; left: 50%; transform: translateX(-50%); bottom: calc(var(--timeline-h) + var(--gap) * 2 + 10px + var(--safe-b));
+  position: absolute; z-index: 17; left: 50%; transform: translateX(-50%); bottom: calc(var(--timeline-h) + var(--gap) * 2 + 120px + var(--safe-b));
   display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 999px; font-size: var(--fs-m); white-space: nowrap;
   background: var(--chip-hl-bg); color: var(--chip-hl-fg); box-shadow: var(--panel-shadow);
 }
@@ -592,7 +623,7 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
 @media (pointer: coarse) {
   .toggle, .seg button, #presets button, .scn, #info-back, #magnifier-reopen, .src, .index-item, .tick, #mode-tabs button, .dialog-close { min-height: var(--touch); }
   .dialog-close { min-width: var(--touch); }
-  #play { width: var(--touch); height: var(--touch); margin-bottom: 5px; }
+  #play { width: var(--touch); height: var(--touch); }
   .dot::after { inset: -10px; }
   /* coach chip: a 26 px close disc inside its 44 px box, so the chip stays one slim line */
   #coach { padding: 0 0 0 14px; gap: 0; }
@@ -622,23 +653,14 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
   .mag-opt[aria-pressed='true']::before { content: ''; position: absolute; left: 3px; right: 3px; top: 50%; height: 24px; transform: translateY(-50%); border-radius: 999px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); z-index: -1; }
 }
 
-/* touch tablets in the desktop layout: the mode tabs keep 44 px boxes but draw the same slim tray as with a mouse */
-@media (pointer: coarse) and (min-width: 900px) {
-  #mode-tabs { top: var(--safe-t); padding: 0 3px; gap: 0; background: none; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; isolation: isolate; }
-  #mode-tabs::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 34px; transform: translateY(-50%); border-radius: 999px; background: var(--panel); border: 1px solid var(--panel-border); backdrop-filter: var(--float-filter); -webkit-backdrop-filter: var(--float-filter); z-index: -1; }
-  #mode-tabs button { position: relative; }
-  #mode-tabs button[aria-selected='true'] { background: none; }
-  #mode-tabs button[aria-selected='true']::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 26px; transform: translateY(-50%); border-radius: 999px; background: var(--chip-hl-bg); z-index: -1; }
-}
-
 /* ---------------------------------------------------------------- narrow screens: bottom sheet (§5.19) */
 @media (max-width: 899px) {
-  :root { --timeline-h: 52px; --sheet-peek: 196px; }
+  :root { --timeline-h: 52px; --sheet-peek: 226px; }
   .top-actions .tb { padding: 4px 11px; }
   #toggle-panel-left, #toggle-panel-right { display: none; }
   #sheet {
     display: flex; flex-direction: column; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; height: var(--drag, var(--sheet-h, calc(var(--sheet-peek) + var(--safe-b))));
-    padding: 0 calc(8px + var(--safe-r)) calc(8px + var(--safe-b)) calc(8px + var(--safe-l)); gap: 6px; overflow: hidden;
+    padding: 0 calc(8px + var(--safe-r)) calc(8px + var(--safe-b)) calc(8px + var(--safe-l)); gap: 2px; overflow: hidden;
     background: var(--panel-solid); border-top: 1px solid var(--panel-border); border-radius: 18px 18px 0 0; box-shadow: var(--sheet-shadow);
     transition: height var(--dur-slow) var(--ease); scrollbar-width: none;
   }
@@ -646,43 +668,56 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
   #sheet[data-state='full'] { --sheet-h: calc(100% - var(--topbar-h) - var(--safe-t) - 8px); overflow-y: auto; }
   #sheet-grip { display: grid; place-items: center; flex: none; height: 18px; width: 100%; border: 0; background: transparent; order: 0; touch-action: none; }
   #sheet-grip span { width: 36px; height: 4px; border-radius: 2px; background: var(--text-faint); opacity: 0.7; }
-  /* QC UX-6: the sheet reads caption (peek: title + caption, two lines), timeline, mode tabs, then gauges, variants,
-     the scenario list and the View panel. #panel-right lends its blocks to the sheet (display: contents) so the
+  /* QC UX-6: the sheet reads caption (peek: title + caption, two lines), chapters, timeline, then gauges, variants
+     and the View panel. #panel-right lends its blocks to the sheet (display: contents) so the
      caption can sit above the timeline. QC UX-2: the View panel (Glass, microtome, H&E, fat, quality ...) is the
      sheet's last section on phones: '#panel-left:not(.open)' must not hide it here. */
   #panel-right { display: contents; }
   #info-card { order: 1; flex: none; }
-  #timeline { position: static; order: 2; flex: none; height: var(--timeline-h); align-items: center; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0 4px 0 0; gap: 10px; }
-  #play { margin-bottom: 0; }
+  #timeline { position: static; order: 3; flex: none; height: var(--timeline-h); align-items: center; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0 4px 0 0; gap: 10px; }
+  .transport { height: 100%; gap: 0; }
   .track, .clock-wrap { height: 100%; }
   .clock-wrap { min-width: 84px; }
-  #mode-tabs { position: static; order: 3; transform: none; flex: none; overflow-x: auto; justify-content: space-between; background: var(--button-bg); border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; scrollbar-width: none; }
-  #mode-tabs button { flex: 1 0 auto; min-height: var(--touch); padding: 4px 10px; }
+  @media (max-width: 440px) {
+    #timeline { gap: 4px; }
+    .clock-wrap { min-width: 66px; }
+    #clock { font-size: var(--fs-s); }
+  }
+  /* Keep the clock legible and mark the active tick with a dot when
+     there is too little room to print a two-digit stop between ticks. */
+  @media (max-width: 410px) {
+    #timeline.stops .tick .tk { display: none; }
+    #timeline.stops :is(.tick.current, .tick:hover)::before { display: block; }
+    #timeline.stops .tick.current::before { width: 6px; height: 6px; top: 3px; }
+    #timeline.stops .clock-wrap { min-width: 48px; }
+    #timeline.stops #clock { width: 48px; white-space: normal; text-wrap: balance; text-align: right; }
+  }
+  #chapters { position: static; order: 2; flex: none; width: 100%; padding: 0; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #mode-tabs button { padding: 4px clamp(3px, 1.5vw, 10px); }
+  .chapter-items { margin: 0; padding: 0; border: 0; }
   #gauges { order: 4; flex: none; }
   #variant-controls { order: 5; flex: none; }
   #panel-left { position: static; width: auto; max-height: none; overflow: visible; flex: none; }
   #panel-left.open { animation: none; }
-  #panel-right .panel-scenarios { display: block !important; order: 6; flex: none; }
-  #panel-right .panel-scenarios.single { display: none !important; }
   #panel-left, #panel-left:not(.open) { order: 7; display: flex; }
-  #sheet[data-state='peek'] :is(#panel-left, #gauges, #variant-controls, .panel-scenarios) { visibility: hidden; }
+  #sheet[data-state='peek'] :is(#panel-left, #gauges, #variant-controls) { visibility: hidden; }
   #info-more { display: block !important; }
   #app.panels-collapsed #info-more { display: block !important; }
   /* no box-in-box inside the sheet: sections are separated by one hairline */
-  .panel-scenarios, #info-card, #gauges, #layers-panel, #variant-controls { background: transparent; border: 0; border-top: 1px solid var(--panel-border); border-radius: 0; padding: 12px 6px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #info-card, #gauges, #layers-panel, #variant-controls { background: transparent; border: 0; border-top: 1px solid var(--panel-border); border-radius: 0; padding: 12px 6px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   #info-card { border-top: 0; padding-top: 2px; }
   #gauges { border-top: 0; }
   .seg { display: flex; }
   /* peek: only the strip, the timeline and the tabs show; the sections cut off below them draw no rule */
-  #sheet[data-state='peek'] :is(.panel-scenarios, #gauges, #layers-panel, #variant-controls) { border-top-color: transparent; }
+  #sheet[data-state='peek'] :is(#gauges, #layers-panel, #variant-controls) { border-top-color: transparent; }
 
   /* peek: the card is one two-line strip "Title · caption" */
-  #sheet[data-state='peek'] #info-card { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; padding: 5px 6px; font-size: var(--fs-s); line-height: 1.4; max-height: calc(2 * 1.4 * var(--fs-s) + 12px); }
+  #sheet[data-state='peek'] #info-card { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; padding: 0 6px; margin: 5px 0; font-size: var(--fs-s); line-height: 1.4; max-height: calc(2 * 1.4 * var(--fs-s)); }
   #sheet[data-state='peek'] #info-card > * { display: inline; font-size: var(--fs-s); line-height: 1.4; letter-spacing: 0; }
   #sheet[data-state='peek'] #info-card #info-kicker, #sheet[data-state='peek'] #info-card #info-zones, #sheet[data-state='peek'] #info-card #info-more, #sheet[data-state='peek'] #info-card #info-back { display: none !important; }
   #sheet[data-state='peek'] #info-title { font-weight: 650; }
   #sheet[data-state='peek'] #info-title:has(+ #info-caption:not(:empty))::after { content: ' \00b7 '; font-weight: 400; color: var(--text-dim); }
-  #scalebar { top: calc(var(--topbar-h) + var(--safe-t) + 4px); bottom: auto; left: calc(8px + var(--safe-l)); padding: 6px 9px 5px; }
+  #scalebar { top: calc(var(--topbar-h) + var(--safe-t) + 4px); padding: 5px 9px; }
   #magnifier { top: calc(var(--topbar-h) + var(--safe-t) + 92px); bottom: auto; right: calc(8px + var(--safe-r)); width: max(140px, 40vw); height: auto; aspect-ratio: 4 / 3; }
   #magnifier-reopen { top: auto; bottom: calc(var(--sheet-peek) + var(--safe-b) + 10px); right: calc(8px + var(--safe-r)); }
   /* Dock below the scale bar and place the comparison switch below the frame. */
@@ -698,10 +733,24 @@ output { font-size: var(--fs-s); font-variant-numeric: tabular-nums; color: var(
      drawn). Static: the canvas never resizes with the sheet's state (§5.12). */
   #canvas-host { bottom: calc(var(--sheet-peek) + var(--safe-b) - 18px); }
 }
-/* (polish 2) a phone on its side: the band above the sheet is ~190 px high, so the preset pill and the true-scale
-   notice stack at the left under the scale bar (the magnifier keeps the right) instead of across the specimen */
+/* In landscape, share the first row with the menus and the chapter row with the short caption. */
 @media (max-width: 899px) and (max-height: 520px) and (orientation: landscape) {
+  :root { --sheet-peek: 174px; }
+  #scalebar { top: calc(var(--safe-t) + 6px); }
+  #scalebar:not(.ghosts-on) :is(.sb-sub, #notice-truescale) { display: none; }
+  #sheet[data-state='peek'] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(326px, 55%); grid-template-rows: 18px 88px var(--timeline-h); }
+  #sheet[data-state='peek'] :is(#sheet-grip, #timeline) { grid-column: 1 / -1; }
+  #sheet[data-state='peek'] #info-card { align-self: center; -webkit-line-clamp: 4; line-clamp: 4; max-height: calc(4 * 1.4 * var(--fs-s)); }
+  #sheet[data-state='peek'] :is(#panel-left, #variant-controls, #gauges) { display: none; }
+  #magnifier { top: calc(var(--topbar-h) + var(--safe-t)); width: min(30vw, calc((100dvh - var(--sheet-peek) - 66px) * 1.33)); min-width: 124px; }
+  #coach { top: calc(var(--topbar-h) + var(--safe-t)); }
   #notices { left: calc(8px + var(--safe-l)); right: auto; align-items: flex-start; max-width: min(320px, 40vw); }
+}
+
+@media (max-width: 642px) and (max-height: 520px) and (orientation: landscape) {
+  #scalebar { left: 55%; }
+  #sheet[data-state='peek'] #info-card { display: none; }
+  #sheet[data-state='peek'] #chapters { grid-column: 1 / -1; }
 }
 
 /* ---------------------------------------------------------------- reduced motion */

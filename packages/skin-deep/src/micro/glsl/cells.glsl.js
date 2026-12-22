@@ -233,11 +233,14 @@ void main() {
     if (mode >= ${MODE.ROW}) {
       layer = mode - ${MODE.ROW};
       k = int(aT.z + 0.5);
-      n = sdm_rowCount(layer, f, s);
+      n = sdm_rowCount(layer, f);
       if (k >= n) hide = true;
-      sv = sdm_rowS(layer, k, n);
+      float bend = sdm_rowBend(layer, n, xy);
+      sv = sdm_rowS(layer, k, n, bend);
       vec2 sp = sd_layerSpan(layer, s);
-      rowH = (sp.x - sp.y) / float(max(1, n));
+      float t = (float(k) + 0.5) / float(max(1, n));
+      if (layer == SD_LAYER_SS) t = 1.0 - t;
+      rowH = (sp.x - sp.y) / float(max(1, n)) * (1.0 + bend * (1.0 - 2.0 * t));
       if (instanceMatrix[3].w < 1.5) Bm[2] *= rowH; // w = 2: hz already in mm (round cells in a row)
       if (layer == SD_LAYER_SB) melW = 1.0;
       else if (layer == SD_LAYER_SS) melW = k == 0 ? 0.7 : (k == 1 ? 0.45 : (k == 2 ? 0.18 : 0.07));
@@ -291,6 +294,7 @@ void main() {
       float sc = clamp(sv, 0.02, 0.98);
       float zDelta = centre.z - (span.x + (span.y - span.x) * sc);
       vec2 vxy = xy + off.xy;
+      sc = clamp(sdm_rowS(layer, k, n, sdm_rowBend(layer, n, vxy)), 0.02, 0.98);
       LayerStack s2 = sd_layers(vxy, f);
       vec2 sp2 = sd_layerSpan(layer, s2);
       vZc = s2.zTop - sd_surfaceHeight(vxy);

@@ -70,6 +70,85 @@ const TUBE_VS_BODY = /* glsl */ `
   transformed = sdaC + (transformed - aLineCenter) * sdaDil;
 `
 
+// Glass is a cutaway. Limit the contrast of structures behind the focus
+// plane, even when the camera is inside the block. Scale by field height
+// so the main camera and magnifier get independent depth cues. During
+// guided views, recede the surrounding systems one step further.
+export function glassDepth(shader, ctx, key) {
+  const sweat = key === 'eccrine' || key === 'eccrine-acro'
+  const vessel = ['plexus-sup', 'plexus-deep', 'vertical', 'loops', 'nerve-plexus', 'lymph'].includes(key)
+  shader.uniforms.uSdaRecede = {
+    get value() {
+      const h = ctx.state?.highlights
+      if (key === 'muscle' || key === 'septa' || key === 'fascia' || key === 'interface') return 0
+      if (h?.includes('arrector-pili')) return 0.75
+      if (h?.includes('eccrine-coil')) return sweat ? 0 : 0.78
+      if (h?.includes('vertical-vessels')) return vessel ? 0 : 0.68
+      return 0
+    },
+  }
+  shader.fragmentShader = afterCommon(shader.fragmentShader, 'uniform float uViewH, uSdaRecede;').replace('#include <opaque_fragment>', /* glsl */ `
+    // At 35 degrees vertical FOV the target distance is H / (2 tan(17.5°)).
+    float sdaBehind = vViewPosition.z / max(uViewH, 0.001) - 1.5858;
+    float sdaFade = smoothstep(0.05, 0.68, sdaBehind) * (1.0 - smoothstep(6., 12., uViewH));
+    float sdaGrey = dot(outgoingLight, vec3(0.23, 0.68, 0.09));
+    outgoingLight = mix(outgoingLight, vec3(sdaGrey), 0.42 * uSdaRecede);
+    outgoingLight = mix(vec3(0.014, 0.012, 0.011), outgoingLight, (1.0 - uSdaRecede) * (1.0 - 0.95 * sdaFade));
+    #include <opaque_fragment>
+  `)
+}
+
+// A clip plane exposes the back of a vessel. Project that fragment back
+// along the view ray to the cut and estimate radius in the local normal
+// plane, so the dark lumen is surrounded by a thin rim of vessel wall.
+function vesselWall(shader) {
+  shader.vertexShader = afterCommon(shader.vertexShader, 'varying vec3 vSdaRadial;')
+    .replace('#include <project_vertex>', 'vSdaRadial = mat3(modelViewMatrix) * (transformed - sdaC);\n#include <project_vertex>')
+  shader.fragmentShader = afterCommon(shader.fragmentShader, 'varying vec3 vSdaRadial;').replace('#include <opaque_fragment>', /* glsl */ `
+    #if NUM_CLIPPING_PLANES > 0
+    // The interpolated centre advances only along the local tube axis.
+    vec3 centre = vViewPosition + vSdaRadial;
+    vec3 da = dFdx(centre), db = dFdy(centre);
+    if (!gl_FrontFacing) {
+      float entry = 0.;
+      for (int i = 0; i < NUM_CLIPPING_PLANES; i++) {
+        vec4 clip = clippingPlanes[i];
+        if (clip.w < 0.) entry = max(entry, clip.w / min(-0.00001, dot(vClipPosition, clip.xyz)));
+      }
+      vec3 ray = vViewPosition * (1. - min(entry, 1.));
+      vec3 axis = dot(da, da) > dot(db, db) ? da : db;
+      vec3 cut = vSdaRadial + ray - axis * (dot(ray, axis) / max(1e-16, dot(axis, axis)));
+      float edge = length(cut) / max(0.0001, length(vSdaRadial));
+      vec3 lumen = vec3(0.040, 0.001, 0.003) * (1.0 + 0.85 * min(edge, 1.));
+      outgoingLight = mix(lumen, diffuseColor.rgb * 1.45, smoothstep(0.80, 0.95, edge));
+    }
+    #endif
+    #include <opaque_fragment>
+  `)
+}
+
+// Fine longitudinal fibres on the SAT vein and the exposed muscle
+// floor. Anchor the pattern in block coordinates, including around the
+// vessel where the wall curves away from the viewer.
+function fibres(shader, vein) {
+  shader.vertexShader = afterCommon(shader.vertexShader, 'varying vec3 vSdaFibre;')
+    .replace('#include <project_vertex>', 'vSdaFibre = position;\n#include <project_vertex>')
+  shader.fragmentShader = afterCommon(shader.fragmentShader, HASH_GLSL + '\nvarying vec3 vSdaFibre;')
+    .replace('#include <color_fragment>', /* glsl */ `
+    #include <color_fragment>
+    vec2 axis = ${vein ? 'vec2(0.93969, 0.34202)' : 'vec2(1., 0.)'};
+    float s = dot(axis, vSdaFibre.xy);
+    float t = dot(vec2(-axis.y, axis.x), vSdaFibre.xy) + 0.65 * vSdaFibre.z;
+    float wave = sd_valueNoise2(vec2(s * 1.1, t * 3.), 24u);
+    t += 0.073 * wave;
+    float strands = sd_valueNoise2(vec2(s * 5., t * 70.), 97u);
+    float grain = sd_valueNoise2(vec2(s * 23., t * 140.), 61u);
+    float detail = 1. - smoothstep(0.004, 0.022, fwidth(t));
+    diffuseColor.rgb *= 0.94 + 0.17 * wave + detail * (0.22 * strands + 0.14 * grain);
+    diffuseColor.rgb += vec3(0.085, 0.036, 0.027) * smoothstep(0.27, 1.0, strands + grain * 0.25) * detail;
+    `)
+}
+
 /**
  * tubeMaterial(ctx, { color, vertexColors, roughness, transparent, opacity, side, key, emissive }) ->
  * MeshStandardMaterial with the live mapping. `key` distinguishes program variants (cache key).
@@ -87,7 +166,8 @@ export function tubeMaterial(ctx, { color = '#ffffff', vertexColors = false, rou
     clippingPlanes: ctx.clipPlanes,
     clipShadows: true,
   })
-  const sd = side ?? (transparent ? DoubleSide : null)
+  const blood = ['vein', 'vertical', 'plexus-sup', 'plexus-deep'].includes(key)
+  const sd = side ?? (transparent || blood ? DoubleSide : null)
   if (sd !== null) m.side = sd
   if (depthWrite !== undefined) m.depthWrite = depthWrite
   if (emissive) {
@@ -98,8 +178,14 @@ export function tubeMaterial(ctx, { color = '#ffffff', vertexColors = false, rou
   m.onBeforeCompile = (shader) => {
     bindUniforms(shader, ctx)
     shader.vertexShader = afterCommon(shader.vertexShader, `${pre}\n${TUBE_VS_HEAD}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${TUBE_VS_BODY}`)
+    if (blood) vesselWall(shader)
+    if (key === 'vein' || key === 'muscle') fibres(shader, key === 'vein')
+    glassDepth(shader, ctx, key)
   }
-  m.customProgramCacheKey = () => 'sdaTube' // one program per three variant (opaque / transparent / side / LOD), whatever the key
+  m.customProgramCacheKey = () => {
+    if (key === 'vein' || key === 'muscle') return 'sdaFibres|' + key
+    return blood ? 'sdaVessel' : 'sdaTube'
+  }
   m.name = `sdaTube|${key}`
   return m
 }
@@ -110,7 +196,7 @@ export function tubeMaterial(ctx, { color = '#ffffff', vertexColors = false, rou
  * drawn with an empty draw range (decided per camera in onBeforeRender, so the main view and the magnifier each keep
  * their own tiles; `visible` is never toggled for LOD, §5.6).
  */
-const CULL_H = 2.5 // design: keep tiles within 2.5 visible heights of the target
+const CULL_H = 1.35 // distant tiles disappear into the fog beyond the focus plane
 export function tileMeshes(geometries, material, name, layer, ctx = null) {
   return geometries.map((g, i) => {
     const m = new Mesh(g, material)
@@ -126,7 +212,16 @@ export function tileMeshes(geometries, material, name, layer, ctx = null) {
         if (vp && vp.target) {
           const dx = Math.max(bb.min.x - vp.target[0], 0, vp.target[0] - bb.max.x)
           const dy = Math.max(bb.min.y - vp.target[1], 0, vp.target[1] - bb.max.y)
-          far = Math.hypot(dx, dy) > CULL_H * vp.H + 0.5
+          far = Math.hypot(dx, dy) > Math.max(CULL_H, 0.78 * camera.aspect) * vp.H + 0.35
+          // Side-on Glass views otherwise draw every tile down the length
+          // of the block. Skip tiles wholly beyond the contrast falloff.
+          // Use only the fixed XY coordinates and allow for depth changes.
+          if (!far && vp.H < 6 && vp.dir && Math.abs(vp.dir[2]) < 0.4) {
+            const [x, y, z] = vp.dir
+            const back = x * (vp.target[0] - (x > 0 ? bb.max.x : bb.min.x))
+              + y * (vp.target[1] - (y > 0 ? bb.max.y : bb.min.y))
+            far = back > 0.72 * vp.H + Math.abs(z) * 3.5 + 0.2
+          }
         }
         g.setDrawRange(0, far ? 0 : Infinity)
       }

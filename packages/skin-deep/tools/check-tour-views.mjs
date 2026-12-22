@@ -14,6 +14,84 @@ const rows = []
 const check = (test, message) => {
   if (!test) problems.push(message)
 }
+async function checkChapters(page, screen, tap = false) {
+  const chapters = page.locator('#chapters')
+  if (!await chapters.isVisible()) {
+    check(false, `${screen}: chapter controls are unavailable`)
+    return
+  }
+  const activate = async locator => {
+    if (tap) await locator.tap({ timeout: 6000 })
+    else await locator.click({ timeout: 6000 })
+    await page.evaluate(() => window.__skin.frame(2))
+  }
+  const chapter = id => chapters.locator(`[data-mode="${id}"]`)
+  const scenarios = chapters.locator('#scenario-list')
+  const scenario = id => scenarios.locator(`[data-scenario="${id}"]`)
+  const stop = index => scenarios.locator(`[data-stop="${index}"]`)
+  const previous = page.locator('#timeline #prev-section')
+  const next = page.locator('#timeline #next-section')
+
+  const scale = await page.locator('#scalebar').boundingBox()
+  const viewport = page.viewportSize()
+  check(scale && Math.abs(scale.x + scale.width / 2 - viewport.width / 2) < 0.12 * viewport.width && scale.y < viewport.height / 3,
+    `${screen}: scale must be visible near the top center (${JSON.stringify(scale)})`)
+  check(await chapter('anatomy').getAttribute('aria-selected') === 'true', `${screen}: Anatomy is not selected on boot`)
+  check(await stop(0).isVisible(), `${screen}: Anatomy stops are not expanded on boot`)
+  check(await previous.isDisabled(), `${screen}: Previous is enabled before the first stop`)
+  await activate(next)
+  check(await stop(1).getAttribute('aria-current') === 'true', `${screen}: Next did not select Anatomy stop 2`)
+  await activate(previous)
+  check(await stop(0).getAttribute('aria-current') === 'true', `${screen}: Previous did not return to Anatomy stop 1`)
+
+  for (const id of ['care', 'conditions', 'cuts']) {
+    await activate(chapter(id))
+    const active = scenarios.locator('[data-scenario][aria-current="true"]')
+    check(await chapter(id).getAttribute('aria-selected') === 'true' && await active.isVisible(),
+      `${screen}: ${id} did not select and expand its current scenario`)
+    check(await page.locator('#toggle-panel-right').getAttribute('aria-expanded') === 'false',
+      `${screen}: ${id} opened Details instead of the chapter list`)
+  }
+
+  const final = scenarios.locator('[data-scenario]').last()
+  const browse = chapters.locator('#browse-forward')
+  const revealEnd = async () => {
+    for (let i = 0; i < 10 && await browse.isEnabled(); i++) await activate(browse)
+  }
+  await revealEnd()
+  await activate(final)
+  check(await next.isDisabled(), `${screen}: Next is enabled after last Cuts scenario`)
+
+  await activate(chapter('anatomy'))
+  await revealEnd()
+  await activate(stop(12))
+  check(await stop(12).getAttribute('aria-current') === 'true', `${screen}: selecting the last stop did not update the current chapter item`)
+  await activate(next)
+  check(await chapter('care').getAttribute('aria-selected') === 'true' && await scenario('care-wash').getAttribute('aria-current') === 'true',
+    `${screen}: Next did not cross from Anatomy to the first Skin care scenario`)
+  await activate(next)
+  check(await scenario('care-wash').getAttribute('aria-current') !== 'true', `${screen}: Next did not advance within Skin care`)
+  await activate(previous)
+  check(await scenario('care-wash').getAttribute('aria-current') === 'true', `${screen}: Previous did not return to the first Skin care scenario`)
+  await activate(previous)
+  check(await chapter('anatomy').getAttribute('aria-selected') === 'true' && await stop(12).getAttribute('aria-current') === 'true',
+    `${screen}: Previous did not return from Skin care to the last Anatomy stop`)
+  const current = await page.evaluate(() => window.__skin.current())
+  check(!current.playing, `${screen}: chapter navigation started playback`)
+  rows.push({ screen, chapterNavigation: current })
+  await page.screenshot({ path: join(outDir, `chapters-${screen}.jpg`), quality: 86 })
+  // Start from the beginning after returning with the Previous section control.
+  await page.evaluate(() => {
+    window.__skin.setTime(0)
+    window.__skin.freeze(false)
+  })
+  await activate(page.locator('#timeline #play'))
+  const restarted = await page.evaluate(() => window.__skin.current())
+  check(restarted.id === 'anatomy-tour' && restarted.playing && restarted.t < 1 / 13,
+    `${screen}: Play did not resume from the returned Anatomy chapter`)
+  await activate(page.locator('#timeline #play'))
+}
+
 await mkdir(outDir, { recursive: true })
 
 const server = await serve(buildDir)
@@ -30,6 +108,7 @@ try {
   const dismiss = page.locator('#coach-close')
   if (await dismiss.isVisible()) await dismiss.click()
 
+  if (!baseline) await checkChapters(page, 'desktop')
   const play = page.locator('#play')
   const ticks = page.locator('#ticks .tick')
   const viewPanel = page.locator('#toggle-panel-left')
@@ -180,6 +259,7 @@ try {
   })
   await phone.goto(server.url)
   await phone.waitForFunction(() => window.__skin?.ready, null, { timeout: 90000 })
+  if (!baseline) await checkChapters(phone, 'phone', true)
   for (const preset of ['block', 'surface', 'layers', 'epidermis', 'cell']) {
     if (!baseline) await phone.locator('#zoom-menu summary').tap()
     await phone.locator(`#presets [data-preset="${preset}"]`).tap()
@@ -226,13 +306,15 @@ try {
   problems.push(error.stack ?? error.message)
 } finally {
   try {
-    await browser?.close()
+    await writeFile(join(outDir, 'tour-views.json'), JSON.stringify({ rows, problems }, null, 2))
+    console.log(`${rows.length} observations, ${problems.length} findings`)
+    for (const problem of problems) console.log(problem)
+    if (problems.length && !baseline) process.exitCode = 1
   } finally {
-    await server.close()
+    try {
+      await browser?.close()
+    } finally {
+      await server.close()
+    }
   }
 }
-
-await writeFile(join(outDir, 'tour-views.json'), JSON.stringify({ rows, problems }, null, 2))
-console.log(`${rows.length} observations, ${problems.length} findings`)
-for (const problem of problems) console.log(problem)
-if (problems.length && !baseline) process.exitCode = 1

@@ -578,6 +578,11 @@ function walk(dir) {
 }
 
 async function loadPlaywright() {
+  try {
+    return await import('playwright')
+  } catch {
+    // The browser suite can also use the shared global installation.
+  }
   const { createRequire } = await import('node:module')
   const { execSync } = await import('node:child_process')
   const roots = []
@@ -645,22 +650,22 @@ async function browserChecks(buildDir) {
     const missing = await ev(page, (ids) => ids.filter((id) => !document.getElementById(id) && id !== 'boot'), ids512)
     ok(missing.length === 0, `all §5.12 DOM ids exist after boot${missing.length ? ` (missing ${missing.join(', ')})` : ''}`)
     ok(await ev(page, () => !document.getElementById('boot') && document.documentElement.classList.contains('ready')), '#boot removed, html.ready')
-    const scn = await ev(page, () => [...document.querySelectorAll('#scenario-list [data-scenario]')].map((b) => b.dataset.scenario))
-    ok(eq(scn, ['anatomy-tour']), `anatomy mode lists its scenarios (${scn.join(', ')})`)
+    const stops = await ev(page, () => [...document.querySelectorAll('#chapters #scenario-list [data-stop]')].map((button) => Number(button.dataset.stop)))
+    ok(eq(stops, TOUR_STOPS.map((_, index) => index)), `Anatomy chapter lists its ${stops.length} stops`)
 
     // thumbnail view (acceptance 6)
     const thumb = await ev(page, () => ({
       vis: window.__skin.labelsVisible(),
       cur: window.__skin.current(),
       leftHidden: getComputedStyle(document.getElementById('panel-left')).display === 'none',
-      listHidden: document.querySelector('#panel-right .panel-scenarios').offsetParent === null,
+      listVisible: document.querySelector('#chapters #scenario-list').offsetParent !== null,
       moreHidden: document.getElementById('info-more').offsetParent === null,
     }))
     const stop1 = tour.keyframes[0].highlights
     ok(thumb.cur.id === 'anatomy-tour' && thumb.cur.t === 0, 'default: anatomy tour at t = 0 (stop 1)')
     ok(thumb.vis.length > 0 && thumb.vis.length <= 5 && thumb.vis.every((id) => stop1.includes(id)), `thumbnail chips are only the stop-1 highlights (${thumb.vis.join(', ')})`)
     if (thumb.vis.length < 5) warn(`thumbnail shows ${thumb.vis.length}/5 stop-1 chips (${stop1.filter((id) => !thumb.vis.includes(id)).join(', ')}: anchor not published yet or occluded)`)
-    ok(thumb.leftHidden && thumb.listHidden && thumb.moreHidden, 'panels collapsed at 1280 px (View panel, scenario list, card details)')
+    ok(thumb.leftHidden && thumb.listVisible && thumb.moreHidden, 'View and Details collapsed while the chapter list stays visible at 1280 px')
     if (shots) await page.screenshot({ path: join(shots, 'thumbnail-1280.png') })
 
     // scale bar within 1 px for 20 random H (acceptance 2)
@@ -733,7 +738,7 @@ async function browserChecks(buildDir) {
       await page.keyboard.press('Escape')
       ok(await ev(page, (id) => !document.getElementById(id).open, menu), 'Esc dismisses ' + menu)
     }
-    for (const want of ['refs-button', 'index-button', 'help-button', 'toggle-panel-right', 'toggle-panel-left', 'anatomy', 'play', 'scrub', 'block', 'layers', 'cell', 'scalebar']) ok(seenIds.has(want), `Tab reaches ${want}`)
+    for (const want of ['refs-button', 'index-button', 'help-button', 'toggle-panel-right', 'toggle-panel-left', 'anatomy', 'play', 'next-section', 'scrub', 'block', 'layers', 'cell', 'scalebar']) ok(seenIds.has(want), `Tab reaches ${want}`)
     ok(seen.every((s) => s.name.length > 0), `every focusable control has an accessible name${seen.filter((s) => !s.name).map((s) => ` ${s.id}`).join('')}`)
     // open the View panel by keyboard and reach its controls
     await ev(page, () => document.getElementById('toggle-panel-left').focus())

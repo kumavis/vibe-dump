@@ -17,8 +17,8 @@ import { surfaceHeight, layerStackF, nearestPapilla, papillaCell, dejAmplitudeUm
 import { PAPILLA } from '../core/relief.js'
 import { pcg3d } from '../core/rng.js'
 import { sampleTissue } from '../core/zones.js'
-import { createMesher, createTiledMesher, mapToLive, vec, smoothRing } from './tube.js'
-import { tubeMaterial, tileMeshes, prelude, bindUniforms, afterCommon } from './materials.js'
+import { plexusPath, registerPath, createMesher, createTiledMesher, mapToLive, vec, smoothRing } from './tube.js'
+import { tubeMaterial, tileMeshes, prelude, bindUniforms, afterCommon, glassDepth } from './materials.js'
 import { projectToSeptum, SAT_ZSCALE } from './hypodermis.js'
 
 const SUP_D = val('superficialPlexusDepthMm')
@@ -129,7 +129,8 @@ function verticalPath(x, y, topD, botD, wob, n = 10) {
   for (let k = 0; k <= n; k++) {
     const t = k / n
     const s = Math.sin(t * Math.PI)
-    out.push([x + wob[0] * s, y + wob[1] * s, top - (botD + (topD - botD) * t)])
+    const ripple = 0.5 * Math.sin(2 * Math.PI * t)
+    out.push([x + wob[0] * s - wob[1] * ripple, y + wob[1] * s + wob[0] * ripple, top - (botD + (topD - botD) * t)])
   }
   return out
 }
@@ -137,17 +138,26 @@ function verticalPath(x, y, topD, botD, wob, n = 10) {
 /** vesselsData(layout) -> plexus edges, vertical pairs with feeders, baskets, vein (baseline coordinates). */
 export function vesselsData(layout) {
   const edges = (net, depthLabel) =>
-    net.edges.map((e) => ({ a: net.nodes[e.a], b: net.nodes[e.b], r: e.odUm / 2000, type: e.type, depth: depthLabel }))
+    net.edges.map((e) => ({ a: net.nodes[e.a], b: net.nodes[e.b], path: plexusPath(net, e), r: e.odUm / 2000, type: e.type, depth: depthLabel }))
   const pairs = layout.vesselPairs.map((v, i) => {
-    const wob = [0.02 * Math.cos(i * 2.4), 0.02 * Math.sin(i * 2.4)] // design: a gentle bow
+    const wob = [0.075 * Math.cos(i * 2.4), 0.075 * Math.sin(i * 2.4)] // design: a gentle bow
     const art = verticalPath(v.arteriole.x, v.arteriole.y, v.topDepthMm, v.bottomDepthMm, wob)
-    const ven = verticalPath(v.venule.x, v.venule.y, v.topDepthMm, v.bottomDepthMm, [-wob[0], -wob[1]])
+    const ven = verticalPath(v.venule.x, v.venule.y, v.topDepthMm, v.bottomDepthMm, [0.78 * wob[0], 0.78 * wob[1]])
     // septal feeder: from the deep plexus down into the nearest SAT septum (retinacula carry the feeders, §2.7)
     const feeder = (p0, dx) => {
       const q1 = projectToSeptum([p0[0] + dx, p0[1], -(DERIVED.skinTotalMm + 0.35)], layout.fatSeedsSat, SAT_ZSCALE)
       const q2 = projectToSeptum([q1[0], q1[1], -(DERIVED.skinTotalMm + 1.1)], layout.fatSeedsSat, SAT_ZSCALE)
       const clampXY = (q) => [Math.max(-HALF, Math.min(HALF, q[0])), Math.max(-HALF, Math.min(HALF, q[1])), q[2]]
-      return [p0, [p0[0], p0[1], p0[2] - 0.06], clampXY(q1), clampXY(q2)]
+      // Cubic sweep around the septal turn, tangent to the parent.
+      const mid = clampXY(q1)
+      const end = clampXY(q2)
+      const start = [p0[0], p0[1], p0[2] - 0.12]
+      const pts = [p0]
+      for (let j = 1; j <= 6; j++) {
+        const t = j / 6
+        pts.push(p0.map((v, k) => (1 - t) ** 3 * v + 3 * (1 - t) ** 2 * t * start[k] + 3 * (1 - t) * t ** 2 * mid[k] + t ** 3 * end[k]))
+      }
+      return pts
     }
     return {
       id: v.id, art, ven,
@@ -184,8 +194,8 @@ export function vesselsData(layout) {
 
 /** Capsules, anchors, inventory (headless-safe). */
 export function registerVessels(ctx, data, addCap) {
-  for (const e of data.sup) addCap({ a: e.a, b: e.b, ra: e.r, rb: e.r, kind: e.type === 'arteriole' ? KIND.ARTERIOLE : KIND.VENULE, id: `plexusSup.${e.type}`, priority: 6 })
-  for (const e of data.deep) addCap({ a: e.a, b: e.b, ra: e.r, rb: e.r, kind: e.type === 'arteriole' ? KIND.ARTERIOLE : KIND.VENULE, id: `plexusDeep.${e.type}`, priority: 6 })
+  for (const e of data.sup) registerPath(addCap, e.path, { ra: e.r, rb: e.r, kind: e.type === 'arteriole' ? KIND.ARTERIOLE : KIND.VENULE, id: `plexusSup.${e.type}`, priority: 6 })
+  for (const e of data.deep) registerPath(addCap, e.path, { ra: e.r, rb: e.r, kind: e.type === 'arteriole' ? KIND.ARTERIOLE : KIND.VENULE, id: `plexusDeep.${e.type}`, priority: 6 })
   for (const p of data.pairs) {
     const seg = (pts, r, kind, id) => {
       for (let i = 0; i + 1 < pts.length; i++) addCap({ a: pts[i], b: pts[i + 1], ra: r, rb: r, kind, id, priority: 7 })
@@ -235,13 +245,56 @@ export function registerVessels(ctx, data, addCap) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Instanced capillary loops near each viewport's target (Glass mode, L1). The template is a tube in (t, angle)
-// space; the vertex shader builds the live loop with sda_loopFrame, so loops follow papilla height, lumen,
-// loopHeight and tortuosity exactly like the analytic loops in the section shader.
+// The upper hairpin follows the analytic section. In Glass the lower stems
+// bend to the nearest superficial arteriole and venule. Include the adjacent
+// bins so a result within one bin width is exact even at a bin boundary.
+export function plexusAttachments(edges) {
+  const bins = new Map()
+  const size = 0.3
+  const bin = (v) => Math.floor(v / size)
+  const key = (i, j) => i + 64 * j
+  const segments = []
+  for (const { path, type } of edges) {
+    for (let k = 1; k < path.length; k++) {
+      const a = path[k - 1]
+      const b = path[k]
+      const seg = { a, b, type }
+      segments.push(seg)
+      for (let i = bin(Math.min(a[0], b[0])) - 1; i <= bin(Math.max(a[0], b[0])) + 1; i++) {
+        for (let j = bin(Math.min(a[1], b[1])) - 1; j <= bin(Math.max(a[1], b[1])) + 1; j++) {
+          const id = key(i, j)
+          if (!bins.has(id)) bins.set(id, [])
+          bins.get(id).push(seg)
+        }
+      }
+    }
+  }
+  return (x, y, type) => {
+    let best = Infinity
+    let point
+    for (const list of [bins.get(key(bin(x), bin(y))) ?? [], segments]) {
+      for (const seg of list) {
+        if (seg.type !== type) continue
+        const { a, b } = seg
+        const dx = b[0] - a[0], dy = b[1] - a[1]
+        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / Math.max(1e-12, dx * dx + dy * dy)))
+        const px = a[0] + dx * t, py = a[1] + dy * t
+        const d2 = (x - px) ** 2 + (y - py) ** 2
+        if (d2 >= best) continue
+        best = d2
+        point = [px, py, a[2] + (b[2] - a[2]) * t]
+      }
+      if (best <= size * size) break
+    }
+    return point
+  }
+}
 
 const LOOP_VS_HEAD = /* glsl */ `
-attribute vec2 aLoop;   // (t along the loop 0..1, ring angle)
+attribute vec2 aLoop;   // (t along the loop 0..3, ring angle)
 attribute vec4 aPap;    // instanced: papilla centre xy, hash01, 0
+attribute vec3 aArteriole;
+attribute vec3 aVenule;
 varying float vSdaLimb;
 `
 const LOOP_VS_NORMAL = /* glsl */ `
@@ -255,8 +308,8 @@ const LOOP_VS_NORMAL = /* glsl */ `
   float sdaZc = sdaApex - sdaE;
   float sdaH = max(0.001, sdaZc - sdaPlex);
   float sdaArc = 3.14159265 * sdaE;
-  float sdaTot = 2.0 * sdaH + sdaArc;
-  float sdaS1 = aLoop.x * sdaTot;
+  // Reserve a full set of rings for the turn, however short the arc.
+  float sdaS1 = clamp(aLoop.x, 0.0, 1.0) * sdaH + clamp(aLoop.x - 1.0, 0.0, 1.0) * sdaArc + max(aLoop.x - 2.0, 0.0) * sdaH;
   vec3 sdaC;
   vec3 sdaT;
   vec2 sdaKp = vec2(-sdaK.y, sdaK.x);
@@ -278,6 +331,17 @@ const LOOP_VS_NORMAL = /* glsl */ `
   float sdaTw = ZF_VESSELS_TORTUOSITY(sdaF) * smoothstep(sdaApex - sdaHp, sdaApex - 0.5 * sdaHp, sdaC.z);
   sdaC.xy += sdaKp * sdaTw * SDA_LOOP_TORT_AMP_MM * sin((sdaC.z - sdaApex) / SDA_LOOP_TORT_WAVE_MM * 6.2831853 + aPap.z * 17.0);
   vec3 sdaB = vec3(sdaKp, 0.0);
+  float sdaU = min(aLoop.x, 3.0 - aLoop.x) / 0.8;
+  if (sdaU < 1.0) {
+    vec3 junction = aLoop.x < 1.0 ? aArteriole : aVenule;
+    vec3 mapping = vec3(1.0, -SDA_SKIN_TOTAL_MM, sda_baseDejMid(junction.xy));
+    vec3 delta = sda_mapToLive(junction, mapping, sd_sampleZones(junction.xy)) - vec3(sdaC.xy, sdaPlex);
+    // A quadratic bend meets the straight upper limb with zero slope.
+    // Transport the tube frame with its tangent.
+    sdaC += delta * (1.0 - sdaU) * (1.0 - sdaU);
+    sdaT = normalize(sdaT - sign(sdaT.z) * delta * (2.0 * (1.0 - sdaU) / (0.8 * sdaH)));
+    sdaB = normalize(sdaB - sdaT * dot(sdaT, sdaB));
+  }
   vec3 sdaN = normalize(cross(sdaB, sdaT));
   vec3 sdaDir = cos(aLoop.y) * sdaN + sin(aLoop.y) * sdaB;
   vec3 sdaPos = sdaC + sdaDir * mix(sdaRA, sdaRV, vSdaLimb);
@@ -288,10 +352,12 @@ const LOOP_VS_NORMAL = /* glsl */ `
 `
 
 function loopTemplate(limbSegs, arcSegs, radial) {
-  // t samples: limb (0..a), arc, limb; the shader maps t onto the live path length
+  // Sample each limb more densely toward its tip, where tortuosity acts.
   const ts = []
   const n = 2 * limbSegs + arcSegs
-  for (let i = 0; i <= n; i++) ts.push(i / n)
+  for (let i = 0; i < limbSegs; i++) ts.push(1 - (1 - i / limbSegs) ** 2)
+  for (let i = 0; i < arcSegs; i++) ts.push(1 + i / arcSegs)
+  for (let i = 0; i <= limbSegs; i++) ts.push(2 + (i / limbSegs) ** 2)
   const pos = []
   const lp = []
   const idx = []
@@ -305,7 +371,7 @@ function loopTemplate(limbSegs, arcSegs, radial) {
     for (let k = 0; k < radial; k++) {
       const a = i * radial + k
       const b = i * radial + ((k + 1) % radial)
-      idx.push(a, a + radial, b + radial, a, b + radial, b)
+      idx.push(a, b, b + radial, a, b + radial, a + radial)
     }
   const g = new BufferGeometry()
   g.setAttribute('position', new Float32BufferAttribute(pos, 3))
@@ -318,13 +384,21 @@ function loopTemplate(limbSegs, arcSegs, radial) {
 /** Per-tier instance capacity of the near-target loop tiles (design; triangle budget §5.13). */
 const LOOP_CAPACITY = [100, 700, 1600]
 
-function buildLoops(ctx, group) {
+function buildLoops(ctx, group, superficial) {
   const tier = ctx.tier ?? 0
   const cap = LOOP_CAPACITY[tier]
-  const geo = tier === 0 ? loopTemplate(4, 6, 4) : loopTemplate(10, 14, 8) // round limbs, a smooth hairpin (QC A15)
+  // Preserve the full hairpin arc on the middle tier. The narrow limbs
+  // need fewer radial samples than the larger vessels in the same view.
+  const geo = tier === 0 ? loopTemplate(4, 6, 4) : loopTemplate(8, 8, tier === 1 ? 5 : 6)
   const papAttr = new InstancedBufferAttribute(new Float32Array(cap * 4), 4)
   papAttr.setUsage(DynamicDrawUsage)
   geo.setAttribute('aPap', papAttr)
+  const attach = plexusAttachments(superficial)
+  const junctions = new Map()
+  const artAttr = new InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(DynamicDrawUsage)
+  const venAttr = new InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(DynamicDrawUsage)
+  geo.setAttribute('aArteriole', artAttr)
+  geo.setAttribute('aVenule', venAttr)
   const mat = new MeshStandardMaterial({ color: new Color(LIVING.capillary.hex), roughness: 0.6, clippingPlanes: ctx.clipPlanes })
   const pre = prelude({ stage: 'vertex' })
   const art = new Color(LIVING.capillary.hex)
@@ -338,6 +412,7 @@ function buildLoops(ctx, group) {
       '#include <color_fragment>',
       '#include <color_fragment>\n  diffuseColor.rgb = mix(uSdaArt, uSdaVen, vSdaLimb);',
     )
+    glassDepth(shader, ctx, 'loops')
   }
   mat.customProgramCacheKey = () => 'sdaLoops'
   const mesh = new InstancedMesh(geo, mat, cap)
@@ -361,12 +436,23 @@ function buildLoops(ctx, group) {
         a[n * 4 + 1] = p.y
         a[n * 4 + 2] = p.h
         a[n * 4 + 3] = 0
+        const id = p.i + 256 * p.j
+        if (!junctions.has(id)) {
+          const dx = Math.cos(2 * Math.PI * p.h) * LOOP_HALF_SEP_MM
+          const dy = Math.sin(2 * Math.PI * p.h) * LOOP_HALF_SEP_MM
+          junctions.set(id, [attach(p.x - dx, p.y - dy, 'arteriole'), attach(p.x + dx, p.y + dy, 'venule')])
+        }
+        const [inlet, outlet] = junctions.get(id)
+        artAttr.array.set(inlet, n * 3)
+        venAttr.array.set(outlet, n * 3)
         n++
       }
     mesh.count = n
-    papAttr.clearUpdateRanges?.()
-    papAttr.addUpdateRange(0, n * 4)
-    papAttr.needsUpdate = true
+    for (const attr of [papAttr, artAttr, venAttr]) {
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(0, n * attr.itemSize)
+      attr.needsUpdate = true
+    }
   }
   function onView(view) {
     const id = view.viewport === 'magnifier' ? 'magnifier' : 'main'
@@ -397,7 +483,7 @@ function buildLoops(ctx, group) {
         if (!c.hasLoop || Math.abs(c.x) > HALF || Math.abs(c.y) > HALF) continue
         const d = Math.hypot(c.x - cx, c.y - cy)
         if (d > R) continue
-        out.push({ x: c.x, y: c.y, d, h: loopHash(i, j) })
+        out.push({ i, j, x: c.x, y: c.y, d, h: loopHash(i, j) })
       }
     }
     out.sort((p, q) => p.d - q.d)
@@ -416,21 +502,21 @@ export function buildVessels(ctx, group, data) {
   const deepM = createTiledMesher(tess)
   const art = LIVING.arteriole.hex
   const ven = LIVING.venule.hex
-  for (const e of data.sup) supM.tube([e.a, e.b], e.r, { color: e.type === 'arteriole' ? art : ven, dil: 2, extend: e.r })
-  for (const e of data.deep) deepM.tube([e.a, e.b], e.r, { color: e.type === 'arteriole' ? art : ven, dil: 3, extend: e.r })
+  for (const e of data.sup) supM.tube(e.path, e.r, { color: e.type === 'arteriole' ? art : ven, dil: 2, caps: true })
+  for (const e of data.deep) deepM.tube(e.path, e.r, { color: e.type === 'arteriole' ? art : ven, dil: 3, caps: true })
   const vertM = createTiledMesher(tess)
   for (const p of data.pairs) {
     vertM.tube(p.art, p.artR, { color: art, dil: 3 })
     vertM.tube(p.ven, p.venR, { color: ven, dil: 3 })
-    vertM.tube(p.artFeeder, DEEP_A_R, { color: art, dil: 3, extend: DEEP_A_R })
-    vertM.tube(p.venFeeder, DEEP_V_R, { color: ven, dil: 3, extend: DEEP_V_R })
+    vertM.tube(p.artFeeder, DEEP_A_R, { color: art, dil: 3, caps: true })
+    vertM.tube(p.venFeeder, DEEP_V_R, { color: ven, dil: 3, caps: true })
   }
   const basketM = createMesher({ radial: tier === 0 ? 3 : 5 })
   for (const b of data.baskets) {
     for (const ring of b.rings) basketM.tube(tier === 0 ? ring : smoothRing(ring, 3), CAP_A_R, { color: LIVING.capillary.hex, dil: 1 })
     for (const l of b.longi) basketM.tube(l, CAP_A_R, { color: LIVING.capillary.hex, dil: 1 })
   }
-  const veinM = createMesher({ radial: tier === 0 ? 12 : 20 })
+  const veinM = createMesher({ radial: tier === 0 ? 14 : 32 })
   veinM.tube(data.vein.path, VEIN_R, { color: ven })
   const mat = (key) => tubeMaterial(ctx, { vertexColors: true, roughness: 0.38, key })
   const l1 = (m) => {
@@ -444,7 +530,7 @@ export function buildVessels(ctx, group, data) {
     ...tileMeshes([basketM.build()], l1(mat('perifollicular')), 'perifollicular-baskets', LOD.L1, ctx),
     ...tileMeshes([veinM.build()], mat('vein'), 'cutaneous-vein', LOD.L0, ctx),
   ]
-  const loops = buildLoops(ctx, group)
+  const loops = buildLoops(ctx, group, data.sup)
   for (const m of meshes) group.add(m)
   meshes.push(loops.mesh)
   return { meshes, onView: loops.onView, triangles: meshes.reduce((s, m) => s + m.geometry.index.count / 3, 0) }

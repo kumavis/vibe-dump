@@ -5,11 +5,12 @@
 // panel (Glass, microtome + axis + position,
 // Living / H&E palette, hypodermis 2-8 mm, rare structures, auto camera, magnifier, reduced motion, quality: all
 // `setting:set`; a scenario override shows as "set by scenario"), side panels collapsed by default
-// (the thumbnail), the mobile bottom sheet below 900 px (peek: caption strip, timeline, mode tabs; half; full; the
+// (the thumbnail), the mobile bottom sheet below 900 px (peek: caption strip, chapters, timeline; half; full; the
 // View panel is its last section) and the true-scale
 // notice (shown while any `truescale:notice` source is active).
 
 import { EVENTS, PRESETS } from '../core/contract.js'
+import { tickPositions, tickTarget } from './timeline.js'
 import { resolveVariants } from '../core/engine.js'
 import { h, byId, clear, setText, setPressed, fmtNum } from './dom.js'
 import { visibleRect, offsetIntoView } from './viewrect.js'
@@ -100,7 +101,7 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   }
   for (const b of tabs) {
     b.addEventListener('click', () => {
-      if (b.dataset.mode === mode && def?.mode === mode) return
+      if (b.dataset.mode === mode && def?.mode === mode) return revealSelection()
       setModeUi(b.dataset.mode)
       ctx.bus.emit(EVENTS.MODE_SET, { mode: b.dataset.mode })
     })
@@ -120,33 +121,87 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   })
 
   // ---- scenario list ----------------------------------------------------------------------------
-  function renderList() {
-    clear(list)
-    const defs = ctx.engine?.list(mode) ?? []
-    // QC UX-12: a one-item list (Anatomy: the tour) repeats the card's title; the mode tab already says where we are
-    list.closest('.panel-scenarios')?.classList.toggle('single', defs.length <= 1)
-    list.setAttribute('aria-label', `${byId('mode-tabs').querySelector(`[data-mode="${mode}"]`)?.textContent ?? ''} scenarios`)
-    for (const d of defs) {
-      const active = def?.id === d.id
-      const b = h(
-        'button',
-        {
-          class: 'scn',
-          attrs: { type: 'button', 'aria-current': active ? 'true' : null, role: 'listitem' },
-          dataset: { scenario: d.id },
-          on: {
-            click: () => {
-              if (def?.id !== d.id) ctx.bus.emit(EVENTS.SCENARIO_SET, { id: d.id, variants: {} })
-              if (narrowMq.matches) setSheet('peek')
-            },
-          },
-        },
-        h('span', { class: 'scn-title', text: d.title }),
-        d.subtitle ? h('span', { class: 'scn-sub', text: d.subtitle }) : null,
-      )
-      list.append(b)
-    }
+  // Short names fit the chapter strip. The full title stays in the info card.
+  const shortTitle = {
+    'care-wash': 'Cleansing',
+    'care-sun-unprotected': 'Sunburn and tan',
+    'care-sunscreen': 'Sunscreen dose',
+    'care-twenty-summers': 'Twenty summers',
+    'care-retinoid': 'Tretinoin',
+    'care-winter-moisturize': 'Winter dryness',
+    'cond-psoriasis': 'Psoriasis',
+    'cond-ak-scc': 'Sun damage',
+    'cond-melanoma': 'Melanoma',
+    'cond-folliculitis': 'Folliculitis',
+    'cond-tinea': 'Ringworm',
+    'cond-contact-dermatitis': 'Contact dermatitis',
+    'cut-incision': 'Incision',
+    'cut-laceration': 'Deep laceration',
+    'cut-care-compare': 'Graze care',
+    'cut-scratch': 'Scratch',
   }
+  const back = byId('browse-back')
+  const forward = byId('browse-forward')
+  let renderedMode = null
+  let selected = null
+  let stops = []
+
+  function updateBrowse() {
+    back.disabled = list.scrollLeft < 1
+    forward.disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1
+  }
+  list.addEventListener('scroll', updateBrowse, { passive: true })
+  for (const button of [back, forward]) {
+    button.addEventListener('click', () => {
+      list.scrollBy({ left: (button === back ? -1 : 1) * list.clientWidth * 0.75 })
+    })
+  }
+  function revealSelection() {
+    if (!selected) return
+    const x = selected.offsetLeft
+    if (x < list.scrollLeft + 18 || x + selected.offsetWidth > list.scrollLeft + list.clientWidth - 18) {
+      list.scrollLeft = x + (selected.offsetWidth - list.clientWidth) / 2
+    }
+    updateBrowse()
+  }
+  new ResizeObserver(revealSelection).observe(list)
+  function markItem(item) {
+    if (selected === item) return
+    selected?.removeAttribute('aria-current')
+    selected = item
+    selected.setAttribute('aria-current', 'true')
+    revealSelection()
+  }
+  function renderList() {
+    // Retain focus and the user's scroll position when the scenario or its variants change.
+    if (renderedMode !== mode) {
+      renderedMode = mode
+      clear(list)
+      list.scrollLeft = 0
+      const tour = mode === 'anatomy'
+      stops = tour ? tickPositions(def, variants) : []
+      const items = tour ? stops : ctx.engine.list(mode)
+      const chapter = tabs.find((b) => b.dataset.mode === mode).textContent
+      list.setAttribute('aria-label', chapter + (tour ? ' tour stops' : ' scenarios'))
+      for (const item of items) {
+        list.append(h('button', {
+          class: 'scn',
+          text: tour ? item.label : shortTitle[item.id] ?? item.title,
+          attrs: { type: 'button', title: tour ? null : item.title },
+          dataset: tour ? { stop: item.index } : { scenario: item.id },
+          on: { click: () => {
+            if (tour) ctx.bus.emit(EVENTS.TIME_SET, { t: tickTarget(def, variants, item) })
+            else if (def.id !== item.id) ctx.bus.emit(EVENTS.SCENARIO_SET, { id: item.id, variants: {} })
+            if (narrowMq.matches) setSheet('peek')
+          } },
+        }))
+      }
+    }
+    if (!stops.length) markItem([...list.children].find((b) => b.dataset.scenario === def.id))
+  }
+  ctx.bus.on(EVENTS.TIME_CHANGED, ({ t }) => {
+    if (stops.length) markItem(list.children[Math.min(stops.length - 1, Math.floor((t + 1e-6) * stops.length))])
+  })
 
   // ---- variants (segmented button groups; `when` false -> disabled, forced default) -------------
   function renderVariants() {
@@ -185,7 +240,6 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     renderList()
     renderVariants()
     app.dataset.activeMode = p.def.mode
-    setText(btnRight, p.def.mode === 'anatomy' ? 'Details' : 'Scenarios')
     panelRight.scrollTop = 0
     onLayout?.()
   })
