@@ -21,6 +21,7 @@ import { MEL_FRAC, ROW_LATTICES, SUNBURN_SECTION_MM, rowCount, rowS } from './la
 import { tumourOf } from './pathology.js'
 import { genEpidermis, inWound } from './epidermis-cells.js'
 import { genNests } from './melanin.js'
+import { RULE } from './rules.js'
 import { genEpidermalNeutrophils, genPustule, genDermalImmune } from './immune-cells.js'
 import { genDermis, genFatGlands } from './dermis-cells.js'
 import { genLoops, genWoundCells } from './vascular-cells.js'
@@ -644,6 +645,11 @@ export function createStreamer(ctx, { material, geometries, group }) {
       const x = d[o + OFF.T]
       const y = d[o + OFF.T + 1]
       const st = state()
+      const rule = d[o + OFF.D + 2]
+      if (rule >= RULE.INFILTRATE && rule < RULE.INFILTRATE + 5) {
+        const stack = layerStackF(x, y, f ?? sampleTissue(st, x, y), st)
+        return [x, y, stack.zTop - d[o + OFF.T2 + 2]]
+      }
       if (mode >= 40) {
         const A = tissueToWorld([x, y, d[o + OFF.T + 2]], mode - 40, null, st)
         const B = tissueToWorld([d[o + OFF.T2], d[o + OFF.T2 + 1], d[o + OFF.T2 + 2]], d[o + OFF.T2 + 3], null, st)

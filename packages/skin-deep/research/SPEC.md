@@ -754,7 +754,7 @@ Rules for every scenario:
 - Every scenario sets at least one keyframe `view` and, where the lesson is cellular, a `magnifier` so the
   cell change is visible while the main camera shows the whole block.
 - Every scenario lists `sources` (ids) and `caveats` (shown under "About this scenario" in the info card).
-- Cell counts in pustules, clots, infiltrates are **representative subsamples**; the info card says so.
+- Immune cell positions and identities persist during a tour. Densities and recruitment are model estimates. Blood-cell and platelet counts are representative.
 - Particles are stateless emitters (§5.8). Rates are visual, but their *ratios* between conditions are the
   physical ratios stated (e.g. TEWL particle rate is proportional to `sc.tewl`).
 
@@ -967,7 +967,7 @@ Clock: log 0-21 d, tau 6 h (acute); chronic: lin 0-6 months. Gauges: TEWL.
 Caveats: lesion timings are typical (poison-ivy reactions can appear from 1 day to over a week after contact); a
 honey-coloured crust would mean secondary S. aureus infection (impetiginisation), which is not shown; S. aureus
 colonisation is a feature of atopic dermatitis, which this scenario does not model. Sources: bolognia,
-fitzpatrick9, weedon, palmer2006, totte2016, emanuel2013.
+fitzpatrick9, weedon, palmer2006, totte2016, emanuel2013, virgens2022.
 
 #### 4.2.3 `cond-tinea`: Ringworm (tinea corporis) (P0)
 
@@ -991,18 +991,18 @@ Caveats: edge advance rate is an estimate. Sources: weedon, bolognia.
 #### 4.2.4 `cond-folliculitis`: Bacterial folliculitis (P1)
 
 Zone **Z1** = follicles {ids: F01, F02, F08, F11, r: 1.5 mm}, profile 'dome'. Clock: log 0-10 d, tau 3 h.
-View: F01 at H 3, magnifier on F01 infundibulum (H 0.4).
+The main camera moves from F01 to its infundibulum and frames the pustule at H 0.6 mm at 48 h.
 
 | t | Macro | Cell / tissue | TissueState (Z1 + follicle) | caption |
 |---|---|---|---|---|
 | 0 | (optional razor pass) | S. aureus clusters (1 um) enter the ostium | microbes.sAureus 0.5 (follicle canals); follicle.ids as above | Bacteria slip into four hair openings. |
 | 18 h | 4 red follicular bumps | neutrophils leave venules and gather round the infundibulum | follicle.halo 0.6, erythema 0.4, neut 0.5 | Neutrophils swarm to the upper follicle. |
-| 48 h | 1.5 mm yellow-white domes pierced by a strawberry-blonde hair, 3 mm pink halo | neutrophils pack the infundibulum; deeper follicle untouched | follicle.pustule 1, extraElevUm 250 (dome), neut 1 | A pustule: hundreds of thousands of neutrophils, centred on the hair. |
+| 48 h | 1.5 mm yellow-white domes pierced by a strawberry-blonde hair, 3 mm pink halo | neutrophils pack the infundibulum; deeper follicle untouched | follicle.pustule 1, extraElevUm 250 (dome), neut 1 | Neutrophils crowd the upper follicle, forming a pustule around the hair. |
 | day 6 | pustules dry to crusts | | pustule 0.2, crustUm 80, erythema 0.2 | The pustules dry and crust over. |
 | day 10 | faint brown spots; hairs still growing | follicles intact | pustule 0, crustUm 0, pigment{pih 0.15} | The follicles survive; only faint marks remain. |
 
-Caveats: deep furuncle not shown; real pustules contain ~10^5-10^6 neutrophils, rendered as a subsample.
-Sources: bolognia, weedon, ross, miro2012.
+The model only shows superficial infection. The number of cells depends on the available space and degree of distension.
+Sources: bolognia, weedon, ross, miro2012, schubert1989.
 
 #### 4.2.5 `cond-ak-scc`: Sun damage to skin cancer: actinic keratosis -> SCC (P0)
 
@@ -1083,20 +1083,20 @@ Variant `care`: `dry` (default) | `moist`. Variant `pih`: off | on. Clock: log 0
 | 7 d | crust off, faint pink | full epidermis, thin SC | reepi 1, crustUm 0, sc.thicknessUm 12 (band) | |
 | 28 d | invisible (pih on: faint brown line) | normal; pih: melanophages in papillary dermis | all baseline; pih: pigment{pih 0.25}, melanophage 0.3 | Only the epidermis was hurt, not the dermis, so no scar forms. |
 
-Sources: lewis1927, winter1962, hinman1963, martin1997.
+Sources: lewis1927, winter1962, hinman1963, martin1997, weisel2005.
 
 #### 4.3.2 `cut-incision`: Paper-cut-depth incision (P0)
 
 Geometry: kind 'incision', path passes through F01's infundibulum (y = F01.orifice.y), depth 0.35 mm, kerf
-0.04 mm, gape 0.15 (0.05) mm, profile V. Clock: log 0-365 d, tau 10 s. Magnifier on wound edge at d 0.15.
+0.04 mm, gape 0.15 (0.05) mm, tapered incision. Clock: log 0-365 d, tau 10 s. At 10 min the main camera shows the clot at d 0.15 mm, H 0.10 mm. At 2 h it shows the adjacent margin at H 0.29 mm.
 
 | t | Macro | Cell | TissueState (wound) | caption |
 |---|---|---|---|---|
 | 0 s | fine slit, slight gape | epidermis, papillary dermis (loops cut), the superficial vascular plexus (0.24 mm: 20-25 um arterioles and venules) and top of reticular dermis cut; nerve endings severed | gape 1, bleed 0 | A 0.35 mm cut: through capillary loops and the superficial vessel net, far above the deep plexus. |
 | 8 s | tiny beads of blood | RBCs and platelets spill into the slit | bleed 0.6 | Cut capillaries bead with blood within seconds. |
 | 3 min | thin red line, stops growing | platelets spread filopodia, plug vessel ends | bleed 0.2, clot 0.6 | Platelets plug the capillaries; bleeding stops in minutes. |
-| 10 min | dark red thread | fibrin mesh traps RBCs; retraction begins | bleed 0, clot 1, retract 0.2 | Fibrin threads knit a clot. |
-| 2 h | slight pink halo | neutrophils emigrate from venules; oedema | woundBand(2 mm): erythema 0.3, edema 0.2; neut 0.4 | |
+| 10 min | dark red thread | fibrin mesh traps RBCs; retraction begins | bleed 0, clot 1, retract 0.2 | Fine strands of fibrin form a mesh that traps red blood cells. |
+| 2 h | slight pink halo | neutrophils emigrate from venules; oedema | woundBand(2 mm): erythema 0.3, edema 0.2; neut 0.4 | Neutrophils move from nearby vessels into the swollen wound margin. |
 | 24 h | hairline crust | neutrophil peak; epithelial tongues dip under the clot along both walls; F01 infundibulum cells stream up too | crust 1, crustUm 60, reepi 0.5, neut 1 | Edges and the cut follicle send keratinocytes under the scab. |
 | 36 h | | **epithelial bridge complete** (thin, 2-4 cells); macrophages replace neutrophils | reepi 1, neut 0.4, macro 0.8 | The two tongues meet: the surface is sealed in about a day and a half. |
 | 5 d | crust lifting | capillary sprouts and fibroblasts across the gap; first type III collagen | angiogenesis 0.6, collagen 0.3, typeIII 0.35 | Fibroblasts lay a first collagen bridge. |
@@ -1108,7 +1108,7 @@ Note: the path runs along x through F01's orifice, i.e. within the plane of F01'
 splits F01's infundibulum, isthmus and upper bulge lengthwise to 0.35 mm but leaves the lower bulge, the
 inferior segment and the bulb (1.32 mm) intact; F01 therefore keeps growing a hair (it is not "transected" in
 the sense of WP8's acceptance rule, which means cut across below the bulge). Sources: robbins, singer1999,
-martin1997, levenson1965, wester1979, cines2014, odland1968.
+martin1997, levenson1965, wester1979, cines2014, odland1968, weisel2005, schubert1989.
 
 #### 4.3.3 `cut-laceration`: Deep laceration into fat (P0)
 
@@ -1137,7 +1137,7 @@ bulging into the base. Variant `closure`: `sutured` (default, 2 stitches of 4-0 
 
 Caveats: wound contraction rate and re-epithelialisation speed are mostly animal data; the forearm is a
 low-risk keloid site for this phototype (keloid not shown). Sources: robbins, singer1999, gurtner2008,
-hinz2007, levenson1965, robson1973, borges1984, ito2005, rittie2013, weedon, wester1979, cines2014, odland1968.
+hinz2007, levenson1965, robson1973, borges1984, ito2005, rittie2013, weedon, wester1979, cines2014, odland1968, weisel2005, schubert1989.
 
 #### 4.3.4 `cut-care-compare`: Graze: dry scab vs moist dressing (P0)
 
@@ -1161,7 +1161,7 @@ TissueState per zone: `wound.plane` 'dry' | 'moist'; `wound.reepi` from `cover(t
 and eccrine pores inside the band (each island radius grows at the same rate); `crustUm` 150 (Z1) / 0 (Z2);
 dry tissue loss: Z1 `wound.depthLossUm` 40. Caveats: speeds come from pig (Winter 1962) and human
 partial-thickness (Hinman & Maibach 1963) data and vary; hydrogen peroxide and alcohol slow healing (myth
-card). Sources: winter1962, hinman1963, field1994, smack1996, rittie2013, ito2005, wester1979.
+card). Sources: winter1962, hinman1963, field1994, smack1996, rittie2013, ito2005, wester1979, weisel2005.
 
 ---
 
@@ -1417,11 +1417,14 @@ state.wound = null | {
   profile: 'V' | 'U' | 'flat' }
 woundCavity(x, y, z, state) -> signed distance (mm, < 0 inside the open cavity)
   u = distance from (x,y) to segment a-b; d = zTop(x,y) - z (depth below local surface)
-  halfW(d) = 0.5*(widthMm + gape) * (1 - f.wound.contraction) * shape(d/depthMm)
-             with shape V: (1 - s), U: sqrt(1 - s^2), flat: 1 (s in [0,1])
-  inside if d in [0, depthMm] and u < halfW(d)
-  gape = f.wound.gape * gapeMm, where f is sampled at the CLOSEST POINT ON THE PATH (not at (x, y)), so the two
-  walls are always symmetric even when a zone feather crosses the wound.
+  depth = depthMm * (1 - wound.regen). A fully regenerated wound has no cavity.
+  halfW(d) = 0.5*(widthMm + gape) * (1 - f.wound.contraction) * shape(d/depth)
+             with shape V: 1 - s, laceration: (1 - s)^0.25, other U: sqrt(1 - s^2), flat: 1
+  gape = f.wound.gape * gapeMm, with f sampled at the closest point on the path.
+  For incisions and lacerations, divide u by the local rim scale from wallSite, then map
+  the fraction of halfW(0) through the monotone radial function in core/wound.js.
+  For abrasions the adjusted distance equals u.
+  Inside if d in [0, depth] and adjusted distance < halfW(d).
   (Review: the earlier `depthLoss` symbol was undefined. Cavity depth is now fixed geometry; dry-surface tissue
   loss `f.wound.depthLossUm` is a fill class (dead desiccated layer under the crust), see woundFill.)
 woundFillAt(x, y, z, state, f) -> WOUND_FILL enum (NONE | CAVITY | GRANULATION | CLOT | CRUST | DESICCATED |
@@ -1569,13 +1572,13 @@ the state without any dirty info.
 omitted fields that GLSL consumers need (`epi.melanin`, pallor, microvesicles, tumour radius, ...) and would
 have pushed fragment uniforms toward the 224-vec4 WebGL2 minimum on mobile. Instead:
 
-- `packState(state, out = new Float32Array(24 * 6 * 4))` writes one **RGBA32F DataTexture `uStateTex`
-  (24 x 6 texels, NEAREST, read with `texelFetch`)**. Rows 0-4 = zones Z0..Z4 (unused rows: weight 0). Per
-  zone row: texels 0-19 = fields (below), 20-21 = mask, 22 = `(feather, profileIndex, active, 0)`, 23 reserved.
+- `packState(state, out = new Float32Array(28 * 6 * 4))` writes one **RGBA32F DataTexture `uStateTex`
+  (28 x 6 texels, NEAREST, read with `texelFetch`)**. Rows 0-4 = zones Z0..Z4 (unused rows: weight 0). Per
+  zone row: texels 0-19 = fields (below), 20-21 = mask, 22 = `(feather, profileIndex, active, 0)`, 23–27 = additional fields from `core/pack.js`.
   Row 5: texels 0-7 pigment spots `(cx, cy, r, kindIndex + amount * 0.5)` (amount in [0,1], kindIndex
   integer), 8-11 wound `(ax, ay, bx, by)`, `(depthMm, widthMm, gapeMm, profileIndex)`, `(kindIndex, present,
   0, 0)`, reserved; 12 settings `(hypodermisMm, paletteIndex, glass, showRare)`; 13 microtome
-  `(axisIndex, pos, enabled, 0)`; 14-23 reserved. WP1 updates the texture in place (`needsUpdate = true`)
+  `(axisIndex, pos, enabled, 0)`, 14–21 = follicle bumps, 22 reserved, 23–27 = one texel per zone for lymphocytes, macrophages and melanophages. WP1 updates the texture in place (`needsUpdate = true`)
   once per state change; nobody else writes it.
 - Field texels (per zone): v0 `sc.thicknessUm, epi.viableUm, dej.halfAmpUm, dej.regularity`; v1 `dej.flatten,
   epi.granularLayers, sc.parakeratosis, epi.spongiosis`; v2 `dermis.papillaryUm, dermis.reticularMm,
@@ -1662,7 +1665,7 @@ spatially varying quantities; use `sampleTissue` / `sampleZonesPacked` (JS) or `
   bin. Capillary loops, papillae and periglandular baskets are NOT capsules in the shader: they are analytic
   (papilla lattice + the 86 % hash) in `sda_structures`, which keeps 6,000 loops out of the tap budget.
 - `CELL_MAX` (infiltrate normalisation, per mm^3 of affected tissue): lymph 20000, neut 40000, eos 5000,
-  macro 15000, melanophage 3000 (visual subsample cap; the info card says "representative").
+  macro 15000, melanophage 3000 (model peak densities per cubic millimetre).
 
 | Tier | detection | render scale | L2 instance cap | triangles | shadows | MSAA | section-shader capsule taps |
 |---|---|---|---|---|---|---|---|
@@ -2396,7 +2399,7 @@ informational for scenarios/particles (WP4 `tagged-cell` speed uses `transitDays
 ### 7.1 The true-scale rule
 Restated from §1.2: nothing is drawn larger or smaller than its real size, nothing is moved to a more
 visible depth, nothing is made denser or sparser than §2. The only aids are zoom, LOD, the labelled
-magnifier and the min-coverage line rule. Representative subsamples (cells in pustules, clots, infiltrates;
+magnifier and the min-coverage line rule. Representative subsamples (blood cells in clots;
 particles) keep **true sizes** and are declared in the info card. Symbolic markers (CPD kinks, photons,
 micelles, cytokine particles) are declared "symbolic".
 
@@ -2500,7 +2503,7 @@ Skin structure and thickness
 | huzaira2001 | Huzaira et al. 2001. (reflectance confocal microscopy of normal skin) | knowledge |
 | sauermann2002 | Sauermann et al. 2002. Skin Res Technol. | knowledge |
 | lavker1979 | Lavker. 1979. (ageing epidermis, DEJ flattening) | knowledge |
-| borges1984 | Borges. 1984. Plast Reconstr Surg. (relaxed skin tension lines) | knowledge |
+| borges1984 | Borges AF. 1984. Plast Reconstr Surg. (relaxed skin tension lines and incision orientation) | web |
 | ridge1966 | Ridge, Wright. 1966. (skin anisotropy) | knowledge |
 | bouwstra1991 | Bouwstra et al. 1991. (SC lipid lamellar phases) | knowledge |
 | bouwstra2003 | Bouwstra et al. 2003. (SC structure, swelling) | knowledge |
@@ -2643,6 +2646,7 @@ Diseases
 | lowes2007 | Lowes, Bowcock, Krueger. 2007. Nature. (psoriasis) | web |
 | man2023 | Man AM et al. 2023. Int J Mol Sci 24:16095. (psoriatic inflammation and plaque histology) | web |
 | emanuel2013 | Emanuel P, Cheng H. 2013. DermNet. (eczema pathology, spongiosis and inflammatory infiltrates) | web |
+| virgens2022 | Virgens AR et al. 2022. Exp Dermatol 31:191–201. (perivascular immune clusters in allergic contact dermatitis) | web |
 | miro2012 | Montalván Miró E, Sánchez NP. 2012. Cutaneous Manifestations of Infectious Diseases. (folliculitis histology) | web |
 | criscione2009 | Criscione et al. 2009. Cancer. (AK progression) | knowledge |
 | werner2013 | Werner et al. 2013. Br J Dermatol. (AK regression) | knowledge |
@@ -2669,7 +2673,8 @@ Wounds
 | robson1973 | Robson et al. 1973. (10^5 organisms/g) | knowledge |
 | levenson1965 | Levenson et al. 1965. (wound tensile strength; rat) | knowledge |
 | hinz2007 | Hinz. 2007. (myofibroblasts) | knowledge |
-| weisel2005 | Weisel. 2005. (fibrin structure) | knowledge |
+| weisel2005 | Weisel JW. 2005. Adv Protein Chem 70:247–299. (fibrin fibres and branched networks) | web |
+| schubert1989 | Schubert C et al. 1989. Arch Dermatol Res 281:475–481. (neutrophil passage through venules in inflamed human skin) | web |
 | wester1979 | Wester J et al. 1979. Lab Invest 41:182–192. (microscopy of early hemostatic plugs in human skin wounds) | web |
 | cines2014 | Cines DB et al. 2014. Blood 123:1596–1603. (fibrin and red cell packing in contracted clots) | web |
 | odland1968 | Odland, Ross. 1968. (human wound repair, epidermal regeneration) | web |

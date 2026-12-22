@@ -200,7 +200,7 @@ function keyframes(variants) {
   ]
 }
 
-const SOURCES = ['winter1962', 'hinman1963', 'field1994', 'smack1996', 'rittie2013', 'ito2005', 'wester1979']
+const SOURCES = ['winter1962', 'hinman1963', 'field1994', 'smack1996', 'rittie2013', 'ito2005', 'wester1979', 'weisel2005']
 const LIVE = new WeakMap()
 
 export default {
@@ -226,7 +226,7 @@ export default {
     'Hydrogen peroxide and alcohol harm new skin cells and slow healing; rinse with water.',
     'Island growth from follicles and sweat ducts is illustrative; follicle data are partly from mice.',
     'Plain petrolatum keeps a clean graze moist about as well as antibiotic ointment.',
-    'Blood and inflammatory cells shown are representative subsamples at true size.',
+    'The model estimates immune cell density and shows representative blood cells.',
   ],
   enter(ctx, variants) {
     const along = isAlong(variants)

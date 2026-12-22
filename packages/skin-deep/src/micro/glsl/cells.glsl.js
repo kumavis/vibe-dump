@@ -101,6 +101,7 @@ function heColour(name) {
   switch (name) {
     case 'corneocyte': return linHe('stratumCorneum')
     case 'rbc': return linHe('rbc')
+    case 'fibrin': return linHe('collagen')
     case 'adipocyte': return linHe('fat')
     case 'tcell': case 'lymphocyte': case 'neutrophil': case 'eosinophil': return mixc(cyt, linHe('nuclei'), 0.35)
     case 'naevusCell': case 'melanocyte': return mixc(cyt, lin('naevus'), 0.5)
@@ -248,6 +249,11 @@ void main() {
     }
     vec2 span = sd_layerSpan(layer, s);
     vec3 centre = vec3(xy, span.x + (span.y - span.x) * clamp(sv, 0.02, 0.98));
+    // Absolute depth, identical to the section, even as the layer heights change.
+    if (rule >= ${RULE.INFILTRATE} && rule < ${RULE.INFILTRATE + 5}) {
+      centre.z = s.zTop - aT2.z;
+      hide = centre.z > s.dermTop || centre.z <= s.dermBot;
+    }
     // continuous per-cell looks
     float sp = ${M['epi.spongiosis']}(f);
     if (layer == SD_LAYER_SS || layer == SD_LAYER_SB || layer == SD_LAYER_SG) { Bm[0] *= 1.0 - 0.15 * sp; Bm[1] *= 1.0 - 0.15 * sp; } // cells keep their size; the gap widens by ~1.5 um x spongiosis per side (QC F9)
@@ -442,6 +448,14 @@ void main() {
   #endif
   if (vK.w < 1.0 && vK.w < sd_bayer4(gl_FragCoord.xy + vec2(1.0, 3.0))) discard;
   int kind = int(vK.x + 0.5);
+  // Bricks cache candidates between wound key changes. Clip the actual
+  // segment against the live plug, including retraction and the new sheet.
+  bool matrix = kind == ${CELL.collagen} || kind == ${CELL.elastic} || kind == ${CELL.oxytalan};
+  if (kind == ${CELL.fibrin} || (matrix && sd_wound().present)) {
+    int fill = sd_woundFill(vW.xyz, sd_sampleZones(vW.xy));
+    if (kind == ${CELL.fibrin} ? fill != SD_FILL_CLOT :
+        (fill == SD_FILL_CAVITY || fill == SD_FILL_CLOT || fill == SD_FILL_CRUST)) discard;
+  }
   // surface guard: a draped 38 um corneocyte (25 um granular cell) is flat between its rim vertices, so over a furrow
   // (concave relief) its faces would chord ABOVE the skin, even from rows several um deep; wherever a plate bends
   // (vBend), it is cut exactly at the live zTop (+ any scenario curl / flake lift)

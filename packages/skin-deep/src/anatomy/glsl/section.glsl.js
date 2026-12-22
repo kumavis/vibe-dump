@@ -1193,9 +1193,11 @@ int sda_woundFillS(vec3 p, ZoneF f, LayerStack s, SdWound w, out float clotTopZ,
   vec3 cl = sd_woundClosest(p.xy, w);
   ZoneF fPath = sd_sampleZones(cl.xy);
   float u = cl.z;
-  wallDist = sd_woundHalfW(w, fPath, s.zTop - p.z) - u;
   float hw0 = sd_woundHalfW(w, fPath, 0.0);
-  float dF = sd_woundFloorDepth(w, fPath, u);
+  vec3 site = sd_wallSite(w, p.xy);
+  float refU = sd_profileU(w, site, u, hw0);
+  wallDist = sd_woundHalfW(w, fPath, s.zTop - p.z) - refU;
+  float dF = sd_woundFloorDepth(w, fPath, refU);
   if (dF < 0.0) return SD_FILL_NONE;
   float zTop = s.zTop;
   float floorZ = zTop - dF;
@@ -1210,9 +1212,9 @@ int sda_woundFillS(vec3 p, ZoneF f, LayerStack s, SdWound w, out float clotTopZ,
   float z = p.z;
   if (z > zTop) return SD_FILL_NONE;
   if (z >= crustBotZ && crustBotZ < zTop) return SD_FILL_CRUST;
-  if (sd_epithelialCover(p.xy, u, hw0, w, f)) {
+  if (sd_epithelialCover(p.xy, u / site.z, hw0, w, f)) {
     float top = sd_woundEpiTop(scar, dry, bridged, zTop, bedZ, crustBotZ, loss);
-    if (z <= top && z >= top - sd_epiThickness(bridged, u, hw0, f)) return SD_FILL_EPITHELIUM;
+    if (z <= top && z >= top - sd_epiThickness(bridged, u, hw0 * site.z, f)) return SD_FILL_EPITHELIUM;
   }
   if (loss > 0.0 && !scar && z <= bedZ && z >= bedZ - loss) return SD_FILL_DESICCATED;
   if (z >= floorZ) {
@@ -1255,7 +1257,7 @@ SdaSec sda_section(vec3 p, float px) {
   }
   // wound
   SdWound sdaW = sd_wound();
-  if (sdaW.present && sd_woundClosest(p.xy, sdaW).z < 0.5 * (sdaW.width + sdaW.gape) + 1e-4) {
+  if (sdaW.present && sd_woundClosest(p.xy, sdaW).z < 0.536 * (sdaW.width + sdaW.gape) + 1e-4) {
     float clotTopZ, wallDist;
     int fill = sda_woundFillS(p, f, s, sdaW, clotTopZ, wallDist);
     if (fill == SD_FILL_CAVITY) {
@@ -1294,6 +1296,16 @@ SdaSec sda_section(vec3 p, float px) {
         float matrix = smoothstep(0.32, 2.1, stroma + 0.38 * folds.y);
         o.col *= 1.0 + detail * (0.12 * cells + 0.16 * stroma + 0.16 * folds.z);
         o.col = mix(o.col, sda_pal(SDA_L_FIBRIN_BASE, SDA_H_COLLAGEN), detail * (0.046 * matrix + contact * (0.18 + 0.24 * matrix)));
+        // Resolve the same biconcave profiles as in whole blood, embedded in
+        // a darker matrix. Fade at the wall, where fibrin predominates.
+        if (fill == SD_FILL_CLOT && px < 0.0016) {
+          float disc = sda_rbc(SDA_ROT * p, px);
+          float visibility = (1.0 - smoothstep(0.0004, 0.0016, px)) * (1.0 - 0.7 * contact);
+          vec3 serum = mix(o.col, sda_pal(SDA_L_SERUM, SDA_H_SERUM), uPalette == 1 ? 0.48 : 0.043);
+          vec3 packed = sda_pal(mix(SDA_L_RBC, o.col, 0.41), SDA_H_RBC);
+          packed *= 0.86 + 0.19 * disc + 0.11 * cells + 0.10 * folds.y;
+          o.col = mix(o.col, mix(serum, packed, disc), 0.79 * visibility);
+        }
       } else if (fill == SD_FILL_CRUST || fill == SD_FILL_DESICCATED) {
         // Dried blood and serum form broken laminae above the moist bed.
         float fissure = smoothstep(0.46, 1.96, stroma + 0.49 * folds.x);

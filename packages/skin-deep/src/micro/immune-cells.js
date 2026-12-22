@@ -2,14 +2,15 @@
 // Langerhans cells (600 /mm^2, spinous rows 0-2 = 2-4 cells above the BM, never basal), epidermal T cells
 // (100 /mm^2 + epi.lymphoExo), Munro microabscesses (neutrophils in the SC), Kogoj pustules (upper SS), the
 // folliculitis pustule (neutrophils packed in the infundibulum), and the dermal residents (mast cells, macrophages,
-// T cells, dermal dendritic cells) plus inflammatory infiltrates from dermis.infiltrate x CELL_MAX (representative
-// subsample, true sizes; perivascular band of the upper dermis).
+// T cells, dermal dendritic cells) plus inflammatory infiltrates from dermis.infiltrate x CELL_MAX in the upper dermis.
 
 import { val } from '../data/anatomy.js'
 import { CELL, LAYER, CELL_MAX } from '../core/contract.js'
 import { pcg3d } from '../core/rng.js'
-import { layerStack } from '../core/layers.js'
+import { layerStack, nearestPapilla } from '../core/layers.js'
 import { layerSpan } from '../core/tissue.js'
+import { follicleModel } from '../anatomy/pilo/follicle.js'
+import { PUS_DISTEND } from '../anatomy/pilo/glsl/hair.glsl.js'
 import { getLayout } from '../core/layout.js'
 import { RULE } from './rules.js'
 import { UM, hdir } from './writer.js'
@@ -40,80 +41,142 @@ export function genEpidermalImmune(g, out, o, k, t, lv) {
   }
 }
 
-/** Neutrophil cluster of `n` cells around (cx, cy) in layer L at tissue depth s0 (spread ds), rule with threshold u. */
-function cluster(g, out, cx, cy, rUm, L, s0, ds, n, u, rule, seed) {
-  for (let i = 0; i < n; i++) {
-    const h = pcg3d(i, seed, 0x0a41)
-    const a = ((h[0] >>> 8) / 16777216) * 2 * Math.PI
-    const rr = Math.sqrt((h[1] >>> 8) / 16777216) * rUm * UM
-    const x = cx + Math.cos(a) * rr
-    const y = cy + Math.sin(a) * rr
-    if (x < g.x0 || x >= g.x1 || y < g.y0 || y >= g.y1) continue
-    const s = Math.min(0.95, Math.max(0.05, s0 + ((h[2] >>> 8) / 16777216 - 0.5) * ds))
-    const d = hdir((h[2] >>> 8) / 16777216)
-    out.add(CELL.neutrophil, d, [-d[1], d[0], 0], NEUT_R, NEUT_R, NEUT_R * 0.8, [x, y, s, L], [CELL.neutrophil, u, rule, g.birth], [0.5, (h[0] >>> 8) / 16777216, 0.5, 0.5])
-  }
+// A rotated spiral keeps the members of a microabscess separated. The
+// section evaluates the identical cell centres (sdm_neutroCluster).
+export function clusterMember(i, count, rUm, phase) {
+  const angle = phase * 2 * Math.PI + i * 2.39996323
+  const r = Math.sqrt((i + 0.35) / count) * rUm * UM
+  return [r * Math.cos(angle), r * Math.sin(angle), (phase + i * 0.381966) % 1]
 }
 
-/** Munro microabscesses (SC) and Kogoj pustules (upper SS): candidates at the FIELDS maximum, shown live. */
 export function genEpidermalNeutrophils(g, out) {
-  forEachCand2(PATH_SEEDS.MUNRO, PATH.MUNRO_A, g.x0 - 0.02, g.y0 - 0.02, g.x1 + 0.02, g.y1 + 0.02, (o) => {
-    cluster(g, out, o.x, o.y, PATH.MUNRO_R_UM, LAYER.SC, PATH.MUNRO_S0 + PATH.MUNRO_DS * o.v, 0.1, PATH.MUNRO_N, o.u, RULE.MUNRO, Math.floor(o.id * 1e6))
-  })
-  forEachCand2(PATH_SEEDS.KOGOJ, PATH.KOGOJ_A, g.x0 - 0.02, g.y0 - 0.02, g.x1 + 0.02, g.y1 + 0.02, (o) => {
-    cluster(g, out, o.x, o.y, PATH.KOGOJ_R_UM, LAYER.SS, 0.2, 0.25, 12, o.u, RULE.KOGOJ, Math.floor(o.id * 1e6))
-  })
+  function cluster(seed, spacing, radius, count, rule, layer, ds) {
+    const pad = radius * UM
+    forEachCand2(seed, spacing, g.x0 - pad, g.y0 - pad, g.x1 + pad, g.y1 + pad, (o) => {
+      const s0 = layer === LAYER.SC ? PATH.MUNRO_S0 + PATH.MUNRO_DS * o.v : 0.2
+      for (let i = 0; i < count; i++) {
+        const [dx, dy, u] = clusterMember(i, count, radius, o.w)
+        const x = o.x + dx, y = o.y + dy
+        if (x < g.x0 || x >= g.x1 || y < g.y0 || y >= g.y1) continue
+        const d = hdir(u)
+        out.add(CELL.neutrophil, d, [-d[1], d[0], 0], NEUT_R, NEUT_R, NEUT_R * 0.8,
+          [x, y, s0 + (u - 0.5) * ds, layer], [CELL.neutrophil, o.u, rule, g.birth], [0.5, u, 0.5, 0.5])
+      }
+    })
+  }
+  cluster(PATH_SEEDS.MUNRO, PATH.MUNRO_A, PATH.MUNRO_R_UM, PATH.MUNRO_N, RULE.MUNRO, LAYER.SC, 0.1)
+  cluster(PATH_SEEDS.KOGOJ, PATH.KOGOJ_A, PATH.KOGOJ_R_UM, PATH.KOGOJ_N, RULE.KOGOJ, LAYER.SS, 0.25)
 }
 
-/** Folliculitis pustule: neutrophils packed in the infundibulum (orifice canal, 250 um along the axis) of every
- * follicle in this brick's column; shown live by follicle.pustule (representative subsample, 18 um lattice). */
-export function genPustule(g, out) {
-  const L = getLayout()
-  const len = val('infundibulumLengthUm') * UM
-  const rCanal = (val('orificeUm') / 2) * UM
-  const rShaft = 0.5 * 45 * UM // terminal shaft occupies the canal centre (§2.3 terminalShaftUm)
-  for (const fo of L.follicles) {
-    const [ox, oy, oz] = fo.orifice
-    if (ox < g.x0 - 0.15 || ox >= g.x1 + 0.15 || oy < g.y0 - 0.15 || oy >= g.y1 + 0.15) continue
-    const ax = fo.axisDir
-    const step = 0.018
-    for (let t = 0.01; t < len; t += step) {
-      for (let a = 0; a < 6; a++) {
-        const h = pcg3d(fo.index, Math.round(t * 1e4), a)
-        const ang = (a / 6) * 2 * Math.PI + ((h[0] >>> 8) / 16777216) * 0.8
-        const rr = rShaft + 4 * UM + ((h[1] >>> 8) / 16777216) * (rCanal - rShaft - 8 * UM)
-        // a frame perpendicular to the axis
-        const px = -ax[1]
-        const py = ax[0]
-        const pl = Math.hypot(px, py) || 1
-        const qx = ax[1] * 0 - ax[2] * (py / pl)
-        const qy = ax[2] * (px / pl) - ax[0] * 0
-        const qz = ax[0] * (py / pl) - ax[1] * (px / pl)
-        const x = ox + ax[0] * t + (px / pl) * Math.cos(ang) * rr + qx * Math.sin(ang) * rr
-        const y = oy + ax[1] * t + (py / pl) * Math.cos(ang) * rr + qy * Math.sin(ang) * rr
-        const z = oz + ax[2] * t + qz * Math.sin(ang) * rr
-        if (x < g.x0 || x >= g.x1 || y < g.y0 || y >= g.y1) continue
-        const u = (h[2] >>> 8) / 16777216
-        out.add(CELL.neutrophil, [1, 0, 0], [0, 1, 0], NEUT_R, NEUT_R, NEUT_R, g.toTissue(x, y, z), [CELL.neutrophil, u * 0.98, RULE.PUSTULE, g.birth], [0.5, u, 0.5, 0.5])
+// Pack successive annuli between the actual shaft and the tapering canal.
+// The threshold is the distension required to admit the cell's outer edge.
+// Rotations vary by ring and level so adjoining levels do not form columns.
+export function canalCells(m, visit) {
+  const pitch = 2 * NEUT_R
+  for (let k = 0; (k + 1) * pitch <= m.tDuct; k++) {
+    const t = (k + 0.5) * pitch
+    const lumen = 0.97 * m.lumenAt(t)
+    for (let ring = 0; ; ring++) {
+      const radius = m.shaftR + (ring + 0.5) * pitch
+      const threshold = ((radius + NEUT_R) / lumen - 1) / PUS_DISTEND
+      if (threshold >= 1) break
+      const n = Math.floor(Math.PI / Math.asin(NEUT_R / radius))
+      const phase = (pcg3d(m.index, k, ring)[0] >>> 8) / 16777216
+      for (let i = 0; i < n; i++) {
+        const u = (phase + i / n) % 1
+        const a = 2 * Math.PI * u
+        const xyz = m.at(t, radius * Math.cos(a), radius * Math.sin(a))
+        if (xyz[2] > m.o[2]) continue
+        visit(xyz, Math.max(threshold, 0.08 * u), u)
       }
     }
   }
 }
 
-const INFIL = [
-  // [field idx, cell kind, radius, lattice id, CELL_MAX key]
-  [1, CELL.neutrophil, NEUT_R, 40, 'neut'],
-  [2, CELL.eosinophil, EOS_R, 41, 'eos'],
-  [3, CELL.macrophage, MAC_R, 42, 'macro'],
-  [4, CELL.macrophage, MAC_R, 43, 'melanophage'],
-]
-// Tissue-mode instances clamp their center away from the layer boundaries on the GPU.
-const infiltrateDepth = (stack, top, bottom, sv) =>
-  stack.zTop - top + (top - bottom) * Math.min(0.98, Math.max(0.02, sv))
+// Each canal crosses several bricks. Compute the fixed positions once and
+// keep the cache tied to the layout, independent of timeline and camera.
+const canals = new WeakMap()
+export function genPustule(g, out) {
+  const reach = (val('infundibulumLengthUm') + val('orificeUm') * 0.5 * (1 + PUS_DISTEND)) * UM
+  for (const fo of getLayout().follicles) {
+    const [ox, oy] = fo.orifice
+    if (ox < g.x0 - reach || ox >= g.x1 + reach || oy < g.y0 - reach || oy >= g.y1 + reach) continue
+    if (!g.state.zones.some(({ fields: { follicle: f } }) => f.pustule > 0 && (!f.ids?.length || f.ids.includes(fo.id)))) continue
+    let cells = canals.get(fo)
+    if (!cells) {
+      cells = []
+      canalCells(follicleModel(fo), (p, rank, u) => cells.push([...p, rank, u]))
+      canals.set(fo, cells)
+    }
+    for (const [x, y, z, threshold, u] of cells) {
+      if (x < g.x0 || x >= g.x1 || y < g.y0 || y >= g.y1) continue
+      out.add(CELL.neutrophil, [1, 0, 0], [0, 1, 0], NEUT_R, NEUT_R, NEUT_R,
+        g.toTissue(x, y, z), [CELL.neutrophil, threshold, RULE.PUSTULE, g.birth], [0.5, u, 0.5, 0.5])
+    }
+  }
+}
 
-const latInf = (id, key, thicknessMm) => {
-  const a = Math.cbrt(1 / CELL_MAX[key])
-  return { id, a, rows: Math.max(1, Math.round(thicknessMm / a)) }
+// Fixed identity, lineage and recruitment order through the entire course.
+// The two staggered sets of columns let a section look up a column's own
+// surface height before selecting a depth interval, even on steep relief.
+const INFIL = [
+  [CELL.lymphocyte, LYMPH_R, CELL_MAX.lymph],
+  [CELL.neutrophil, NEUT_R, CELL_MAX.neut],
+  [CELL.eosinophil, EOS_R, CELL_MAX.eos],
+  [CELL.macrophage, MAC_R, CELL_MAX.macro],
+  [CELL.macrophage, MAC_R, CELL_MAX.melanophage],
+]
+const total = INFIL.reduce((sum, row) => sum + row[2], 0)
+export const INFIL_CDF = INFIL.map((_, i) => INFIL.slice(0, i + 1).reduce((sum, row) => sum + row[2], 0) / total)
+
+// Near a perfused papilla's loop or the superficial plexus, recruit earlier.
+// More sites are eligible in these cuffs even at peak. Normalize the lattice
+// by mean eligibility in the reference dermis (PATH.INFIL_A).
+export function recruitRank(u, pap, depth) {
+  const cuff = pap.hasLoop ? Math.max(0, 1 - Math.abs(pap.dist - 0.031) / 0.028) : 0
+  const plexus = Math.max(0, 1 - Math.abs(depth - 0.24) / 0.085)
+  const bias = Math.max(plexus, cuff * Math.max(0, Math.min(1, (0.31 - depth) / 0.07)))
+  return u / (0.54 + 0.46 * bias)
+}
+
+export function forEachInfiltrate(rect, state, caps, visit) {
+  if (!caps.some(x => x > 0)) return
+  const a = PATH.INFIL_A
+  const L = { a }, S = { seed: PATH_SEEDS.INFIL }
+  const c = {}
+  // Rotate the grid off both cutting axes. A section along x=0 or y=0
+  // would otherwise pass through a continuous gap between columns.
+  const i0 = Math.floor((0.8 * rect.x0 + 0.6 * rect.y0) / a)
+  const i1 = Math.ceil((0.8 * rect.x1 + 0.6 * rect.y1) / a)
+  const j0 = Math.floor((0.8 * rect.y0 - 0.6 * rect.x1) / a)
+  const j1 = Math.ceil((0.8 * rect.y1 - 0.6 * rect.x0) / a)
+  for (let j = j0; j < j1; j++) {
+    for (let i = i0; i < i1; i++) {
+      for (let phase = 0; phase < 2; phase++) {
+        const column = site3(L, S, i, j, phase - 2)
+        const x = 0.8 * column.x - 0.6 * column.y
+        const y = 0.6 * column.x + 0.8 * column.y
+        if (x < rect.x0 || x >= rect.x1 || y < rect.y0 || y >= rect.y1) continue
+        const pap = nearestPapilla(x, y)
+        let stack
+        for (let k = phase; k * a < PATH.INFIL_MAX_DEPTH_MM; k += 2) {
+          site3(L, S, i, j, k, c)
+          const depth = c.w * a
+          if (depth >= PATH.INFIL_MAX_DEPTH_MM) continue
+          const idx = INFIL_CDF.findIndex(t => c.u2 < t)
+          if (!caps[idx]) continue
+          const rank = recruitRank(c.u1, pap, depth)
+          if (rank >= caps[idx]) continue
+          stack ??= layerStack(x, y, state)
+          const z = stack.zTop - depth
+          if (z > stack.dermTop || z <= stack.dermBot) continue
+          const layer = z > stack.papBot ? LAYER.PAPILLARY : LAYER.RETICULAR
+          const [top, bottom] = layerSpan(layer, stack)
+          visit({ x, y, z, depth, layer, sv: (top - z) / (top - bottom), rank, idx, id: c.id })
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -122,7 +185,6 @@ const latInf = (id, key, thicknessMm) => {
  */
 export function genDermalImmune(g, out, layer, s0, s1, lv) {
   const pap = layer === LAYER.PAPILLARY
-  const T = pap ? val('papillaryDermisUm') * UM : val('reticularDermisMm')
   const lattices = [
     [pap ? LAT3.MAST_PAP : LAT3.MAST_RET, CELL.mast, MAST_R],
     [pap ? LAT3.MAC_PAP : LAT3.MAC_RET, CELL.macrophage, MAC_R],
@@ -138,49 +200,12 @@ export function genDermalImmune(g, out, layer, s0, s1, lv) {
       out.add(kind, d, [-d[1], d[0], 0.15 * (o.u2 - 0.5)], r * (0.9 + 0.2 * o.u3), r, kind === CELL.ddc ? r * 0.6 : r * 0.9, t, [kind, o.u1, RULE.ALWAYS, g.birth], [o.u2, o.id, nucl, nucl])
     })
   }
-  // Enumerate the shared absolute-depth lattice, then assign each lymphocyte
-  // to one half-open slab using the layer stack at its own lateral position.
-  if (lv.infil[0] > 0) {
-    const A = PATH.INFIL_A
-    const depthLimit = PATH.INFIL_MAX_DEPTH_MM
-    const lattice = { a: A }
-    const seed = { seed: PATH_SEEDS.INFIL }
-    const c = {}
-    for (let j = Math.floor(g.y0 / A); j < Math.ceil(g.y1 / A); j++) {
-      for (let i = Math.floor(g.x0 / A); i < Math.ceil(g.x1 / A); i++) {
-        for (let k = 0; k < Math.ceil(depthLimit / A); k++) {
-          site3(lattice, seed, i, j, k, c)
-          const depth = c.w * A
-          if (c.x < g.x0 || c.x >= g.x1 || c.y < g.y0 || c.y >= g.y1 || depth >= depthLimit) continue
-          // Correlate recruitment within small neighbourhoods while preserving
-          // uniform marginal thresholds. Mirrored in sdm_pathology.
-          const patch = pcg3d(i >> 1, j >> 1, (k >> 1) ^ 0x0a45)
-          c.u1 = ((patch[0] >>> 8) / 16777216 + 0.45 * c.u1) % 1
-          if (c.u1 >= lv.infil[0]) continue
-          const stack = layerStack(c.x, c.y, g.state)
-          const [top, bottom] = layerSpan(layer, stack)
-          if (top <= bottom) continue
-          const sv = (depth - (stack.zTop - top)) / (top - bottom)
-          if (sv < s0 || sv >= s1 || infiltrateDepth(stack, top, bottom, sv) >= depthLimit) continue
-          out.add(CELL.lymphocyte, [1, 0, 0], [0, 1, 0], LYMPH_R, LYMPH_R, LYMPH_R, [c.x, c.y, sv, layer], [CELL.lymphocyte, c.u1, RULE.INFILTRATE, g.birth], [c.u2, c.id, 0.8, 0.8])
-        }
-      }
-    }
-  }
-  for (const [idx, kind, r, id, key] of INFIL) {
-    const cap = lv.infil[idx]
-    if (!(cap > 0)) continue
-    const L = latInf(id, key, T)
-    const S = latSeed(L.id, pap ? 1 : 2)
-    forEachSite3(L, S, g.x0, g.y0, g.x1, g.y1, s0 * L.rows, s1 * L.rows, (o) => {
-      if (o.u1 >= cap) return
-      const sv = o.w / L.rows
-      const stack = layerStack(o.x, o.y, g.state)
-      const [top, bottom] = layerSpan(layer, stack)
-      if (infiltrateDepth(stack, top, bottom, sv) >= PATH.INFIL_MAX_DEPTH_MM) return
-      const d = hdir(o.u3)
-      // aE.x = 2 marks a melanophage (macrophage with phagocytosed melanin) for the shader
-      out.add(kind, d, [-d[1], d[0], 0], r, r * 0.9, r * 0.85, [o.x, o.y, sv, layer], [kind, o.u1, RULE.INFILTRATE + idx, g.birth], [idx === 4 ? 2 : o.u2, o.id, 0.45, 0.45])
-    })
-  }
+  forEachInfiltrate(g, g.state, lv.infil, ({ x, y, depth, layer: owner, sv, rank, idx, id }) => {
+    if (layer !== owner || sv < s0 || sv >= s1) return
+    const [kind, r] = INFIL[idx]
+    const d = hdir(id)
+    const nucleus = idx === 0 ? 0.8 : 0.45
+    out.add(kind, d, [-d[1], d[0], 0], r, r, r, [x, y, sv, layer],
+      [kind, rank, RULE.INFILTRATE + idx, g.birth], [idx === 4 ? 2 : id, id, nucleus, nucleus], [0, 0, depth, 0])
+  })
 }

@@ -168,7 +168,7 @@ export default {
     'The spacing of bends in the enlarged capillaries is illustrative.',
     'Epidermal thickness, papilla height and capillary loop lumen are medium- to low-confidence morphometry.',
     '"4 days" is the transit time from basal layer to surface, not the cell-cycle time (about 37 h versus 311 h).',
-    'Neutrophils and immune cells are a representative subsample at true size.',
+    'The number and arrangement of neutrophils in each small cluster are model estimates.',
     'The same plaque looks different on darker skin: less pink, more violet or brown, with more lasting pigment change.',
   ],
 

@@ -142,8 +142,8 @@ function keyframes(variants) {
     { sec: 0, label: '0 s', caption: 'A 0.35 mm cut: through capillary loops and the superficial vessel net, far above the deep plexus.', view: main, magnifier: edge, highlights: ['capillary-loop', 'sup-plexus', 'deep-plexus', 'rstl'] },
     { sec: T.s8, label: '8 s', caption: 'Cut capillaries bead with blood within seconds.', highlights: ['capillary-loop'] },
     { sec: T.m3, label: '3 min', caption: 'Platelets plug the capillaries; bleeding stops in minutes.', view: seam(0.15, 0.72), highlights: ['clot'] },
-    { sec: T.m10, label: '10 min', caption: 'Fibrin threads knit a clot.', view: seam(0.15, 0.48), highlights: ['clot'] },
-    { sec: T.h2, label: '2 h', caption: 'Neutrophils pour in from the cut vessels; the edges redden and swell.', view: seam(0.15, 0.65), highlights: ['sup-plexus'] },
+    { sec: T.m10, label: '10 min', caption: 'Fine strands of fibrin form a mesh that traps red blood cells.', view: seam(0.15, 0.10), highlights: ['clot'] },
+    { sec: T.h2, label: '2 h', caption: 'Neutrophils move from nearby vessels into the swollen wound margin.', view: view(cutFaceRef(variants, c, 0.215, -0.10), cutFaceDir(variants, 0.22, 0.12), 0.29, 0.21), highlights: ['sup-plexus'] },
     { sec: T.h24, label: '24 h', caption: 'Edges and the cut follicle send keratinocytes under the scab.', view: seam(0.08, 0.42), magnifier: surfaceEdge, highlights: ['scab', 'epithelial-tongue', 'infundibulum'] },
     { sec: T.h36, label: '36 h', caption: 'The two tongues meet: the surface is sealed in about a day and a half.', highlights: ['epithelial-tongue', 'macrophage'] },
     { sec: T.d5, label: '5 d', caption: 'Fibroblasts lay a first collagen bridge.', view: seam(0.15, 0.62), magnifier: edge, highlights: ['fibroblast', 'collagen'] },
@@ -153,7 +153,7 @@ function keyframes(variants) {
   ]
 }
 
-const SOURCES = ['robbins', 'singer1999', 'martin1997', 'levenson1965', 'wester1979', 'cines2014', 'odland1968']
+const SOURCES = ['robbins', 'singer1999', 'martin1997', 'levenson1965', 'wester1979', 'cines2014', 'odland1968', 'weisel2005', 'schubert1989']
 const LIVE = new WeakMap()
 
 export default {
@@ -175,10 +175,10 @@ export default {
   ],
   sources: SOURCES,
   caveats: [
-    'The advancing skin tapers beneath the scab. Its shape and the distribution of red cells and fibrin are illustrative.',
+    'The two walls curve independently. Their contours and the spacing of fibrin strands are visual estimates.',
     'The cut splits follicle F01 lengthwise above its bulge, so it keeps growing hair.',
     'Tensile-strength values partly come from rat data (Levenson 1965); timings vary with age and health.',
-    'Clot and inflammatory cells shown are representative subsamples at true size.',
+    'The model estimates recruitment near vessels. A thin section shows individual fibrin strands and representative red cells.',
   ],
   enter(ctx, variants) {
     const c = coordOf(variants)
@@ -186,7 +186,7 @@ export default {
     const live = { labels: [], anchors: [], pins: [] }
     live.anchors = publishCutAnchors(ctx, variants, c)
     live.labels = registerLabels(ctx, [
-      { id: 'clot', anchor: 'CUT.face@0.2', kind: 'face' },
+      { id: 'clot', anchor: 'CUT.face@0.15', kind: 'face' },
       { id: 'scab', anchor: 'CUT.crust', kind: 'face' },
       { id: 'epithelial-tongue', anchor: 'CUT.front', kind: 'face' },
       { id: 'scar', anchor: 'CUT.face@0.1', kind: 'face' },

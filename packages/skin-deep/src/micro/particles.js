@@ -152,7 +152,7 @@ void main() {
       vec3 cl = sd_woundClosest(p, w);
       ZoneF fPath = sd_sampleZones(cl.xy);
       float hw0 = sd_woundHalfW(w, fPath, 0.0);
-      float dF0 = sd_woundFloorDepth(w, fPath, cl.z);
+      float dF0 = sd_woundFloorDepth(w, fPath, sd_profileU(w, sd_wallSite(w, p), cl.z, hw0));
       if (dF0 < 0.0 || ${ZM['wound.reepi']}(fw) >= 1.0) hide = true; // outside the wound, or already covered
       float dF = max(0.0, dF0);
       float zTop = s.zTop;

@@ -61,7 +61,7 @@ float sda_gCavMm = 0.0;
 float sda_gClotMm = 0.0;
 bool sda_woundPresent() { return texelFetch(uStateTex, ivec2(${ROW5.WOUND_C}, 5), 0).y > 0.5; }
 // upper bound of the cavity half width at the surface (gape field <= 1, contraction >= 0)
-float sda_woundMaxHalfW(SdWound w) { return 0.5 * (w.width + w.gape) + 1e-4; }
+float sda_woundMaxHalfW(SdWound w) { return 0.536 * (w.width + w.gape) + 1e-4; }
 
 // visible top of the solid tissue at xy (mm) and its wound fill class there (SD_FILL_NONE outside a wound):
 // zTop + a non-wound crust; inside the wound footprint the bed / granulation / clot / moist epithelium, or zTop where a
@@ -74,7 +74,9 @@ float sda_surfaceZ(vec2 xy, ZoneF f, LayerStack s, out int cls) {
   vec3 cl = sd_woundClosest(xy, w);
   if (cl.z > sda_woundMaxHalfW(w)) return z; // cheap reject before sampling the path fields
   ZoneF fP = sd_sampleZones(cl.xy);
-  float dF = sd_woundFloorDepth(w, fP, cl.z);
+  float hw0 = sd_woundHalfW(w, fP, 0.0);
+  vec3 site = sd_wallSite(w, xy);
+  float dF = sd_woundFloorDepth(w, fP, sd_profileU(w, site, cl.z, hw0));
   if (dF < 0.0) return z;
   float zTop = s.zTop;
   float depth = sd_cavityDepth(w, fP);
@@ -89,7 +91,6 @@ float sda_surfaceZ(vec2 xy, ZoneF f, LayerStack s, out int cls) {
   float floorZ = zTop - dF;
   float granTopZ = zTop - (1.0 - ZF_WOUND_GRANULATION(f)) * depth;
   float bedZ = max(floorZ, min(zTop, granTopZ));
-  float hw0 = sd_woundHalfW(w, fP, 0.0);
   bool bridged = hw0 <= SD_EPI_BRIDGE_HALF_MM; // apposed: seam clot to the surface (core/wound.js, INT-open a)
   float clotTopZ = bedZ + (zTop - bedZ) * ZF_WOUND_CLOT(f) * (bridged ? 1.0 : 1.0 - 0.5 * ZF_WOUND_RETRACT(f));
   sda_gCavMm = depth;
@@ -101,7 +102,7 @@ float sda_surfaceZ(vec2 xy, ZoneF f, LayerStack s, out int cls) {
     cls = SD_FILL_CLOT;
   }
   bool dry = int(ZF_WOUND_PLANE(f) + 0.5) == 1;
-  if (sd_epithelialCover(xy, cl.z, hw0, w, f)) {
+  if (sd_epithelialCover(xy, cl.z / site.z, hw0, w, f)) {
     // apposed wound: the tongues meet at the surface across the cleft (core/wound.js epitheliumTop, INT-open a);
     // open moist wound: on the bed, where not under a higher clot
     if (!dry && bridged) {
@@ -203,7 +204,7 @@ float sda_bloodOutside(vec2 xy, float px) {
   ZoneF fP = sd_sampleZones(cl.xy);
   float bleed = ZF_WOUND_BLEED(fP);
   if (bleed <= 0.0) return 0.0;
-  float hw = sd_woundHalfW(w, fP, 0.0);
+  float hw = sd_woundHalfW(w, fP, 0.0) * sd_wallSite(w, xy).z;
   vec2 ab = w.b - w.a;
   float L = max(length(ab), 1e-6);
   float along = dot(xy - w.a, ab) / L;

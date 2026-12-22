@@ -11,8 +11,9 @@ import { CORE_CHUNKS } from './material.js'
 import { MOSAIC_GLSL } from './glsl/lattice.glsl.js'
 import { PATHOLOGY_GLSL } from './glsl/pathology.glsl.js'
 import * as lat from './lattice.js'
-import { CELL, CELL_NAMES, EVENTS, INVENTORY } from '../core/contract.js'
+import { CELL, CELL_NAMES, EVENTS, INVENTORY, WOUND_FILL } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
+import { woundFillAt } from '../core/wound.js'
 import { sampleTissue } from '../core/zones.js'
 import { layerStackF, layerFromStack } from '../core/layers.js'
 import { tissueToWorld } from '../core/tissue.js'
@@ -24,6 +25,7 @@ import { STRIDE, OFF } from './writer.js'
 import { setGlandCapsules } from './dermis-cells.js'
 import { createParticles } from './particles.js'
 import { createFilms } from './films.js'
+import { createFibrin } from './fibrin.js'
 import { visible } from './visibility.js'
 import { ulcered } from './pathology.js'
 
@@ -59,6 +61,7 @@ export function initMicro(ctx) {
   const streamer = createStreamer(ctx, { material, geometries, group })
   const particles = createParticles(ctx, { microTex, clockU })
   const films = createFilms(ctx)
+  createFibrin(ctx)
   M = { ctx, streamer, material, microTex, clockU, particles, films, group, clock: 0, anchorCache: new Map(), centres: new WeakMap() }
   // an (empty) pool exists from boot so the warm-up render compiles the shared cell program (§5.2 step 6). Tier 0
   // skips the L2 warm-up (no cells before the first zoom; §5.2 accepts one hitch there) to keep the SwiftShader boot short.
@@ -259,6 +262,12 @@ function computeWorld(kd, i) {
   if (!visible(d, o, f, s)) return null
   const mode = d[o + OFF.T + 3]
   const p = mode >= 20 && mode < 40 ? rowWorld(mode - 20, d[o + OFF.T + 2], f, s, x, y) : M.streamer.worldOf(kd, i, f)
+  const kind = d[o + OFF.D]
+  if (p && (kind === CELL.fibrin || (st.wound && (kind === CELL.collagen || kind === CELL.elastic || kind === CELL.oxytalan)))) {
+    const fill = woundFillAt(p[0], p[1], p[2], st)
+    if (kind === CELL.fibrin ? fill !== WOUND_FILL.CLOT :
+        (fill === WOUND_FILL.CAVITY || fill === WOUND_FILL.CLOT || fill === WOUND_FILL.CRUST)) return null
+  }
   if (p && p[2] > s.dej && ulcered(st, p[0], p[1])) return null // epidermis lost over an ulcerated tumour
   return p
 }

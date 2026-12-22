@@ -32,9 +32,11 @@ Cell labels reuse world coordinates and visibility results while the tissue stay
 
 ### Wounds and inflammation
 
-The close-up section follows a clot from wet blood and fibrin to a dry crust and a thin advancing layer of epidermis. Wound particles stay inside the specimen and below the crust. In dermatitis, fluid widens spaces between cells and pools into small blisters. The stained sections show a sample of rounded and lobed immune cell nuclei. Plaque capillaries bend at different intervals.
+In **Paper-cut-depth incision**, pause at **10 min** for a 100 µm view of red cells caught in the fibrin mesh. Turn on Glass to see the clot in depth. At **2 h**, the camera follows the margin into the inflamed dermis. Both cut directions use the same sequence.
 
-The cut profile and simulated cell densities remain approximations. The [model notes](research/SPEC-ERRATA.md#epidermis-wound-bed-and-inflammation-at-close-range) describe the references and the visual estimates. The in-app Details panel links to each scenario’s sources.
+Incisions and lacerations have independently curved walls. The renderer, labels and picker use the same wound shape as the edges close. The dermal section and 3D view share immune cell identities and recruitment thresholds. The folliculitis model fills the space around the hair as its canal widens.
+
+The [model notes](research/SPEC-ERRATA.md#wound-contours-immune-cell-placement-and-fibrin) distinguish measured anatomy from visual estimates. The in-app Details panel links to each scenario’s sources.
 
 ## Checking a build
 
@@ -43,6 +45,10 @@ From this directory, run the following commands with dependencies installed. Set
 ```sh
 npm run build
 node tools/check-organic.mjs
+node tools/check-wound-profiles.mjs
+node tools/check-immune-packing.mjs
+node tools/check-fibrin.mjs
+node tools/parity.mjs --gl
 node tools/check-fat-grid.mjs
 node tools/check-label-motion.mjs
 node tools/check-tissue-views.mjs dist tools/shots/tissue

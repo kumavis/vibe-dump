@@ -228,7 +228,7 @@ const T = {
     [0, 'A 0.35 mm cut: through capillary loops and the superficial vessel net, far above the deep plexus.'],
     [T.s8, 'Cut capillaries bead with blood within seconds.'],
     [T.m3, 'Platelets plug the capillaries; bleeding stops in minutes.'],
-    [T.m10, 'Fibrin threads knit a clot.'],
+    [T.m10, 'Fine strands of fibrin form a mesh that traps red blood cells.'],
     [T.h24, 'Edges and the cut follicle send keratinocytes under the scab.'],
     [T.h36, 'The two tongues meet: the surface is sealed in about a day and a half.'],
     [T.d5, 'Fibroblasts lay a first collagen bridge.'],

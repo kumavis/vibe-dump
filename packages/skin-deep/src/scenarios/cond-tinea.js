@@ -132,7 +132,7 @@ export default {
   caveats: [
     'The edge advance rate (2 mm a week) is an estimate; real rings vary from about 1 to 5 mm a week.',
     'Ringworm is a fungus, not a worm. Its hyphae stay in the dead stratum corneum and never reach living cells or vessels.',
-    'Neutrophils and lymphocytes are a representative subsample; on darker skin the ring looks brown or grey rather than pink.',
+    'Immune cell densities are estimates. On darker skin the ring can look brown or grey.',
   ],
 
   enter(ctx, variants) {

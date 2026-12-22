@@ -3,7 +3,7 @@
 // see exactly the same lesions:
 //   microvesicles (spongiotic, in the viable epidermis), Munro microabscesses (neutrophils in the SC), Kogoj
 //   spongiform pustules (upper SS), hyphae + spores (SC only), tumour nests (naevus / melanoma / SCC) with keratin
-//   pearls and pagetoid cells, inflammatory infiltrate dots (dermis), solar-elastosis clumps.
+//   pearls and pagetoid cells, inflammatory cells (dermis), solar-elastosis clumps.
 // Coverage colours live in the GLSL (palette-dependent); the JS side answers geometry questions (inside / centre /
 // segment) used by the bricks and the check script.
 
@@ -26,6 +26,7 @@ export const PATH = Object.freeze({
   MUNRO_DS: 0.6,
   KOGOJ_A: Math.sqrt(1 / 20), // design: 20 spongiform pustules /mm^2 at kogoj 1
   KOGOJ_R_UM: 18,
+  KOGOJ_N: 12,
   HYPHA_A: 0.04, // design: hyphal segments per 40 um cell of each SC layer boundary
   HYPHA_P: 0.35, // design: share of cells carrying a segment at microbes.hyphae = 1
   HYPHA_R_UM: 1.5, // 3 um hyphae (diseases §4.2.3 / SPEC §4.2.3 "hyphae (3 um)")
@@ -34,7 +35,7 @@ export const PATH = Object.freeze({
   NEST_A: 0.06, // design: nest-centre lattice
   NEST_R_UM: [18, 34], // design: nests of ~10-60 cells
   PAGETOID_A: 0.03,
-  INFIL_A: Math.cbrt(1 / CELL_MAX.lymph), // infiltrate lattice at the lymphocyte CELL_MAX density
+  INFIL_A: Math.cbrt(0.65 / Object.values(CELL_MAX).reduce((a, b) => a + b)), // reserve extra sites for perivascular enrichment
   INFIL_MAX_DEPTH_MM: 0.6, // perivascular band: papillary + upper reticular (superficial plexus 0.24)
   PEARL_MIN_R_UM: 24,
 })
@@ -166,9 +167,6 @@ export function nestAt(kind, f, c, i, j, k) {
   return { x, y, d, r, pearl, id: (g[2] >>> 8) * U24 }
 }
 export const nestCellKind = (kind) => (kind === 'scc' ? 'atypicalKeratinocyte' : kind === 'melanoma' ? 'melanomaCell' : 'naevusCell')
-
-// ---- infiltrate (section dots; the 3D cells come from immune-cells.js lattices) ----
-export const infiltrateProb = (sum) => Math.min(1, sum)
 
 /** Layers in which each pathology process may exist (positional rules, WP4 acceptance 3). */
 export const PATH_LAYERS = Object.freeze({

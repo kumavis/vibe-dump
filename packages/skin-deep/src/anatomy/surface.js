@@ -79,9 +79,10 @@ const surfaceVsBody = () => /* glsl */ `
   float sdaL = max(length(sdaD), 1e-6);
   sdaD /= sdaL;
   vec2 sdaPp = vec2(sdaD.y, -sdaD.x); // (local x, local y) -> (sdaPp, sdaD) keeps the plane's +z winding
-  vec2 sdaCl = sdaWd.a + sdaD * (position.y + 0.5) * sdaL;
+  vec2 sdaCl = clamp(sdaWd.a + sdaD * (position.y + 0.5) * sdaL, vec2(-5.0), vec2(5.0));
   float sdaHw = max(sd_woundHalfW(sdaWd, sd_sampleZones(sdaCl), 0.0), 1e-4);
   float sdaT = position.x * 2.0 * (1.0 + SDA_RIM_FRAC);
+  sdaHw *= sd_wallSite(sdaWd, sdaCl + sdaPp * sign(sdaT)).z;
   float sdaUu = abs(sdaT) <= 1.0 ? sdaHw * (sdaWd.profile == 0 ? sdaT : sin(sdaT * 1.5707963)) : sign(sdaT) * (sdaHw + (abs(sdaT) - 1.0) / SDA_RIM_FRAC * SDA_RIM_MM);
   sdaXY = clamp(sdaCl + sdaPp * sdaUu, vec2(-5.0), vec2(5.0));
   }
@@ -171,7 +172,7 @@ const SURFACE_FS_COLOR = /* glsl */ `
     vec2 sdaAB = sdaWd.b - sdaWd.a;
     float sdaTt = dot(xy - sdaWd.a, sdaAB) / max(dot(sdaAB, sdaAB), 1e-9);
     bool sdaInSeg = sdaTt > 0.0 && sdaTt < 1.0 && vSdaWoundHw > 1e-4;
-    if (sdaInSeg && sdaC.z < vSdaWoundHw + 0.8 * SDA_RIM_MM) discard;
+    if (sdaInSeg && sdaC.z < vSdaWoundHw * sd_wallSite(sdaWd, xy).z + 0.8 * SDA_RIM_MM) discard;
     sdaBeyondCavity = sdaInSeg;
   }
   }
@@ -357,11 +358,14 @@ const SURFACE_FS_COLOR = /* glsl */ `
     // recess above the clot. Geometric triangle normals facet wet reflections.
     if ((sdaWall || sdaCls == SD_FILL_CLOT) && sdaWg.profile < 2) {
       vec3 c = sd_woundClosest(xy, sdaWg);
-      float hw = max(0.0001, sd_woundHalfW(sdaWg, sdaF, 0.0));
-      float q = min(0.99999, c.z / hw);
+      vec3 site = sd_wallSite(sdaWg, xy);
+      float hw = max(0.0001, site.z * sd_woundHalfW(sdaWg, sdaF, 0.0));
+      vec2 radial = sdaWg.cut ? sd_radial(c.z / hw, site) : vec2(c.z / hw, 1.0);
+      float q = min(0.99999, radial.x);
       float slope = sdaWg.profile == 1 ? q * recess / (1.0 - q * q) : recess / (1.0 - q);
+      if (sdaWg.deepCut) slope = 4.0 * q * q * q * recess / (1.0 - q * q * q * q);
       if (recess + sda_gClotMm <= (1.0 - ZF_WOUND_GRANULATION(sdaF)) * sda_gCavMm - 1e-5 || ZF_WOUND_GRANULATION(sdaF) == 0.0)
-        sdaGeoN = normalize(vec3((c.xy - xy) * slope / max(c.z, 0.00001), hw));
+        sdaGeoN = normalize(vec3((c.xy - xy) * radial.y * slope / max(c.z, 0.00001), hw));
     }
     float deep = smoothstep(0.15, 0.65, sdaWg.depth);
     float shade = deep * (1.0 - exp(-1.7 * recess));
@@ -377,7 +381,7 @@ const SURFACE_FS_COLOR = /* glsl */ `
       // A thin new film still shows red clot. The drying surface becomes a
       // broken, matte brown layer, thinnest at the margins of the wound.
       scab = smoothstep(0.5, 8.0, ZF_WOUND_CRUST_UM(sdaF) * ZF_WOUND_CRUST(sdaF));
-      float edgeMm = sd_woundHalfW(sdaWg, sdaF, 0.0) - sd_woundClosest(xy, sdaWg).z;
+      float edgeMm = sd_wallSite(sdaWg, xy).z * sd_woundHalfW(sdaWg, sdaF, 0.0) - sd_woundClosest(xy, sdaWg).z;
       float edge = 1.0 - smoothstep(0.0, 0.019, edgeMm + 0.009 * fine.z + 0.005 * speck.y);
       float grain = 0.73 * fine.z + 0.51 * speck.x + 0.34 * folds.y;
       float split = 1.0 - smoothstep(0.01, 0.11, abs(fine.y + 0.23 * speck.z));

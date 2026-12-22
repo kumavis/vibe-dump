@@ -123,7 +123,7 @@ function keyframes(variants) {
   ]
 }
 
-const SOURCES = ['lewis1927', 'winter1962', 'hinman1963', 'martin1997']
+const SOURCES = ['lewis1927', 'winter1962', 'hinman1963', 'martin1997', 'weisel2005']
 const LIVE = new WeakMap()
 
 export default {
@@ -146,7 +146,7 @@ export default {
   caveats: [
     'Triple-response timings are classic observations (Lewis 1927); flare size varies between people.',
     'Healing speeds are estimates; the moist advantage comes partly from pig data (Winter 1962).',
-    'Cells shown in the wound are representative subsamples at true size.',
+    'The positions of cells in the scratch are illustrative.',
   ],
   enter(ctx, variants) {
     const coord = PATH_COORD

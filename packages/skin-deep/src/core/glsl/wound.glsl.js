@@ -2,7 +2,7 @@
 // (`float sd_woundCavity(vec3 p, ZoneF fPath)`, `int sd_woundFill(vec3 p, ZoneF f)`). fPath = fields at the
 // closest point on the wound path: `sd_woundPathFields(p.xy)`.
 
-import { WOUND_FILL, WOUND_PROFILE_NAMES } from '../contract.js'
+import { WOUND_FILL, WOUND_PROFILE_NAMES, WOUND_KIND_NAMES } from '../contract.js'
 import { ROW5 } from '../pack.js'
 import { EPITHELIUM_SHEET_MM, MIN_CAVITY_MM, EPI_BRIDGE_HALF_MM, SCAR_COLLAGEN } from '../wound.js'
 import { glf } from './hash.glsl.js'
@@ -23,7 +23,7 @@ export const WOUND_GLSL = /* glsl */ `
 #define SD_MIN_CAVITY_MM ${glf(MIN_CAVITY_MM)}
 #define SD_EPI_BRIDGE_HALF_MM ${glf(EPI_BRIDGE_HALF_MM)}
 
-struct SdWound { vec2 a; vec2 b; float depth; float width; float gape; int profile; bool present; };
+struct SdWound { vec2 a; vec2 b; float depth; float width; float gape; int profile; bool present; bool cut; bool deepCut; };
 
 SdWound sd_wound() {
   SdWound w;
@@ -37,7 +37,40 @@ SdWound sd_wound() {
   w.gape = tb.z;
   w.profile = int(tb.w + 0.5);
   w.present = tc.y > 0.5;
+  w.deepCut = int(tc.x + 0.5) == ${WOUND_KIND_NAMES.indexOf('laceration')};
+  w.cut = w.deepCut || int(tc.x + 0.5) == ${WOUND_KIND_NAMES.indexOf('incision')};
   return w;
+}
+
+// Same corrected parabolas as wallWave. No device-dependent trig.
+vec3 sd_wallWave(vec3 phase) {
+  vec3 t = 2.0 * fract(phase * 0.15915494309 + 0.5) - 1.0;
+  vec3 b = 4.0 * t * (1.0 - abs(t));
+  return b * (0.775 + 0.225 * abs(b));
+}
+// Longitudinal station, side and local half-width multiplier (wound.js wallSite).
+vec3 sd_wallSite(SdWound w, vec2 xy) {
+  if (!w.cut) return vec3(0.0, 0.0, 1.0);
+  vec2 d = w.b - w.a;
+  float a = dot(xy - w.a, d) / max(length(d), 1e-6);
+  float side = sign(dot(xy - w.a, vec2(-d.y, d.x)));
+  vec2 waves = sd_wallWave(vec3(3.1, 11.7, 0.0) * a).xy;
+  return vec3(a, side, 1.0 + side * dot(vec2(0.036, 0.014), waves));
+}
+// Fractional radius in the reference profile and its first derivative.
+vec2 sd_radial(float q, vec3 site) {
+  vec3 k = vec3(0.36, 0.055, 0.012) * sd_wallWave(site.x * vec3(2.1, 3.7, 8.9) + site.y * vec3(1.75, 2.9, 2.4) - vec3(0.85, 0.0, 0.0));
+  vec2 freq = vec2(1.0, 3.0);
+  vec2 t = 2.0 * fract(freq * q + 0.5) - 1.0;
+  vec2 b = 4.0 * t * (1.0 - abs(t));
+  vec2 wave = b * (0.775 + 0.225 * abs(b));
+  vec2 slope = 8.0 * freq * (1.0 - 2.0 * abs(t)) * (0.775 + 0.45 * abs(b));
+  return vec2(q + dot(k, vec3(q * (1.0 - q), wave)),
+              1.0 + dot(k, vec3(1.0 - 2.0 * q, slope)));
+}
+float sd_profileU(SdWound w, vec3 site, float u, float hw0) {
+  float local = u / site.z;
+  return w.cut && local < hw0 ? hw0 * sd_radial(local / hw0, site).x : local;
 }
 
 // closest point on the path: (cx, cy, u = lateral distance)
@@ -65,13 +98,14 @@ float sd_woundHalfW(SdWound w, ZoneF fPath, float d) {
   float gape = ZF_WOUND_GAPE(fPath) * w.gape;
   float depth = sd_cavityDepth(w, fPath);
   if (!(depth > SD_MIN_CAVITY_MM)) return 0.0;
-  return 0.5 * (w.width + gape) * (1.0 - ZF_WOUND_CONTRACTION(fPath)) * sd_profileShape(w.profile, d / depth);
+  return 0.5 * (w.width + gape) * (1.0 - ZF_WOUND_CONTRACTION(fPath)) * (w.deepCut ? sqrt(sqrt(clamp(1.0 - d / depth, 0.0, 1.0))) : sd_profileShape(w.profile, d / depth));
 }
 float sd_woundFloorDepth(SdWound w, ZoneF fPath, float u) {
   float hw0 = sd_woundHalfW(w, fPath, 0.0);
   if (!(u < hw0)) return -1.0;
   float depth = sd_cavityDepth(w, fPath);
   float q = u / hw0;
+  if (w.deepCut) return depth * (1.0 - q * q * q * q);
   if (w.profile == ${WOUND_PROFILE_NAMES.indexOf('V')}) return depth * (1.0 - q);
   if (w.profile == ${WOUND_PROFILE_NAMES.indexOf('U')}) return depth * sqrt(max(0.0, 1.0 - q * q));
   return depth;
@@ -86,7 +120,8 @@ float sd_woundCavityTop(vec3 p, float zTop, ZoneF fPath) {
   float depth = sd_cavityDepth(w, fPath);
   if (!(depth > SD_MIN_CAVITY_MM)) return max(max(u, -d), d);
   float hw = sd_woundHalfW(w, fPath, clamp(d, 0.0, depth));
-  return max(max(u - hw, -d), d - depth);
+  float refU = sd_profileU(w, sd_wallSite(w, p.xy), u, sd_woundHalfW(w, fPath, 0.0));
+  return max(max(refU - hw, -d), d - depth);
 }
 float sd_woundCavity(vec3 p, ZoneF fPath) {
   SdWound w = sd_wound();
@@ -103,7 +138,7 @@ bool sd_epithelialCover(vec2 xy, float u, float hw0, SdWound w, ZoneF f) {
       vec2 q = i < 30 ? texelFetch(uLayoutTex, ivec2(i, 0), 0).xy : texelFetch(uLayoutTex, ivec2(i - 30, 1), 0).xy;
       vec2 dq = q - xy;
       if (dot(dq, dq) >= r * r) continue;
-      if (sd_woundClosest(q, w).z < hw0) return true;
+      if (sd_woundClosest(q, w).z < hw0 * sd_wallSite(w, q).z) return true;
     }
   }
   return false;
@@ -138,7 +173,8 @@ int sd_woundFill(vec3 p, ZoneF f) {
   ZoneF fPath = sd_sampleZones(cl.xy);
   float u = cl.z;
   float hw0 = sd_woundHalfW(w, fPath, 0.0);
-  float dF = sd_woundFloorDepth(w, fPath, u);
+  vec3 site = sd_wallSite(w, p.xy);
+  float dF = sd_woundFloorDepth(w, fPath, sd_profileU(w, site, u, hw0));
   if (dF < 0.0) return SD_FILL_NONE;
   LayerStack s = sd_layers(p.xy, f);
   float zTop = s.zTop;
@@ -154,9 +190,9 @@ int sd_woundFill(vec3 p, ZoneF f) {
   float z = p.z;
   if (z > zTop) return SD_FILL_NONE;
   if (z >= crustBotZ && crustBotZ < zTop) return SD_FILL_CRUST;
-  if (sd_epithelialCover(p.xy, u, hw0, w, f)) {
+  if (sd_epithelialCover(p.xy, u / site.z, hw0, w, f)) {
     float top = sd_woundEpiTop(scar, dry, bridged, zTop, bedZ, crustBotZ, loss);
-    if (z <= top && z >= top - sd_epiThickness(bridged, u, hw0, f)) return SD_FILL_EPITHELIUM;
+    if (z <= top && z >= top - sd_epiThickness(bridged, u, hw0 * site.z, f)) return SD_FILL_EPITHELIUM;
   }
   if (loss > 0.0 && !scar && z <= bedZ && z >= bedZ - loss) return SD_FILL_DESICCATED;
   if (z >= floorZ) {

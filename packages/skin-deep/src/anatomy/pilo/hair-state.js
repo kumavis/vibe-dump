@@ -11,7 +11,7 @@
 import { val, DERIVED } from '../../data/anatomy.js'
 import { sampleTissue, zoneWeight } from '../../core/zones.js'
 import { follicleApm, PAPULE_RADIUS_MM, PAPULE_HEIGHT_UM } from '../../core/tissue.js'
-import { closestOnPath, halfWidth } from '../../core/wound.js'
+import { closestOnPath, halfWidth, wallSite } from '../../core/wound.js'
 import { pulse } from '../../core/timeline-math.js'
 import { domeProfile } from '../../core/rng.js'
 import { layerStackF, deepBoundaries } from '../../core/layers.js'
@@ -105,7 +105,7 @@ export function follicleStates(state, layout, out = null) {
     let present = t.hair.present >= 0.5
     if (present && state.wound?.kind === 'laceration') {
       const { cx, cy, u } = closestOnPath(f.orifice[0], f.orifice[1], state.wound)
-      present = u >= halfWidth(state.wound, sampleTissue(state, cx, cy), 0)
+      present = u >= halfWidth(state.wound, sampleTissue(state, cx, cy), 0, wallSite(state.wound, ...f.orifice))
     }
     o.present[i] = present ? 1 : 0
     o.apm[i] = present ? Math.min(1, Math.max(0, t.hair.apm)) : 0

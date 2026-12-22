@@ -14,7 +14,7 @@
 //   widthMm, gapeMm, profileIndex); 10 wound (kindIndex, present, 0, 0); 11 reserved; 12 settings
 //   (hypodermisMm, paletteIndex, glass, showRare); 13 microtome (axisIndex, pos, enabled, 0);
 //   14-21 per-follicle goosebump amplitude (follicle i -> texel 14 + (i >> 2), channel i & 3; SPEC-ERRATA
-//   WP1a-2); 22-23 reserved.
+//   WP1a-2); 22 reserved, 23-27 per-zone lymphocytes, macrophages, melanophages.
 // uLayoutTex: row 0 follicle orifices, row 1 eccrine pores, row 2 follicle axes.
 // Rows 3 onward store the deep interface displacements in specimen coordinates.
 
@@ -30,7 +30,7 @@ export const ZONEF_FLOATS = ZONEF_SLOTS * 4
 export const MASK_TEXEL = 20
 export const META_TEXEL = 22
 export const SPOTS_MAX = 8
-export const ROW5 = Object.freeze({ SPOTS: 0, WOUND_A: 8, WOUND_B: 9, WOUND_C: 10, SETTINGS: 12, MICROTOME: 13, FOLLICLE_BUMP: 14 })
+export const ROW5 = Object.freeze({ SPOTS: 0, WOUND_A: 8, WOUND_B: 9, WOUND_C: 10, SETTINGS: 12, MICROTOME: 13, FOLLICLE_BUMP: 14, INFILTRATE: 23 })
 export const LAYOUT_TEX_W = GRID
 export const LAYOUT_TEX_H = 3 + GRID
 
@@ -194,6 +194,8 @@ export function packStateCore(state, out = new Float32Array(STATE_TEX_FLOATS), f
       const b = rowBase(r, slotTexel(s))
       for (let c = 0; c < 4; c++) out[b + c] = tmp[s * 4 + c]
     }
+    const inf = z.fields.dermis.infiltrate
+    out.set([inf.lymph, inf.macro, inf.melanophage], rowBase(5, ROW5.INFILTRATE + r))
     const m = packMask(z.mask)
     const mb = rowBase(r, MASK_TEXEL)
     for (let c = 0; c < 8; c++) out[mb + c] = m[c]

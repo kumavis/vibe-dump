@@ -33,7 +33,7 @@ const ok = (c, name, detail = '') => {
 }
 const near = (a, b, tol) => Math.abs(a - b) <= tol
 
-const { CELL, CELL_NAMES, LAYER, FIELDS, PARTICLE_NAMES } = await import(src('core/contract.js'))
+const { CELL, CELL_NAMES, CELL_MAX, LAYER, FIELDS, PARTICLE_NAMES } = await import(src('core/contract.js'))
 const { baselineState, finalizeState, cloneState } = await import(src('core/state.js'))
 const { sampleTissue } = await import(src('core/zones.js'))
 const { layerStackF, layerFromStack } = await import(src('core/layers.js'))
@@ -278,7 +278,30 @@ function forInstances(state, bricks, fn) {
   ok(lcN > 0 && lcBad === 0, 'Langerhans cells only in spinous rows 0-2 (2-4 cells above the BM, never basal)', `${lcN} cells`)
   ok(melN > 0 && melBad === 0, 'melanocytes (and Merkel cells) on the basement membrane (SB)', `${melN}`)
   ok(vascN > 0 && vascBad === 0, 'no RBC / endothelial / pericyte instance above the DEJ', `${vascN} vascular instances`)
-  // Compare the union of slab-owned lymphocytes to the shared absolute-depth
+  // Integrate the local upper dermal volume rather than treating it as
+  // a flat 600 um slab (that limit is measured from the surface).
+  const { INFIL_CDF, recruitRank, forEachInfiltrate } = await import(src('micro/immune-cells.js'))
+  const { nearestPapilla } = await import(src('core/relief.js'))
+  const rect = { x0: -2, x1: 2, y0: -2, y1: 2 }
+  let volume = 0
+  for (let i = 0; i < 120; i++) for (let j = 0; j < 120; j++) {
+    const x = i / 30 - 2, y = j / 30 - 2
+    const s = layerStackF(x, y, sampleTissue(base, x, y), base)
+    volume += (PATH.INFIL_MAX_DEPTH_MM - s.zTop + s.dermTop) / 900
+  }
+  const max = Object.values(CELL_MAX)
+  const peak = max.map(() => 0), half = max.map(() => 0)
+  forEachInfiltrate(rect, base, max.map(() => 1), ({ idx, rank }) => {
+    peak[idx]++
+    if (rank < 0.5) half[idx]++
+  })
+  const perMm3 = peak.map(n => Math.round(n / volume))
+  ok(max.every((target, i) => Math.abs(perMm3[i] / target - 1) < 0.04 &&
+    Math.abs(half[i] / peak[i] - 0.5) < 0.025), 'five infiltrate lineages at peak and half recruitment', perMm3.join(', '))
+  const cuff = { hasLoop: true, dist: 0.031 }
+  ok(recruitRank(0.75, cuff, 0.14) < 1 && recruitRank(0.75, { ...cuff, hasLoop: false }, 0.14) > 1,
+    'loop occupancy affects recruitment even at peak')
+  // Compare all five slab-owned populations to the shared absolute-depth
   // lattice, and check the rendered cutoff for every infiltrate cell kind.
   for (const elevationUm of [0, 430, 800]) {
     const inflamed = cloneState(base)
@@ -292,16 +315,25 @@ function forInstances(state, bricks, fn) {
     const A = PATH.INFIL_A
     const limit = PATH.INFIL_MAX_DEPTH_MM
     const expected = new Set()
-    lat.forEachSite3({ a: A }, { seed: PATH_SEEDS.INFIL }, x0, y0, x1, y1, 0, limit / A, (candidate) => {
-      const { x, y, w, id } = candidate
-      const stack = layerStackF(x, y, sampleTissue(state, x, y), state)
-      const z = stack.zTop - w * A
-      const layer = layerFromStack(z, stack)
-      if (layer !== LAYER.PAPILLARY && layer !== LAYER.RETICULAR) return
-      const [top, bottom] = layerSpan(layer, stack)
-      const sv = Math.min(0.98, Math.max(0.02, (top - z) / (top - bottom)))
-      if (stack.zTop - (top + (bottom - top) * sv) < limit) expected.add(id)
-    })
+    const L = { a: A }, seed = { seed: PATH_SEEDS.INFIL }
+    // Independent section lookup: staggered columns, then nearest depth rows.
+    const ic = Math.round((0.4 * (x0 + x1) + 0.3 * (y0 + y1)) / A)
+    const jc = Math.round((0.4 * (y0 + y1) - 0.3 * (x0 + x1)) / A)
+    for (let i = ic - 5; i <= ic + 5; i++) {
+      for (let j = jc - 5; j <= jc + 5; j++) {
+        for (let k = 0; k < limit / A; k++) {
+          const c = lat.site3(L, seed, i, j, (k & 1) - 2)
+          const x = 0.8 * c.x - 0.6 * c.y, y = 0.6 * c.x + 0.8 * c.y
+          const { w, id, u1, u2 } = lat.site3(L, seed, i, j, k)
+          if (x < x0 || x >= x1 || y < y0 || y >= y1 || w * A >= limit) continue
+          const stack = layerStackF(x, y, sampleTissue(state, x, y), state)
+          const layer = layerFromStack(stack.zTop - w * A, stack)
+          if (layer !== LAYER.PAPILLARY && layer !== LAYER.RETICULAR) continue
+          if (recruitRank(u1, nearestPapilla(x, y), w * A) >= 1) continue
+          expected.add([INFIL_CDF.findIndex(t => u2 < t), id].join('/'))
+        }
+      }
+    }
     let duplicates = 0
     let outside = 0
     let count = 0
@@ -314,10 +346,10 @@ function forInstances(state, bricks, fn) {
         const sv = d[o + OFF.T + 2]
         const w = worldOf(d, o, state)
         const [top, bottom] = layerSpan(sl.layer, w.s)
-        const depth = w.s.zTop - (top + (bottom - top) * Math.min(0.98, Math.max(0.02, sv)))
+        const depth = d[o + OFF.T2 + 2]
+        if (Math.abs(w.s.zTop - (top + (bottom - top) * sv) - depth) > 1e-5) outside++
         if (w.layers[0] !== sl.layer || sv < sl.s0 - 1e-7 || sv >= sl.s1 + 1e-7 || depth >= limit + 1e-7) outside++
-        if (kind !== 'lymphocyte') return
-        const id = d[o + OFF.E + 1]
+        const id = [rule - RULE.INFILTRATE, d[o + OFF.E + 1]].join('/')
         if (seen.has(id)) duplicates++
         seen.add(id)
       })
@@ -325,7 +357,7 @@ function forInstances(state, bricks, fn) {
     ok(duplicates === 0 && outside === 0 && seen.size === expected.size && [...seen].every(id => expected.has(id)) &&
       (elevationUm === 800 ? count === 0 : count > 0),
     `infiltrates respect local dermal depth and slab ownership at ${elevationUm} um elevation`,
-    `${seen.size}/${expected.size} lymphocytes, ${count} infiltrates, ${outside} outside, ${duplicates} duplicate`)
+    `${seen.size}/${expected.size} matches, ${count} infiltrates, ${outside} outside, ${duplicates} duplicate`)
   }
   // Merkel cells: touch dome only, ~30
   const td = getLayout().touchDome

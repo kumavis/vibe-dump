@@ -698,7 +698,8 @@ section('wound SDF and fill')
       if (c1 < 0) inside++
       if (fill === WOUND_FILL.CAVITY && !(c1 <= 1e-12)) agree = false
     }
-    ok(worst <= 1e-9, `${name}: cavity symmetric about the path`, worst.toExponential(2))
+    const cut = w.kind === 'laceration' || w.kind === 'incision'
+    ok(cut ? worst > 1e-4 : worst <= 1e-9, `${name}: ${cut ? 'independent cut walls' : 'symmetric abrasion'}`, worst.toExponential(2))
     ok(inside > 0, `${name}: cavity has interior points`)
     ok(agree, `${name}: CAVITY fill only inside the SDF`)
   }

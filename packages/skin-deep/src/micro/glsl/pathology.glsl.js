@@ -5,13 +5,14 @@
 // Contents: supranuclear melanin caps and melanosome clusters (basal + lower spinous), melanocyte granules, CPD
 // marks in nuclei (symbolic), sunburn cells, spongiosis fluid, microvesicles, Kogoj pustules, Munro microabscesses,
 // hyphae + spores (SC only), tumour nests / keratin pearls / pagetoid cells, perivascular infiltrate, solar-elastosis
-// clumps below the grenz zone, wound clot (RBC + fibrin). Also `vec4 sdm_mosaicShade(vec4 mosaic, int layer)`:
+// clumps below the grenz zone. Also `vec4 sdm_mosaicShade(vec4 mosaic, int layer)`:
 // optional membrane + nucleus colours for a mosaic result (used by WP4's own preview; WP2 may use it).
 
 import { ZONEF_MACROS, MASK_TEXEL, META_TEXEL, ROW5, slotTexel, PACK } from '../../core/pack.js'
 import { glf, glu } from '../../core/glsl/hash.glsl.js'
 import { val } from '../../data/anatomy.js'
-import { CELL_MAX } from '../../core/contract.js'
+import { INFIL_CDF } from '../immune-cells.js'
+import { PAPILLA } from '../../core/relief.js'
 import { PATH, PATH_SEEDS } from '../pathology.js'
 import { DERMIS_CONST as D } from '../dermis-cells.js'
 import { gl, glHe, v3, lin, linHe, mixc, alphaOf } from '../colors.js'
@@ -68,17 +69,36 @@ float sdm_granules(vec3 dUm, float P, float prob, uint salt, float aa, float mea
   float g = on * (1.0 - smoothstep(rad - aa, rad + aa, r));
   return mix(g, mean, smoothstep(0.25 * P, 0.6 * P, aa));
 }
-// neutrophil cluster look (Munro / Kogoj / pustule): pale cells with lobed nuclei
-vec4 sdm_neutroCluster(vec3 dUm, vec3 axes, bool he, float aa) {
-  float q = length(dUm / axes);
-  if (q > 1.0) return vec4(0.0);
-  vec4 acc = vec4(0.0);
-  acc = sdm_over(acc, he ? ${glHe('cytoplasm')} : ${gl('neutrophilLiving')}, 0.75 * (1.0 - smoothstep(0.85, 1.0, q)));
-  vec3 cell = floor(dUm / 3.5);
-  vec3 lc = (cell + 0.5) * 3.5 + (vec3(sdm_h01(cell, 11u), sdm_h01(cell, 12u), sdm_h01(cell, 13u)) - 0.5) * 1.5;
-  float lobe = 1.0 - smoothstep(1.3 - aa, 1.3 + aa, length(dUm - lc)); // segmented (multilobed) nuclei
-  acc = sdm_over(acc, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.6, (he ? 0.9 : 0.8) * lobe);
-  return acc;
+// Profile of one neutrophil, with three connected lobes in a pale cell.
+vec4 sdm_neutrophil(vec3 e, float phase, bool he, float aa) {
+  float r = length(e);
+  float body = 1.0 - smoothstep(5.4 - aa, 6.0 + aa, r);
+  vec3 cyto = he ? ${glHe('cytoplasm')} : ${gl('neutrophilLiving')};
+  float a = 6.2831853 * phase;
+  vec2 d = vec2(cos(a),sin(a));
+  vec2 q = vec2(dot(e.xy,d),dot(e.xy,vec2(-d.y,d.x)));
+  float l = min(length(q - vec2(0.0,1.75)),length(vec2(abs(q.x),q.y) - vec2(2.22,-1.0)));
+  float nuc = 1.0 - smoothstep(1.35 - aa, 1.94 + aa, length(vec2(l,e.z * 0.85)));
+  vec3 col = mix(cyto * (1.07 - 0.036 * r), he ? ${glHe('nuclei')} : ${gl('cellNucleus')}, 0.91 * nuc);
+  return vec4(col,1.0) * (body * (he ? 0.96 : 0.72));
+}
+
+// Same local spiral as clusterMember in immune-cells.js. Only visit the
+// members of clusters whose bounding cylinders touch the cut.
+vec4 sdm_neutroCluster(vec3 dUm, float radius, int count, float phase, float spread, bool he, float aa) {
+  if (length(dUm.xy) > radius + 6.0 + aa || abs(dUm.z) > 0.5 * spread + 6.0 + aa) return vec4(0.0);
+  vec3 best = vec3(20.0);
+  float orient = 0.0;
+  for (int i = 0; i < count; i++) {
+    float t = float(i);
+    float a = phase * 6.2831853 + t * 2.39996323;
+    float r = radius * sqrt((t + 0.35) / float(count));
+    float u = fract(phase + t * 0.381966);
+    vec3 e = dUm - vec3(r * vec2(cos(a),sin(a)), (0.5 - u) * spread);
+    e.z *= 1.25;
+    if (dot(e,e) < dot(best,best)) { best = e; orient = u; }
+  }
+  return sdm_neutrophil(best, orient, he, aa);
 }
 
 float sdm_segDist3(vec3 p, vec3 a, vec3 b) {
@@ -537,7 +557,7 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
           vec2 cc; vec3 u;
           sdm_cand2(${glu(PATH_SEEDS.KOGOJ)}, ${glf(PATH.KOGOJ_A)}, i0 + di, j0 + dj, cc, u);
           if (u.x >= kg) continue;
-          vec4 nc = sdm_neutroCluster(vec3(p.xy - cc, p.z - zc) * 1000.0, vec3(${glf(PATH.KOGOJ_R_UM)}, ${glf(PATH.KOGOJ_R_UM)}, ${glf(PATH.KOGOJ_R_UM * 0.6)}), he, aa);
+          vec4 nc = sdm_neutroCluster(vec3(p.xy - cc, p.z - zc) * 1000.0, ${glf(PATH.KOGOJ_R_UM)}, ${PATH.KOGOJ_N}, u.z, 250.0 * (s.sgBot - s.sbTop), he, aa);
           acc = nc + acc * (1.0 - nc.a);
         }
     }
@@ -558,6 +578,30 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
     int n = sdm_rowCount(SD_LAYER_SC, f);
     float bend = sdm_rowBend(SD_LAYER_SC, n, p.xy);
     float rowDepth = sdm_unbendRow(clamp((s.zTop - p.z) / max(T, 1e-7), 0.0, 1.0), bend) * float(n);
+    // Beneath the intact roof of the folliculitis dome the fluid occupies
+    // the extra thickness. Resolve packed cells only within the collection.
+    if (ZF_FOLLICLE_HALO(f) > 0.0 && mmPerPx < 0.003) {
+      float roof = s.zTop - ZF_SC_THICKNESS_UM(f) * 0.001;
+      float A = 0.0128;
+      if (p.z < roof && roof - s.scBot > A) {
+        vec3 pos = vec3(p.xy, p.z - s.scBot);
+        ivec3 base = ivec3(floor(pos / A - 0.5));
+        vec3 best = vec3(20.0);
+        float orient = 0.0;
+        for (int j = 0; j < 8; j++) {
+          ivec3 ijk = base + ivec3(j & 1, (j >> 1) & 1, j >> 2);
+          vec3 c, u;
+          sdm_site3(A, 0xC535u, ijk.x, ijk.y, ijk.z, c, u);
+          c.z *= A;
+          if (c.z < 0.004 || c.z > roof - s.scBot - 0.004) continue;
+          vec3 e = (pos - c) * 1000.0;
+          if (dot(e,e) < dot(best,best)) { best = e; orient = u.z; }
+        }
+        vec4 cell = sdm_neutrophil(best, orient, he, aa);
+        vec3 fluid = he ? ${glHe('cytoplasm')} : ${gl('pus')};
+        return vec4(fluid * (1.0 - cell.a) + cell.rgb,1.0) * (0.85 * smoothstep(4.0, 9.0, 0.012 / mmPerPx));
+      }
+    }
     // lipid mortar between corneocyte layers (ochre lamellae), patchy as sc.lipidIntegrity falls
     if (T > 0.0 && T / float(n) / mmPerPx > 2.0) {
       float rb = fract(rowDepth);
@@ -591,7 +635,6 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
     // parakeratotic scale (depth share 0.25-0.85 per candidate: the JS twin's cluster depth)
     float mp = min(1.0, ${M['epi.neutroSC']}(f) * ${glf(PATH.MUNRO_A * PATH.MUNRO_A)});
     if (mp > 0.0) {
-      float rz = min(8.0, 150.0 * T);
       int i0 = int(floor(p.x / ${glf(PATH.MUNRO_A)}));
       int j0 = int(floor(p.y / ${glf(PATH.MUNRO_A)}));
       for (int dj = -1; dj <= 1; dj++)
@@ -600,7 +643,7 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
           sdm_cand2(${glu(PATH_SEEDS.MUNRO)}, ${glf(PATH.MUNRO_A)}, i0 + di, j0 + dj, cc, u);
           if (u.x >= mp) continue;
           float zc = s.zTop - (${glf(PATH.MUNRO_S0)} + ${glf(PATH.MUNRO_DS)} * u.y) * T;
-          vec4 nc = sdm_neutroCluster(vec3(p.xy - cc, p.z - zc) * 1000.0, vec3(${glf(PATH.MUNRO_R_UM)}, ${glf(PATH.MUNRO_R_UM)}, rz), he, aa);
+          vec4 nc = sdm_neutroCluster(vec3(p.xy - cc, p.z - zc) * 1000.0, ${glf(PATH.MUNRO_R_UM)}, ${PATH.MUNRO_N}, u.z, 100.0 * T, he, aa);
           acc = nc + acc * (1.0 - nc.a);
         }
     }
@@ -907,60 +950,93 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
 
   // ---------------- dermis: infiltrate, elastosis ----------------
   if ((layer == SD_LAYER_PAPILLARY || layer == SD_LAYER_RETICULAR) && !tumourSheet) {
-    float depth = s.zTop - p.z;
-    float total = ${M['@infiltrateSum']}(f);
-    float ip = min(1.0, total);
-    if (ip > 0.0 && cellVis > 0.0 && depth < ${glf(PATH.INFIL_MAX_DEPTH_MM)}) {
-      // Representative section sample. Weight granulocytes by their cell
-      // densities, leaving the rest of the aggregate as mononuclear profiles.
-      float eos = ${M['dermis.infiltrate.eos']}(f);
-      float neut = ${M['dermis.infiltrate.neut']}(f);
-      float mono = max(0.0, total - eos - neut);
-      eos *= ${glf(CELL_MAX.eos / CELL_MAX.lymph)};
-      neut *= ${glf(CELL_MAX.neut / CELL_MAX.lymph)};
+    // Each column has its own local surface. Cull laterally before evaluating
+    // its stack, then only the two closest depth rows can intersect this face.
+    if (cellVis > 0.0 && ${M['@infiltrateSum']}(f) > 0.0) {
       float A = ${glf(PATH.INFIL_A)};
-      int i0 = int(floor(p.x / A - 0.5));
-      int j0 = int(floor(p.y / A - 0.5));
-      int k0 = int(floor(depth / A - 0.5));
-      for (int dk = 0; dk <= 1; dk++)
-        for (int dj = 0; dj <= 1; dj++)
-          for (int di = 0; di <= 1; di++) {
-            vec3 c; vec3 u;
-            sdm_site3(A, ${glu(PATH_SEEDS.INFIL)}, i0 + di, j0 + dj, k0 + dk, c, u);
-            // Shared threshold with genDermalImmune. Group candidates in
-            // 2x2x2 neighbourhoods without changing expected recruitment.
-            ivec3 block = ivec3(i0 + di, j0 + dj, k0 + dk) >> 1;
-            float local = float(sd_pcg3d(uvec3(block) ^ uvec3(0u, 0u, 0x0a45u)).x >> 8u) * SDM_U24;
-            if (fract(local + 0.45 * u.x) >= ip) continue;
-            vec3 e = vec3(p.xy - c.xy, depth - c.z * A) * 1000.0;
-            if (dot(e, e) > 81.0) continue;
-            float pick = u.y * (mono + eos + neut);
-            bool isEos = pick < eos;
-            bool lobed = pick < eos + neut;
-            float radius = isEos ? ${glf(val('eosinophilUm') / 2)} : (lobed ? ${glf(val('neutrophilUm') / 2)} : ${glf(val('lymphocyteUm') / 2)});
-            float angle = 6.283185 * u.z;
-            vec2 dir = vec2(cos(angle), sin(angle));
-            vec2 uv = sdm_faceUv(p, e);
-            vec2 q = mat2(dir.x, -dir.y, dir.y, dir.x) * uv;
-            float off = dot(e, sdm_faceNormal(p));
-            float grain = sdm_cellGrain(uv + 43.0 * u.z, aa);
-            float r = length(vec3(q * vec2(0.94, 1.06), off)) + 0.23 * grain;
-            float body = (1.0 - smoothstep(radius - aa, radius + aa, r)) * cellVis;
-            vec3 cyto = he ? ${glHe('cytoplasm')} : ${gl('cellCytoplasm')};
-            float nd = length(vec3(q + vec2(0.38, 0.0), off)) - 3.18;
-            if (lobed) {
-              float side = isEos ? 2.0 : 2.25;
-              nd = length(vec3(abs(q.x) - side, q.y + 0.55, off)) - (isEos ? 2.12 : 1.72);
-              if (!isEos) nd = min(nd, length(vec3(q.x, q.y - 1.98, off - 0.42)) - 1.65);
-              float dots = sdm_granules2(uv + u.z * 21.0, 1.1, 0.84, 0xab85u, aa, 0.25);
-              vec3 tint = isEos ? (he ? ${glHe('muscle')} : ${gl('serousCrust')}) : (he ? ${glHe('nuclei')} : ${gl('cellNucleus')});
-              cyto = mix(cyto, tint, dots * (isEos ? 0.85 : 0.28));
-            }
-            float nucleus = 1.0 - smoothstep(-aa, aa, nd + 0.17 * grain);
-            vec3 chromatin = he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.53;
-            vec3 cellColor = mix(cyto, chromatin, nucleus) * (1.0 + 0.23 * grain);
-            cells = sdm_over(cells, cellColor, body * (0.72 + 0.24 * nucleus));
+      mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+      ivec2 base = ivec2(floor((p.xy * rot) / A - 0.5));
+      for (int col = 0; col < 8; col++) {
+        int phase = col & 1;
+        ivec2 ij = base + ivec2((col >> 1) & 1, col >> 2);
+        vec3 column, unused;
+        sdm_site3(A, ${glu(PATH_SEEDS.INFIL)}, ij.x, ij.y, phase - 2, column, unused);
+        vec2 xy = rot * column.xy;
+        vec2 delta = p.xy - xy;
+        if (dot(delta, delta) > 0.000169 || max(abs(xy.x), abs(xy.y)) >= 5.0) continue;
+        ZoneF cf = sd_sampleZones(xy);
+        if (${M['@infiltrateSum']}(cf) <= 0.0) continue;
+        LayerStack cs = sd_layers(xy, cf);
+        float depth = cs.zTop - p.z;
+        if (depth > ${glf(PATH.INFIL_MAX_DEPTH_MM)} + 0.013) continue;
+        int k0 = int(floor(depth / A - 0.5));
+        int k = k0 + ((k0 ^ phase) & 1);
+        vec3 c, u;
+        sdm_site3(A, ${glu(PATH_SEEDS.INFIL)}, ij.x, ij.y, k, c, u);
+        float dep = c.z * A;
+        float z = cs.zTop - dep;
+        if (dep >= ${glf(PATH.INFIL_MAX_DEPTH_MM)} || z > cs.dermTop || z <= cs.dermBot) continue;
+        vec3 e = vec3(delta, p.z - z) * 1000.0;
+        int idx = ${INFIL_CDF.slice(0,4).map((t,i) => 'u.y < '+glf(t)+' ? '+i+' : ').join('')}4;
+        bool isEos = idx == 2;
+        bool lobed = isEos || idx == 1;
+        float radius = idx >= 3 ? ${glf(val('macrophageUm') / 2)} : (isEos ? ${glf(val('eosinophilUm') / 2)} : (lobed ? ${glf(val('neutrophilUm') / 2)} : ${glf(val('lymphocyteUm') / 2)}));
+        if (length(e) > radius + aa + 0.6) continue;
+        vec3 counts = sd_stateTexel(5, ${ROW5.INFILTRATE}).xyz;
+        for (int zi = 1; zi < 5; zi++) {
+          if (sd_stateTexel(zi, ${META_TEXEL}).z < 0.5) continue;
+          float elev;
+          counts = mix(counts, sd_stateTexel(5, ${ROW5.INFILTRATE} + zi).xyz, sd_zoneWeight(zi, xy, elev));
+        }
+        float field = idx == 0 ? counts.x : (idx == 1 ? ${M['dermis.infiltrate.neut']}(cf) :
+          (isEos ? ${M['dermis.infiltrate.eos']}(cf) : (idx == 3 ? counts.y : counts.z)));
+        if (field <= 0.0) continue;
+        // Same nearest papilla and loop occupancy as nearestPapilla / sda_papilla.
+        int pj = int(floor(xy.y / SD_PAPILLA_ROW_MM + 0.5));
+        int pi0 = int(floor(xy.x / SD_PAPILLA_A_MM - 0.5 * float(pj) + 0.5));
+        float best = 1.0;
+        bool hasLoop = false;
+        for (int t = 0; t < 9; t++) {
+          int i = pi0 + t % 3 - 1, j = pj + t / 3 - 1;
+          float dist = length(xy - sd_papillaCentre(i, j));
+          if (dist >= best) continue;
+          best = dist;
+          hasLoop = float(sd_pcg3d(uvec3(uint(i), uint(j), SD_PAPILLA_SEED)).z >> 8u) * SDM_U24 < ${glf(PAPILLA.LOOP_FRACTION)};
+        }
+        float cuff = hasLoop ? max(0.0, 1.0 - abs(best - 0.031) / 0.028) : 0.0;
+        float plexus = max(0.0, 1.0 - abs(dep - 0.24) / 0.085);
+        float bias = max(plexus, cuff * clamp((0.31 - dep) / 0.07, 0.0, 1.0));
+        if (u.x >= field * (0.54 + 0.46 * bias)) continue;
+        float angle = 6.283185 * u.z;
+        vec2 dir = vec2(cos(angle), sin(angle));
+        vec2 uv = sdm_faceUv(p, e);
+        vec2 q = mat2(dir.x, -dir.y, dir.y, dir.x) * uv;
+        float off = dot(e, sdm_faceNormal(p));
+        float grain = sdm_cellGrain(uv + 43.0 * u.z, aa);
+        float r = length(vec3(q * vec2(0.94, 1.06), off)) + 0.23 * grain;
+        float body = (1.0 - smoothstep(radius - aa, radius + aa, r)) * cellVis;
+        vec3 cyto = he ? ${glHe('cytoplasm')} : ${gl('cellCytoplasm')};
+        float nd = length(vec3(q + vec2(0.38, 0.0), off)) - 3.18;
+        if (idx >= 3) {
+          nd = length(vec3(q + vec2(1.7, 0.0), off)) - 4.5;
+          nd = max(nd, 2.4 - length(vec3(q - vec2(2.8, 0.0), off)));
+          if (idx == 4) {
+            float pigment = sdm_granules2(uv + 17.0 * u.z, 1.6, 0.85, 0xab86u, aa, 0.28);
+            cyto = mix(cyto, ${MEL_DARK}, 0.32 + 0.63 * pigment);
           }
+        } else if (lobed) {
+          float side = isEos ? 2.0 : 2.25;
+          nd = length(vec3(abs(q.x) - side, q.y + 0.55, off)) - (isEos ? 2.12 : 1.72);
+          if (!isEos) nd = min(nd, length(vec3(q.x, q.y - 1.98, off - 0.42)) - 1.65);
+          float dots = sdm_granules2(uv + u.z * 21.0, 1.1, 0.84, 0xab85u, aa, 0.25);
+          vec3 tint = isEos ? (he ? ${glHe('muscle')} : ${gl('serousCrust')}) : (he ? ${glHe('nuclei')} : ${gl('cellNucleus')});
+          cyto = mix(cyto, tint, dots * (isEos ? 0.85 : 0.28));
+        }
+        float nucleus = 1.0 - smoothstep(-aa, aa, nd + 0.17 * grain);
+        vec3 chromatin = he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.53;
+        vec3 cellColor = mix(cyto, chromatin, nucleus) * (1.0 + 0.23 * grain);
+        cells = sdm_over(cells, cellColor, body * (0.72 + 0.24 * nucleus));
+      }
     }
     // papillary dermis (QC SC-12): fine, loosely woven collagen fibrils (~1 um) whose density follows dermis.collagen,
     // so photoaged (sparse, 0.6) and repaired (0.95) papillary dermis differ at cell scale
@@ -986,6 +1062,7 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
       acc = sdm_over(acc, he ? ${glHe('collagen')} * 0.8 : ${gl('collagenBundle')}, coverage * fib);
     }
     float el = ${M['dermis.elastosis']}(f);
+    float depth = s.zTop - p.z;
     float below = (s.dej - p.z) * 1000.0 - ${M['dermis.grenzUm']}(f); // the grenz zone is spared
     if (el > 0.0 && below > 0.0 && depth < 0.75) {
       // amorphous elastotic material (clumped, tangled fibres): reads from elastosis ~0.3 (QC SC-12)
@@ -997,102 +1074,8 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
   }
   if (cells.a > 0.0) acc = cells + acc * (1.0 - cells.a); // (FF) dermal cells over the fibres
 
-  // ---------------- wound clot: fibrin mesh trapping RBCs and platelets ----------------
-  if (texelFetch(uStateTex, ivec2(${ROW5.WOUND_C}, 5), 0).y > 0.5 && ${M['wound.clot']}(f) > 0.0) {
-    if (sd_woundFill(p, f) == SD_FILL_CLOT) {
-      vec3 q = p * 1000.0 / 9.0; // RBC lattice ~9 um
-      vec3 cl = floor(q);
-      vec3 cc = cl + 0.5 + (vec3(sdm_h01(cl, 41u), sdm_h01(cl, 42u), sdm_h01(cl, 43u)) - 0.5) * 0.4;
-      vec3 e = (q - cc) * 9.0;
-      float rbc = sdm_h01(cl, 44u) < 0.55 ? 1.0 - smoothstep(3.6, 3.9, length(vec2(length(e.xy), e.z * 3.5))) : 0.0;
-      float fib = 1.0 - smoothstep(0.0, 0.12, abs(sd_valueNoise2(p.xz * 1000.0 / 6.0, 0x0a13u)));
-      acc = sdm_over(acc, he ? ${glHe('cytoplasm')} : ${gl('fibrinBase')}, 0.45 * fib);
-      acc = sdm_over(acc, he ? ${glHe('rbc')} : ${gl('rbc')}, ${glf(alphaOf('rbc'))} * rbc);
-    }
-  }
-  return acc;
-}
-
-// Cells of a wound fill class on a cut face (QC CUT-07), premultiplied, for WP2's section wound branch (which returns
-// before sdm_pathology): vec4 wc = sdm_woundCells(p, fill, f); col = col * (1.0 - wc.a) + wc.rgb;
-//   CLOT: 7.5 um biconcave red cells, 2-3 um platelets, fine fibrin threads, neutrophils (lobed nuclei) by the infiltrate;
-//   GRANULATION: capillary loops (vertical, ~60 um apart) with red cells, plump spindle fibroblasts, a few macrophages;
-//   SCAR: parallel collagen bundles with sparse flat fibrocyte nuclei; EPITHELIUM: 2-4 rows of flattened keratinocytes.
-vec4 sdm_woundCells(vec3 p, int fill, ZoneF f) {
-  vec4 acc = vec4(0.0);
-  float mmPerPx = uMmPerPx;
-  if (6.0 / (mmPerPx * 1000.0) < 3.0) return acc; // cells smaller than ~3 px: leave the fill colour
-  bool he = uPalette == 1;
-  float aa = sdm_aaUm(mmPerPx);
-  vec3 q = p * 1000.0;
-  float id;
-  float inf = min(1.0, ${M['@infiltrateSum']}(f));
-  if (fill == SD_FILL_CLOT) {
-    // fibrin: thin threads (~0.3 um) in two crossing families
-    float t1 = abs(fract((q.x * 0.6 + q.z * 0.8 + 2.0 * sd_valueNoise2(q.xy / 7.0 + q.z / 11.0, 0x0a91u)) / 3.0) - 0.5);
-    float t2 = abs(fract((q.y * 0.7 - q.z * 0.7 + 2.0 * sd_valueNoise2(q.yz / 8.0, 0x0a92u)) / 3.4) - 0.5);
-    float fib = 1.0 - smoothstep(0.03, 0.03 + aa / 3.0, min(t1, t2));
-    acc = sdm_over(acc, he ? ${glHe('cytoplasm')} * 0.9 : ${gl('fibrinBase')}, 0.55 * fib);
-    vec4 v = sdm_vor3(q, 7.0, 91u, id);
-    if (id < 0.75) {
-      // red cell: 7.5 um disc, 2 um thick, paler centre (biconcave)
-      float rr = length(v.xy + 0.0 * v.z);
-      vec3 e = v.xyz;
-      float disc = (1.0 - smoothstep(3.6 - aa, 3.6 + aa, length(e.xy))) * (1.0 - smoothstep(1.0 - aa, 1.0 + aa, abs(e.z)));
-      float ring = mix(0.7, 1.0, smoothstep(1.0, 2.6, rr));
-      acc = sdm_over(acc, (he ? ${glHe('rbc')} : ${gl('rbc')}) * ring, 0.92 * disc);
-    } else if (id < 0.85) {
-      float pl = 1.0 - smoothstep(1.2 - aa, 1.2 + aa, length(v.xyz * vec3(1.0, 1.0, 2.0)));
-      acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.7 + 0.3 : mix(${gl('cellCytoplasm')}, ${gl('rbc')}, 0.2), 0.9 * pl);
-    }
-    vec4 n = sdm_vor3(q, 30.0, 93u, id);
-    if (id < 0.35 * inf && length(n.xyz) < 6.0) {
-      acc = sdm_over(acc, he ? ${glHe('cytoplasm')} : ${gl('neutrophilLiving')}, 0.9 * (1.0 - smoothstep(5.5, 6.0, length(n.xyz))));
-      vec3 lc = n.xyz;
-      float lobes = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, min(min(length(lc - vec3(1.6, 0.5, 0.0)), length(lc + vec3(1.5, -0.4, 0.2))), length(lc - vec3(0.0, -1.6, 0.0))));
-      acc = sdm_over(acc, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.45, 0.9 * lobes);
-    }
-  } else if (fill == SD_FILL_GRANULATION) {
-    // capillary loops: vertical vessels ~8 um across on a ~60 um lattice
-    vec2 cq = q.xy / 60.0;
-    vec2 cb = floor(cq);
-    vec2 cc = (cb + 0.5 + 0.6 * (vec2(sdm_h01(vec3(cb, 1.0), 95u), sdm_h01(vec3(cb, 2.0), 95u)) - 0.5)) * 60.0;
-    float dv = length(q.xy - cc);
-    if (dv < 4.5) {
-      acc = sdm_over(acc, he ? ${glHe('muscle')} * 0.9 : ${gl('capillary')}, 0.9 * (1.0 - smoothstep(4.0, 4.5, dv)));
-      acc = sdm_over(acc, he ? ${glHe('rbc')} : ${gl('rbc')}, 0.85 * (1.0 - smoothstep(2.6, 3.0, dv)) * step(0.4, fract(q.z / 9.0)));
-    } else {
-      vec4 v = sdm_vor3(q, 18.0, 96u, id);
-      vec3 e = v.xyz;
-      float ang = id * 6.2832;
-      vec2 t = vec2(cos(ang), sin(ang));
-      vec3 l = vec3(dot(e.xy, t), dot(e.xy, vec2(-t.y, t.x)), e.z);
-      if (id < 0.85) {
-        // plump spindle fibroblast (active, granulation tissue) with an oval nucleus
-        float body = 1.0 - smoothstep(1.0, 1.15, length(l / vec3(9.0, 3.0, 3.0)));
-        acc = sdm_over(acc, he ? ${glHe('cytoplasm')} * 0.9 : mix(${gl('cellCytoplasm')}, ${gl('collagenBundle')}, 0.3), 0.6 * body);
-        float nuc = 1.0 - smoothstep(1.0, 1.0 + aa / 2.0, length(l / vec3(4.5, 1.6, 1.6)));
-        acc = sdm_over(acc, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.55, 0.85 * nuc);
-      } else {
-        // macrophage: large rounded cell with a kidney-shaped nucleus
-        float body = 1.0 - smoothstep(7.5, 8.0, length(e));
-        acc = sdm_over(acc, he ? ${glHe('cytoplasm')} : ${gl('cellCytoplasm')}, 0.8 * body);
-        float nuc = (1.0 - smoothstep(3.2 - aa, 3.2 + aa, length(e - vec3(1.5, 0.0, 0.0)))) * smoothstep(1.4 - aa, 1.4 + aa, length(e - vec3(3.6, 0.0, 0.0)));
-        acc = sdm_over(acc, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.5, 0.85 * nuc);
-      }
-    }
-  } else if (fill == SD_FILL_SCAR) {
-    // parallel bundles (parallel to the surface), sparse flat fibrocyte nuclei
-    float b = abs(fract((q.z + 1.2 * sd_valueNoise2(q.xy / 40.0, 0x0a97u)) / 5.0) - 0.5);
-    acc = sdm_over(acc, (he ? ${glHe('collagen')} : ${gl('collagenBundle')}) * 0.92, 0.5 * (1.0 - smoothstep(0.32, 0.32 + aa / 5.0, b)));
-    vec4 v = sdm_vor3(q * vec3(1.0, 1.0, 3.0), 30.0, 98u, id);
-    if (id < 0.4) acc = sdm_over(acc, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.5, 0.85 * (1.0 - smoothstep(1.0, 1.0 + aa / 3.0, length(v.xyz / vec3(6.0, 6.0, 2.2)))));
-  } else if (fill == SD_FILL_EPITHELIUM) {
-    // 2-4 rows of flattened migrating keratinocytes (~15 x 6 um)
-    vec4 v = sdm_vor3(q * vec3(1.0, 1.0, 2.4), 15.0, 99u, id);
-    acc = sdm_over(acc, he ? ${glHe('nuclei')} * 0.5 + ${glHe('cytoplasm')} * 0.5 : ${gl('cellNucleus')} * 0.7, 0.5 * (1.0 - smoothstep(0.4, 0.4 + aa * 2.4, v.w)));
-    acc = sdm_over(acc, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.6, 0.8 * (1.0 - smoothstep(1.0, 1.0 + aa / 2.0, length(v.xyz / vec3(4.0, 4.0, 4.0)))));
-  }
+  // The section has already classified wound fills and returned their
+  // colour. Resolved fibrin is a separate geometry pass.
   return acc;
 }
 
