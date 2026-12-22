@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poem Engine</title>
+<meta name="description" content="Pick a mechanism for every calculation and assemble a 3D-printable machine that writes small poems.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23E0752D' d='M3 6h26v5H3zM3 14h17v5H3zM3 22h22v5H3z'/></svg>">
+  <script type="module" crossorigin src="./assets/index-DXDnB36T.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index--nVA5X_I.css">
+</head>
+<body class="busy">
+<main id="stage">
+  <canvas id="view" aria-label="3D view of the machine. Drag to turn it."></canvas>
+  <header><h1>Poem Engine</h1><p id="what"></p></header>
+  <div id="wait" role="status"><b>Cutting the parts</b><span>Every shape is made from the trained weights, here in your browser.</span></div>
+  <div id="notice" role="status" hidden></div>
+  <label id="apart">Take apart<input type="range" min="0" max="1" step=".01" value="0" aria-label="Take the machine apart"></label>
+  <section id="desk" aria-label="The poem">
+    <p id="phase" aria-live="polite"></p>
+    <p id="poem" aria-live="polite"></p>
+    <div id="choice"></div>
+    <div id="crank">
+      <button id="next" class="main">Next word</button><button id="auto">Write a poem</button><button id="new">Start again</button>
+      <label class="check"><input type="checkbox" id="quick">Skip the motion</label>
+    </div>
+  </section>
+</main>
+<aside id="panel">
+  <nav role="tablist"></nav>
+  <div id="body" role="tabpanel"></div>
+  <div id="picker" hidden></div>
+</aside>
+</body>
+</html>

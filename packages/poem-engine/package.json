@@ -1,0 +1,38 @@
+{
+  "name": "@vibe-dump/poem-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "generate": "node tools/generate.mjs",
+    "check": "node tools/check.mjs",
+    "check:locks": "node tools/check-locks.mjs"
+  },
+  "dependencies": {
+    "manifold-3d": "4.0.0",
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0"
+  },
+  "gallery": {
+    "title": "Poem Engine",
+    "description": "Pick a mechanism for every calculation, from star wheels to siphons, and assemble a 3D-printable machine that writes small poems. Exports the parts straight from trained weights.",
+    "tags": [
+      "tool",
+      "simulation"
+    ],
+    "status": "wip",
+    "models": [
+      "Opus 5.6"
+    ],
+    "thinking": "unknown",
+    "thumbnail": {
+      "waitFor": "body.ready:not(.busy)",
+      "click": "#auto",
+      "settle": 9000
+    }
+  }
+}
