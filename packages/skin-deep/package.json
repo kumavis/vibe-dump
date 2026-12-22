@@ -1,0 +1,31 @@
+{
+  "name": "@vibe-dump/skin-deep",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "three": "^0.160.0"
+  },
+  "gallery": {
+    "title": "Skin Deep",
+    "description": "A true-to-scale block of forearm skin you can turn, zoom from hair shaft down to single cells, and put through skin-care routines, diseases and cuts to watch what the tissue actually does. Three.js.",
+    "tags": [
+      "simulation",
+      "tutorial"
+    ],
+    "status": "done",
+    "models": [
+      "Fable 5.2",
+      "Opus 5.5"
+    ],
+    "thinking": "ultracode",
+    "thumbnail": {
+      "waitFor": "!#boot",
+      "settle": 1500
+    }
+  }
+}
