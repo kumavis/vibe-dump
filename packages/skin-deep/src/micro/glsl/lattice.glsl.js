@@ -481,7 +481,8 @@ vec4 sdm_dermisMosaic(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx) {
   return none;
 }
 
-vec4 sdm_adipoMosaic(vec3 p, int layer, LayerStack s, float mmPerPx) {
+vec4 sdm_adipoMosaic(vec3 p, int layer, LayerStack s, float mmPerPx, out vec3 lipidOffset) {
+  lipidOffset = vec3(0.0);
   vec4 none = vec4(0.0, 1000.0, 0.0, -1.0);
   vec2 span = sdm_spanZ(layer, s);
   float T = span.x - span.y;
@@ -507,6 +508,9 @@ vec4 sdm_adipoMosaic(vec3 p, int layer, LayerStack s, float mmPerPx) {
         else if (d < d2) { d2 = d; c2 = e; }
       }
   float edge = (d2 - d1) / (2.0 * max(1e-9, length(c2 - c1))) * 1000.0;
+  // Centre of the lipid droplet in units of cell pitch. Keep the true
+  // bisector and the peripheral nucleus independent of optical relief.
+  lipidOffset = vec3(-c1.xy, c1.z) / SDM_A_ADIPO;
   float ang = u1.x * 2.0 * SD_PI;
   vec2 site = p.xy + c1.xy;
   vec2 nc = site + vec2(cos(ang), sin(ang)) * ${glf(0.42 * LAT3.ADIPO.a)};
@@ -524,7 +528,7 @@ vec4 sdm_mosaicAt(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out v
   if (!row && !derm && !fat) return none;
   if (row) return sdm_rowMosaic(p, layer, f, s, mmPerPx, nucleusOffset);
   if (derm) return sdm_dermisMosaic(p, layer, f, s, mmPerPx);
-  return sdm_adipoMosaic(p, layer, s, mmPerPx);
+  return sdm_adipoMosaic(p, layer, s, mmPerPx, nucleusOffset);
 }
 
 vec4 sdm_cellMosaic(vec3 p, int layer, ZoneF f, float mmPerPx) {

@@ -7,6 +7,7 @@
 /** Appendix A sources keyed by id. */
 export const SOURCES = Object.freeze({
   // Textbooks and standards
+  elsevierapm: { cite: 'Elsevier. Complete Anatomy. Arrector Muscle of Hair. (muscle attachments and goosebumps)', kind: 'reference', verified: 'web', topics: ['Textbooks and standards'], url: 'https://www.elsevier.com/resources/anatomy/integument/dermis/arrector-muscle-of-hair/16219' },
   bolognia: { cite: 'Bolognia JL, Schaffer JV, Cerroni L. Dermatology, 4th ed.', kind: 'textbook', verified: 'textbook', topics: ['Textbooks and standards'] },
   fitzpatrick9: { cite: 'Kang S et al. Fitzpatrick\'s Dermatology, 9th ed.', kind: 'textbook', verified: 'textbook', topics: ['Textbooks and standards'] },
   weedon: { cite: 'Weedon\'s Skin Pathology, 5th ed.', kind: 'textbook', verified: 'textbook', topics: ['Textbooks and standards'] },
@@ -76,6 +77,7 @@ export const SOURCES = Object.freeze({
   zaba2007: { cite: 'Zaba et al. 2007. J Clin Invest. (dermal dendritic cells)', kind: 'paper', verified: 'knowledge', topics: ['Skin structure and thickness'] },
   uitto1979: { cite: 'Uitto. 1979. (elastic fibres)', kind: 'paper', verified: 'knowledge', topics: ['Skin structure and thickness'] },
   cottapereira1976: { cite: 'Cotta-Pereira et al. 1976. (oxytalan, elaunin, elastic fibres)', kind: 'paper', verified: 'knowledge', topics: ['Skin structure and thickness'] },
+  ueda2019: { cite: 'Ueda M, Saito S, Murata T et al. 2019. Sci Rep 9:10644. (collagen and elastic fibre orientation in stretched human thigh skin)', kind: 'paper', verified: 'web', topics: ['Skin structure and thickness'], url: 'https://doi.org/10.1038/s41598-019-47213-5' },
   meigel1977: { cite: 'Meigel et al. 1977. (collagen III immunolocalisation)', kind: 'paper', verified: 'knowledge', topics: ['Skin structure and thickness'] },
   laforest2015: { cite: 'Laforest et al. 2015. Crit Rev Clin Lab Sci. (adipocyte size)', kind: 'paper', verified: 'knowledge', topics: ['Skin structure and thickness'] },
   grice2009: { cite: 'Grice et al. 2009. Science. (skin microbiome; volar forearm dry site)', kind: 'paper', verified: 'knowledge', topics: ['Skin structure and thickness'] },
@@ -109,7 +111,6 @@ export const SOURCES = Object.freeze({
   saitoh1970: { cite: 'Saitoh M, Uzuka M, Sakamoto M. 1970. J Invest Dermatol 54:65-81.', kind: 'paper', verified: 'web', topics: ['Vessels, nerves, receptors, adnexa, hair'] },
   vogt2008: { cite: 'Vogt A et al. 2008. Biology of the hair follicle, in Hair Growth and Disorders.', kind: 'paper', verified: 'knowledge', topics: ['Vessels, nerves, receptors, adnexa, hair'] },
   cotsarelis1990: { cite: 'Cotsarelis G et al. 1990. Cell 61:1329.', kind: 'paper', verified: 'knowledge', topics: ['Vessels, nerves, receptors, adnexa, hair'] },
-  elsevierapm: { cite: 'Elsevier. Complete Anatomy. Arrector Muscle of Hair. (muscle attachments and goosebumps)', kind: 'reference', verified: 'web', topics: ['Vessels, nerves, receptors, adnexa, hair'], url: 'https://www.elsevier.com/resources/anatomy/integument/dermis/arrector-muscle-of-hair/16219' },
   ezure2022: { cite: 'Ezure T, Amano S, Matsuzaki K. 2022. Quantitative characterization of 3D structure of vellus hair arrector pili muscles by micro CT. Skin Res Technol 28:689–694. (abdominal skin)', kind: 'paper', verified: 'web', topics: ['Vessels, nerves, receptors, adnexa, hair'], url: 'https://pubmed.ncbi.nlm.nih.gov/35726958/' },
   fujiwara2011: { cite: 'Fujiwara H et al. 2011. Cell 144:577.', kind: 'paper', verified: 'knowledge', topics: ['Vessels, nerves, receptors, adnexa, hair'] },
   elliott1999: { cite: 'Elliott K et al. 1999. J Invest Dermatol. (dermal papilla size vs hair)', kind: 'paper', verified: 'knowledge', topics: ['Vessels, nerves, receptors, adnexa, hair'] },

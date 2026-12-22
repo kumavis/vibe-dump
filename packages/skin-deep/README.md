@@ -26,6 +26,8 @@ Glass fades structures behind the focus plane to keep vessels and follicles legi
 
 The cut faces use four synthetic grayscale texture tiles from [Canine Atlas](../canine-atlas/README.md#tissue-texture-provenance). The top row of `tissue.png` and the upper-left and lower-right tiles of `detail.png` supply fine grain. Skin Deep determines the geometry, tissue boundaries and colours. The grain is illustrative and has no anatomical meaning. The H&E palette omits it.
 
+At close range, intersecting strands follow shared bends in the reticular dermis. Softer, finer fibres appear in the papillary dermis. [Ueda et al. (2019)](https://doi.org/10.1038/s41598-019-47213-5) imaged fibre orientation in stretched thigh skin. The forearm model uses procedural patterns and illustrative lighting. Fat cell highlights follow the centres of the existing cells. Muscle and fascia resolve finer directional grain as the camera approaches.
+
 Cell labels reuse world coordinates and visibility results while the tissue stays unchanged. At wider views above the surface, the exposed hair tips sway gently at 12 updates per second. Static views skip redundant WebGL draws.
 
 ## Checking a build

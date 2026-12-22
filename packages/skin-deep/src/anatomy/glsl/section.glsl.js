@@ -87,6 +87,16 @@ float sda_grain(vec3 p, float px, vec2 tile, vec2 stats, vec2 span) {
   float grain = (mix(a, b, 0.34) - stats.x) / stats.y;
   return clamp(grain, -2.1, 2.5) * smoothstep(0.0009, 0.004, px) * (1.0 - smoothstep(3.5, 5.0, lod));
 }
+// Resolve smaller features as the broad tissue grain fades out. Sample in
+// millimetres so a strand stays put while zooming or scrubbing the section.
+float sda_closeGrain(vec2 mm, float px, vec2 tile, vec2 stats, vec2 span) {
+  if (!uSdaSectionGrainReady) return 0.0;
+  vec2 uv = mm / span;
+  float lod = log2(max(0.001, 428.0 * px / min(span.x, span.y)));
+  float a = sda_tile(uv + 0.73, tile, lod);
+  float b = sda_tile(mat2(3.7, -1.1, 1.1, 3.7) * uv + 0.19, tile, lod + 1.95);
+  return clamp((mix(a, b, 0.37) - stats.x) / stats.y, -2.2, 2.2);
+}
 #endif
 
 struct SdaSec { vec3 col; float rough; float keep; int layer; };
@@ -234,14 +244,19 @@ vec3 sda_muscle(vec3 p, float px, out float rough) {
   q.yz += 0.29 * drift.xy;
   vec3 bend = sda_flow(mat2(1.8, -1.05, 1.05, 1.8) * q.yz + 0.24 * p.x, 0xA304u);
   q.yz += 0.115 * bend.xy;
+  float closeVis = uPalette == 1 ? 0.0 : 1.0 - smoothstep(0.0008, 0.0032, px);
+  if (closeVis > 0.0) {
+    vec3 ripple = sda_flow(mat2(0.8, 0.6, -0.6, 0.8) * q.yz / 0.052 + p.x / 0.26, 0xA305u);
+    q.yz += closeVis * 0.008 * ripple.xy;
+  }
   vec3 fib = vec3(0.0, 1.0, 0.5);
-  if (resolve > 0.0) fib = sda_voronoi2(q.yz / SDA_MUSCLE_FIBRE_MM, 0xA301u);
+  if (resolve > 0.0) fib = sda_voronoi2(q.yz / SDA_MUSCLE_FIBRE_MM, 0xA301u, 0.22 * closeVis);
   vec2 st = mat2(0.77, -0.38, 0.32, 1.14) * (q.yz / SDA_MUSCLE_FASCICLE_MM);
   vec3 fas = sda_voronoi2(st, 0xA302u, 0.19);
   float endo = 1.0 - smoothstep(0.0, max(0.04, px / SDA_MUSCLE_FIBRE_MM), fib.y);
   float peri = 1.0 - smoothstep(0.0, max(0.012, 1.2 * px / SDA_MUSCLE_FASCICLE_MM), fas.y);
   vec3 c = sda_pal(SDA_L_MUSCLE, SDA_H_MUSCLE) * (1.0 + resolve * 0.2 * (fib.z - 0.5));
-  float stri = 0.5 + 0.5 * cos(p.x / SDA_SARCOMERE_MM * 6.2831853);
+  float stri = 0.5 + 0.5 * cos((p.x / SDA_SARCOMERE_MM + closeVis * (fib.z + 0.25 * bend.z)) * 6.2831853);
   c *= 1.0 - 0.12 * stri * (1.0 - smoothstep(0.25, 0.6, px / SDA_SARCOMERE_MM));
   c = mix(c, c * 0.8, 0.5 * endo * resolve);
   rough = 0.38;
@@ -257,6 +272,18 @@ vec3 sda_muscle(vec3 p, float px, out float rough) {
     peri *= 0.27 + 0.35 * smoothstep(-0.33, 0.88, bend.z);
     c *= max(vec3(0.12), vec3(0.72, 0.76, 0.78) + 0.26 * core + 0.22 * (fas.z - 0.5) + grain * vec3(0.24, 0.30, 0.31));
     rough -= grain * 0.045;
+    if (closeVis > 0.0) {
+      // Myofibrils run along x. Their cut ends read as a stipple on a
+      // transverse section and fine broken threads along the muscle.
+      vec2 st = crossCut ? q.yz : vec2(q.x, q.z);
+      float fine = sda_closeGrain(st, px, crossCut ? vec2(0, 1) : vec2(0),
+        crossCut ? vec2(0.172, 0.092) : vec2(0.214, 0.116), crossCut ? vec2(0.34) : vec2(0.75, 0.29));
+      float rim = 1.0 - smoothstep(0.0, 0.14, fib.y);
+      float light = 0.16 * fine - 0.17 * rim + 0.15 * (0.46 - fib.x);
+      c *= 1.0 + closeVis * light * vec3(0.82, 1.21, 1.14);
+      c += closeVis * rim * (0.4 + 0.3 * fib.z) * vec3(0.046, 0.033, 0.025);
+      rough -= 0.04 * closeVis * fine;
+    }
   }
 #endif
   c = mix(c, sda_pal(mix(SDA_L_SEPTUM_FASCIA, SDA_L_MUSCLE, 0.55), SDA_H_COLLAGEN), 0.3 * peri);
@@ -541,15 +568,44 @@ float sda_tumour(vec3 p, LayerStack s, float px, out vec3 col, out float env) {
 vec3 sda_kindColour(int kind, float rn, float idh, vec3 p, vec3 axis, vec3 bg, float px, float rad, out float rough) {
   rough = 0.5;
   bool he = uPalette == 1;
-  if (kind == SDA_K_ARTERIOLE || kind == SDA_K_VERTICAL_ARTERIOLE) {
-    // thick muscular wall, lumen with blood
-    return rn < 0.55 ? sda_lumen(SDA_L_ARTERIOLE, p, px) : sda_pal(mix(SDA_L_ARTERIOLE, SDA_L_PAPILLARY_DERMIS, 0.5), SDA_H_COLLAGEN * 0.85);
+  bool artery = kind == SDA_K_ARTERIOLE || kind == SDA_K_VERTICAL_ARTERIOLE;
+  bool venule = kind == SDA_K_VENULE || kind == SDA_K_VERTICAL_VENULE;
+  if (artery || venule || kind == SDA_K_CAPILLARY || kind == SDA_K_BASKET) {
+    // Keep the external radius and blood palette. At close range, small
+    // variations in wall thickness follow the tissue across adjacent cuts.
+    float lum = venule ? 0.78 : 0.55;
+    if (venule) rough = 0.35;
+    vec3 blood = artery ? SDA_L_ARTERIOLE : (venule ? SDA_L_VENULE : SDA_L_CAPILLARY);
+    vec3 wall = sda_pal(mix(blood, venule ? SDA_L_RETICULAR_DERMIS : SDA_L_PAPILLARY_DERMIS, artery ? 0.5 : 0.55), SDA_H_COLLAGEN * (venule ? 0.88 : 0.85));
+    float vis = 1.0 - smoothstep(0.00065, 0.0022, px);
+    if (vis <= 0.0 || he) return rn < lum ? sda_lumen(blood, p, px) : wall;
+    vec2 uv = vec2(p.x + 0.83 * p.y, p.z + 0.32 * p.x - 0.28 * p.y);
+    vec3 folds = sda_flow(uv / max(0.003, 0.62 * rad), 0xAD40u);
+    vec3 grain = sda_flow(uv / 0.00092, 0xAD41u);
+    lum += vis * (0.065 * folds.x + 0.012 * grain.y);
+    float depth = (rn - lum) / (1.0 - lum);
+    float aa = 0.5 * px / max(rad, 0.0001) + 0.032 * vis;
+    vec3 col = wall;
+    if (rn < lum + aa) {
+      // Reduced transmission against the vessel lining.
+      col = sda_lumen(blood, p, px);
+      col *= 1.0 + vis * (0.19 * folds.z + 0.12 * grain.x - 0.14 - 0.51 * smoothstep(0.35 * lum, lum, rn));
+    }
+    if (rn > lum - aa) {
+      // Broken circumferential highlights across the wall, blending into
+      // the collagen at its outer margin.
+      float band = sin(14.0 * depth + folds.y * 2.2 + 0.33 * grain.x);
+      float rim = smoothstep(0.40, 1.0, depth + 0.09 * folds.z);
+      wall *= 1.0 + vis * (0.16 * grain.z + 0.20 * folds.y + 0.11 * band - 0.43 * (1.0 - smoothstep(0.0, 0.48, depth)));
+      wall = mix(wall, bg, vis * 0.88 * rim);
+      col = mix(col, wall, smoothstep(lum - aa, lum + aa, rn));
+    }
+    return col;
   }
-  if (kind == SDA_K_VENULE || kind == SDA_K_VERTICAL_VENULE || kind == SDA_K_VEIN) {
-    float lum = kind == SDA_K_VEIN ? 0.88 : 0.78;
+  if (kind == SDA_K_VEIN) {
+    float lum = 0.88;
     rough = 0.35;
     vec3 wall = sda_pal(mix(SDA_L_VENULE, SDA_L_RETICULAR_DERMIS, 0.55), SDA_H_COLLAGEN * 0.88);
-    if (kind != SDA_K_VEIN) return rn < lum ? sda_lumen(SDA_L_VENULE, p, px) : wall;
     // Keep the registered vessel diameter. Vary the inner wall in tissue
     // coordinates so neighbouring slices share the same eccentric lumen.
     vec2 uv = vec2(0.27 * p.x + p.y, p.z);
@@ -572,9 +628,6 @@ vec3 sda_kindColour(int kind, float rn, float idh, vec3 p, vec3 axis, vec3 bg, f
     rough -= vis * (0.13 - 0.1 * rim);
     float aa = max(0.0001, 0.5 * px / max(0.001, rad));
     return mix(blood, wall, smoothstep(lum - aa, lum + aa, rn));
-  }
-  if (kind == SDA_K_CAPILLARY || kind == SDA_K_BASKET) {
-    return rn < 0.55 ? sda_lumen(SDA_L_CAPILLARY, p, px) : sda_pal(mix(SDA_L_CAPILLARY, SDA_L_PAPILLARY_DERMIS, 0.55), SDA_H_COLLAGEN * 0.85);
   }
   if (kind == SDA_K_LYMPH_INITIAL || kind == SDA_K_LYMPH_COLLECTOR) {
     // thin-walled, nearly clear lymph (alpha 0.35)
@@ -627,6 +680,12 @@ vec3 sda_kindColour(int kind, float rn, float idh, vec3 p, vec3 axis, vec3 bg, f
     rough = 0.35;
     // a vellus shaft (10 um radius) is pale, nearly unpigmented; terminal shafts (22.5 um) mid-brown (QC A16, WP3 request)
     vec3 hc = rad < 0.015 ? SDA_L_HAIR_VELLUS : SDA_L_HAIR_MID;
+    if (!he && px < 0.0026) {
+      vec3 across = p - axis * dot(p, axis);
+      float strand = sda_vnoise3(across / max(0.0024, 2.0 * px), 0xA51Cu);
+      float vis = 1.0 - smoothstep(0.00065, 0.0026, px);
+      hc *= 1.0 + vis * (0.42 * (strand - 0.5) + 0.17 - 0.31 * rn);
+    }
     return rn > 0.85 ? sda_pal(hc * 1.08, SDA_H_STRATUMCORNEUM) : sda_pal(hc, mix(SDA_H_STRATUMCORNEUM, SDA_H_NUCLEI, 0.15));
   }
   if (kind == SDA_K_FOLLICLE || kind == SDA_K_ISTHMUS || kind == SDA_K_BULGE || kind == SDA_K_CATAGEN_CORD) {
@@ -646,7 +705,20 @@ vec3 sda_kindColour(int kind, float rn, float idh, vec3 p, vec3 axis, vec3 bg, f
       ors = mix(ors, sda_pal(SDA_L_CELL_NUCLEUS, SDA_H_NUCLEI), he ? 0.3 : 0.26);
       ors = mix(ors, sda_pal(SDA_L_CELL_NUCLEUS * 0.8, SDA_H_NUCLEI * 0.85), 0.45 * nuc);
     }
-    return mix(ors * (1.0 - 0.14 * seam), sda_pal(SDA_L_COLLAGEN_BUNDLE, SDA_H_COLLAGEN) * (he ? 1.0 : 0.74), smoothstep(0.88, 0.94, rn));
+    vec3 sheath = sda_pal(SDA_L_COLLAGEN_BUNDLE, SDA_H_COLLAGEN) * (he ? 1.0 : 0.74);
+    if (!he && px < 0.0026) {
+      // Resolve the epithelium under the fibrous outer rim. Use a continuous
+      // tissue field so nearby cuts and adjacent capsule segments agree.
+      vec2 uv = vec2(p.x - 0.79 * p.y, p.z + 0.2 * p.y);
+      vec3 cell = sda_flow(uv / 0.007, 0xA51Eu);
+      vec3 grain = sda_flow((uv + cell.xy * 0.001) / 0.0019, 0xA51Fu);
+      float vis = 1.0 - smoothstep(0.0008, 0.0026, px);
+      float dark = smoothstep(0.28, 0.76, cell.z + 0.13 * grain.y);
+      ors *= 1.0 + vis * (0.13 * cell.x + 0.13 * grain.x - (0.29 + 0.25 * seam) * dark);
+      sheath *= 1.0 + vis * (0.16 * grain.z + 0.13 * cell.y);
+      sheath = mix(sheath, bg, vis * 0.65 * smoothstep(0.91, 1.0, rn));
+    }
+    return mix(ors * (1.0 - 0.14 * seam), sheath, smoothstep(0.88, 0.94, rn));
   }
   if (kind == SDA_K_INFUNDIBULUM) {
     if (rn < 0.4) return sda_pal(mix(SDA_L_STRATUM_CORNEUM, SDA_L_SEBUM, 0.4), SDA_H_STRATUMCORNEUM);
@@ -709,6 +781,52 @@ float sda_vesicleCavity(vec3 p, LayerStack s, ZoneF f, float px) {
 }
 
 // ---- layer colours ------------------------------------------------------------------------------------------
+#ifndef SDA_SECTION_LITE
+// Soft cross sections of aligned fibres. In bundle coordinates the long
+// dimension is along the lay. Shorter, finer strands inherit the same bend,
+// so the crests keep their striations as they dive between adjacent bundles.
+float sda_collagenLay(vec2 uv, float px, uint seed) {
+  vec3 ridge = sda_flow(uv / vec2(3.8, 0.54), seed);
+  float fibre = 0.0;
+  if (px < 0.13) {
+    // A low-amplitude crimp is shared by adjacent strands, but the
+    // phase and depth of each fold drift along their course.
+    float wave = sin(6.2 * uv.x + ridge.z * 2.3 + 1.7 * uv.y);
+    vec2 v = vec2(uv.x, uv.y + 0.09 * ridge.y + wave * (0.034 + 0.018 * ridge.x));
+    vec3 strand = sda_flow(v / vec2(1.2, 0.091), seed + 1u);
+    fibre = strand.x * (1.0 - smoothstep(0.04, 0.13, px));
+    if (px < 0.043) {
+      v.y += 0.021 * strand.z + 0.007 * sin(17.0 * v.x + 5.0 * strand.y);
+      fibre += 0.74 * sd_valueNoise2(v / vec2(0.26, 0.029), seed + 2u) * (1.0 - smoothstep(0.012, 0.043, px));
+    }
+  }
+  return 0.92 * ridge.x + 0.64 * fibre;
+}
+
+// Matrix between the explicit WP4 bundle slices. Two crossing populations
+// crimp at different wavelengths and trade prominence in patches. All
+// projections use world coordinates to keep the weave fixed while orbiting.
+float sda_collagenMatrix(vec3 q, float px) {
+  vec2 a = vec2(q.x + 0.71 * q.y, q.z + 0.21 * q.x + 0.37 * q.y);
+  vec2 b = vec2(0.81 * q.x - q.y, q.z - 0.48 * q.x - 0.23 * q.y);
+  vec3 bend = sda_flow(vec2(q.x - 0.85 * q.y, q.z + 0.19 * q.x) / 4.2, 0xAD01u);
+  vec3 crimp = sda_flow(vec2(0.69 * q.x + q.y, q.z - 0.31 * q.y) / 1.36, 0xAD02u);
+  a.y += 1.04 * bend.x + 0.24 * crimp.y;
+  b.y += 1.28 * bend.y + 0.31 * crimp.x;
+  float first = sda_collagenLay(a, px, 0xAD10u);
+  float second = sda_collagenLay(b, px, 0xAD20u);
+  float front = smoothstep(-0.35, 0.35, bend.z + 0.29 * crimp.z + 0.27 * (second - first));
+  float grain = 0.0;
+  if (px < 0.036) {
+    // Irregular cut ends and very fine variations in the ground substance.
+    vec2 uv = vec2(q.x + 0.79 * q.y - 0.38 * q.z, q.z + 0.27 * q.x - 0.45 * q.y);
+    grain = sd_valueNoise2(uv / 0.021, 0xAD30u) * (1.0 - smoothstep(0.008, 0.036, px));
+  }
+  float weave = mix(first, second, front) + 0.33 * grain;
+  return clamp(weave - 0.12, -1.48, 1.34);
+}
+#endif
+
 vec3 sda_layerColour(int layer, vec3 p, LayerStack s, ZoneF f, float px, out float rough) {
   rough = 0.7;
   bool he = uPalette == 1;
@@ -826,19 +944,30 @@ vec3 sda_layerColour(int layer, vec3 p, LayerStack s, ZoneF f, float px, out flo
         c *= vec3(1.0) - vis * (${glf(STYLE.section.weave[2])} + 0.1 * (1.0 - min(coll, 1.0))) * cleft * vec3(0.72, 1.0, 1.15);
         // (a broad dome, not a thresholded core: at cell zoom the old hard-edged highlight drew 20 um 'bubbles')
         c = mix(c, sda_pal(SDA_L_COLLAGEN_BUNDLE, SDA_H_COLLAGEN * 1.06), 0.16 * vis * smoothstep(0.5, 1.0, bundle));
-        // fibre seams: fine contour lines of the dominant bundle family, so a bundle reads as a wavy cable of fibres
-        // and the two families as a weave. Coverage-conserving lines, shown only below ~3 um/px.
-        if (seamVis > 0.0) {
-          float seam = sda_line(fract(bundle * 6.0) - 0.5, 0.045, 4.0 * px / SDA_COLLAGEN_MM);
-          c *= vec3(1.0) - seamVis * ${glf(STYLE.section.weave[3])} * seam * vec3(0.72, 1.0, 1.15);
-        }
       }
     }
+#ifndef SDA_SECTION_LITE
+    float fibreSpan = (pap ? 0.42 : 1.0) * SDA_COLLAGEN_MM;
+    float resolved = 1.0 - smoothstep(0.055, 0.16, px / fibreSpan);
+    if (resolved > 0.0) {
+      float strand = sda_collagenMatrix(p / fibreSpan, px / fibreSpan);
+      float weight = resolved * min(1.0, coll) * (pap ? 0.61 : 1.0);
+      // Pearly crests and warm recesses in living tissue. In stain the
+      // denser fibres absorb more eosin. Leave the hue to the palette.
+      if (he) c *= 1.0 - weight * 0.19 * strand;
+      else c *= vec3(1.0) + weight * (vec3(0.40, 0.48, 0.51) * strand - vec3(0.075, 0.085, 0.071));
+    }
+#endif
     // elastic fibres (~2 um, wavy, between the bundles; thinner oxytalan fibres rise toward the DEJ in the papillary
     // dermis): visible from ~1 px per fibre; refractile yellowish in living colour, faintly glassy in H&E
     // (H&E does not stain elastic fibres: they stay invisible there, as on a real H&E slide; living tissue shows them
     // as faint refractile yellowish threads; the oxytalan fibres of the papillary dermis are sparse and finer)
     float evis = he ? 0.0 : (1.0 - smoothstep(0.5, 1.2, px / SDA_ELASTIC_MM)) * (1.0 - 0.6 * clamp(ZF_DERMIS_ELASTOSIS(f), 0.0, 1.0)) * (pap ? 0.45 : 1.0);
+#ifndef SDA_SECTION_LITE
+    // WP4 supplies the resolved elastic fibres. Cross-fade out the
+    // approximate network before broad noise contours become visible.
+    if (!pap) evis *= smoothstep(0.00065, 0.0019, px);
+#endif
     if (evis > 0.0) {
       vec3 eq = pap ? vec3(p.xy / 0.012, p.z / 0.06) : vec3(p.x / 0.05, p.y / 0.05, p.z / 0.02);
       float en = sda_vnoise3(eq, pap ? 0xA706u : 0xA707u) - 0.5;
@@ -950,6 +1079,16 @@ vec3 sda_layerColour(int layer, vec3 p, LayerStack s, ZoneF f, float px, out flo
       float arc = t + 0.68 * t * (1.0 - t) * drift.x;
       vec3 q = vec3(p.xy, -arc * thick);
       float strands = sda_grain(q, px, vec2(0, 0), vec2(0.214, 0.116), vec2(5.2, 2.1));
+      if (vis < 1.0) {
+        vec2 uv = vec2(p.x - 0.81 * p.y, -arc * thick);
+        vec3 wave = sda_flow(uv / vec2(0.19, 0.061), 0xA803u);
+        uv.y += 0.013 * wave.x + 0.022 * drift.z;
+        float threadGrain = sda_closeGrain(uv, px, vec2(0), vec2(0.214, 0.116), vec2(0.98, 0.33));
+        float fibrils = sd_valueNoise2(uv / vec2(0.07, 0.0027), 0xA804u);
+        float light = 0.13 * threadGrain + 0.11 * wave.y + 0.10 * fibrils;
+        c *= 1.0 + (1.0 - vis) * light * vec3(0.75, 0.96, 1.1);
+        rough += (1.0 - vis) * (0.05 - 0.06 * light);
+      }
       float seam = min(abs(arc - 0.31 - 0.085 * drift.y), abs(arc - 0.69 - 0.11 * drift.z));
       float split = sda_line(seam * thick, 0.017 + 0.008 * drift.z, px);
       float top = 1.0 - smoothstep(0.0, 0.34 + 0.19 * drift.y, t);
@@ -1185,6 +1324,13 @@ SdaSec sda_section(vec3 p, float px) {
         if (uPalette != 1) {
           wall *= 0.78 + 0.32 * smoothstep(0.52, 0.95, rn);
           lc *= 0.86 + 0.20 * smoothstep(0.0, 0.52, rn);
+          if (px < 0.0012) {
+            float vis = 1.0 - smoothstep(0.00032, 0.0012, px);
+            vec3 grain = sda_flow(vec2(p.x + 0.8 * p.y, p.z - 0.2 * p.x) / 0.00087, 0xAD42u);
+            wall *= 1.0 + vis * (0.18 * grain.x - 0.34 * (1.0 - smoothstep(0.53, 0.75, rn)));
+            wall = mix(wall, c, vis * 0.82 * smoothstep(0.75, 1.0, rn + 0.04 * grain.z));
+            lc *= 1.0 + vis * (0.15 * grain.y - 0.54 * smoothstep(0.18, 0.57, rn));
+          }
         }
         c = mix(c, mix(lc, wall, smoothstep(0.55 - blur, 0.55 + blur, rn)), cov);
         sdaStructCov = max(sdaStructCov, cov);
@@ -1199,6 +1345,12 @@ SdaSec sda_section(vec3 p, float px) {
     if (sdaStructCov > 0.5) mo.w = -1.0; // (e.g. adipocyte outlines across the cutaneous vein's lumen)
     if (mo.w >= 0.0) {
       float edge = sda_line(mo.y / 1000.0, 0.0003, px);
+      bool lipid = uPalette != 1 && (layer == SD_LAYER_SAT || layer == SD_LAYER_DAT);
+      float lipidVis = lipid ? 1.0 - smoothstep(0.0009, 0.003, px) : 0.0;
+      edge *= 1.0 - 0.74 * lipidVis;
+      bool viable = layer == SD_LAYER_SS || layer == SD_LAYER_SB || layer == SD_LAYER_SG;
+      float cellVis = uPalette != 1 && viable ? 1.0 - smoothstep(0.00019, 0.00065, px) : 0.0;
+      edge *= 1.0 - 0.54 * cellVis;
       vec3 mem = sda_pal(c * ${glf(STYLE.section.membrane[0])}, mix(c, SDA_H_NUCLEI, 0.25));
       c = mix(c, mem, ${glf(STYLE.section.membrane[1])} * edge);
       // (polish) a dermal fibroblast is a lone pale spindle in pale matrix: outline + faint nucleus left the 'Dermis
@@ -1209,8 +1361,23 @@ SdaSec sda_section(vec3 p, float px) {
       // membrane alone vanished below ~2 um/px and left the lobules flat mustard paint at 3-12 mm fields. Shading of
       // the exact cell slice the mosaic already returns (distance to the cell border); mean-preserving, so the fat
       // keeps its tone at every zoom, and faded out before the Block view (cells 3-4 px: it would only be moire).
-      if (uPalette != 1 && (layer == SD_LAYER_SAT || layer == SD_LAYER_DAT)) {
+      if (lipid) {
         float sdaGlob = 1.0 - smoothstep(0.0, ${glf(STYLE.section.adipocyte[1])}, mo.y);
+        if (lipidVis > 0.0) {
+          // Broad translucent centres, warmer margins and an off-axis glint
+          // within the same cell. Smooth the linear ridges at triple points.
+          vec2 uv = sdaFace.z > 0.5 ? p.xy : vec2(p.x + p.y, p.z);
+          vec3 wave = sda_flow(mat2(0.76, 0.65, -0.65, 0.76) * uv / 0.021, 0xA819u);
+          float fine = sda_closeGrain(uv + 0.004 * wave.xy, px, vec2(1, 0), vec2(0.634, 0.073), vec2(0.44, 0.36));
+          vec3 offset = nucOffset + 0.028 * wave;
+          float rim = 1.0 - smoothstep(0.0, 7.0 + 3.0 * wave.y, mo.y);
+          float centre = 1.0 - smoothstep(0.09, 0.76, length(offset));
+          vec3 spot = offset - vec3(0.12, 0.16, 0.21);
+          float glint = exp(-16.0 * dot(spot, spot)) * (1.0 - rim);
+          sdaGlob = mix(sdaGlob, 0.39 + 0.54 * rim - 0.62 * centre, lipidVis);
+          c *= 1.0 + lipidVis * (0.095 * fine + 0.05 * wave.z + 0.11 * (mo.x - 0.5)) * vec3(0.65, 1.0, 1.6);
+          c += lipidVis * vec3(0.12, 0.09, 0.056) * glint;
+        }
         float sdaGlobVis = 1.0 - smoothstep(0.012, 0.024, px);
         c *= vec3(1.0) + sdaGlobVis * ${glf(STYLE.section.adipocyte[0])} * (${glf(STYLE.section.adipocyte[2])} - sdaGlob) * vec3(0.75, 1.0, 1.6);
       }
@@ -1218,24 +1385,25 @@ SdaSec sda_section(vec3 p, float px) {
       if (sdaDermCell) c = mix(c, mem, ${glf(STYLE.section.dermalCellBody)});
       vec3 nucleus = sda_pal(SDA_L_CELL_NUCLEUS, SDA_H_NUCLEI);
       float opacity = uPalette == 1 ? 0.85 : (sdaDermCell ? ${glf(STYLE.section.dermalNucleus)} : 0.4);
-      if (uPalette != 1 && px < 0.00065 && (layer == SD_LAYER_SS || layer == SD_LAYER_SB || layer == SD_LAYER_SG)) {
+      if (cellVis > 0.0) {
         // Soft transmission through cytoplasm, with an optically denser
         // cortex at each measured membrane. Resolve the fine grain only
         // when the field of view is small enough to distinguish it.
-        float vis = 1.0 - smoothstep(0.00019, 0.00065, px);
-        float cortex = 1.0 - smoothstep(0.0, layer == SD_LAYER_SG ? 0.9 : 1.65, mo.y);
         vec2 uv = vec2(p.x + p.y, p.z) * 1000.0;
+        float fold = sd_valueNoise2(uv / 2.4, 0xAB03u);
+        float thickness = (layer == SD_LAYER_SG ? 0.92 : 1.87) * (1.0 + 0.43 * fold);
+        float cortex = (1.0 - smoothstep(0.0, thickness, mo.y)) * (0.76 + 0.27 * fold);
         float cloud = sd_valueNoise2(mat2(0.85, 0.54, -0.54, 0.85) * uv / 0.58, 0xAB01u);
         float dust = 0.0;
         if (px < 0.00015) dust = sd_valueNoise2(uv / 0.105, 0xAB02u) * (1.0 - smoothstep(0.000045, 0.00015, px));
-        float relief = 0.085 * cloud + 0.13 * dust;
-        c *= 1.0 + vis * (0.08 + 0.17 * (mo.x - 0.5) + relief - cortex * vec3(0.19, 0.29, 0.32));
+        float relief = 0.115 * cloud + 0.13 * dust + 0.07 * fold;
+        c *= 1.0 + cellVis * (0.038 + 0.15 * (mo.x - 0.5) + relief - cortex * vec3(0.19, 0.29, 0.32));
         if (mo.z > 0.0) {
           float radial = length(nucOffset);
           float rim = smoothstep(0.80, 1.0, radial);
           float density = max(0.25, 0.82 - 0.27 * rim + 0.18 * nucOffset.z + 2.0 * relief);
-          nucleus *= mix(1.0, density, vis);
-          opacity += vis * 0.48;
+          nucleus *= mix(1.0, density, cellVis);
+          opacity += cellVis * 0.48;
         }
       }
       c = mix(c, nucleus, opacity * mo.z);

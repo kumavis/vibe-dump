@@ -314,7 +314,18 @@ const SURFACE_FS_COLOR = /* glsl */ `
       SdmSite sdaPlate = sdm_nearest2(sdm_rowLattice(SD_LAYER_SC, 0), xy, sdaPlateUm);
       float sdaEdge = sda_line(sdaPlateUm / 1000.0, max(0.0006, 0.9 * sdaPxXY), sdaPxXY);
       float sdaLift = (1.0 - sdaEdge) * (1.0 - smoothstep(0.0015, 0.0035, sdaPlateUm / 1000.0 + 0.5 * sdaPxXY));
-      sdaCol *= 1.0 + sdaFade * (${glf(STYLE.skin.plateTone)} * (sdaPlate.u1 - 0.5) - 0.38 * sdaEdge + 0.1 * sdaLift);
+      // Fine keratin texture breaks up the outlines. Only part of each
+      // overlapping plate catches light, depending on the local edge slope.
+      float closeUp = 1.0 - smoothstep(0.0007, 0.0024, sdaPxXY);
+      vec2 uv = sdaRot * xy + sdaMicro.xy * 0.0015;
+      vec4 flake = textureLod(uSdaGrain, uv / vec2(1.9, 0.78), max(0.0, log2(sdaPxXY / 0.003))) * 2.0 - 1.0;
+      float grain = sd_valueNoise2((xy * sdaRot) / 0.0012, 0xA113u);
+      float overlap = smoothstep(-0.46, 0.75, flake.x + 0.42 * sdaMicro.z + 0.29 * grain);
+      float facing = clamp(0.5 + dot(xy - sdaPlate.xy, vec2(13.0, 21.0)), 0.0, 1.0);
+      float tone = ${glf(STYLE.skin.plateTone)} * (sdaPlate.u1 - 0.5);
+      float dry = 0.07 * flake.y + 0.062 * grain + 0.042 * sdaMicro.x;
+      float lip = 0.18 * facing * overlap * sdaLift - (0.07 + 0.22 * overlap) * sdaEdge;
+      sdaCol *= 1.0 + sdaFade * (tone + mix(-0.38 * sdaEdge + 0.1 * sdaLift, dry + lip, closeUp));
       sdaCol = mix(sdaCol, SDA_L_CELL_NUCLEUS, sdaFade * 0.5 * sdaMo.z);
     }
   }

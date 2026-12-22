@@ -780,7 +780,7 @@ Clock: `{kind: 'stops', count: 13}`: t splits into 13 equal stops; inside each s
 | 13 | face:-y:x=0:d=5, H 8 | none | hypodermis, superficial-fascia, deep-fascia, muscle, vein, cutaneous-nerve | Fat lobules, two fascial sheets, then muscle fibres running along the arm. |
 
 Caveats: hair-stream direction varies between people; touch dome and Ruffini densities are poorly known.
-Sources: sandby2003, taylor2013, otberg2004, jonsson2017, seago1985, braverman2000, montagna1974, elsevierapm, ezure2022.
+Sources: sandby2003, taylor2013, otberg2004, jonsson2017, seago1985, braverman2000, montagna1974, ueda2019, elsevierapm, ezure2022.
 
 ---
 
@@ -2461,6 +2461,7 @@ Textbooks and standards
 
 | id | cite | kind | verified |
 |---|---|---|---|
+| elsevierapm | Elsevier. Complete Anatomy. Arrector Muscle of Hair. (muscle attachments and goosebumps) | reference | web |
 | bolognia | Bolognia JL, Schaffer JV, Cerroni L. Dermatology, 4th ed. | textbook | textbook |
 | fitzpatrick9 | Kang S et al. Fitzpatrick's Dermatology, 9th ed. | textbook | textbook |
 | weedon | Weedon's Skin Pathology, 5th ed. | textbook | textbook |
@@ -2533,6 +2534,7 @@ Skin structure and thickness
 | zaba2007 | Zaba et al. 2007. J Clin Invest. (dermal dendritic cells) | knowledge |
 | uitto1979 | Uitto. 1979. (elastic fibres) | knowledge |
 | cottapereira1976 | Cotta-Pereira et al. 1976. (oxytalan, elaunin, elastic fibres) | knowledge |
+| ueda2019 | Ueda M, Saito S, Murata T et al. 2019. Sci Rep 9:10644. (collagen and elastic fibre orientation in stretched human thigh skin) | web |
 | meigel1977 | Meigel et al. 1977. (collagen III immunolocalisation) | knowledge |
 | laforest2015 | Laforest et al. 2015. Crit Rev Clin Lab Sci. (adipocyte size) | knowledge |
 | grice2009 | Grice et al. 2009. Science. (skin microbiome; volar forearm dry site) | knowledge |
@@ -2569,8 +2571,7 @@ Vessels, nerves, receptors, adnexa, hair
 | saitoh1970 | Saitoh M, Uzuka M, Sakamoto M. 1970. J Invest Dermatol 54:65-81. | web |
 | vogt2008 | Vogt A et al. 2008. Biology of the hair follicle, in Hair Growth and Disorders. | knowledge |
 | cotsarelis1990 | Cotsarelis G et al. 1990. Cell 61:1329. | knowledge |
-| elsevierapm | Elsevier. Complete Anatomy. Arrector Muscle of Hair. (muscle attachments and goosebumps) | reference | web |
-| ezure2022 | Ezure T, Amano S, Matsuzaki K. 2022. Quantitative characterization of 3D structure of vellus hair arrector pili muscles by micro CT. Skin Res Technol 28:689–694. (abdominal skin) | paper | web |
+| ezure2022 | Ezure T, Amano S, Matsuzaki K. 2022. Quantitative characterization of 3D structure of vellus hair arrector pili muscles by micro CT. Skin Res Technol 28:689–694. (abdominal skin) | web |
 | fujiwara2011 | Fujiwara H et al. 2011. Cell 144:577. | knowledge |
 | elliott1999 | Elliott K et al. 1999. J Invest Dermatol. (dermal papilla size vs hair) | knowledge |
 | ito2005 | Ito M et al. 2005. Nat Med 11:1351. (bulge cells in wound healing; mouse) | knowledge |
