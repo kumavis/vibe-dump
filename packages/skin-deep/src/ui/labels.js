@@ -1294,7 +1294,9 @@ export function createLabels(ctx) {
       resMag = declutter(candMag, { cap: Math.max(0, Math.min(4, cap - nMain)), ctxCap: ctxMag, bounds: mb, obstacles: mobs.concat(dotObs(candMag.filter((c) => c.highlighted))) })
     }
     render(resMain, resMag)
-    if (pendingNull && ctx.frozen) dirty = true // retried next frame
+    // An absent cell stays absent once streaming has finished. Camera and
+    // tissue changes already mark the overlay dirty, even in frozen views.
+    if (pendingNull && ctx.frozen) dirty = !ctx.micro?.idle?.()
     else if (pendingNull && now - lastRetry > RETRY_NULL_MS) {
       lastRetry = now
       setTimeout(() => (dirty = true), RETRY_NULL_MS)

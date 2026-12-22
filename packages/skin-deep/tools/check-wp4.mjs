@@ -416,8 +416,9 @@ async function browserChecks() {
   const { serve } = await import(pathToFileURL(join(ROOT, 'tools/serve.mjs')).href)
   const groot = execSync('npm root -g', { encoding: 'utf8' }).trim()
   const { chromium } = await import(pathToFileURL(join(groot, 'playwright', 'index.mjs')).href)
+    .catch(() => import('playwright'))
   const server = await serve(buildDir, { port: Number(opt('--port', '4704')) })
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
   const page = await browser.newPage({ viewport: { width: 960, height: 600 } })
   const errors = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))

@@ -1,5 +1,5 @@
 // src/core/renderer.js — WP1. WebGLRenderer, scene, lights, RoomEnvironment PMREM, tone mapping, background,
-// the two viewports (main + magnifier picture-in-picture, §1.2 / §5.6), tier-2 shadow refit, context loss
+// the two viewports (main + magnifier picture-in-picture, §1.2 / §5.6), cached hair shadows, context loss
 // (§5.7), the boot warm-up (§5.2 step 6) and a debug-only fallback scene.
 //
 // The debug fallback (enabled when no builder added any drawable to the scene, or with ?debug=core) draws the
@@ -12,7 +12,7 @@ import {
   WebGLRenderer, Scene, Color, CanvasTexture, SRGBColorSpace, PMREMGenerator, HemisphereLight, DirectionalLight,
   AgXToneMapping, ACESFilmicToneMapping, CustomToneMapping, ShaderChunk, PCFSoftShadowMap, Group, Mesh, BufferGeometry, Float32BufferAttribute,
   MeshStandardMaterial, MeshBasicMaterial, PlaneGeometry, LineSegments, LineBasicMaterial, EdgesGeometry, BoxGeometry,
-  DoubleSide, Vector3,
+  DoubleSide,
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { STYLE } from '../data/style.js'
@@ -235,30 +235,16 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
   }
   if (caps.shadows) {
     key.castShadow = true
-    key.shadow.mapSize.set(L.shadowMapSize, L.shadowMapSize)
-    key.shadow.bias = -0.0005
+    const size = tier === 2 ? L.shadowMapSize : L.shadowMapSize / 2
+    key.shadow.mapSize.set(size, size)
+    key.shadow.bias = -0.0001
     key.shadow.normalBias = 0.002
-  }
-  const keyDir = new Vector3(...L.key.dir).normalize()
-  const shadowTarget = new Vector3()
-
-  /** Tier-2 shadow camera refit to the main view (§5.6: never toggled at runtime). Runs every frame: no allocation. */
-  function refitShadow(vp) {
-    if (!caps.shadows) return
-    const t = shadowTarget.fromArray(vp.target)
-    const r = Math.max(0.05, Math.min(12, vp.H * 0.8))
+    // The only casters are the hairs. Cover the entire 10 mm square plus
+    // raised skin, so both cameras share one stable map through zooms and
+    // orbits. The hair builder requests an update when their pose changes.
     const sc = key.shadow.camera
-    key.target.position.copy(t)
-    key.position.copy(t).addScaledVector(keyDir, r + 15)
-    sc.left = -r
-    sc.right = r
-    sc.top = r
-    sc.bottom = -r
-    sc.near = 1
-    sc.far = 2 * r + 30
+    Object.assign(sc, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 36 })
     sc.updateProjectionMatrix()
-    key.target.updateMatrixWorld()
-    key.updateMatrixWorld()
   }
 
   // ---- size --------------------------------------------------------------------------------
@@ -316,10 +302,6 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
     renderer.setScissorTest(false)
     renderer.setViewport(0, 0, cssW, cssH)
     lod.applyViewport(main)
-    if (caps.shadows) {
-      refitShadow(main)
-      renderer.shadowMap.needsUpdate = true // the magnifier pass reuses the main pass's shadow map
-    }
     applyFog(main)
     renderer.render(scene, main.camera)
     passStats.mainCalls = renderer.info.render.calls
@@ -390,10 +372,7 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
         }
       }
       renderer.info.reset()
-      if (caps.shadows) {
-        refitShadow(ctx.viewports.main)
-        renderer.shadowMap.needsUpdate = true
-      }
+      if (caps.shadows) renderer.shadowMap.needsUpdate = true
       renderer.render(scene, camMain)
     } finally {
       scene.remove(extraGroup)

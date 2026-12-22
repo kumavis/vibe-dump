@@ -6,16 +6,17 @@
 //     wound cavity and fill, + non-wound crust), so the surface matches the analytic section faces and the cells.
 //   - normals: smooth macro slope of the elevation field (domes, papules, plaques) from the vertex shader + the
 //     microrelief from a baked 1024^2 slope map (base grid) or the analytic gradient (patch); pores and follicle
-//     orifices as shaded funnels (baked / nearest list in the patch).
+//     orifices as shaded funnels (shared spatial index).
 //   - MeshPhysicalMaterial with a wrap-SSS diffuse, sheen, clearcoat only for films; colour per fragment from
 //     sd_sampleZones (skin-light.glsl.js sda_skin). Glass variant: fresnel-edged translucent shell (§5.7).
 
 import {
-  Mesh, PlaneGeometry, MeshPhysicalMaterial, ShaderMaterial, Color, Vector3, Vector4, WebGLRenderTarget, Scene,
+  DataTexture, FloatType, RepeatWrapping, Mesh, PlaneGeometry, MeshPhysicalMaterial, ShaderMaterial, Color, Vector3, Vector4, WebGLRenderTarget, Scene,
   OrthographicCamera, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType, DoubleSide, FrontSide,
 } from 'three'
 import { STYLE } from '../data/style.js'
-import { LOD } from '../core/contract.js'
+import { mulberry32 } from '../core/rng.js'
+import { GLOBAL_SEED, LOD, WOUND_VERTS } from '../core/contract.js'
 import { prelude, bindUniforms, afterCommon } from './materials.js'
 import { wrapSssPhysicalChunk } from './glsl/skin-light.glsl.js'
 import { glf } from '../core/glsl/hash.glsl.js'
@@ -29,11 +30,9 @@ const PATCH_SIDE_H = 3 // §5.7: square of side 3 H
 // rim (background sliver at the Cell preset, WP2-R13). 0.4 mm keeps the patch spacing <= 3.2 um at tier 0.
 const PATCH_MIN_SIDE = 0.4
 const PATCH_VERTS = [128, 192, 192] // §5.7 192^2; tier 0 uses 128^2 to stay inside its 150 k triangle budget
-const FUNNELS = 24 // nearest pores / orifices shaded analytically in the patch (design)
 const SLOPE_ENC = 12 // baked slope range +/- 6 (furrow walls reach ~2.7 per family)
 const WOUND_RIM_MM = 0.3 // design: intact skin carried by the wound strip on each side of the cavity
 const WOUND_RIM_FRAC = 0.15 // share of the strip's across-vertices spent on each rim
-const WOUND_VERTS = [[40, 128], [80, 320], [96, 384]] // [across, along] per tier (tier 0: ~10 k triangles of its 150 k budget)
 
 const PORE_R = val('sweatPoreUm') / 2000
 // base grid: below this pixel footprint (mm) the microrelief gradient is evaluated analytically instead of read from the
@@ -83,7 +82,8 @@ const surfaceVsBody = () => /* glsl */ `
   // relief-free elevation of the skin top (domes, papules, plaques, blisters, thickening): zTop minus the relief-
   // following baseline; the fragment shader takes the smooth macro slope from its screen-space derivatives
   // (relief-free: zTop minus the baseline relief surface, so it stays smooth whatever the deeper interfaces do)
-  vSdaElev = sdaS.zTop - sd_surfaceHeight(sdaXY);
+  float sdaR0 = sd_rawRelief(sdaXY);
+  vSdaElev = sdaS.zTop - (sdaR0 - SD_RELIEF_MEAN_MM);
   // geometric anti-aliasing of the microrelief (QC A7 / UX-18): the grids sample the V furrows and their sharp
   // shoulders at 6-80 um vertex spacing, and a regular grid crossing an oblique furrow chords it into a saw-tooth
   // along every rim. The displacement uses the relief box-filtered over about one vertex spacing (a few um of
@@ -92,7 +92,6 @@ const surfaceVsBody = () => /* glsl */ `
     vec2 sdaU2 = position.xy * position.xy * 4.0;
     float sdaSp = uSdaVariant == 1 ? uSdaPatch.z * (0.5 + 1.5 * max(sdaU2.x, sdaU2.y)) * uSdaSpacingK : uSdaSpacingK;
     float sdaH = 0.9 * sdaSp;
-    float sdaR0 = sd_rawRelief(sdaXY);
     float sdaLp = (2.0 * sdaR0 + sd_rawRelief(sdaXY + vec2(sdaH, 0.0)) + sd_rawRelief(sdaXY - vec2(sdaH, 0.0)) + sd_rawRelief(sdaXY + vec2(0.0, sdaH)) + sd_rawRelief(sdaXY - vec2(0.0, sdaH))) / 6.0;
     sdaZ += sdaLp - sdaR0;
   }
@@ -124,8 +123,9 @@ const SURFACE_FS_HEAD = /* glsl */ `
 uniform int uSdaVariant;
 uniform vec4 uSdaPatch;
 uniform vec4 uSdaRect;          // base grid: discard inside (minx, miny, maxx, maxy) when the patch is active
-uniform sampler2D uSdaReliefTex; // baked (slope x, slope y, relief depth, funnel)
-uniform vec4 uSdaFunnels[${FUNNELS}];
+uniform sampler2D uSdaGrain;
+uniform sampler2D uSdaReliefTex; // baked (slope x, slope y, relief depth, unused)
+uniform sampler2D uSdaPores;
 uniform float uSdaRstl;
 uniform float uSdaSpacingK;
 varying vec2 vSdaXY;
@@ -171,14 +171,10 @@ const SURFACE_FS_COLOR = /* glsl */ `
   // base grid / wound strip: the baked slope map, cross-faded to the analytic gradient once a pixel is finer than its
   // texels (they would draw the 20-50 um furrows as staircases); the detail patch is always analytic
   float sdaWA = uSdaVariant == 1 ? 1.0 : 1.0 - smoothstep(0.6 * SDA_ANALYTIC_PX, SDA_ANALYTIC_PX, sdaPxXY);
-  vec2 gF = vec2(0.0);
   if (uSdaVariant != 1) {
-    // (uniform branch: implicit-derivative texture reads and dFdx stay in uniform control flow)
     vec4 rt = texture(uSdaReliefTex, (xy + 5.0) / 10.0);
     sdaRel = (rt.xy - 0.5) * ${glf(SLOPE_ENC)};
     sdaRn = rt.z;
-    sdaFun = rt.w;
-    gF = abs(sdaDet) > 1e-14 ? vec2(dFdx(sdaFun) * sdaDy.y - dFdy(sdaFun) * sdaDx.y, dFdy(sdaFun) * sdaDx.x - dFdx(sdaFun) * sdaDy.x) / sdaDet : vec2(0.0);
   }
   if (sdaWA > 0.0) {
     // gradient step: the pixel, but never finer than the mesh's own relief filter (vertex shader), so the shaded
@@ -189,21 +185,6 @@ const SURFACE_FS_COLOR = /* glsl */ `
     vec2 gA = vec2(sd_rawRelief(xy + vec2(e, 0.0)) - sd_rawRelief(xy - vec2(e, 0.0)), sd_rawRelief(xy + vec2(0.0, e)) - sd_rawRelief(xy - vec2(0.0, e))) / (2.0 * e);
     sdaRel = mix(sdaRel, gA, sdaWA);
     sdaRn = mix(sdaRn, clamp(-r0 / SD_D1_MM, 0.0, 1.0), sdaWA);
-    if (uSdaVariant != 1) {
-      // pores / orifices: funnel depth from the bake, its wall slope from the screen-space gradient of that depth
-      sdaRel -= gF * ${glf(0.5 * PORE_R)} * sdaWA;
-    }
-    for (int i = 0; i < ${FUNNELS}; i++) {
-      if (uSdaVariant != 1) break;
-      vec4 q = uSdaFunnels[i];
-      if (q.z <= 0.0) continue;
-      float d = length(xy - q.xy) / q.z;
-      if (d < 1.0) {
-        sdaFun = max(sdaFun, 1.0 - d * d);
-        vec2 g = (xy - q.xy) / max(length(xy - q.xy), 1e-6);
-        sdaRel += g * 0.9 * (1.0 - d * d); // funnel walls slope inward
-      }
-    }
   }
   // vesicle domes (surface.vesiclesPerCm2 / vesicleMm): sd_layers has no vesicle term, so the dome is drawn by its
   // shading slope only (height / diameter design ratio), like the touch-dome rise (SPEC-ERRATA WP2-15 / WP2-R)
@@ -217,6 +198,37 @@ const SURFACE_FS_COLOR = /* glsl */ `
   float sdaFill = int(ZF_SURFACE_SCALE_KIND(sdaF) + 0.5) == 1 ? 0.85 * smoothstep(15.0, 90.0, sdaScaleUm) : 0.0;
   float sdaUlc = sda_ulcer(xy);
   sdaFill = max(sdaFill, sdaUlc);
+  // Work in millimetres on the tissue. Rotate the four bands independently to
+  // break up the lattice. Mips filter subpixel detail even at grazing angles.
+  const mat2 sdaRot = mat2(0.8, 0.6, -0.6, 0.8);
+  vec4 sdaBroad = texture(uSdaGrain, (sdaRot * xy) / (256.0 * 0.43)) * 2.0 - 1.0;
+  vec4 sdaFine = texture(uSdaGrain, (xy * sdaRot) / (256.0 * 0.093) + 0.35) * 2.0 - 1.0;
+  vec4 sdaDust = texture(uSdaGrain, (sdaRot * sdaRot * xy) / (256.0 * 0.026) + 0.68) * 2.0 - 1.0;
+  // Break up uniform highlights on the plateaus. Leave the measured furrow
+  // centres in place and let the resolved cell mosaic take over at high zoom.
+  float sdaGrainMix = smoothstep(0.0006, 0.003, sdaPxXY);
+  vec4 sdaGrain = sdaBroad * 0.5 + sdaFine * 0.85 + sdaDust * sdaGrainMix;
+  vec4 sdaMicro = texture(uSdaGrain, (xy * sdaRot * sdaRot) / (256.0 * 0.010) + 0.22) * 2.0 - 1.0;
+  sdaGrain += vec4(1.1, 1.1, 0.85, 1.45) * sdaMicro * sdaGrainMix;
+  float sdaFold = smoothstep(-0.9, 0.55, sdaGrain.z + sdaFine.x);
+  sdaRel *= mix(0.06, 0.85, sdaFold);
+  sdaRn *= mix(0.3, 1.0, sdaFold);
+  sdaRel += (0.09 + 0.14 * sdaGrainMix) * sdaGrain.xy * (1.0 - sdaRn);
+  // One lookup for the nearest pore on all meshes. Soften the inner cone
+  // when it projects to a single pixel. The lip rolls over into the plateau.
+  vec4 sdaPore = texture(uSdaPores, (xy + 5.0) / 10.0);
+  if (sdaPore.z > 0.0) {
+    vec2 delta = xy - sdaPore.xy;
+    float d = length(delta);
+    float radius = min(1.45 * sdaPore.z, max(sdaPore.z, 0.85 * sdaPxXY));
+    float rho = d / radius;
+    float lip = 1.0 - smoothstep(0.8, 1.65, d / sdaPore.z);
+    float coverage = min(1.0, sdaPore.z / max(radius, sdaPxXY));
+    float pit = max(0.0, 1.0 - rho * rho);
+    sdaFun = (0.82 * pit + 0.18 * lip) * coverage;
+    vec2 radial = delta / max(d, 1e-6);
+    sdaRel = mix(sdaRel, radial * (1.9 * rho * pit - 0.15 * lip), lip * coverage);
+  }
   sdaRel *= ZF_SURFACE_RELIEF_DEPTH(sdaF) * sdaScarFlat * (1.0 - sdaFill);
   sdaRn *= sdaScarFlat * (1.0 - sdaFill);
   sdaRel += sdaVesSlope;
@@ -267,7 +279,7 @@ const SURFACE_FS_COLOR = /* glsl */ `
       sdaCoat = 0.0;
     }
   }
-  if (!sdaWall) sdaCol = sda_skin(xy, sdaF, sdaCls, sdaRn, sdaFun, sdaPx, sdaRough, sdaCoat);
+  if (!sdaWall) sdaCol = sda_skin(xy, sdaF, sdaCls, sdaRn, sdaFun, sdaPx, sdaVes, sdaUlc, sdaGrain, sdaBroad.w, sdaRough, sdaCoat);
   // INTEGRATION (SPEC-ERRATA INT-6): at stratum-corneum zoom the outermost corneocytes outline themselves on the skin
   // surface (true 38 um plates, WP4's exact SC lattice sliced 0.3 um under zTop), so the Layers / Epidermis / Cell
   // presets show the cells the labels name instead of a plain brown plane. Fades in from 3 um/px; off in wounds,
@@ -418,8 +430,47 @@ function glassMaterial(ctx, { own }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Relief bake: slope map of the analytic microrelief + furrow depth + pore / orifice funnels, rendered once.
+// At 128² the half-diagonal of a tile is 55.3 um. The largest lip (66 um)
+// plus that distance stays below half the 250 um minimum spacing, so storing
+// just the closest centre per tile covers every funnel, including at edges.
+function poreTexture(layout) {
+  const size = 128
+  const data = new Float32Array(size * size * 4)
+  function add([x, y], radius) {
+    const cx = (x + 5) * size / 10
+    const cy = (y + 5) * size / 10
+    const reach = 1.65 * radius * size / 10
+    for (let j = Math.max(0, Math.floor(cy - reach)); j <= Math.min(size - 1, cy + reach); j++) {
+      for (let i = Math.max(0, Math.floor(cx - reach)); i <= Math.min(size - 1, cx + reach); i++) {
+        const k = 4 * (j * size + i)
+        const distance = Math.hypot(cx - i - 0.5, cy - j - 0.5)
+        if (!data[k + 2] || distance < data[k + 3]) data.set([x, y, radius, distance], k)
+      }
+    }
+  }
+  for (const f of layout.follicles) add(f.orifice, ORIFICE_R)
+  for (const e of layout.eccrine) add(e.pore, PORE_R)
+  const tex = new DataTexture(data, size, size, RGBAFormat, FloatType)
+  tex.needsUpdate = true
+  return tex
+}
 
+// One 256 KiB tile supplies independent slope, pigmentation and oil variation.
+// Keeping it separate from the slope bake lets the detail patch use it too.
+function grainTexture() {
+  const random = mulberry32(GLOBAL_SEED ^ 0xb2f1)
+  const data = new Uint8Array(256 * 256 * 4)
+  for (let i = 0; i < data.length; i++) data[i] = random() * 256
+  const tex = new DataTexture(data, 256, 256)
+  tex.wrapS = tex.wrapT = RepeatWrapping
+  tex.magFilter = LinearFilter
+  tex.minFilter = LinearMipmapLinearFilter
+  tex.generateMipmaps = true
+  tex.needsUpdate = true
+  return tex
+}
+
+// Slope map and depth of the analytic microrelief, rendered once.
 function bakeRelief(ctx, size) {
   const rt = new WebGLRenderTarget(size, size, { format: RGBAFormat, type: UnsignedByteType, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, depthBuffer: false })
   rt.texture.generateMipmaps = true
@@ -451,17 +502,7 @@ void main() {
     rn += clamp(-sd_rawRelief(q) / SD_D1_MM, 0.0, 1.0);
   }
   rn *= 0.25;
-  float fun = 0.0;
-  for (int i = 0; i < 138; i++) {
-    vec2 q = i < 30 ? texelFetch(uLayoutTex, ivec2(i, 0), 0).xy : texelFetch(uLayoutTex, ivec2(i - 30, 1), 0).xy;
-    float r = i < 30 ? ${glf(ORIFICE_R)} : ${glf(PORE_R)};
-    float d = length(xy - q) / r;
-    if (d < 1.0) {
-      fun = max(fun, 1.0 - d * d);
-      g += (xy - q) / max(length(xy - q), 1e-6) * 0.9 * (1.0 - d * d);
-    }
-  }
-  gl_FragColor = vec4(clamp(g / ${glf(SLOPE_ENC)} + 0.5, 0.0, 1.0), rn, fun);
+  gl_FragColor = vec4(clamp(g / ${glf(SLOPE_ENC)} + 0.5, 0.0, 1.0), rn, 1.0);
 }`,
     depthTest: false,
     depthWrite: false,
@@ -497,16 +538,17 @@ export function buildSurface(ctx, group) {
   const tier = ctx.tier ?? 0
   const N = tier === 0 ? 128 : 256 // §5.7 base grid
   const reliefRT = bakeRelief(ctx, tier === 0 ? 512 : 1024)
-  // per-viewport patch state: (cx, cy, side, active), the base discard rect, the funnel list
+  // per-viewport patch state: (cx, cy, side, active), the base discard rect
   const vpState = {
-    main: { patch: new Vector4(0, 0, 1, 0), rect: new Vector4(0, 0, 0, 0), funnels: Array.from({ length: FUNNELS }, () => new Vector4()) },
-    magnifier: { patch: new Vector4(0, 0, 1, 0), rect: new Vector4(0, 0, 0, 0), funnels: Array.from({ length: FUNNELS }, () => new Vector4()) },
+    main: { patch: new Vector4(0, 0, 1, 0), rect: new Vector4(0, 0, 0, 0) },
+    magnifier: { patch: new Vector4(0, 0, 1, 0), rect: new Vector4(0, 0, 0, 0) },
   }
   const own = {
     uSdaPatch: { value: new Vector4(0, 0, 1, 0) },
     uSdaRect: { value: new Vector4(0, 0, 0, 0) },
     uSdaReliefTex: { value: reliefRT.texture },
-    uSdaFunnels: { value: Array.from({ length: FUNNELS }, () => new Vector4()) },
+    uSdaGrain: { value: grainTexture() },
+    uSdaPores: { value: poreTexture(ctx.layout) },
     uSdaRstl: { value: 0 },
   }
   // three material instances (base grid, detail patch, wound strip) with the same program cache key: the heavy skin
@@ -517,6 +559,11 @@ export function buildSurface(ctx, group) {
   const ownPatch = ownOf(1)
   const ownWound = ownOf(2)
   const baseMat = skinMaterial(ctx, { own: ownBase })
+  baseMat.addEventListener('dispose', () => {
+    reliefRT.dispose()
+    own.uSdaGrain.value.dispose()
+    own.uSdaPores.value.dispose()
+  })
   const patchMat = skinMaterial(ctx, { own: ownPatch })
   const woundMat = skinMaterial(ctx, { own: ownWound })
   patchMat.polygonOffsetFactor = patchMat.polygonOffsetUnits = -1 // the patch wins where it overlaps the base grid
@@ -548,7 +595,6 @@ export function buildSurface(ctx, group) {
   const apply = (st) => {
     own.uSdaPatch.value.copy(st.patch)
     own.uSdaRect.value.copy(st.rect)
-    for (let i = 0; i < FUNNELS; i++) own.uSdaFunnels.value[i].copy(st.funnels[i])
   }
   let glassOn = false // in Glass mode the translucent shell needs no detail patch
   const SKIRT_K = 3 // furrow walls reach slope ~2.7: a chord misses the cusp by < slope x spacing
@@ -595,9 +641,6 @@ export function buildSurface(ctx, group) {
   }
   ctx.lod.register(baseGlass, null, base)
 
-  const L = ctx.layout
-  const funnelPts = [...L.follicles.map((f) => [f.orifice[0], f.orifice[1], ORIFICE_R]), ...L.eccrine.map((e) => [e.pore[0], e.pore[1], PORE_R])]
-
   function onView(view) {
     const st = vpState[view.viewport] ?? vpState.main
     if (!(view.H < PATCH_MAX_H)) {
@@ -612,14 +655,6 @@ export function buildSurface(ctx, group) {
     st.patch.set(cx, cy, side, 1)
     const m = 0.02 * side // overlap margin: the patch (polygon offset) covers the rectangle border
     st.rect.set(cx - side / 2 + m, cy - side / 2 + m, cx + side / 2 - m, cy + side / 2 - m)
-    // nearest pores / orifices inside the patch
-    const pad = side / 2 + 0.05
-    const near = funnelPts.filter((q) => Math.abs(q[0] - cx) < pad && Math.abs(q[1] - cy) < pad).sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy))
-    for (let i = 0; i < FUNNELS; i++) {
-      const q = near[i]
-      if (q) st.funnels[i].set(q[0], q[1], q[2], 0)
-      else st.funnels[i].set(0, 0, 0, 0)
-    }
   }
 
   function update(state, display) {

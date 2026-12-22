@@ -117,6 +117,7 @@ export function installTestApi(ctx) {
     setSetting,
     frame: (n = 1) => ctx.loop.frames(n),
     freeze(b = true) {
+      if (ctx.frozen !== !!b) ctx.loop.invalidate()
       ctx.frozen = !!b
       if (ctx.frozen) {
         eng()?.pause()

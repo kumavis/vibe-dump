@@ -227,15 +227,14 @@ float sda_bloodOutside(vec2 xy, float px) {
 // skin colour, roughness and clearcoat at a surface fragment. xy: surface point; cls: wound fill class there;
 // reliefN: 0 plateau .. 1 primary furrow; funnel: 0..1 pore / orifice funnel. Living colours only (a slide has no
 // surface; the H&E palette applies to the cut faces).
-vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, out float rough, out float coat) {
+vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, vec2 ves, float ulc, vec4 grain, float flush, out float rough, out float coat) {
   vec3 c = SDA_SKIN_ALBEDO;
-  // natural variation: faint mottling and darker furrow floors (cavity shading at the true furrow depth)
-  // (look-dev) two octaves, mean-preserving; the fine one leans warm / cool (uneven perfusion and pigment), so the
-  // plateaus do not read as one moulded colour
-  float sdaMot = sd_valueNoise2(xy / 1.3, 0xB201u);
-  float sdaMot2 = sd_valueNoise2(xy / 0.31, 0xB2F1u);
-  c *= 1.0 + ${glf(STYLE.skin.mottle[0])} * sdaMot;
-  c *= vec3(1.0) + ${glf(STYLE.skin.mottle[1])} * sdaMot2 * vec3(0.55, 1.0, 1.25);
+  // Broad warmth from the dermis, finer uneven pigmentation. Modulate the
+  // baseline before applying zone colours so opaque lesions keep their palette.
+  float mottling = sd_valueNoise2(xy / 1.3, 0xB201u);
+  c *= 1.0 + ${glf(STYLE.skin.mottle[0])} * mottling;
+  c *= 1.0 + vec3(0.07, -0.13, -0.16) * flush
+           + vec3(2.1, 3.1, 4.1) * ${glf(STYLE.skin.mottle[1])} * grain.z;
   // lichenification (surface.reliefDepth > 1, QC F17): the skin lines deepen and WIDEN into a coarse rhombic grid,
   // so the furrow shading spreads and darkens with the relief depth
   float rd = max(1.0, ZF_SURFACE_RELIEF_DEPTH(f));
@@ -297,6 +296,11 @@ vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, 
     c = mix(c, SDA_L_CLOT_FRESH, au * pap.z * (1.0 - smoothstep(0.008, 0.008 + px, d)));
   }
   rough = mix(${glf(STYLE.skin.roughnessDry)}, ${glf(STYLE.skin.roughnessGloss)}, clamp(ZF_SURFACE_GLOSS(f), 0.0, 1.0));
+  // Small oil patches catch a much narrower highlight. Fade this variation
+  // as individual corneocytes resolve, and preserve glossy scenario fields.
+  float oil = smoothstep(-0.18, 1.12, grain.w) * smoothstep(0.0006, 0.003, px)
+              * (1.0 - smoothstep(0.012, 0.065, px)) * (1.0 - reliefN);
+  rough = mix(rough, max(0.285, rough + 0.035 * grain.z + 0.08 * reliefN - 0.335 * oil), smoothstep(0.35, 0.6, rough));
   coat = 0.0;
   // scale (fine / silvery lamellar / adherent), flakes lifting at polygon edges
   float sc = ZF_SURFACE_SCALE(f);
@@ -369,7 +373,6 @@ vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, 
     c = mix(c, SDA_L_PUS, 0.85 * roof);
   }
   // vesicles: clear glistening domes
-  vec2 ves = sda_vesicle(xy, f);
   if (ves.y > 0.0) {
     c = mix(c, mix(c, SDA_L_SERUM, 0.35), smoothstep(0.0, 0.3, ves.y));
     rough = mix(rough, 0.18, smoothstep(0.0, 0.2, ves.y));
@@ -397,10 +400,9 @@ vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, 
     funnel *= 1.0 - scar;
   }
   // pores and follicle orifices: shadowed funnels
-  c *= 1.0 - 0.45 * funnel * ZF_HAIR_PRESENT(f);
+  c *= 1.0 - vec3(0.58, 0.70, 0.76) * funnel * ZF_HAIR_PRESENT(f);
   // ulcerated nodule (QC F15, tumour.ulcer, the 'b' of T3b / T4b): the epidermis is lost over the centre, so no skin
   // lines; a moist red-brown eroded base with dark haemorrhagic crust patches, glossy
-  float ulc = sda_ulcer(xy);
   if (ulc > 0.0) {
     float cn = 0.5 + 0.5 * sd_valueNoise2(xy / 0.25, 0xB30Eu) + 0.25 * sd_valueNoise2(xy / 0.07, 0xB30Fu);
     vec3 base = mix(SDA_L_GRANULATION, SDA_L_CLOT_FRESH, 0.45) * (0.85 + 0.25 * cn);

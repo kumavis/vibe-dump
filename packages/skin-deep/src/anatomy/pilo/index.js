@@ -153,6 +153,7 @@ function writeUniforms(ctx, animT = 0) {
     C[i * 4 + 3] = fs.present[i] && !rootGone ? 1 : 0
   }
   writeStack(fs)
+  if (ctx.renderer?.shadowMap?.enabled) ctx.renderer.shadowMap.needsUpdate = true
 }
 
 /** Live layer stack at each orifice -> uSdpStack (3 RGBA texels per follicle, layout of PILO_POSE_GLSL). Re-uploaded
@@ -529,6 +530,10 @@ export function onFramePilo(ctx, dtMs, animT) {
   for (let i = 0; i < S.models.length; i++) {
     if (!S.fs.ambient[i]) continue
     const th = Math.max(S.fs.apm[i], ambientApm(animT, frozen)) * THETA_MAX
+    if (th !== S.theta[i]) {
+      ctx.loop?.invalidate()
+      if (ctx.renderer?.shadowMap?.enabled) ctx.renderer.shadowMap.needsUpdate = true
+    }
     S.theta[i] = th
     A[i * 4 + 3] = th
   }

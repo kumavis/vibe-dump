@@ -134,9 +134,11 @@ export const PRESETS = Object.freeze({ block: 20, surface: 3.2, layers: 0.75, ep
 
 /** §5.6 quality tiers. */
 export const TIER = Object.freeze({ SOFTWARE: 0, INTEGRATED: 1, DISCRETE: 2 })
+// Vertices across and along the optional wound strip. Shared by the surface and cell budget.
+export const WOUND_VERTS = [[40, 128], [80, 320], [96, 384]]
 export const TIER_CAPS = Object.freeze([
   Object.freeze({ renderScale: 0.5, l2Instances: 0, l2InstancesAfterZoom: 1500, triangles: 150e3, shadows: false, msaa: false, capsuleTaps: 16, particles: 600 }),
-  Object.freeze({ renderScale: 0.75, l2Instances: 6000, l2InstancesAfterZoom: 6000, triangles: 600e3, shadows: false, msaa: true, capsuleTaps: 48, particles: 4000 }),
+  Object.freeze({ renderScale: 0.75, l2Instances: 6000, l2InstancesAfterZoom: 6000, triangles: 600e3, shadows: true, msaa: true, capsuleTaps: 48, particles: 4000 }),
   Object.freeze({ renderScale: 1.0, l2Instances: 20000, l2InstancesAfterZoom: 20000, triangles: 1.8e6, shadows: true, msaa: true, capsuleTaps: 64, particles: 4000 }),
 ])
 

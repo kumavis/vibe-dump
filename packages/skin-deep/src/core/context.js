@@ -100,10 +100,7 @@ export async function createContext(host, { tier = 1 } = {}) {
     if (!dirty || dirty.zones.length || dirty.wound || dirty.settings || dirty.overrides) ctx.solid.refresh()
   })
   bus.on(EVENTS.SETTING_SET, ({ key, value }) => {
-    if (key === 'quality') {
-      ctx.quality.setQuality(value)
-      resize()
-    }
+    if (key === 'quality') ctx.quality.setQuality(value) // emits QUALITY_CHANGED
   })
   bus.on(EVENTS.QUALITY_CHANGED, () => resize())
   ctx.solid.refresh()
@@ -127,7 +124,15 @@ export async function createContext(host, { tier = 1 } = {}) {
   ctx.rig = rig
 
   // ---- size (ResizeObserver on #canvas-host, §5.12) ---------------------------------------------------
+  let needsRender = true
+  function invalidate() {
+    needsRender = true
+  }
+  for (const event of [EVENTS.STATE_CHANGED, EVENTS.VIEW_CHANGED, EVENTS.MAGNIFIER_SET, EVENTS.MAGNIFIER_RECT, EVENTS.GL_RESTORED]) {
+    bus.on(event, invalidate)
+  }
   function resize() {
+    invalidate()
     const r = host.getBoundingClientRect()
     const w = r.width || host.clientWidth || 1
     const h = r.height || host.clientHeight || 1
@@ -178,6 +183,10 @@ export async function createContext(host, { tier = 1 } = {}) {
         console.error('[skin-deep] onFrame hook failed', e)
       }
     }
+    // Keep controls and DOM updates responsive, but leave a settled canvas
+    // with the compositor. Explicit frame requests still perform real draws.
+    if (!needsRender && !frameWaiters.length) return
+    needsRender = false
     R.render()
     const info = ctx.renderer.info
     lastStats.drawCalls = info.render.calls
@@ -198,6 +207,7 @@ export async function createContext(host, { tier = 1 } = {}) {
   }
 
   ctx.loop = {
+    invalidate,
     start() {
       if (running) return
       running = true
@@ -212,6 +222,7 @@ export async function createContext(host, { tier = 1 } = {}) {
       paused = true
     },
     resume() {
+      invalidate()
       paused = false
       F[0] = 0
     },

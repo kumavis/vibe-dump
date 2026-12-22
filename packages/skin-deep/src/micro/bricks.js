@@ -11,7 +11,7 @@
 //   cache of generated bricks, a 250 ms dithered fade-in on the WP4 clock (instant when frozen).
 
 import { InstancedMesh, InstancedBufferAttribute, DynamicDrawUsage } from 'three'
-import { CELL_NAMES, LAYER, LOD } from '../core/contract.js'
+import { CELL_NAMES, LAYER, LOD, WOUND_VERTS } from '../core/contract.js'
 import { sampleTissue } from '../core/zones.js'
 import { layerStackF, sat, dat } from '../core/layers.js'
 import { dejAmplitudeUm } from '../core/relief.js'
@@ -438,7 +438,11 @@ export function createStreamer(ctx, { material, geometries, group }) {
     const list = [...cand.values()].sort((a, b) => rank(a) - rank(b) || a.dist - b.dist)
     // cap-limited admission
     const instCap = ctx.quality?.instanceCap ?? 6000
-    const triCap = (ctx.quality?.triangleCap ?? 600e3) * CELL_TRI_SHARE
+    // The magnifier can draw the base grid, patch and wound in one pass. The
+    // usual macro share covers the first two, so reserve the extra strip here.
+    const [across, along] = WOUND_VERTS[ctx.tier ?? 0]
+    const strip = state()?.wound && !glass ? 2 * (across - 1) * (along - 1) : 0
+    const triCap = (ctx.quality?.triangleCap ?? 600e3) * CELL_TRI_SHARE - strip
     let inst = 0
     let tris = 0
     const out = []

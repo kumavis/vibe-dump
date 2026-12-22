@@ -5,7 +5,7 @@
 //                     fibre shading (Kajiya-Kay diffuse + shifted R and TRT lobes + forward-scatter translucency,
 //                     §5.7), root -> mid -> sun-bleached tip colours, cuticle scales and cortex at close zoom, the
 //                     hair self-clip of §5.7 (below the skin AND outside the block footprint, plus the microtome).
-//   HAIR_DEPTH_FRAG   shadow-map depth for tier 2 (same pose and clip).
+//   HAIR_DEPTH_FRAG   shadow-map depth for tiers 1 and 2 (same pose and clip).
 //   FOLLICLE_*        onBeforeCompile snippets for the MeshStandardMaterial follicle meshes.
 //   LENS_BEGIN        pustule lens under the stratum corneum roof, shaped by the live layer stack (sd_layers).
 
@@ -116,7 +116,9 @@ void main() {
   float pxPerMm = projectionMatrix[1][1] * 0.5 * uSdpViewportPx / max(1e-6, -cv.z);
   float rPx = aHairB.y * pxPerMm;
   vSdpCoverage = clamp(2.0 * rPx, 0.0, 1.0);
-  if (rPx < 0.5) off *= 0.5 / max(rPx, 1e-6);
+  // The orthographic light sees the true silhouette, independent of the
+  // viewer's pixel ratio and zoom. Only widen in a perspective viewport.
+  if (isPerspectiveMatrix(projectionMatrix) && rPx < 0.5) off *= 0.5 / max(rPx, 1e-6);
   vec3 p = c + off;
   vSdpWorld = p;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -254,7 +256,11 @@ ${HAIR_CLIP}
   }
 #endif
   col += alb * uHairShade2.w;
-  col *= edge;
+  // The follicle lip masks the light near emergence. Slight variation in
+  // transmission breaks up the glint along parallel shafts.
+  float escape = smoothstep(-0.03, 0.17, s);
+  float transmission = 0.78 + 0.28 * sdp_h1(vec2(floor(vSdpHair.y + 0.5), 2.0));
+  col *= edge * mix(1.0, transmission, escape) * mix(0.46, 1.0, escape);
   float a = vSdpCoverage * (vellus ? uHairAlpha.x : 1.0);
   // alpha taper over the last mm of an uncut tip (palette hairTip note); a cut end stays blunt and opaque
   a *= mix(uHairAlpha.y, 1.0, smoothstep(0.0, uSdpTipFade, vSdpHair.w));
@@ -274,7 +280,7 @@ varying float vSdpKind;
 varying float vSdpCoverage;
 void main() {
 ${HAIR_CLIP}
-  if (vSdpCoverage < 0.25) discard;
+  if (vSdpHair.x < 0.0) discard;
   gl_FragColor = packDepthToRGBA(gl_FragCoord.z);
 }
 `

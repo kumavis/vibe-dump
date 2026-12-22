@@ -413,11 +413,18 @@ float sdm_rowNucleus(SdmRowCell c, vec3 p, int layer, float aa) {
   return m;
 }
 
-vec4 sdm_rowMosaic(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx) {
+vec4 sdm_rowMosaic(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out vec3 nucleusOffset) {
+  nucleusOffset = vec3(0.0);
   SdmRowCell c;
   if (!sdm_rowCell(p, layer, f, s, mmPerPx, c)) return vec4(0.0, 1000.0, 0.0, -1.0);
   float nuc = 0.0;
   if (layer != SD_LAYER_SC || c.o.u3 < ${M['sc.parakeratosis']}(f)) nuc = sdm_rowNucleus(c, p, layer, sdm_aaUm(mmPerPx));
+  // Offset in nuclear radii for shading. Keep the coverage mask identical
+  // to rowNucleusMask, including the indentation of Langerhans nuclei.
+  if (nuc > 0.0) {
+    vec2 axes = sdm_nucleusAxes(c.kind, layer, c.k, c.rowH * 1000.0);
+    nucleusOffset = (p - c.nc) * 1000.0 / max(axes.xxy, vec3(0.001));
+  }
   return vec4(c.o.id, c.edge, nuc, float(c.kind));
 }
 
@@ -494,16 +501,21 @@ vec4 sdm_adipoMosaic(vec3 p, int layer, LayerStack s, float mmPerPx) {
   return vec4(u1.z, edge, nuc, float(SDM_CELL_ADIPOCYTE));
 }
 
-vec4 sdm_cellMosaic(vec3 p, int layer, ZoneF f, float mmPerPx) {
+vec4 sdm_mosaicAt(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out vec3 nucleusOffset) {
+  nucleusOffset = vec3(0.0);
   vec4 none = vec4(0.0, 1000.0, 0.0, -1.0);
   if (uTier == 0 && uViewH > ${glf(C.MOSAIC_TIER0_MAX_H)}) return none;
   bool row = layer == SD_LAYER_SC || layer == SD_LAYER_SG || layer == SD_LAYER_SS || layer == SD_LAYER_SB;
   bool derm = layer == SD_LAYER_PAPILLARY || layer == SD_LAYER_RETICULAR;
   bool fat = layer == SD_LAYER_SAT || layer == SD_LAYER_DAT;
   if (!row && !derm && !fat) return none;
-  LayerStack s = sd_layers(p.xy, f);
-  if (row) return sdm_rowMosaic(p, layer, f, s, mmPerPx);
+  if (row) return sdm_rowMosaic(p, layer, f, s, mmPerPx, nucleusOffset);
   if (derm) return sdm_dermisMosaic(p, layer, f, s, mmPerPx);
   return sdm_adipoMosaic(p, layer, s, mmPerPx);
+}
+
+vec4 sdm_cellMosaic(vec3 p, int layer, ZoneF f, float mmPerPx) {
+  vec3 unused;
+  return sdm_mosaicAt(p, layer, f, sd_layers(p.xy, f), mmPerPx, unused);
 }
 `

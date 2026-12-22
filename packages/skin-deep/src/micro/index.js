@@ -59,7 +59,7 @@ export function initMicro(ctx) {
   const streamer = createStreamer(ctx, { material, geometries, group })
   const particles = createParticles(ctx, { microTex, clockU })
   const films = createFilms(ctx)
-  M = { ctx, streamer, material, microTex, clockU, particles, films, group, clock: 0, anchorCache: new Map(), stateVersion: 0 }
+  M = { ctx, streamer, material, microTex, clockU, particles, films, group, clock: 0, anchorCache: new Map(), centres: new WeakMap() }
   // an (empty) pool exists from boot so the warm-up render compiles the shared cell program (§5.2 step 6). Tier 0
   // skips the L2 warm-up (no cells before the first zoom; §5.2 accepts one hitch there) to keep the SwiftShader boot short.
   if (ctx.tier >= 1) streamer.ensurePool(CELL.corneocyte)
@@ -196,9 +196,11 @@ export function updateMicro(ctx, state, dirty) {
   M.microTex.tex.needsUpdate = true
   if (!dirty || dirty.any || dirty.zones?.length || dirty.wound || dirty.settings) {
     M.streamer.onState(state)
-    M.stateVersion++
     M.anchorCache.clear()
   }
+  // A new view or highlight can change which cells we query, but only a tissue
+  // change can move a given instance or make it invisible.
+  if (!dirty || dirty.zones?.length || dirty.wound || dirty.settings) M.centres = new WeakMap()
   M.particles.update(state, dirty)
   M.films.update(state, dirty)
 }
@@ -217,6 +219,9 @@ export function onFrameMicro(ctx, dtMs, animT) {
   M.clock += Math.min(0.25, Math.max(0, dtMs / 1000))
   const frozen = !!ctx.frozen
   M.clockU.value = frozen ? M.clock + 1e6 : M.clock
+  // Include the last frame of a streaming job or fade, even if it becomes
+  // idle during frame(). Particle motion runs independently of playback.
+  if (!M.streamer.idle(frozen) || (!frozen && M.particles.count())) ctx.loop.invalidate()
   M.streamer.frame(M.clock, frozen)
   // (FF) a brick placed or evicted changes which instances the `brick:` anchors can find: an anchor resolved while the
   // view's bricks were still streaming had fallen back to a far pinned brick and stayed cached (a label pinned to a
@@ -231,8 +236,18 @@ export function onFrameMicro(ctx, dtMs, animT) {
   M.films.frame()
 }
 
-/** World centre of instance i of a writer kind block, or null if hidden now. */
+// A single label can scan the same brick for its primary anchor, several
+// alternate slices and the nearest visible fallback. Memoize the layer and
+// visibility calculation, including nulls. Regenerated bricks get fresh writer
+// objects, and evicted ones can be collected without a separate cleanup pass.
 function instanceWorld(kd, i) {
+  let points = M.centres.get(kd)
+  if (!points) M.centres.set(kd, (points = new Array(kd.n)))
+  if (points[i] === undefined) points[i] = computeWorld(kd, i)
+  return points[i]
+}
+
+function computeWorld(kd, i) {
   const st = M.ctx.state
   const d = kd.data
   const o = i * STRIDE
@@ -266,7 +281,7 @@ function liveInstances(kind, limit) {
     if (!kd) continue
     for (let i = 0; i < kd.n && res.length < limit; i++) {
       const p = instanceWorld(kd, i)
-      if (p) res.push({ point: p, brick: b.id })
+      if (p) res.push({ point: p.slice(), brick: b.id })
     }
   }
   return res
