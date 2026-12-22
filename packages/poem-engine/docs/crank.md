@@ -2,7 +2,7 @@
 
 Turn it once and the machine writes a word, stores it, and is ready for the next one. **Nothing here has been printed.** The logic is exact, the motion and the shapes are simulated, the forces are estimates.
 
-The short answer: it needs no gears, balls or counting. The same tooth-in-a-pocket crossing that does the arithmetic also chooses, encodes, remembers and resets.
+The short answer: it needs no balls or counting. The same tooth-in-a-pocket crossing that does the arithmetic also chooses, encodes, remembers and resets.
 
 | | |
 | --- | --- |
@@ -10,6 +10,44 @@ The short answer: it needs no gears, balls or counting. The same tooth-in-a-pock
 | Motion, tolerance, races, forces, training | `node tools/sim-crank.mjs` (options at the top of the file) |
 | Real shapes, collisions, every bar tried | `node tools/check-crank.mjs 5 small 30` |
 | Does it touch, is it carried | `node tools/check-crank.mjs touch small` |
+
+## Two million poems: the finished full-size machine
+
+`src/gen/crank-big.js`, in the Crank tab of the app, with print files. 37 words, **2,097,152 different poems**, all equally likely:
+
+> small wolf drifts, / gray wind falls, / one wolf remembers wind .
+
+| | |
+| --- | --- |
+| How the weights were found | `node tools/grammar.mjs` |
+| Every state with every position of the disc, poems counted | `node tools/check-million.mjs` |
+| A word in real shapes, every bar also tried the wrong way | `node tools/check-big.mjs 1 0 30` (words, words to skip, degrees) |
+| Driven, held, carried; put together | `node tools/check-big.mjs touch`, `... assembly` |
+| Do the pull bars bend? | `python3 tools/check-bend.py` |
+
+**The disc does not grow with the number of poems.** It has eight positions because no choice has more than eight answers. A poem makes eight free choices, five among 8 words and three among 4, 21 bits together, and choices multiply. The cam wheels do not depend on it either: they only put twelve moves in order.
+
+**Chance now picks the word directly.** In the 40-poem machine the weights had to learn what each noise pattern should mean in each situation, and that is where the variety was lost. Now the eight words of a kind are numbered in three bits and the three chance bars are those bits.
+
+**Looking back shuts chance out.** "the", "one", "no", "this" and the last verbs leave one more code bar free to move, and that bar stops all three chance bars. The hidden bars then see only the remembered creature or weather. In a free choice that register is empty, so one hidden bar can serve both cases.
+
+**These weights are not learned from poems.** The pattern and the word lists were written by hand; a search then found 20 hidden bars that follow it in all 4,000 situations. The three-comb machines in the other tabs are the trained ones.
+
+**The drive.** Two cam wheels, 164 mm, geared 1:1 through two plain wheels. The east wheel pulls B, the code bars, the gates and the door, the north wheel pulls A and C. No levers. Combs too long for the bed come in pieces with T-shaped ends that drop into a common pull bar.
+
+| Checked | Result |
+| --- | --- |
+| Logic, from the weights alone | 763 states, 6,104 looks, always exactly one free word; 20,000 random poems all bring back their creature and weather |
+| Motion with loose bars (24 machines, 30 words each) | none fails up to 0.20 mm of play plus teeth 0.1 mm too fat; 18 of 24 fail at 0.22 plus 0.1 |
+| Friction 0.5 / 0.8 | 0 / 5 of 24 fail |
+| Drive looser than planned by 30 %, one comb at a time | none of 10 fails for A, B, C, D, G; all fail for the door. It is planned for 0.5 mm of play and has 0.27 in the drawing, so it is the first thing to measure on a print |
+| Real shapes | 12 words, about 1,650 bars tried, 156 positions of the whole machine, no collision |
+| Bending of the pull bars | at most 0.12 mm |
+| Force | word comb 36 N at its worst, about 25 N at the knob, 7 N on average (estimate) |
+
+**Faults these checks found while it was designed:** a hidden bar that had to stay out would have jammed; the pocket that shuts chance out was in the logic but not in the drawing; slim pull bars would have bent by about 9 mm; short rails let their ends swing by 0.9 mm; one slot left a sliver of plastic that would have broken off.
+
+**Still open:** nothing is printed. The disc is spun by hand. 21 plates, about 1.3 kg and 33 hours by a rough estimate. The board is glued from four tiles, and how straight it stays matters for bars 300 mm long. Warping, wear and bending of the board are not in any test. Build the small machine first.
 
 ## How it works
 
@@ -191,7 +229,7 @@ Build the small machine first. It has 4 words, writes *fox sings to moon* and *m
 
 ## Not solved
 
-- **The full-size drive.** The small machine has one disc beside the combs. At full size only the combs and latches are drawn. A disc beside them needs levers about twice as long, and longer levers are looser. Two equal discs, one at each side, turning 1:1, look right; they are not designed.
+- **A drive for the 40-poem machine and for the one with a picker.** (The two-million-poem machine above has one.) The small machine has one disc beside the combs. At full size only the combs and latches are drawn. A disc beside them needs levers about twice as long, and longer levers are looser. Two equal discs, one at each side, turning 1:1, look right; they are not designed.
 - **The full-size board** of the machine that runs by itself is 242 x 310 mm and must be printed as two tiles. The joint is not designed. Its noise bars are a separate comb of 31 x 287 mm, printed corner to corner. Without noise bars and with 18 hidden bars the board is 242 x 250 mm, one tile; 19 would already be too many. A drive beside it would need a second board.
 - **Spinning the noise disc** is done by hand. A finger on the cam disc could flick it; that is not designed either.
 - **Skew.** The simulation moves spines straight. A first design pulled A and C at one end; an estimate (100 mm off centre, 45 mm of guide, friction 0.3) says it would jam, so levers now pull both in the middle. B, code comb and gates still have side arms, held straight by rails. How far they can twist is estimated and counted as play.

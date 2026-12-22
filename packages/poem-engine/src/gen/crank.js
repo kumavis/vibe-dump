@@ -43,7 +43,8 @@ export function crankPlan(m) {
   const X = [], R = cols.length // crossings: [lower comb, index, upper comb, index, pocket]
   for (let i = 0; i < R; i++) for (let h = 0; h < m.H; h++) X.push(['A', i, 'B', h, ['open', 'not1', 'not0'][m.W1[i][h]]])
   for (let h = 0; h < m.H; h++) for (let v = 0; v < V; v++) if (m.W2[h][v]) X.push(['B', h, 'C', v, ['open', 'not1', 'not0'][m.W2[h][v]]])
-  cols.forEach((c, i) => { if (c.reg >= 0) X.push(['A', i, 'D', c.code, 'write']); X.push(['A', i, 'G', Math.max(0, c.reg), c.reg > 0 ? 'gate' : 'hold']) })
+  cols.forEach((c, i) => { if (c.reg >= 0) X.push(['A', i, 'D', c.code, 'write']); else if (m.mute >= 0) X.push(['A', i, 'D', m.mute, 'read']); // a word without this code bit shuts chance out of the next choice
+    X.push(['A', i, 'G', Math.max(0, c.reg), c.reg > 0 ? 'gate' : 'hold']) })
   for (let v = 0; v < V; v++) { for (let j = 0; j < m.e; j++) if (m.E[v][j]) X.push(['D', j, 'C', v, 'read'])
     for (const r of regs) if (!r.set.has(v)) X.push(['G', r.k, 'C', v, 'read'])
     X.push(['L', 0, 'C', v, 'door']) }
@@ -123,7 +124,7 @@ export class CrankSim {
 /** the same machine as arithmetic: state = the code held in every register */
 export class CrankPoet {
   constructor(m) { this.m = m; this.P = crankPlan(m); this.start = m.regs.map(() => m.V) }
-  inputs(st, noise) { return this.P.cols.map(c => c.reg < 0 ? noise[c.noise] : this.m.E[st[c.reg]][c.code]) }
+  inputs(st, noise) { const quiet = this.m.mute >= 0 && !this.m.E[st[0]][this.m.mute]; return this.P.cols.map(c => c.reg < 0 ? quiet ? 0 : noise[c.noise] : this.m.E[st[c.reg]][c.code]) }
   step(st, noise) { const { m } = this, x = this.inputs(st, noise), stops = (w, on) => w === 1 ? on : w === 2 ? !on : false
     const y = Array.from({ length: m.H }, (_, h) => x.some((q, i) => stops(m.W1[i][h], q)) ? 0 : 1), free = Array.from({ length: m.V }, (_, v) => y.some((q, h) => stops(m.W2[h][v], q)) ? 0 : 1)
     return { x, y, free, words: free.flatMap((f, v) => f ? [v] : []) } }
@@ -133,7 +134,7 @@ export class CrankPoet {
 /** weights as short strings: a digit per crossing, 0 open, 1 blocks a moved bar, 2 blocks a bar at rest. The last word is the full stop: it has no bar.
  *  When no word bar can move, all code bars and gates are free, so every register falls to 0, and 0 is how a poem starts */
 export function unpack(c) { const vocab = c.vocab.split(' '), dig = s => s.split(' ').map(r => [...r].map(Number))
-  return { kind: 'crank', vocab, V: vocab.length - 1, H: c.H, e: c.e, noise: c.noise, patterns: c.patterns.map(p => Array.from({ length: c.noise }, (_, j) => p >> j & 1)),
+  return { kind: 'crank', vocab, V: vocab.length - 1, H: c.H, e: c.e, noise: c.noise, mute: c.mute ?? -1, patterns: c.patterns.map(p => Array.from({ length: c.noise }, (_, j) => p >> j & 1)),
     regs: c.regs.map(r => ({ ...r, writes: r.writes.split(' ').map(w => vocab.indexOf(w)) })), E: dig(c.E), W1: dig(c.W1), W2: dig(c.W2) } }
 /** trained as described in docs/crank.md. patterns: which noise bars the disc lets through */
 export const TINY = unpack({"vocab":"fox moon sings to .","e":3,"H":6,"noise":1,"patterns":[0,1],"regs":[{"name":"newest word","writes":"fox moon sings to .","tap":0,"bits":3},{"name":"who","writes":"fox moon .","tap":0,"bits":1},{"name":"place","writes":"to .","tap":2,"bits":1}],"E":"011 111 101 001 000","W1":"000000 101021 221001 020100 121200 001002","W2":"1110 0111 1011 1011 1101 0111"})
@@ -143,6 +144,10 @@ export const TINY_PICK = unpack({"vocab":"fox moon sings to .","e":3,"H":5,"nois
 export const BIG = unpack({"vocab":"crow frog fox moth ghost cat moon rain snow star wind gray pale small lost sleeps sings waits calls falls fades burns the no dreams of — .","e":6,"H":20,"noise":4,"patterns":[3,5,9,6,10,12],"regs":[{"name":"newest word","writes":"crow frog fox moth ghost cat moon rain snow star wind gray pale small lost sleeps sings waits calls falls fades burns the no dreams of — .","tap":0,"bits":6},{"name":"creature","writes":"crow frog fox moth ghost cat . of","tap":0,"bits":4},{"name":"weather","writes":"moon rain snow star wind .","tap":0,"bits":5}],"E":"110000 101000 100100 011000 010100 001100 010011 001110 111010 001011 011110 001111 011010 011110 101010 001101 001101 011101 011101 011001 011001 011001 111111 000110 010101 000010 000111 000000","W1":"00022220000011001000 00022001000000002000 00002001021000000000 02022000000110002002 22200020202020200010 00022021100002000102 00010000000100010000 00001000000100010000 00000100000100010000 00000010000000010000 01000000000000010000 00100001000200000000 01000002200000000000 01100002000010000000 11100022200000100002 10200000000000000000 00000000000000000000 01000000000000200000 00000000000000000000","W2":"101100111000011000100110111 010010010101010110011100011 010011001111100011000110010 111000000000000000100100010 100110000000000110111000001 010101010010000100001011001 001011001001001010000000000 000101100110100000001010000 110111100001010100000010101 000000111110000001001110010 110111000000011001011000011 010000010101100000110100111 110001010010001000100011111 001110111111111110100000100 000001101010101101000010001 000000001000000111111101110 100010100100000100000010000 001000000001111010100001111 110111111110100000011101000 000000100001111111110101101"})
 export const BIG_PICK = unpack({"vocab":"crow frog fox moth ghost cat moon rain snow star wind gray pale small lost sleeps sings waits calls falls fades burns the no dreams of — .","e":6,"H":18,"noise":0,"patterns":[0],"regs":[{"name":"newest word","writes":"crow frog fox moth ghost cat moon rain snow star wind gray pale small lost sleeps sings waits calls falls fades burns the no dreams of — .","tap":0,"bits":6},{"name":"creature","writes":"crow frog fox moth ghost cat . of","tap":0,"bits":4},{"name":"weather","writes":"moon rain snow star wind .","tap":0,"bits":5}],"E":"100100 101000 110100 111100 110000 101100 110010 001010 000110 010110 011010 010111 011101 000111 100101 100011 100011 110011 100011 110001 100001 110001 111111 011001 011011 001001 000011 000000","W1":"000000000022120100 000000000000002100 002201020000000000 000010000202020000 100000002000022000 010020000000000000 000000100000100012 002000000000001000 000000000001020000 000100020000000000 000000000000000010 000000000000100020 000000000000000101 000000100000000000 000000002000020001","W2":"010000000001111000001101010 111111010000100000000000011 100001000000100010100000000 101001000000000001000111001 111111000000000111111100100 000000101101111100000000010 000000001100000101101101110 010010000000011000100110001 000000111111111111100001101 000000010100000000001010010 000000111110000000010011000 010101000010000010000100001 000000100110000010010100011 101000000001000100100010110 001110100000000000000001000 100010010010000000001100001 010000111000000011110100000 000000000000000000000010100"})
 /*END*/
+/** two million poems. Chance is copied to the word bars by one hidden bar per bit, so all 8 positions of the disc are right in every state; when a word must return, code bar `mute` keeps chance out.
+ *  Not trained on poems: worked out from the pattern of the poem by tools/grammar.mjs */
+export const MILLION = unpack({"vocab":"the one no this old pale small lost gray wild quiet slow fox crow moth owl hare wolf frog heron rain snow wind dusk sleeps, waits, sings, falls, fades, calls, burns, drifts, dreams_of follows becomes remembers . ∅","e":6,"H":20,"noise":3,"patterns":[0,4,2,6,1,5,3,7],"mute":0,"regs":[{"name":"newest word","writes":"the one no this old pale small lost gray wild quiet slow fox crow moth owl hare wolf frog heron rain snow wind dusk sleeps, waits, sings, falls, fades, calls, burns, drifts, dreams_of follows becomes remembers . ∅","tap":0,"bits":3},{"name":"who","writes":"fox crow moth owl hare wolf frog heron dreams_of follows becomes remembers . ∅","tap":2,"bits":4},{"name":"weather","writes":"rain snow wind dusk . ∅","tap":2,"bits":3}],"E":"011000 011010 011100 011110 110000 110001 110010 110011 110100 110101 110110 110111 101000 101001 101010 101011 101100 101101 101110 101111 111000 111010 111100 111110 100000 100001 100010 100011 100100 100101 100110 100111 010000 010010 010100 010110 100000 000000","W1":"01000101000020012120 02000222021020000010 00220000010101220000 00000010110020020020 02000000000000000100 00120000000000000000 00000101100000020000 00000002211000020020 00000102010000000000 00000020100000000000 20001001000000011102 20002000000000011101 01110101000102210000","W2":"1110111111001111110011101111110011100 0000000000001111000000000000000000000 1111111111110011001111110101010100000 1111111111111100110011110101010100000 1011110011111100111110111100111110110 0000000000000101010100111010101011111 1111101010101111111110101111111111110 0000000000000101010111001010101011111 1111101010101111111101011111111111110 1111111111110000000011110000000000000 1111000000001111111111110000000011111 0000010101010101010100001111111111111 1111111111111111111100000000000011111 0000101010101010101000001111111111111 1111111111110000000011111010101000000 0000000000001010101000001010101011111 0111001111110011111101110011111101110 0000001111110000111100000000000000000 0000111111111111111111111111111100001 1101111100111111001111011111001111010"})
+
 // ---------------------------------------------------------------- the parts
 export function crankDims(m, o = {}) {
   const L = { ...CRANK, ...o }, P = crankPlan(m), p = L.pitch, spring = L.legs * L.legPitch + 1.4, D = { L, P, p, spring, spine: 7, X: Math.max(P.R, P.V) * p, Y: m.H * p }
@@ -174,7 +179,7 @@ function zigzag(T, L, w, d, t = L.leaf) {
   o.push(rect(u - .3, u + 1.6, -1.4, 1.4)); return o }
 const cutter = (T, L, kind) => rects(L, kind).map(q => T.rect(...q))
 /** a tower with the pin that runs in the cam disc. z = 0 is the underside of the comb it stands on */
-const tower = (T, D, x, y, z, along) => { const h = D.zP - z - .3, a = D.tower / 2, b = 5; return T.sum([along === 'x' ? T.box(x - a, x + a, y - b, y + b, 0, h) : T.box(x - b, x + b, y - a, y + a, 0, h), T.M.cylinder(h + 2.7, 2, 2, 28).translate([x, y, 0])]) }
+export const tower = (T, D, x, y, z, along) => { const h = D.zP - z - .3, a = D.tower / 2, b = 5; return T.sum([along === 'x' ? T.box(x - a, x + a, y - b, y + b, 0, h) : T.box(x - b, x + b, y - a, y + a, 0, h), T.M.cylinder(h + 2.7, 2, 2, 28).translate([x, y, 0])]) }
 const REST = { A: [], B: [], C: [], D: [], G: [], L: [0], spine: { A: 0, B: 0, C: 0, D: 0, G: 0, L: 0 } }, at0 = (S, k, i) => S[k]?.[i] || 0
 
 export function partA(T, D, m, S = REST, only = null) { // only: 'registers' or 'noise'
@@ -182,7 +187,7 @@ export function partA(T, D, m, S = REST, only = null) { // only: 'registers' or 
   P.cols.forEach((c, i) => { if (only && (only === 'noise') !== (c.reg < 0)) return; const x = (i + .5) * p, d = at0(S, 'A', i), y0 = c.reg < 0 ? D.yN + D.ring(c.noise) - 1.5 : D.yA; a.push(rect(x - L.bar / 2, x + L.bar / 2, y0 + d, y1 + d))
     z.push(...shift(turnY(zigzag(T, L, L.bar + .4, sp - d)), x, y1 + d)); for (let h = 0; h < m.H; h++) tooth(x, (h + .5) * p - L.stroke / 2 + d, 'not1')
     if (i < P.V) teeth.push(box(x - 2.2, x + 2.2, D.Y - .45 + d, D.Y + 1.2 + d, L.h - .1, D.zC - D.zA - .15)) // a foot for the back end of a word bar, which would otherwise lean on the last hidden bar
-    if (c.reg < 0) tooth(x, D.yN + D.ring(c.noise) + d, 'not1'); else tooth(x, D.rowD(c.code) - L.stroke / 2 + d, 'write'); tooth(x, D.rowG(Math.max(0, c.reg)) - L.stroke / 2 + d, 'gate') })
+    if (c.reg < 0) { tooth(x, D.yN + D.ring(c.noise) + d, 'not1'); if (m.mute >= 0) tooth(x, D.rowD(m.mute) - L.stroke / 2 + d, 'read') } else tooth(x, D.rowD(c.code) - L.stroke / 2 + d, 'write'); tooth(x, D.rowG(Math.max(0, c.reg)) - L.stroke / 2 + d, 'gate') })
   const y = D.ys + sp, cutX = (P.R - m.noise) * p; a.push(rect(only === 'noise' ? cutX + .3 : -2, only === 'registers' ? cutX - .3 : P.R * p + 2, y - .2, y + D.spine)); if (!D.core) a.push(...jaws(T, D, 'A', sp))
   const q = sheet(a, [], L.h).add(flat(z, L.springH)).add(sum(teeth)); return q
 }
@@ -193,33 +198,34 @@ function leverOf(T, D, k, z, sp) { const { nose, pivot, pin } = D.lever[k], { M,
   return flat.extrude(D.L.h).add(hub).add(tower(T, D, pin[0], pin[1], z, 'y')).translate([-pivot[0], -pivot[1], 0]).rotate([0, 0, f]).translate([pivot[0], pivot[1], 0]) }
 export const leverA = (T, D, m, S = REST) => leverOf(T, D, 'A', D.zA, (S.drive || S.spine).A), leverC = (T, D, m, S = REST) => leverOf(T, D, 'C', D.zC, (S.drive || S.spine).C)
 /** B, D and G: bars along x. rows: [y, pockets [[column, kind]], teeth [word]] */
-function sideways(T, D, S, k, rows, reach) {
+function sideways(T, D, S, k, rows, reach, only) {
   const { L, p } = D, { rect, sheet, box, sum, flat } = T, a = [], z = [], teeth = [], cut = [], sp = S.spine[k], x1 = D.X + 3
-  rows.forEach(([y, pockets, words], i) => { const d = at0(S, k, i); a.push(rect(D.xEnd + d, x1 + d, y - L.bar / 2, y + L.bar / 2)); if (k === 'G' && i === 0) a.push(rect(x1 + d - 1, D.xs + sp + 1, y - L.bar / 2, y + L.bar / 2)); else z.push(...shift(zigzag(T, L, L.bar + .4, sp - d, k === 'G' ? L.stiff : L.leaf), x1 + d, y)) // the first gate always opens: no spring
+  if (only) rows = rows.map((r, i) => i >= only[0] && i < only[1] ? r : null)
+  rows.forEach((r, i) => { if (!r) return; const [y, pockets, words] = r, d = at0(S, k, i); a.push(rect(D.xEnd + d, x1 + d, y - L.bar / 2, y + L.bar / 2)); if (k === 'G' && i === 0) a.push(rect(x1 + d - 1, D.xs + sp + 1, y - L.bar / 2, y + L.bar / 2)); else z.push(...shift(zigzag(T, L, L.bar + .4, sp - d, k === 'G' ? L.stiff : L.leaf), x1 + d, y)) // the first gate always opens: no spring
     for (const [c, kind] of pockets) cut.push(...shift(cutter(T, L, kind), (c + .5) * p + d, y))
     for (const v of words) { const x = (v + .5) * p - L.stroke / 2 + d, h = L.tooth / 2; teeth.push(box(x - h, x + h, y - h, y + h, L.h - .1, L.h + L.toothH)) } })
-  const x = D.xs + sp, ys = rows.map(r => r[0]), lo = Math.min(...ys) - L.bar / 2 - .3, hi = Math.max(...ys) + L.bar / 2 + .3; a.push(rect(x - .2, x + D.spine, lo, hi)); const xt = D.xc - D.reach[k] + sp
+  const x = D.xs + sp, ys = rows.filter(Boolean).map(r => r[0]), lo = Math.min(...ys) - L.bar / 2 - .3, hi = Math.max(...ys) + L.bar / 2 + .3; a.push(rect(x - .2, x + D.spine, lo, hi)); const xt = D.xc - D.reach[k] + sp
   if (!D.core) { const [y0, y1] = reach; a.push(rect(x, xt + D.tower / 2, y0, y1), rect(xt - D.tower / 2, xt + D.tower / 2, y0, D.yc + 5)); if (k === 'B') a.push(rect(x, x + 30, D.yc + 6.5, hi)); const [, g1, g] = D.rail[k]; cut.push(rect(x - .1, g1 + 9 + sp, g - 1 - L.fit, g + 1 + L.fit)) } // a groove that runs on a rail of the board keeps it from twisting
   if (!D.core) for (const y of k === 'B' ? [lo + 4.5, hi - 4.5] : [(lo + hi) / 2]) teeth.push(box(x, x + 7, y - 4, y + 4, L.h - .1, D.zP - D.zB - .35)) // feet that reach up to the cam disc: the pin pulls high above the spine and would tip its near edge up
   const q = sheet(a, [], L.h).add(flat(z, L.springH)).subtract(flat(cut, L.pocket + .5, -.5)).add(sum(teeth)); return D.core ? q : q.add(tower(T, D, xt, D.yc, D.zB, 'x'))
 }
-export const partB = (T, D, m, S = REST) => sideways(T, D, S, 'B', Array.from({ length: m.H }, (_, h) => [(h + .5) * D.p, D.P.cols.map((_, i) => [i, ['open', 'not1', 'not0'][m.W1[i][h]]]), m.W2[h].flatMap((w, v) => w ? [v] : [])]), [D.yc - 5, D.yc + 5])
-export const partD = (T, D, m, S = REST) => sideways(T, D, S, 'D', Array.from({ length: m.e }, (_, j) => [D.rowD(j), D.P.cols.flatMap((c, i) => c.reg >= 0 && c.code === j ? [[i, 'write']] : []), m.E.flatMap((r, v) => r[j] ? [v] : [])]), [-m.e * D.p + .4, -m.e * D.p + 8.4])
+export const partB = (T, D, m, S = REST, only) => sideways(T, D, S, 'B', Array.from({ length: m.H }, (_, h) => [(h + .5) * D.p, D.P.cols.map((_, i) => [i, ['open', 'not1', 'not0'][m.W1[i][h]]]), m.W2[h].flatMap((w, v) => w ? [v] : [])]), [D.yc - 5, D.yc + 5], only)
+export const partD = (T, D, m, S = REST) => sideways(T, D, S, 'D', Array.from({ length: m.e }, (_, j) => [D.rowD(j), D.P.cols.flatMap((c, i) => c.reg >= 0 && c.code === j ? [[i, 'write']] : c.reg < 0 && j === m.mute ? [[i, 'read']] : []), m.E.flatMap((r, v) => r[j] ? [v] : [])]), [-m.e * D.p + .4, -m.e * D.p + 8.4])
 export const partG = (T, D, m, S = REST) => sideways(T, D, S, 'G', D.P.regs.map(r => [D.rowG(r.k), D.P.cols.flatMap((c, i) => Math.max(0, c.reg) === r.k ? [[i, r.k ? 'gate' : 'hold']] : []), m.vocab.flatMap((_, v) => r.set.has(v) || v === m.V ? [] : [v])]), [-(m.e + D.P.G) * D.p + .4, -(m.e + D.P.G) * D.p + 8.4])
 export function partL(T, D, m, S = REST) { const { L, p } = D, d = at0(S, 'L', 0), y = D.rowL, xt = D.xc - D.reach.L + d, [a, b] = toothOf(L, 'door')
   const bar = D.core ? T.sheet([T.rect(D.xEnd + d, D.xs + D.spine + d, y - L.bar / 2, y + L.bar / 2)], [], L.h) : T.sheet([T.rect(D.xEnd + d, xt + D.tower / 2, y - L.bar / 2, y + L.bar / 2), T.rect(xt - D.tower / 2, xt + D.tower / 2, y - L.bar / 2, D.yc + 5)], [], L.h).add(tower(T, D, xt, D.yc, D.zB, 'x'))
   return bar.add(T.sum(Array.from({ length: m.V }, (_, v) => { const x = (v + .5) * p - L.stroke / 2 + d; return T.box(x - b, x + b, y - a, y + a, L.h - .1, L.h + L.toothH) }))) }
-export function partC(T, D, m, S = REST) {
+export function partC(T, D, m, S = REST, only = null) {
   const { L, P, p } = D, { rect, sheet, sum, flat } = T, a = [], z = [], cut = [], txt = [], sp = S.spine.C, y1 = D.Y + 3, px = .56
-  m.vocab.slice(0, m.V).forEach((w, v) => { const x = (v + .5) * p, d = at0(S, 'C', v), put = (kind, y) => cut.push(...shift(turnY(cutter(T, L, kind)), x, y + d)); a.push(rect(x - L.bar / 2, x + L.bar / 2, D.yC + d, y1 + d))
+  m.vocab.slice(0, m.V).forEach((w, v) => { if (only && (v < only[0] || v >= only[1])) return; const x = (v + .5) * p, d = at0(S, 'C', v), put = (kind, y) => cut.push(...shift(turnY(cutter(T, L, kind)), x, y + d)); a.push(rect(x - L.bar / 2, x + L.bar / 2, D.yC + d, y1 + d))
     z.push(...shift(turnY(zigzag(T, L, L.bar + .4, sp - d)), x, y1 + d)); for (let h = 0; h < m.H; h++) if (m.W2[h][v]) put(['open', 'not1', 'not0'][m.W2[h][v]], (h + .5) * p)
     for (let j = 0; j < m.e; j++) if (m.E[v][j]) put('read', D.rowD(j)); for (const r of P.regs) if (!r.set.has(v)) put('read', D.rowG(r.k)); put('door', D.rowL)
-    txt.push(...textPolys(w, px).map(q => q.map(([u, t]) => [x + 3.5 * px - t, 3 + d + u]))) })
-  const y = D.ys + sp, W = P.V * p; a.push(rect(-6, Math.max(W, P.R * p) + 6, y - .2, y + (D.core ? 5 : D.spine))); if (!D.core) a.push(...jaws(T, D, 'C', sp)) // the spine is wider than comb A, so it rests beside it
+    txt.push(...textPolys(w.replace('_', ' '), px).map(q => q.map(([u, t]) => [x + 3.5 * px - t, 3 + d + u]))) })
+  const y = D.ys + sp, W = P.V * p; a.push(rect(only?.[0] ? only[0] * p + .3 : -6, only && only[1] < P.V ? only[1] * p - .3 : Math.max(W, P.R * p) + 6, y - .2, y + (D.core ? 5 : D.spine))); if (!D.core) a.push(...jaws(T, D, 'C', sp)) // the spine is wider than comb A, so it rests beside it
   const q = sheet(a, [], L.h).add(flat(z, L.springH)).subtract(flat(cut, L.pocket + .5, -.5)).subtract(flat(txt, 1, L.h - .5)); return q
 }
 /** middle line of one groove, seen from the disc */
-export const trackLine = (D, K, k) => Array.from({ length: 720 }, (_, i) => { const a = i / 2, [x, y] = D.follow(k, K.at(k, a)), t = -a * Math.PI / 180; return [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)] })
+export const trackLine = (D, K, k, dir = 1) => Array.from({ length: 720 }, (_, i) => { const a = i / 2, [x, y] = D.follow(k, K.at(k, a)), t = -dir * a * Math.PI / 180; return [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)] })
 /** the disc that does everything in the right order. z = 0 is its underside; print it upside down, grooves up. turned = crank angle */
 export function camDisc(T, D, moves = MOVES, turned = 0) {
   const { M, C } = T, K = cam(D.L, moves), groove = 2.2, cuts = []
@@ -237,7 +243,7 @@ export function noiseDisc(T, D, m, turned = 0) {
     .subtract(T.sum(cuts).translate([0, 0, -.5])).subtract(M.cylinder(9, 3.25, 3.25, 32).translate([0, 0, -1])).rotate([0, 0, turned])
 }
 /** the axle has a neck above the disc, and a clip from the side that keeps the disc down on the feet of the spines */
-const axle = (T, D) => { const z = D.zP + 6.25, { M } = T, c = (h, a, b, z0) => M.cylinder(h, a, b, 48).translate([0, 0, z0]); return T.sum([c(z, 6, 6, 0), c(3.6, 4, 4, z - .1), c(2, 4, 6, z + 3.3), c(3, 6, 5, z + 5.2)]).translate([D.xc, D.yc, 0]) }
+export const axle = (T, D) => { const z = D.zP + 6.25, { M } = T, c = (h, a, b, z0) => M.cylinder(h, a, b, 48).translate([0, 0, z0]); return T.sum([c(z, 6, 6, 0), c(3.6, 4, 4, z - .1), c(2, 4, 6, z + 3.3), c(3, 6, 5, z + 5.2)]).translate([D.xc, D.yc, 0]) }
 export const crankClip = T => T.M.cylinder(3, 14, 14, 48).subtract(T.sum([T.M.cylinder(9, 4.2, 4.2, 48).translate([0, 0, -3]), T.box(-4.2, 4.2, 0, 20, -3, 6)]))
 export const crankKnob = T => T.sum([T.M.cylinder(5.6, 2.85, 2.85, 32), T.M.cylinder(3, 6, 6, 32).translate([0, 0, 5.6]), T.M.cylinder(16, 5, 4.4, 32).translate([0, 0, 8.6])])
 
