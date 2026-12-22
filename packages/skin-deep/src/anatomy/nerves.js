@@ -31,7 +31,7 @@ export function registerNerves(ctx, data, addCap) {
       if ((p[i][0] - xx) * (p[i + 1][0] - xx) <= 0) {
         const t = p[i + 1][0] === p[i][0] ? 0 : (xx - p[i][0]) / (p[i + 1][0] - p[i][0])
         const q = [0, 1, 2].map((k) => p[i][k] + t * (p[i + 1][k] - p[i][k]))
-        return [q[0], q[1], remapDepth(q[2], ctx.state?.settings?.hypodermisMm ?? 3.5)]
+        return [q[0], q[1], remapDepth(q[2], ctx.state?.settings?.hypodermisMm ?? 3.5, q[0], q[1])]
       }
     }
     return null

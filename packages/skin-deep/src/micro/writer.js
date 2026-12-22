@@ -115,7 +115,7 @@ export function genContext(state, brick, birth) {
     const sv = top === bot ? 0.5 : (top - z) / (top - bot)
     return [x, y, Math.min(0.98, Math.max(0.02, sv)), L]
   }
-  return { state, brick, x0, y0, x1, y1, cx, cy, f: grid[4], fAt, stackAt, stackNear, toTissue, birth, h, remap: (z) => remapDepth(z, h) }
+  return { state, brick, x0, y0, x1, y1, cx, cy, f: grid[4], fAt, stackAt, stackNear, toTissue, birth, h, remap: (z, x, y) => remapDepth(z, h, x, y) }
 }
 
 /** Layer of a world z in a stack (the BLISTER cleft and the air/film are excluded: cells sit in tissue). */

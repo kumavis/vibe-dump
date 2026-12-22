@@ -14,8 +14,7 @@ const SKIN_MM = DERIVED.skinTotalMm // 1.275
 const EPI_MM = val('epidermisTotalUm') / 1000 // 0.075
 const DERMIS_MM = val('dermisTotalMm') // 1.2
 
-// baseline layer stack (h = 3.5, baseline fields), cached per call site: the mapping is the identity at baseline
-// whatever relief model core uses for the deeper interfaces (QC: core A1 decouples the DEJ / dermis from the furrows)
+// Layout positions use nominal deep depths. The epidermis follows actual surface relief.
 const BASE_STATE = finalizeState(baselineState())
 const BASE_F = defaultFields()
 const baseStack = (x, y) => layerStackF(x, y, BASE_F, BASE_STATE)
@@ -26,9 +25,9 @@ const baseStack = (x, y) => layerStackF(x, y, BASE_F, BASE_STATE)
  * 2 epidermis, a = baseline dejMid, b = baseline zTop. The live position is the same FRACTION of the live column.
  */
 export function mapMode(x, y, z) {
+  if (z <= -SKIN_MM) return [0, 0, 0]
   const st = baseStack(x, y)
-  if (z <= st.dermBot) return [0, 0, 0]
-  if (z <= st.dejMid) return [1, st.dermBot, st.dejMid]
+  if (z <= st.dejMid) return [1, -SKIN_MM, st.dejMid]
   return [2, st.dejMid, st.zTop]
 }
 
@@ -37,12 +36,15 @@ export function mapToLive(p, state, f = null) {
   const [x, y, z] = p
   const [mode, a, b] = mapMode(x, y, z)
   const h = state?.settings?.hypodermisMm ?? 3.5
-  if (mode === 0) return [x, y, remapDepth(z, h)]
+  if (mode === 0) return [x, y, remapDepth(z, h, x, y)]
   const F = f ?? sampleTissue(state, x, y)
   const st = layerStackF(x, y, F, state)
   const dejMidDerm = st.dejMid - (st.dej - st.dermTop) // the dermal column stops under a blister cleft (LR-1, QC F3)
+  if (mode === 1) {
+    const t = (remapDepth(z, h, x, y) - st.dermBot) / (b - st.dermBot)
+    return [x, y, st.dermBot + t * (dejMidDerm - st.dermBot)]
+  }
   const s = (z - a) / Math.max(1e-6, b - a)
-  if (mode === 1) return [x, y, st.dermBot + s * (dejMidDerm - st.dermBot)]
   return [x, y, st.dejMid + s * (st.zTop - st.dejMid)]
 }
 

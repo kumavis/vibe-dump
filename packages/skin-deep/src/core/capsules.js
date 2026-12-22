@@ -1,8 +1,8 @@
 // src/core/capsules.js — capsule registry + depth-binned 32 x 32 grid for the section shader (SPEC §5.6, §5.16).
 // Builders call ctx.capsules.add({a, b, ra, rb, kind, id, priority}); boot step 3 calls pack() once, which
 // produces two RGBA32F DataTextures:
-//   uCapsuleTex : capsule i -> texels 3i, 3i+1, 3i+2 (row-major, width CAPSULE_TEX_W):
-//                 (ax, ay, az, ra), (bx, by, bz, rb), (kindIndex, idIndex, priority, 0)
+//   uCapsuleTex : four texels per capsule: (ax, ay, az, ra), (bx, by, bz, rb),
+//                 (kindIndex, idIndex, priority, 0), (az at 2, bz at 2, az at 8, bz at 8).
 //   uCapsuleGrid: width GRID_N * taps / 4, height GRID_N * DEPTH_BINS; texel (ix * taps/4 + k, bin * GRID_N + iy)
 //                 holds capsule indices 4k..4k+3 of cell (ix, iy, bin), -1 = empty; lists sorted by priority
 //                 (high first) and truncated to the tier's tap count.
@@ -21,7 +21,7 @@ import { KIND, KIND_NAMES, TIER_CAPS } from './contract.js'
 import { DERIVED } from '../data/anatomy.js'
 import { deepBoundaries, remapDepth } from './layers.js'
 
-export const CAPSULE_TEXELS = 3
+export const CAPSULE_TEXELS = 4
 export const CAPSULE_TEX_W = 1024
 export const GRID_N = 32
 export const DEPTH_BINS = 6
@@ -47,8 +47,8 @@ export function depthBin(depthMm, h = 3.5) {
 
 /** Signed distance to a capsule whose baseline endpoint z values are remapped to hypodermis h (LR-3). */
 function segSdf(px, py, pz, c, h = 3.5) {
-  const az = remapDepth(c.a[2], h)
-  const bz = remapDepth(c.b[2], h)
+  const az = remapDepth(c.a[2], h, c.a[0], c.a[1])
+  const bz = remapDepth(c.b[2], h, c.b[0], c.b[1])
   const dx = c.b[0] - c.a[0]
   const dy = c.b[1] - c.a[1]
   const dz = bz - az
@@ -94,8 +94,8 @@ export function createCapsuleRegistry({ tier = 0, taps = null } = {}) {
       let b0 = DEPTH_BINS
       let b1 = -1
       for (const h of H_SAMPLES) {
-        const az = remapDepth(c.a[2], h)
-        const bz = remapDepth(c.b[2], h)
+        const az = remapDepth(c.a[2], h, c.a[0], c.a[1])
+        const bz = remapDepth(c.b[2], h, c.b[0], c.b[1])
         b0 = Math.min(b0, depthBin(Math.max(0, -(Math.max(az, bz) + r)), h))
         b1 = Math.max(b1, depthBin(Math.max(0, -(Math.min(az, bz) - r)), h))
       }
@@ -119,6 +119,12 @@ export function createCapsuleRegistry({ tier = 0, taps = null } = {}) {
     const capsuleData = new Float32Array(CAPSULE_TEX_W * ch * 4)
     caps.forEach((c, i) => {
       capsuleData.set([c.a[0], c.a[1], c.a[2], c.ra, c.b[0], c.b[1], c.b[2], c.rb, c.kind, c.idIndex, c.priority, 0], i * CAPSULE_TEXELS * 4)
+      // Avoid sampling four displacement texels twice per capsule per pixel.
+      for (const [j, h] of HYPODERMIS_RANGE.entries()) {
+        const k = i * CAPSULE_TEXELS * 4 + 12 + 2 * j
+        capsuleData[k] = remapDepth(c.a[2], h, c.a[0], c.a[1])
+        capsuleData[k + 1] = remapDepth(c.b[2], h, c.b[0], c.b[1])
+      }
     })
     const gw = GRID_N * (tapCount / 4)
     const gh = GRID_N * DEPTH_BINS

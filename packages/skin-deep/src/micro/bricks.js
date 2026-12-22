@@ -314,6 +314,33 @@ class Pool {
     for (const c of this.blocks.values()) n += c
     return n
   }
+  // Released slots have zero scale but WebGL still submits their triangles.
+  // Close gaps in draw order and move each owning brick's slot with its data.
+  compact(bricks) {
+    if (this.top === this.live) return
+    const slots = []
+    for (const b of bricks.values()) for (const slot of b.blocks) if (slot[0] === this.kind) slots.push(slot)
+    slots.sort((a, b) => a[1] - b[1])
+    const attrs = [this.mesh.instanceMatrix, ...Object.values(this.attrs)]
+    this.blocks.clear()
+    let next = 0
+    for (const slot of slots) {
+      const [, start, n] = slot
+      if (start !== next) {
+        for (const a of attrs) {
+          const w = a.itemSize
+          a.array.copyWithin(next * w, start * w, (start + n) * w)
+          a.addUpdateRange(next * w, n * w)
+          a.needsUpdate = true
+        }
+        slot[1] = next
+      }
+      this.blocks.set(next, n)
+      next += n
+    }
+    this.top = this.mesh.count = next
+    this.free = [[next, this.cap - next]]
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -363,6 +390,14 @@ export function createStreamer(ctx, { material, geometries, group }) {
       columnCache.set(k, s)
     }
     return s
+  }
+
+  function cellBudget() {
+    // The magnifier can draw the base grid, patch and wound in one pass.
+    // The usual macro share covers the first two, so reserve the extra strip.
+    const [across, along] = WOUND_VERTS[ctx.tier ?? 0]
+    const strip = state()?.wound && !ctx.display?.glass ? 2 * (across - 1) * (along - 1) : 0
+    return (ctx.quality?.triangleCap ?? 600e3) * CELL_TRI_SHARE - strip
   }
 
   /** Bricks wanted now: pins first, then per active viewport (L2 weight > 0) the bricks whose AABB lies within
@@ -438,11 +473,7 @@ export function createStreamer(ctx, { material, geometries, group }) {
     const list = [...cand.values()].sort((a, b) => rank(a) - rank(b) || a.dist - b.dist)
     // cap-limited admission
     const instCap = ctx.quality?.instanceCap ?? 6000
-    // The magnifier can draw the base grid, patch and wound in one pass. The
-    // usual macro share covers the first two, so reserve the extra strip here.
-    const [across, along] = WOUND_VERTS[ctx.tier ?? 0]
-    const strip = state()?.wound && !glass ? 2 * (across - 1) * (along - 1) : 0
-    const triCap = (ctx.quality?.triangleCap ?? 600e3) * CELL_TRI_SHARE - strip
+    const triCap = cellBudget()
     let inst = 0
     let tris = 0
     const out = []
@@ -546,6 +577,9 @@ export function createStreamer(ctx, { material, geometries, group }) {
       nb.version = stateVersion
       if (b) stats.evicted--
     }
+    let submitted = 0
+    for (const pool of pools.values()) submitted += pool.top * pool.tris
+    if (submitted > cellBudget()) for (const pool of pools.values()) pool.compact(live)
     stats.queue = queue
     stats.maxGensPerFrame = Math.max(stats.maxGensPerFrame, gens)
     let fading = 0

@@ -48,12 +48,45 @@ const D2_MM = val('furrowSecondaryDepthUm') / 1000
 const S2_MM = val('furrowSecondarySpacingMm')
 const WARP_MM = val('furrowWarpMm')
 
-/** Low-frequency warp (§5.3.1): furrowWarpMm * valueNoise2(x / 1.7, y / 1.7), two components. */
-export function warp(x, y) {
+// Design amplitudes in mm. A shared three-channel field gives the in-plane
+// drift and the out-of-plane roll of a patch of epidermis. Sample it obliquely
+// at polygon scale and again near the secondary spacing. Both the epidermis
+// and the broad trough below it move together, preserving their separation.
+const CROSSING_MM = 0.055
+const CROSSING_EASE_MM = 0.007
+const BANDS = [
+  { scale: 0.43, dx: 0.085, dz: 0.009, cos: 0.8, sin: 0.6, salt: 0x106 },
+  { scale: 0.143, dx: 0.016, dz: 0.004, cos: 0.6, sin: -0.8, salt: 0x107 },
+]
+function drift(x, y, band) {
+  const u = (band.cos * x - band.sin * y) / band.scale
+  const v = (band.sin * x + band.cos * y) / band.scale
+  const i = Math.floor(u), j = Math.floor(v)
+  const s = GLOBAL_SEED ^ band.salt
+  const a = pcg3d(i, j, s), b = pcg3d(i + 1, j, s)
+  const c = pcg3d(i, j + 1, s), d = pcg3d(i + 1, j + 1, s)
+  const fx = smoothstep(0, 1, u - i), fy = smoothstep(0, 1, v - j)
+  function channel(k) {
+    const lo = (a[k] >>> 8) * (1 - fx) + (b[k] >>> 8) * fx
+    const hi = (c[k] >>> 8) * (1 - fx) + (d[k] >>> 8) * fx
+    return ((1 - fy) * lo + fy * hi) / 8388608 - 1
+  }
+  return [channel(0), channel(1), channel(2)]
+}
+function displacement(x, y) {
+  const a = drift(x, y, BANDS[0]), b = drift(x, y, BANDS[1])
+  // Keep the boundary node population stable for the seeded follicle layout.
+  const edge = 1 - smoothstep(4.2, 4.82, Math.max(Math.abs(x), Math.abs(y)))
   return [
-    WARP_MM * valueNoise2(x / WARP_SCALE_MM, y / WARP_SCALE_MM, SALT.WARP_X),
-    WARP_MM * valueNoise2(x / WARP_SCALE_MM, y / WARP_SCALE_MM, SALT.WARP_Y),
+    WARP_MM * valueNoise2(x / WARP_SCALE_MM, y / WARP_SCALE_MM, SALT.WARP_X) + edge * (BANDS[0].dx * a[0] + BANDS[1].dx * b[0]),
+    WARP_MM * valueNoise2(x / WARP_SCALE_MM, y / WARP_SCALE_MM, SALT.WARP_Y) + edge * (BANDS[0].dx * a[1] + BANDS[1].dx * b[1]),
+    BANDS[0].dz * a[2] + BANDS[1].dz * b[2],
   ]
+}
+
+export function warp(x, y) {
+  const [wx, wy] = displacement(x, y)
+  return [wx, wy]
 }
 
 function secondaryMask(x, y) {
@@ -61,26 +94,9 @@ function secondaryMask(x, y) {
   return smoothstep(SECONDARY_MASK_EDGES[0], SECONDARY_MASK_EDGES[1], v)
 }
 
-/** Relief before mean subtraction (mm, <= 0): 0 on plateaus, negative in furrows. */
+/** Signed relief in mm before mean subtraction. */
 export function rawRelief(x, y) {
-  const [wx, wy] = warp(x, y)
-  const qx = x + wx
-  const qy = y + wy
-  let h = 0
-  for (const f of FAM.primary) {
-    const s = (qx * f.nx + qy * f.ny) / P_MM + f.phase
-    const d = (fract(s) - 0.5) * P_MM
-    h -= f.w * D1_MM * furrowProfile(d, W1_MM / 2)
-  }
-  const m = secondaryMask(x, y)
-  if (m > 0) {
-    for (const f of FAM.secondary) {
-      const s = (qx * f.nx + qy * f.ny) / S2_MM + f.phase
-      const d = (fract(s) - 0.5) * S2_MM
-      h -= m * D2_MM * furrowProfile(d, SECONDARY_WIDTH_MM / 2)
-    }
-  }
-  return h
+  return rawReliefPair(x, y)[0]
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -88,9 +104,7 @@ export function rawRelief(x, y) {
 // under it too, but as a broad, round-bottomed trough rather than the narrow V of the surface: the dip is 0.7 x the
 // furrow depth and 2 x its width (primary: 31.5 um deep, 100 um wide), with a (1 - (d / hw)^2)^2 profile (round
 // bottom, no cusp), for the primary and the secondary families. The papillary/reticular border and the dermis-fat
-// border do NOT follow the surface relief (flat; no microrelief reaches 0.2-1.3 mm). Baseline consequences (60,000
-// samples): viable epidermis >= ~21 um everywhere (papilla tips under furrow nodes), total epidermis <= ~131 um
-// (trough flanks beside nodes, 0.3 % of the area > 110 um), area means unchanged (75 / 57 um). layers.js adds a
+// border do NOT follow the surface relief (no microrelief reaches 0.2-1.3 mm). layers.js adds a
 // smooth guard (MIN_VIABLE_UM) for thin-epidermis and tall-rete states.
 export const DEJ_FURROW_DEPTH_FRAC = 0.7
 export const DEJ_FURROW_WIDTH_MULT = 2
@@ -102,13 +116,13 @@ const troughProfile = (d, hw) => {
   return t * t
 }
 
-/** [raw surface relief, raw DEJ relief] (mm, <= 0, before mean subtraction), sharing the warp and the mask. */
+/** [raw surface relief, raw DEJ relief] (mm, before mean subtraction), sharing the warp and the mask. */
 export function rawReliefPair(x, y) {
-  const [wx, wy] = warp(x, y)
+  const [wx, wy, roll] = displacement(x, y)
   const qx = x + wx
   const qy = y + wy
-  let h = 0
-  let hd = 0
+  let h = roll
+  let hd = roll
   for (const f of FAM.primary) {
     const s = (qx * f.nx + qy * f.ny) / P_MM + f.phase
     const d = (fract(s) - 0.5) * P_MM
@@ -124,10 +138,14 @@ export function rawReliefPair(x, y) {
       hd -= m * D2_MM * DEJ_FURROW_DEPTH_FRAC * troughProfile(d, HW2_DEJ_MM)
     }
   }
-  return [h, hd]
+  // Crossing grooves share a floor. Beyond a single primary groove, ease
+  // the additive depth toward a limit so triple junctions cannot punch
+  // through viable epidermis. Keep the broad, rounded DEJ trough intact.
+  const excess = Math.max(0, roll - h - CROSSING_MM)
+  return [h + excess * excess / (excess + CROSSING_EASE_MM), hd]
 }
 
-// Analytic mean: each family contributes w * D * (W / spacing) * integral_0^1 (1-t)^1.5 dt = w D W / spacing * 0.4.
+// Approximate mean before small drift and intersection corrections: each family contributes w * D * (W / spacing) * integral_0^1 (1-t)^1.5 dt = w D W / spacing * 0.4.
 // The secondary mask's mean coverage is measured once on a fixed 256^2 grid (deterministic) and baked in.
 function measureMaskMean() {
   let s = 0
@@ -182,10 +200,12 @@ export function furrowNodes(half = 5) {
           // invert q = p + warp(p) by fixed-point iteration (warp is small and smooth)
           let px = qx
           let py = qy
-          for (let it = 0; it < 8; it++) {
+          for (let it = 0; it < 48; it++) {
             const [wx, wy] = warp(px, py)
-            px = qx - wx
-            py = qy - wy
+            const ex = qx - (px + wx), ey = qy - (py + wy)
+            if (Math.max(Math.abs(ex), Math.abs(ey)) < 1e-10) break
+            px += 0.85 * ex
+            py += 0.85 * ey
           }
           if (Math.abs(px) <= half && Math.abs(py) <= half) nodes.push({ x: px, y: py, families: [k1, k2] })
         }
@@ -307,7 +327,7 @@ export function dejOffsetUm(x, y, f) {
 
 /** Constants the GLSL generator inlines (single source with the JS above). */
 export const RELIEF = Object.freeze({
-  P_MM, D1_MM, W1_MM, D2_MM, S2_MM, WARP_MM, WARP_SCALE_MM,
+  P_MM, D1_MM, W1_MM, D2_MM, S2_MM, WARP_MM, WARP_SCALE_MM, BANDS, CROSSING_MM, CROSSING_EASE_MM,
   SECONDARY_WIDTH_MM, SECONDARY_MASK_SCALE_MM, SECONDARY_MASK_EDGES,
   primary: FAM.primary, secondary: FAM.secondary,
   MEAN_MM: RELIEF_MEAN_MM,

@@ -154,7 +154,7 @@ export function buildHypodermis(ctx, group, data) {
   // fascial sheets at the live deep boundaries (aMap mode 3: k = boundary index of sd_deepBoundary)
   const sheet = (k, color) => {
     const mm = createMesher()
-    const N = 8
+    const N = ctx.tier === 0 ? 16 : 40
     for (let j = 0; j < N; j++)
       for (let i = 0; i < N; i++) {
         const x0 = -HALF + (10 * i) / N

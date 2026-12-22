@@ -34,19 +34,24 @@ function nearest(x, y, z, base, count) {
 }
 
 for (const h of [2, 2.5, 3.5, 5, 6.75, 8]) {
-  sat.forEach(([x, y, z], i) => data.set([x, y, remapDepth(z, h), i], i * 4))
+  sat.forEach(([x, y, z], i) => data.set([x, y, remapDepth(z, h, x, y), i], i * 4))
   binSatSeeds(data, width, sat.length)
-  const [top, bottom] = deepBoundaries(h)
+  const [top, bottom] = deepBoundaries()
   let total = 0
   const samples = 20000
   for (let i = 0; i < samples; i++) {
     const x = i % 5 === 0 ? (i % 2 ? 5 : -5) : 10 * random() - 5
     const y = i % 5 === 1 ? (i % 2 ? 5 : -5) : 10 * random() - 5
-    const z = -top - random() * (bottom - top)
-    const row = 1 + Math.min(9, Math.floor(x + 5)) + 10 * Math.min(9, Math.floor(y + 5)) + 100 * Math.floor(-z - 1)
+    const z = remapDepth(-top - random() * (bottom - top), h, x, y)
+    const zCell = Math.floor(-z - 1)
+    // The shader keeps the exhaustive row for depths outside the bins.
+    const row = zCell >= 0 && zCell < (GRID_ROWS - 1) / 100
+      ? 1 + Math.min(9, Math.floor(x + 5)) + 10 * Math.min(9, Math.floor(y + 5)) + 100 * zCell
+      : 0
     const base = row * width * 4
-    total += data[base]
-    assert.deepEqual(nearest(x, y, z, base + 4, data[base]), nearest(x, y, z, 0, sat.length))
+    const count = row ? data[base] : sat.length
+    total += count
+    assert.deepEqual(nearest(x, y, z, row ? base + 4 : 0, count), nearest(x, y, z, 0, sat.length))
   }
   console.log(`${h} mm: ${samples} pairs matched, ${(total / samples).toFixed(2)} of ${sat.length} seeds on average`)
 }

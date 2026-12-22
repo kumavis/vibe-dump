@@ -19,14 +19,29 @@ const DAT_SEPTUM = (val('datSeptumUm') / 2) * UM
 const SAT_STRETCH = 1.4 // §2.7 satLobuleMm note: vertically elongated x1.4
 const NUC_OFFSET = 0.42 * LAT3.ADIPO.a // same as the mosaic twin (lattice.js adipoMosaic)
 
+let seedHeight
+let liveSeedsSat
+let liveSeedsDat
+
+function liveSeeds(layer, h) {
+  if (h !== seedHeight) {
+    const layout = getLayout()
+    const transform = ([x, y, z]) => [x, y, remapDepth(z, h, x, y)]
+    liveSeedsSat = layout.fatSeedsSat.map(transform)
+    liveSeedsDat = layout.fatSeedsDat.map(transform)
+    seedHeight = h
+  }
+  return layer === LAYER.SAT ? liveSeedsSat : liveSeedsDat
+}
+
 /** Distance (mm) from a point to the nearest lobule boundary (bisector of the two nearest seeds, stretched metric). */
-function septumDist(x, y, z, seeds, stretch, h) {
+function septumDist(x, y, z, seeds, stretch) {
   let d1 = Infinity
   let d2 = Infinity
   let s1 = null
   let s2 = null
   for (const s of seeds) {
-    const dz = (remapDepth(s[2], h) - z) / stretch
+    const dz = (s[2] - z) / stretch
     const d = (s[0] - x) ** 2 + (s[1] - y) ** 2 + dz * dz
     if (d < d1) {
       d2 = d1
@@ -39,7 +54,7 @@ function septumDist(x, y, z, seeds, stretch, h) {
     }
   }
   if (!s2) return Infinity
-  const sep = Math.hypot(s2[0] - s1[0], s2[1] - s1[1], (remapDepth(s2[2], h) - remapDepth(s1[2], h)) / stretch)
+  const sep = Math.hypot(s2[0] - s1[0], s2[1] - s1[1], (s2[2] - s1[2]) / stretch)
   return (d2 - d1) / (2 * Math.max(1e-9, sep))
 }
 
@@ -48,8 +63,7 @@ export function genAdipocytes(g, out, layer, s0, s1) {
   const L = LAT3.ADIPO
   const rows = fatRows(layer, g.h)
   const S = latSeed(L.id, layer)
-  const lay = getLayout()
-  const seeds = layer === LAYER.SAT ? lay.fatSeedsSat : lay.fatSeedsDat
+  const seeds = liveSeeds(layer, g.h)
   const septum = layer === LAYER.SAT ? SAT_SEPTUM : DAT_SEPTUM
   const stretch = layer === LAYER.SAT ? SAT_STRETCH : 1 / 4 // DAT lobules are flat (2.5 x 0.6 mm)
   forEachSite3({ a: L.a }, S, g.x0, g.y0, g.x1, g.y1, s0 * rows, s1 * rows, (o) => {
@@ -57,7 +71,7 @@ export function genAdipocytes(g, out, layer, s0, s1) {
     const top = layer === LAYER.SAT ? st.dermBot : st.sfBot
     const bot = layer === LAYER.SAT ? st.satBot : st.datBot
     const z = top + (bot - top) * (o.w / rows)
-    if (septumDist(o.x, o.y, z, seeds, stretch, g.h) < septum + 0.3 * R) return
+    if (septumDist(o.x, o.y, z, seeds, stretch) < septum + 0.3 * R) return
     if (g.state.wound && g.inWound && g.inWound(o.x, o.y, z)) return
     const a = o.u1 * 2 * Math.PI
     const d = [Math.cos(a), Math.sin(a), 0]

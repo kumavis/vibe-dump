@@ -212,7 +212,7 @@ export function registerVessels(ctx, data, addCap) {
         const t = b[0] === a[0] ? 0 : (xx - a[0]) / (b[0] - a[0])
         const p = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])]
         if (Math.abs(p[1]) > HALF) return null
-        return [p[0], p[1], remapDepth(p[2], ctx.state?.settings?.hypodermisMm ?? 3.5)]
+        return [p[0], p[1], remapDepth(p[2], ctx.state?.settings?.hypodermisMm ?? 3.5, p[0], p[1])]
       }
     }
     return null

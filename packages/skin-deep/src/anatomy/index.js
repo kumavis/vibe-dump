@@ -105,8 +105,8 @@ function makePickProvider(ctx, caps) {
     let best = null
     for (const c of caps) {
       if (c.kind === KIND.PACINIAN && !rare) continue
-      const a = [c.a[0], c.a[1], remapDepth(c.a[2], h)]
-      const b = [c.b[0], c.b[1], remapDepth(c.b[2], h)]
+      const a = [c.a[0], c.a[1], remapDepth(c.a[2], h, c.a[0], c.a[1])]
+      const b = [c.b[0], c.b[1], remapDepth(c.b[2], h, c.b[0], c.b[1])]
       const hit = rayCapsule(o, d, a, b, Math.max(c.ra, c.rb))
       if (!hit || hit.t >= maxT || (best && hit.t >= best.t)) continue
       best = { ...hit, c }

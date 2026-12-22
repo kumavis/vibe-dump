@@ -36,7 +36,7 @@ export function resolveFace(rest, state) {
   const f = parseFace(rest)
   const x = f.axis === 'x' ? f.sign * HALF : f.coord
   const y = f.axis === 'y' ? f.sign * HALF : f.coord
-  if (f.depthMm > DERIVED.skinTotalMm) return [x, y, remapDepth(-f.depthMm, state?.settings?.hypodermisMm ?? 3.5)]
+  if (f.depthMm > DERIVED.papillaryReticularMm) return [x, y, remapDepth(-f.depthMm, state?.settings?.hypodermisMm ?? 3.5, x, y)]
   const s = layerStackF(x, y, sampleTissue(state, x, y), state)
   return [x, y, s.zTop - f.depthMm]
 }

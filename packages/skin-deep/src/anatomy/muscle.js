@@ -17,12 +17,13 @@ const FASCICLE_MM = val('muscleFascicleMm') // one floor strip per fascicle
 
 export function buildMuscle(ctx, group) {
   const m = createMesher()
-  const N = Math.round(10 / FASCICLE_MM)
+  const steps = ctx.tier === 0 ? 2 : 4
+  const N = Math.round(10 / FASCICLE_MM) * steps
   for (let j = 0; j < N; j++) {
     // one strip per fascicle along x; alternate shade so the fascicles read
     const y0 = -HALF + (10 * j) / N
     const y1 = y0 + 10 / N
-    const shade = j % 2 ? new Color(LIVING.muscle.hex) : new Color(LIVING.muscle.hex).multiplyScalar(0.88)
+    const shade = Math.floor(j / steps) % 2 ? new Color(LIVING.muscle.hex) : new Color(LIVING.muscle.hex).multiplyScalar(0.88)
     for (let i = 0; i < N; i++) {
       const x0 = -HALF + (10 * i) / N
       const x1 = x0 + 10 / N

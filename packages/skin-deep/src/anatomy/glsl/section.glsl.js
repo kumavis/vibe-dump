@@ -62,6 +62,8 @@ const vec3 SDA_FASCIA_DIR0 = vec3(${glf(Math.cos(fascia[0] * DEG))}, ${glf(Math.
 const vec3 SDA_FASCIA_DIR1 = vec3(${glf(Math.cos(fascia[1] * DEG))}, ${glf(Math.sin(fascia[1] * DEG))}, 0.0);
 const vec3 SDA_FASCIA_DIR2 = vec3(${glf(Math.cos(fascia[2] * DEG))}, ${glf(Math.sin(fascia[2] * DEG))}, 0.0);
 
+const mat3 SDA_ROT = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);
+
 #ifndef SDA_SECTION_LITE
 uniform highp sampler2D uSdaFatTex; // (x, y, z at the live hypodermis, original index) per lobule seed
 uniform sampler2D uSdaSectionGrain;
@@ -91,11 +93,12 @@ struct SdaSec { vec3 col; float rough; float keep; int layer; };
 
 // ---- small helpers -------------------------------------------------------------------------------------
 float sda_hashv(vec3 p, uint salt) { return sd_hash01(uvec3(floatBitsToUint(p.x), floatBitsToUint(p.y), floatBitsToUint(p.z) ^ salt)); }
-// 2D jittered-grid Voronoi: (F1, F2 - F1, cell hash)
-vec3 sda_voronoi2(vec2 q, uint salt) {
+// 2D jittered-grid Voronoi: (F1, F2 - F1, cell hash). Optional rounded triple junctions for fascicles.
+vec3 sda_voronoi2(vec2 q, uint salt, float radius) {
   vec2 c0 = floor(q);
   float d1 = 1e9;
   float d2 = 1e9;
+  float d3 = 1e9;
   float hh = 0.0;
   for (int j = -1; j <= 1; j++)
     for (int i = -1; i <= 1; i++) {
@@ -103,17 +106,64 @@ vec3 sda_voronoi2(vec2 q, uint salt) {
       uvec3 hv = sd_pcg3d(uvec3(uint(int(c.x)), uint(int(c.y)), SD_GLOBAL_SEED ^ salt));
       vec2 o = c + 0.15 + 0.7 * vec2(float(hv.x >> 8u), float(hv.y >> 8u)) / 16777216.0;
       float d = length(o - q);
+      if (radius > 0.0) d3 = min(d3, max(d2, d));
       if (d < d1) {
         d2 = d1;
         d1 = d;
         hh = float(hv.z >> 8u) / 16777216.0;
       } else if (d < d2) d2 = d;
     }
-  return vec3(d1, d2 - d1, hh);
+  if (radius > 0.0) {
+    // Polynomial smooth minimum of the two competing neighbours.
+    float h = max(0.0, radius - (d3 - d2));
+    d2 -= 0.25 * h * h / radius;
+  }
+  return vec3(d1, max(0.0, d2 - d1), hh);
+}
+vec3 sda_voronoi2(vec2 q, uint salt) {
+  return sda_voronoi2(q, salt, 0.0);
+}
+
+// Three signed, decorrelated components per lattice corner. Two oblique
+// projections of the volume keep the flow continuous across adjoining cuts.
+vec3 sda_flowCorner(ivec2 p, uint salt) {
+  return vec3(sd_pcg3d(uvec3(p, SD_GLOBAL_SEED ^ salt)) >> 8u) / 8388608.0 - 1.0;
+}
+vec3 sda_flow(vec2 q, uint salt) {
+  ivec2 i = ivec2(floor(q));
+  vec2 t = smoothstep(vec2(0), vec2(1), fract(q));
+  return mix(mix(sda_flowCorner(i, salt), sda_flowCorner(i + ivec2(1, 0), salt), t.x),
+             mix(sda_flowCorner(i + ivec2(0, 1), salt), sda_flowCorner(i + ivec2(1), salt), t.x), t.y);
 }
 
 // ---- fat lobules (3D Voronoi in the anisotropic SAT / DAT metric) ----------------------------------------
 #ifndef SDA_SECTION_LITE
+// Local packing within a lobule. Eight compact, overlapping kernels at
+// the corners of a skew lattice. A dominant kernel gives a plump centre,
+// near-equal contributions give a cleft, and triple contacts open out.
+// Supports end before the next lattice plane so cells never pop on a cut.
+vec3 sda_packing(vec3 q) {
+  ivec3 base = ivec3(floor(q));
+  vec3 local = fract(q);
+  float peak = 0.0;
+  float total = 0.0;
+  float lift = 0.0;
+  float dome = 0.0;
+  for (int i = 0; i < 8; i++) {
+    ivec3 bit = ivec3(i & 1, (i >> 1) & 1, i >> 2);
+    vec3 h = vec3(sd_pcg3d(uvec3(base + bit) ^ uvec3(0xAB21u, 0xAB22u, SD_GLOBAL_SEED)) >> 8u) / 8388608.0 - 1.0;
+    vec3 d = local - vec3(bit) - 0.11 * h;
+    float k = max(0.0, 1.0 - 1.28 * dot(d, d));
+    float w = k * k * k * (1.0 + 0.6 * h.y);
+    total += w;
+    peak = max(peak, w);
+    // Up in the rotated packing lattice is the last column of SDA_ROT.
+    lift += w * dot(d, SDA_ROT[2]);
+    dome += w * k;
+  }
+  return vec3(peak, lift, dome) / (total + 0.008);
+}
+
 // returns (distance to the nearest septum mm, lobule hash, 0)
 vec3 sda_fat(vec3 p, bool dat) {
   int i0 = dat ? SDA_SAT_SEEDS : 0;
@@ -176,27 +226,40 @@ vec3 sda_deepFascia(vec3 p, LayerStack s, float px) {
 // ---- skeletal muscle: fibres along x (§1.4), fascicles, striation at high zoom ------------------------------
 vec3 sda_muscle(vec3 p, float px, out float rough) {
   float resolve = uPalette == 1 ? 1.0 : 1.0 - smoothstep(0.23, 0.57, px / SDA_MUSCLE_FIBRE_MM);
+  // Let fascicles drift and flex together over several mm along x.
+  // Smaller transverse deflections bend their shared perimysium; both
+  // the fascicle and its fibres use the same material coordinates.
+  vec3 q = p;
+  vec3 drift = sda_flow(vec2(p.x * 0.41 + p.y * 0.18, p.z * 0.74 + p.y * 0.44), 0xA303u);
+  q.yz += 0.29 * drift.xy;
+  vec3 bend = sda_flow(mat2(1.8, -1.05, 1.05, 1.8) * q.yz + 0.24 * p.x, 0xA304u);
+  q.yz += 0.115 * bend.xy;
   vec3 fib = vec3(0.0, 1.0, 0.5);
-  if (resolve > 0.0) fib = sda_voronoi2(p.yz / SDA_MUSCLE_FIBRE_MM, 0xA301u);
-  vec3 fas = sda_voronoi2(p.yz / SDA_MUSCLE_FASCICLE_MM, 0xA302u);
+  if (resolve > 0.0) fib = sda_voronoi2(q.yz / SDA_MUSCLE_FIBRE_MM, 0xA301u);
+  vec2 st = mat2(0.77, -0.38, 0.32, 1.14) * (q.yz / SDA_MUSCLE_FASCICLE_MM);
+  vec3 fas = sda_voronoi2(st, 0xA302u, 0.19);
   float endo = 1.0 - smoothstep(0.0, max(0.04, px / SDA_MUSCLE_FIBRE_MM), fib.y);
   float peri = 1.0 - smoothstep(0.0, max(0.012, 1.2 * px / SDA_MUSCLE_FASCICLE_MM), fas.y);
   vec3 c = sda_pal(SDA_L_MUSCLE, SDA_H_MUSCLE) * (1.0 + resolve * 0.2 * (fib.z - 0.5));
   float stri = 0.5 + 0.5 * cos(p.x / SDA_SARCOMERE_MM * 6.2831853);
   c *= 1.0 - 0.12 * stri * (1.0 - smoothstep(0.25, 0.6, px / SDA_SARCOMERE_MM));
   c = mix(c, c * 0.8, 0.5 * endo * resolve);
-  c = mix(c, sda_pal(mix(SDA_L_SEPTUM_FASCIA, SDA_L_MUSCLE, 0.55), SDA_H_COLLAGEN), 0.3 * peri);
   rough = 0.38;
 #ifndef SDA_SECTION_LITE
   if (uPalette != 1) {
     bool crossCut = sdaFace.x > 0.5;
     float grain = crossCut
-      ? sda_grain(p, px, vec2(0, 1), vec2(0.172, 0.092), vec2(4.6))
-      : sda_grain(p, px, vec2(0, 0), vec2(0.214, 0.116), vec2(7.6, 4.5));
-    c *= vec3(0.88, 0.93, 0.94) + grain * vec3(0.29, 0.40, 0.38);
+      ? sda_grain(q, px, vec2(0, 1), vec2(0.172, 0.092), vec2(4.6))
+      : sda_grain(q, px, vec2(0, 0), vec2(0.214, 0.116), vec2(7.6, 4.5));
+    float core = smoothstep(0.01, 0.37, fas.y) * (1.0 - smoothstep(0.25, 0.95, fas.x));
+    float seam = 0.009 + 0.019 * smoothstep(-0.5, 0.84, bend.z);
+    peri = sda_line(0.5 * fas.y * SDA_MUSCLE_FASCICLE_MM, seam, px);
+    peri *= 0.27 + 0.35 * smoothstep(-0.33, 0.88, bend.z);
+    c *= max(vec3(0.12), vec3(0.72, 0.76, 0.78) + 0.26 * core + 0.22 * (fas.z - 0.5) + grain * vec3(0.24, 0.30, 0.31));
     rough -= grain * 0.045;
   }
 #endif
+  c = mix(c, sda_pal(mix(SDA_L_SEPTUM_FASCIA, SDA_L_MUSCLE, 0.55), SDA_H_COLLAGEN), 0.3 * peri);
   return c;
 }
 
@@ -206,7 +269,6 @@ vec3 sda_muscle(vec3 p, float px, out float rough) {
 // ---- organic texture noise: two octaves of value noise on a rotated lattice (design helper). Plain value noise on
 // the axis-aligned lattice, thresholded, sections into rectangles on the block faces; rotating the lattice off the
 // face axes and adding an octave gives rounded, irregular nests and pigment blotches. Stretched to ~[0, 1].
-const mat3 SDA_ROT = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);
 float sda_fbmR(vec3 p, uint salt) {
   vec3 q = SDA_ROT * p;
   float n = 0.62 * sda_vnoise3(q, salt);
@@ -483,13 +545,26 @@ vec3 sda_kindColour(int kind, float rn, float idh, vec3 p, vec3 axis, vec3 bg, f
     float lum = kind == SDA_K_VEIN ? 0.88 : 0.78;
     rough = 0.35;
     vec3 wall = sda_pal(mix(SDA_L_VENULE, SDA_L_RETICULAR_DERMIS, 0.55), SDA_H_COLLAGEN * 0.88);
-    if (kind != SDA_K_VEIN || he) return rn < lum ? sda_lumen(SDA_L_VENULE, p, px) : wall;
+    if (kind != SDA_K_VEIN) return rn < lum ? sda_lumen(SDA_L_VENULE, p, px) : wall;
+    // Keep the registered vessel diameter. Vary the inner wall in tissue
+    // coordinates so neighbouring slices share the same eccentric lumen.
+    vec2 uv = vec2(0.27 * p.x + p.y, p.z);
+    vec3 bend = sda_flow(uv / 0.51, 0xA525u);
+    lum = clamp(lum + 0.115 * bend.x - 0.14 * bend.y * bend.y, 0.68, 0.96);
+    if (he) return rn < lum ? sda_lumen(SDA_L_VENULE, p, px) : wall;
     // At block scale the longer optical path through the middle of a
     // blood column absorbs more light. Leave individual red cells intact.
     float vis = smoothstep(0.0024, 0.006, px);
     float rim = smoothstep(0.3, lum, rn);
     vec3 blood = sda_lumen(SDA_L_VENULE, p, px);
-    blood *= 1.0 + vis * (0.74 * rim - 0.42);
+    // The meniscus follows the measured wall. Uneven transmission near
+    // its rim, with an intermittent wet reflection inside that contour.
+    vec3 flow = sda_flow(uv / 0.17, 0xA526u);
+    blood *= 1.0 + vis * (0.92 * rim - 0.56 + 0.18 * flow.x);
+    float glint = sda_line((rn - lum + 0.095 + 0.035 * flow.y) * rad, 0.016, px);
+    blood += vis * glint * smoothstep(0.25, 0.75, flow.z) * vec3(0.12, 0.05, 0.04);
+    wall *= 1.0 + vis * (0.34 * flow.y - 0.38 * (1.0 - smoothstep(lum, 1.0, rn)));
+    wall = mix(wall, bg, 0.65 * smoothstep(lum, 1.0, rn));
     rough -= vis * (0.13 - 0.1 * rim);
     float aa = max(0.0001, 0.5 * px / max(0.001, rad));
     return mix(blood, wall, smoothstep(lum - aa, lum + aa, rn));
@@ -678,6 +753,9 @@ vec3 sda_layerColour(int layer, vec3 p, LayerStack s, ZoneF f, float px, out flo
     float m = clamp(0.62 * mel, 0.0, 1.0) * exp(-hAbove / (0.012 + 0.004 * mel));
     vec3 melC = sda_pal(mix(SDA_L_BASAL_MELANIN_BAND, SDA_L_MELANOSOME_EU, 0.35 * ZF_EPI_IPD(f)), mix(SDA_H_CYTOPLASM, SDA_H_NUCLEI, 0.35));
     c = mix(c, melC, he ? 0.6 * step(p.z, s.sbTop) : m);
+    // In a cut through the basal row, pigment collects along its lower
+    // contour. Anchor the gradient to the undulating junction in mm.
+    if (!he) c *= 1.0 - vec3(0.17, 0.23, 0.28) * min(mel, 1.0) * (1.0 - smoothstep(0.004, 0.012, hAbove));
     // spongiosis: intercellular fluid makes the spinous layer paler and bluish
     float sp = ZF_EPI_SPONGIOSIS(f);
     if (sp > 0.0) c = mix(c, sda_pal(SDA_L_INTERSTITIAL_FLUID, SDA_H_SERUM), 0.45 * sp);
@@ -811,17 +889,43 @@ vec3 sda_layerColour(int layer, vec3 p, LayerStack s, ZoneF f, float px, out flo
     return sda_pal(SDA_L_SUBCUTANEOUS_FAT, SDA_H_FAT);
 #else
     bool dat = layer == SD_LAYER_DAT;
-    vec3 fv = sda_fat(p, dat);
+    vec3 q = p;
+    // The two palettes share the same displaced septa. Keep boundary
+    // points inside the seed index and reduce deflection in flatter DAT.
+    vec3 flow = sda_flow(vec2(p.x - 0.83 * p.y, p.z + 0.35 * p.y) / 0.68, 0xA811u);
+    vec3 fine = sda_flow(vec2(p.x + 0.75 * p.y + 0.57 * p.z, p.z - 0.52 * p.x) / 0.225, 0xA812u);
+    vec3 delta = 0.23 * flow + 0.045 * fine;
+    q.xy += delta.xy * smoothstep(vec2(0), vec2(0.4), 5.0 - abs(p.xy));
+    q.z += delta.z * (dat ? 0.37 : 1.0);
+    vec3 fv = sda_fat(q, dat);
     vec3 fat = sda_pal(mix(SDA_L_FAT_LO, SDA_L_FAT_HI, fv.y), SDA_H_FAT);
-    float sept = sda_line(fv.x, 0.5 * (dat ? SDA_DAT_SEPTUM_MM : SDA_SAT_SEPTUM_MM), px);
+    float hw = 0.5 * (dat ? SDA_DAT_SEPTUM_MM : SDA_SAT_SEPTUM_MM);
+    float sept = sda_line(fv.x, hw, px);
     if (!he) {
-      float grain = sda_grain(p, px, vec2(1, 0), vec2(0.634, 0.073), vec2(5.7, 4.2));
-      // Warm translucent edges against the true septa and the fascia.
+      float grain = sda_grain(q, px, vec2(1, 0), vec2(0.634, 0.073), vec2(5.7, 4.2));
       float edge = dat ? min(s.sfBot - p.z, p.z - s.datBot) : min(s.dermBot - p.z, p.z - s.satBot);
-      float rim = 1.0 - smoothstep(0.0, dat ? 0.16 : 0.29, min(edge, fv.x));
-      fat *= vec3(1.05, 1.08, 1.52) + grain * vec3(0.24, 0.31, 0.50) - rim * vec3(0.10, 0.14, 0.18);
-      sept *= clamp(0.64 + grain * 0.23, 0.22, 1.0);
-      rough = 0.33 + 0.06 * rim - 0.045 * grain;
+      float rim = 1.0 - smoothstep(0.0, dat ? 0.12 : 0.22, min(edge, fv.x));
+      vec3 packedPos = SDA_ROT * (q / (dat ? vec3(0.61, 0.61, 0.34) : vec3(0.46, 0.46, 0.56)));
+      vec3 lob = sda_packing(packedPos);
+      float fold = 1.0 - smoothstep(0.22, 0.91, lob.x);
+      float relief = 0.17 - 0.36 * fold - 0.28 * rim + 0.42 * lob.y + 0.38 * (lob.z - 0.59);
+      relief = clamp(relief, -0.59, 0.46);
+      fat *= max(vec3(0.14), vec3(1.02, 1.04, 1.38) + relief * vec3(0.77, 1.0, 1.35) + grain * vec3(0.17, 0.21, 0.38));
+      sept = sda_line(fv.x, hw * (1.0 + 0.52 * fine.x + 0.58 * fold), px);
+      sept *= clamp(0.68 + grain * 0.18 + 0.23 * fine.z, 0.22, 1.0);
+      rough = clamp(0.32 - 0.21 * relief - 0.04 * grain, 0.19, 0.52);
+      // Collagen from the fascial surfaces fans into the lobular septa.
+      // Offset the fibres obliquely with distance, then taper at the tips.
+      float gap = dat ? edge : p.z - s.satBot;
+      if (gap < 0.47) {
+        float along = (p.x - 0.83 * p.y) + gap * (0.87 + fine.y);
+        vec3 fan = sda_flow(vec2(along / 0.20, 3.2 * gap + p.y * 0.5), 0xA816u);
+        float reach = 0.22 + 0.16 * fan.y + 0.09 * rim;
+        float branch = sda_line(0.14 * fan.x, 0.019, px);
+        float root = 1.0 - smoothstep(0.0, reach, gap);
+        float collagen = root * (0.38 + 0.55 * branch + 0.14 * fine.z);
+        fat = mix(fat, SDA_L_SEPTUM_FASCIA * (0.91 + 0.16 * grain), clamp(collagen, 0.0, 1.0));
+      }
     }
     return mix(fat, sda_pal(SDA_L_SEPTUM_FASCIA, SDA_H_COLLAGEN), sept);
 #endif
@@ -834,7 +938,22 @@ vec3 sda_layerColour(int layer, vec3 p, LayerStack s, ZoneF f, float px, out flo
 #ifndef SDA_SECTION_LITE
     if (!he) {
       vis = smoothstep(0.0009, 0.004, px);
-      float strands = sda_grain(p, px, vec2(0, 0), vec2(0.214, 0.116), vec2(6.7, 2.45));
+      float thick = max(0.001, deep ? s.datBot - s.dfBot : s.satBot - s.sfBot);
+      float t = ((deep ? s.datBot : s.satBot) - p.z) / thick;
+      vec3 drift = sda_flow(vec2((p.x - 0.78 * p.y) / 0.76, 2.2 * t + 0.31 * p.y), 0xA802u);
+      // Vary the spacing and length of the loose interfaces. They split
+      // into separate strands instead of outlining the slab boundaries.
+      float arc = t + 0.68 * t * (1.0 - t) * drift.x;
+      vec3 q = vec3(p.xy, -arc * thick);
+      float strands = sda_grain(q, px, vec2(0, 0), vec2(0.214, 0.116), vec2(5.2, 2.1));
+      float seam = min(abs(arc - 0.31 - 0.085 * drift.y), abs(arc - 0.69 - 0.11 * drift.z));
+      float split = sda_line(seam * thick, 0.017 + 0.008 * drift.z, px);
+      float top = 1.0 - smoothstep(0.0, 0.34 + 0.19 * drift.y, t);
+      float bottom = smoothstep(0.66 + 0.21 * drift.z, 1.0, t);
+      float thread = 0.45 + 0.28 * drift.x;
+      c = mix(c, SDA_L_SUBCUTANEOUS_FAT, vis * thread * (top + (deep ? 0.0 : bottom)));
+      if (deep) c = mix(c, SDA_L_MUSCLE, vis * bottom * thread);
+      c *= 1.0 - vis * (split * vec3(0.22, 0.36, 0.42) * (0.67 + 0.47 * drift.z) + 0.17 * drift.y);
       rough += 0.04 * vis - 0.032 * strands;
       c *= 1.0 - vis * vec3(0.05, 0.10, 0.12) + 0.26 * strands;
     }
@@ -847,6 +966,14 @@ vec3 sda_layerColour(int layer, vec3 p, LayerStack s, ZoneF f, float px, out flo
   }
   float rm;
   vec3 mc = sda_muscle(p, px, rm);
+#ifndef SDA_SECTION_LITE
+  if (!he && s.dfBot - p.z < 0.24) {
+    float gap = s.dfBot - p.z;
+    vec3 flow = sda_flow(vec2(2.3 * p.x + p.y, 3.3 * p.y + 5.0 * gap), 0xA817u);
+    float bridge = 1.0 - smoothstep(0.0, 0.13 + 0.11 * flow.y, gap);
+    mc = mix(mc, SDA_L_SEPTUM_FASCIA, bridge * (0.22 + 0.18 * flow.x));
+  }
+#endif
   rough = rm;
   return mc;
 }

@@ -47,8 +47,7 @@ function stackAt(x, y, f, h, out, k0) {
   const s = layerStackF(x, y, f, null)
   const deep = deepBoundaries(h)
   for (let k = 0; k < STACK_KEYS.length; k++) out[k0 + k] = s[STACK_KEYS[k]]
-  // the dermis-fat border never moves (deep boundaries fixed, §5.3); below the flat baseline border (-1.275 mm) the
-  // hypodermis slider remaps depth linearly within the SAT exactly as core remapDepth does for capsules (LR-3)
+  // The rest geometry uses the nominal layout depths.
   out[k0 + 3] = -deep[0]
   out[k0 + 4] = -deep[1]
 }
@@ -85,6 +84,13 @@ export function follicleStates(state, layout, out = null) {
   layout.follicles.forEach((f, i) => {
     const t = sampleTissue(state, f.orifice[0], f.orifice[1])
     stackAt(f.orifice[0], f.orifice[1], t, h, o.stackDz, i * STACK_K)
+    // Sample the deep hinge beneath the root. The inclined follicle can
+    // span nearly 2 mm horizontally between its opening and its bulb.
+    const rootX = f.orifice[0] + f.axisDir[0] * f.lengthMm
+    const rootY = f.orifice[1] + f.axisDir[1] * f.lengthMm
+    const local = deepBoundaries(h, rootX, rootY)
+    o.stackDz[i * STACK_K + 3] = -local[0]
+    o.stackDz[i * STACK_K + 4] = -local[1]
     for (let k = 0; k < STACK_K; k++) {
       o.stackZ[i * STACK_K + k] = base[i * STACK_K + k]
       o.stackDz[i * STACK_K + k] -= base[i * STACK_K + k]

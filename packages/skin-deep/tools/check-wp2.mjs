@@ -312,7 +312,7 @@ ok(near(satVol, 100 * val('satMm'), 1), 'SAT Voronoi lobules tile the 230 mm^3 s
 ok(near(datVol, 100 * val('datMm'), 0.5), 'DAT Voronoi lobules tile the 80 mm^3 slab', datVol.toFixed(2))
 for (const h of [2, 3.5, 8]) {
   const st = finalizeState(baselineState({ hypodermisMm: h }))
-  const lay = (p) => LAYER_NAMES[layerAt(p[0], p[1], remapDepth(p[2], h), st).layer]
+  const lay = (p) => LAYER_NAMES[layerAt(p[0], p[1], remapDepth(p[2], h, p[0], p[1]), st).layer]
   ok(lay(layout.vein.path[20]) === 'SAT' && lay(layout.cutNerve.path[10]) === 'SAT' && lay(layout.pacinian.c) === 'DAT', `vein + cutaneous nerve stay in SAT, Pacinian in DAT at h = ${h}`)
 }
 const anchorLayers = {
@@ -338,7 +338,7 @@ const dpt = (ref) => {
 }
 ok(near(dpt('E000.duct@0.6'), 0.6, 0.06), 'E000.duct@0.6 is 0.6 mm below the surface', dpt('E000.duct@0.6').toFixed(3))
 const ha = ctx.anchors.get('VEIN0@0')
-ok(near(ha[2], -2.6, 1e-9), 'VEIN0@0 at 2.6 mm depth')
+ok(near(ha[2], remapDepth(-2.6, 3.5, ha[0], ha[1]), 1e-9), 'VEIN0@0 follows the local SAT from a nominal 2.6 mm depth')
 
 // ---------------------------------------------------------------------------------------------
 section('§5.1 rules, determinism')
@@ -436,10 +436,14 @@ async function browserChecks(buildDir) {
   const img = await shot('wp2-face-y-H1.5')
   const res = await S(() => {
     const out = []
-    for (const cx of [260, 330, 1100]) {
+    // Retain the original columns and sample across the face. A single
+    // vessel or nucleus can obscure the colour edge in an individual column.
+    const columns = new Set([260, 330, 1100])
+    for (let cx = 100; cx < 1200; cx += 55) columns.add(cx)
+    for (const cx of columns) {
       const col = []
       for (let y = 20; y < 790; y++) {
-        const h = window.__skin.pick(cx, y)
+        const h = window.__skin.pick(cx + 0.5, y + 0.5)
         col.push(h ? { y, layer: h.layer, z: h.point[2] } : { y, layer: null })
       }
       out.push({ cx, col })
@@ -476,7 +480,7 @@ async function browserChecks(buildDir) {
       else detail.push(`${a}/${b}@x${cx}y${yb}:c${across},d${at - yb}`)
     }
   }
-  ok(tested >= 10 && matched / tested >= 0.85, 'face-on -y band boundaries (H 1.5 mm) within 2 px of the analytic interfaces', `${matched}/${tested} ${detail.slice(0, 4).join(' ')}`)
+  ok(tested >= 80 && matched / tested >= 0.85, 'face-on -y band boundaries (H 1.5 mm) within 2 px of the analytic interfaces', `${matched}/${tested} ${detail.slice(0, 4).join(' ')}`)
 
   // 5. skin swatch at the default view
   await S(() => window.__skin.preset('block'))
@@ -598,8 +602,9 @@ async function browserChecks(buildDir) {
   await shot('wp2-glass-block')
   const p1 = await S(() => window.__skin.programs())
   ok(p1 === p0, 'Glass toggle compiles no new program', `${p0} -> ${p1}`)
-  // pick provider (Glass mode): the capsule under the screen centre when the view targets the vein
-  await S(() => window.__skin.view({ target: 'VEIN0@0', H: 6 }))
+  // Pick through the vein's exposed end. An oblique ray to its midpoint
+  // can correctly hit a nearer sweat gland in the transparent specimen.
+  await S(() => window.__skin.view({ target: 'VEIN0@-5', dir: [-1, 0, 0.0001], H: 6 }))
   await S(() => window.__skin.settle())
   const pk = await S(() => {
     const r = document.getElementById('canvas-host').getBoundingClientRect()

@@ -533,11 +533,12 @@ export function createLabels(ctx) {
       }
       return null
     }
-    const DEPTH = { FILM: 0.004, SC: 0.009, SG: 0.02, SS: 0.04, SB: 0.068, PAPILLARY: 0.15, RETICULAR: 0.6, SAT: 2.4, DAT: 3.5 }
+    const DEPTH = { FILM: 0.004, SC: 0.009, SG: 0.02, SS: 0.04, SB: 0.068, PAPILLARY: 0.15, RETICULAR: 0.6, SAT: 2.4, DAT: 4.375 }
     const d = DEPTH[site.layers?.[0]]
     if (d === undefined) return null
-    const z = d > DERIVED.skinTotalMm ? remapDepth(-d, ctx.settings?.hypodermisMm ?? 3.5) : (ctx.solid?.zTop?.(x, -5 + 1e-4) ?? 0) - d
-    return { target: [x, -5 + 1e-4, z], dir: [0, -0.94, 0.34], H }
+    const y = -5 + 1e-4
+    const z = d > DERIVED.papillaryReticularMm ? remapDepth(-d, ctx.settings?.hypodermisMm ?? 3.5, x, y) : (ctx.solid?.zTop?.(x, y) ?? 0) - d
+    return { target: [x, y, z], dir: [0, -0.94, 0.34], H }
   }
 
   /** Outward normal of a face label's face (or of the microtome cap that replaced it), as a view direction. */
@@ -829,7 +830,7 @@ export function createLabels(ctx) {
     const x = f.axis === 'x' ? pos : f.coord
     const y = f.axis === 'y' ? pos : f.coord
     let z
-    if (f.depthMm > DERIVED.skinTotalMm) z = remapDepth(-f.depthMm, ctx.settings?.hypodermisMm ?? 3.5)
+    if (f.depthMm > DERIVED.papillaryReticularMm) z = remapDepth(-f.depthMm, ctx.settings?.hypodermisMm ?? 3.5, x, y)
     else z = (ctx.solid?.zTop?.(x, y) ?? 0) - f.depthMm
     return { p: [x, y, z], n }
   }
@@ -889,7 +890,7 @@ export function createLabels(ctx) {
     } catch {
       // fall through
     }
-    return [q[0], q[1], remapDepth(q[2], ctx.settings?.hypodermisMm ?? 3.5)]
+    return [q[0], q[1], remapDepth(q[2], ctx.settings?.hypodermisMm ?? 3.5, q[0], q[1])]
   }
   /** A capsule's end points at the live tissue (cached per state version). */
   const liveCache = new WeakMap()
@@ -941,8 +942,8 @@ export function createLabels(ctx) {
       // capsules are registered at baseline (LR-3). The live tissue differs from baseline only in z per column (zone
       // elevation such as a weal or plaque moves dermal structures with the dermis; WP2's mapToLive, the inverse of
       // the section shader's sda_toBaseZ), so the crossing with a vertical plane is found at baseline and then mapped
-      const a0 = [cap.a[0], cap.a[1], remapDepth(cap.a[2], hMm)]
-      const b0 = [cap.b[0], cap.b[1], remapDepth(cap.b[2], hMm)]
+      const a0 = [cap.a[0], cap.a[1], remapDepth(cap.a[2], hMm, cap.a[0], cap.a[1])]
+      const b0 = [cap.b[0], cap.b[1], remapDepth(cap.b[2], hMm, cap.b[0], cap.b[1])]
       if (segPointDist(p, a0, b0) - Math.max(cap.ra, cap.rb ?? cap.ra) > SECTION_SEARCH_MM + 0.3) continue // another instance
       for (const pl of planes) {
         const qb = capsulePlane(cap.a, cap.b, cap.ra, cap.rb ?? cap.ra, pl.k, pl.c)
@@ -1372,7 +1373,7 @@ export function createLabels(ctx) {
     const q = [0, 0, 0]
     q[F.axis === 'x' ? 0 : 1] = F.c
     q[ci] = clamp(vp.target[ci] + stagger, lo, 4.9)
-    q[2] = depth > DERIVED.skinTotalMm ? remapDepth(-depth, ctx.settings?.hypodermisMm ?? 3.5) : (ctx.solid?.zTop?.(q[0], q[1]) ?? 0) - depth
+    q[2] = depth > DERIVED.papillaryReticularMm ? remapDepth(-depth, ctx.settings?.hypodermisMm ?? 3.5, q[0], q[1]) : (ctx.solid?.zTop?.(q[0], q[1]) ?? 0) - depth
     return q
   }
 

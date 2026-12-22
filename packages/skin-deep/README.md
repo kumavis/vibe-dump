@@ -4,6 +4,8 @@ Run `npm run dev -w @vibe-dump/skin-deep` from the repository root. The viewer r
 
 ## Rendering
 
+The five deep interfaces follow the fat lobules and folds in the fascia. A shared height field keeps the cut planes, picking, labels and Glass meshes aligned while the fat thickness changes. The centre of the dermis stays at its reference depth for the lesion scenario. Fine lobules, muscle fibres and collagen are evaluated on cut faces, so the transparent Glass meshes show a coarser structure.
+
 Skin colour, relief and oil highlights vary across the surface. A lookup texture stores nearby sweat pores and follicle openings. A shared hair shadow map covers the specimen for both cameras on tiers 1 and 2. It updates when the hairs move or are cut.
 
 The cut faces use four synthetic grayscale texture tiles from [Canine Atlas](../canine-atlas/README.md#tissue-texture-provenance). The top row of `tissue.png` and the upper-left and lower-right tiles of `detail.png` supply fine grain. Skin Deep determines the geometry, tissue boundaries and colours. The grain is illustrative and has no anatomical meaning. The H&E palette omits it.
@@ -16,6 +18,7 @@ From this directory, run the following commands with dependencies installed. Set
 
 ```sh
 npm run build
+node tools/check-organic.mjs
 node tools/check-fat-grid.mjs
 node tools/bench-presets.mjs dist --pan
 node tools/smoke.mjs dist tools/shots --quick --touch

@@ -540,13 +540,14 @@ const S0 = { lensIdx: P.meshes.find((x) => x.name === 'pilo-lens').geometry.inde
   const o1 = ctx.anchors.get('F01.orifice')
   const b1 = ctx.anchors.get('F01.bulb')
   check('folliculitis 48 h: F01 orifice raised onto the 250 um dome', o1[2] - L.follicles[1].orifice[2] > 0.2, fmt(o1[2] - L.follicles[1].orifice[2]))
-  check('folliculitis 48 h: F01 bulb (below the dermis) unmoved', Math.abs(b1[2] - P.models[1].axis(P.models[1].tBulb)[2]) < 0.005, fmt(b1[2] - P.models[1].axis(P.models[1].tBulb)[2]))
+  const [rootX, rootY, rootZ] = P.models[1].axis(P.models[1].tBulb)
+  check('folliculitis 48 h: F01 bulb (below the dermis) unmoved', Math.abs(b1[2] - remapDepth(rootZ, 3.5, rootX, rootY)) < 0.005, fmt(b1[2] - P.models[1].axis(P.models[1].tBulb)[2]))
   // hypodermis slider: a bulb in the top of the SAT keeps its fractional position in the SAT (remapDepth)
   const s2 = cloneState(base)
   s2.settings.hypodermisMm = 2
   updatePilo(ctx, finalizeState(s2), dirtyAll)
   const bz = ctx.anchors.get('F01.bulb')[2]
-  const want = remapDepth(P.models[1].axis(P.models[1].tBulb)[2], 2)
+  const want = remapDepth(rootZ, 2, rootX, rootY)
   check('hypodermis 2 mm: F01 bulb moves with the SAT (remapDepth)', Math.abs(bz - want) < 0.01, `${fmt(bz)} vs ${fmt(want)}`)
   updatePilo(ctx, base, dirtyAll)
 }

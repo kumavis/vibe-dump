@@ -188,15 +188,20 @@ vec3 sda_scaleColour(ZoneF f) {
 // sd_remapDepth (hypodermis slider), in the dermis by the fraction of the live dermal column [dermBot, dejMid minus a
 // blister cleft] (oedema, dermal elevation; a subepidermal blister never stretches it, QC F3 / LR-1), in the epidermis
 // by the fraction of the live dejMid..zTop column. The baseline interfaces travel with each vertex (aMap: anatomy/
-// tube.js mapMode, from core's baseline stack), so the mapping is the identity at baseline whatever relief core uses.
+// tube.js mapMode). The reticular dermis also follows the underlying fat lobules.
 // m = (mode, a, b): mode 0 deep, 1 dermis (a = baseline dermBot, b = baseline dejMid), 2 epidermis (a = baseline
 // dejMid, b = baseline zTop). Returns the live position of baseline centre c (tube.js mapToLive is the JS twin).
 vec3 sda_mapToLive(vec3 c, vec3 m, ZoneF f) {
   int mode = int(m.x + 0.5);
-  if (mode == 0) return vec3(c.xy, sd_remapDepth(c.z, sd_hypodermisMm()));
+  if (mode == 0) return vec3(c.xy, sd_remapDepth(c.z, sd_hypodermisMm(), c.xy));
   LayerStack s = sd_layers(c.xy, f);
   float t = (c.z - m.y) / max(1e-6, m.z - m.y);
-  if (mode == 1) return vec3(c.xy, s.dermBot + t * (s.dejMid - (s.dej - s.dermTop) - s.dermBot));
+  if (mode == 1) {
+    const float SDA_PAP = ${glf(DERIVED.papillaryReticularMm)};
+    float z = c.z + (s.dermBot - m.y) * max(0.0, (-c.z - SDA_PAP) / (-m.y - SDA_PAP));
+    t = (z - s.dermBot) / (m.z - s.dermBot);
+    return vec3(c.xy, s.dermBot + t * (s.dejMid - (s.dej - s.dermTop) - s.dermBot));
+  }
   return vec3(c.xy, s.dejMid + t * (s.zTop - s.dejMid));
 }
 // baseline interfaces at xy for the section's inverse mapping: dermBot is field-independent (live == baseline);

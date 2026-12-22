@@ -1,6 +1,6 @@
 // src/scenarios/cut-laceration.js — WP8. Deep laceration into fat (SPEC §4.3.3, wounds §2 C, §7 C).
-// A 4.0 mm U-shaped cut along y = -1.5: all 1.275 mm of skin, the subcutaneous fat, the superficial fascia
-// (3.575-3.975 mm) and the top of the deeper fat layer. Both vascular plexuses bleed steadily (small vessels, no
+// A 4.0 mm U-shaped cut along y = -1.5 crosses the skin and superficial fat.
+// Its base meets superficial fascia and deeper fat. Both vascular plexuses bleed steadily (small vessels, no
 // spurting); the cutaneous vein oozes where it crosses. Branch at 1 h: two 4-0 stitches (primary intention) or left
 // open (secondary intention, with optional infection); sutured along-arm wounds may turn hypertrophic. The scar is
 // hairless and flat and plateaus at 78 % strength.

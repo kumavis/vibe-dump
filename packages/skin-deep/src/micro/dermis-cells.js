@@ -226,8 +226,8 @@ function glands(g, out, zLo, zHi) {
     const miny = Math.min(c.a[1], c.b[1]) - c.ra
     const maxy = Math.max(c.a[1], c.b[1]) + c.ra
     if (maxx < g.x0 || minx >= g.x1 || maxy < g.y0 || miny >= g.y1) continue
-    const a = [c.a[0], c.a[1], g.remap(c.a[2])]
-    const b = [c.b[0], c.b[1], g.remap(c.b[2])]
+    const a = [c.a[0], c.a[1], g.remap(c.a[2], c.a[0], c.a[1])]
+    const b = [c.b[0], c.b[1], g.remap(c.b[2], c.b[0], c.b[1])]
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
     const len = Math.hypot(...d)
     if (!(len > 1e-6)) continue

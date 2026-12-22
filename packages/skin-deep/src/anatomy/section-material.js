@@ -29,7 +29,7 @@ export function createFatTexture(layout) {
   function update(h = 3.5) {
     if (h === lastH) return
     lastH = h
-    seeds.forEach((s, i) => data.set([s[0], s[1], remapDepth(s[2], h), i], i * 4))
+    seeds.forEach((s, i) => data.set([s[0], s[1], remapDepth(s[2], h, s[0], s[1]), i], i * 4))
     binSatSeeds(data, FAT_SEEDS, layout.fatSeedsSat.length)
     tex.needsUpdate = true
   }

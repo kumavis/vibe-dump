@@ -48,7 +48,7 @@ export const afterCommon = (src, text) => src.replace('#include <common>', `#inc
 // ---------------------------------------------------------------------------------------------
 // Interior tubes and sheets. Per-vertex attributes (anatomy/tube.js):
 //   aLineCenter vec3  baseline centreline point the vertex was offset from (minCoverage-compatible name)
-//   aMap        vec3  (mode, a, b) for sda_mapToLive: 0 deep, 1 dermis, 2 epidermis; 3 = flat deep boundary k = a
+//   aMap        vec3  (mode, a, b) for sda_mapToLive: 0 deep, 1 dermis, 2 epidermis; 3 = deep boundary k = a
 //   aDil        float 0 none, 1 capillary (lumen), 2 superficial plexus, 3 deep / vertical vessels
 const TUBE_VS_HEAD = /* glsl */ `
 attribute vec3 aLineCenter;
@@ -58,7 +58,12 @@ attribute float aDil;
 const TUBE_VS_BODY = /* glsl */ `
   ZoneF sdaF = sd_sampleZones(aLineCenter.xy);
   vec3 sdaC;
-  if (int(aMap.x + 0.5) == 3) sdaC = vec3(aLineCenter.xy, -sd_deepBoundary(int(aMap.y + 0.5), sd_hypodermisMm()));
+  if (int(aMap.x + 0.5) == 3) {
+    LayerStack deep;
+    sd_deepLayers(aLineCenter.xy, sd_hypodermisMm(), deep);
+    int k = int(aMap.y + 0.5);
+    sdaC = vec3(aLineCenter.xy, k == 1 ? deep.satBot : k == 2 ? deep.sfBot : k == 3 ? deep.datBot : deep.dfBot);
+  }
   else sdaC = sda_mapToLive(aLineCenter, aMap, sdaF);
   int sdaK = int(aDil + 0.5);
   float sdaDil = sdaK == 1 ? sda_capDilation(sdaF) : (sdaK == 2 ? sda_plexusDilation(sdaF, true) : (sdaK == 3 ? sda_plexusDilation(sdaF, false) : 1.0));
