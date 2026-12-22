@@ -1,0 +1,10 @@
+// The live physics in the app against the full-contact simulation (MuJoCo): same machine, same faults, same bar positions?
+//   node tools/check-physics.mjs        the reference runs are in physics-reference.json, recorded with tools/physics_locks.py
+import fs from 'node:fs'
+import { Combs } from '../src/physics.js'
+const at = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), m = at('../src/models/tiny-locks.json'), R = at('physics-reference.json'); let bad = 0, all = 0
+for (const { opt, words } of R) { const { how = 'push', ...o } = opt, c = new Combs(m, o), moves = Combs.moves(how), run = i => { for (const [f, t] of moves[i][1]) { f(c); c.step(t) } }, D = { A: [], B: [], C: [], 'C home': [], 'B home': [], 'A home': [] }; let agree = 0, right = 0, ref = 0; const F = []
+  for (const w of words) { c.words = w.ctx; const g = {}; run(0); g.A = [...c.x.A]; run(1); g.B = [...c.x.B]; F.push([c.force('B'), w['pull B']]); run(2); g.C = [...c.x.C]; F.push([c.force('C'), w['pull C']]); const e = c.wrong(), ok = !e.B.length && !e.C.length, ok2 = [...w['ok B'], ...w['ok C']].every(Boolean); right += ok; ref += ok2; agree += ok === ok2; run(3); g['C home'] = [...c.x.C]; run(4); g['B home'] = [...c.x.B]; run(5); g['A home'] = [...c.x.A]; for (const k in D) g[k].forEach((v, i) => D[k].push(Math.abs(v - w[k][i]))) }
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length; console.log(`${JSON.stringify(opt)}: right words ${right}/${words.length} here, ${ref}/${words.length} with full contacts, same verdict ${agree}/${words.length}\n   mean difference in mm: ${Object.entries(D).map(([k, v]) => `${k} ${mean(v).toFixed(2)} (max ${Math.max(...v).toFixed(2)})`).join(', ')}\n   pull at most ${Math.max(...F.map(f => f[0])).toFixed(1)} N here, ${Math.max(...F.map(f => f[1])).toFixed(1)} N there`)
+  bad += words.length - agree; all += words.length }
+console.log(`Same verdict on ${all - bad} of ${all} words. The first three runs were used to tune the live model, the others were not`); process.exitCode = bad > all * .1 ? 1 : 0

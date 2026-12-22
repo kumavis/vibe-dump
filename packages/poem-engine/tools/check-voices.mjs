@@ -4,7 +4,6 @@ import fs from 'node:fs'
 import Module from 'manifold-3d'
 import { toolkit } from '../src/gen/parts.js'
 import * as Lk from '../src/gen/locks.js'
-import { textPolys, textWidth } from '../src/gen/font.js'
 import { estimate } from '../src/gen/print.js'
 import { LockPoet, rngOf } from '../src/poet.js'
 
@@ -14,10 +13,7 @@ let bad = 0; const fail = s => { bad++; console.log('FAIL', s) }, same = (a, b) 
 // Comb B needs a tooth wherever any comb C may have a side pocket. A tooth in an open pocket does nothing. teeth = the crossings with a tooth, for every voice the same
 const teeth = m => m.teeth || m.W2, B = (m, moved, spine) => Lk.combB(T, D, m.W1, teeth(m), moved, spine), C = (m, moved, spine) => Lk.combC(T, D, m.W2, m.vocab, moved, spine)
 const D = Lk.lockDims(M[0]), { L } = D, name = m => m.voice || m.lang, sameSolid = (a, b) => { const p = a.getMesh(), q = b.getMesh(); return p.vertProperties.length === q.vertProperties.length && p.triVerts.length === q.triVerts.length && p.vertProperties.every((v, i) => v === q.vertProperties[i]) && p.triVerts.every((v, i) => v === q.triVerts[i]) }
-/** the voice cut into the spine, 0.5 mm deep, between the finger posts. This is the change proposed for combB and combC in src/gen/locks.js */
-const px = .6, label = (which, text) => { const w = textWidth(text, px); return which === 'C'
-  ? T.flat(textPolys(text, px, D.V * L.pitch / 2 - w / 2, D.Y + 3 + D.spring + D.spine / 2 - 3.5 * px), 1, L.h - .5)
-  : T.flat(textPolys(text, px, D.Y / 2 - w / 2, 0).map(q => q.map(([x, y]) => [D.X + 3 + D.spring + D.spine / 2 + 3.5 * px - y, x])), 1, L.h - .5) }
+const label = (which, text) => Lk.lockLabel(T, D, which, text)
 
 console.log(`Voices: ${M.map(name).join(', ')}\n\n1. What is printed once`)
 for (const k of ['vocab', 'e', 'H', 'C', 'K', 'Q', 'E']) if (!M.every(m => same(m[k], M[0][k]))) fail(`${k} differs between the voices`)
