@@ -10,6 +10,8 @@
 
 import { ZONEF_MACROS, MASK_TEXEL, META_TEXEL, ROW5, slotTexel, PACK } from '../../core/pack.js'
 import { glf, glu } from '../../core/glsl/hash.glsl.js'
+import { val } from '../../data/anatomy.js'
+import { CELL_MAX } from '../../core/contract.js'
 import { PATH, PATH_SEEDS } from '../pathology.js'
 import { DERMIS_CONST as D } from '../dermis-cells.js'
 import { gl, glHe, v3, lin, linHe, mixc, alphaOf } from '../colors.js'
@@ -417,10 +419,16 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
       } else if (sp > 0.0) {
         // spongiosis (QC F9): intercellular oedema widens the spaces between keratinocytes by a few um (half gap
         // 1.5 um x spongiosis: 2-3 um gaps at 0.6-0.9) while the cells keep their size and nuclei; stretched desmosomal "spines" bridge it
-        float g = 1.5 * sp;
-        if (c.edge < g) {
-          float bridge = 1.0 - smoothstep(0.1, 0.2, abs(fract(((p.x + p.y) * 0.7 + p.z) * 1000.0 / 1.4) - 0.5));
-          acc = sdm_over(acc, fluid, (0.5 + 0.3 * sp) * (1.0 - 0.85 * bridge * (1.0 - smoothstep(0.5, 1.0, aa))));
+        vec2 uv = sdm_faceUv(p, d);
+        float pool = sd_valueNoise2(sdm_faceUv(p, p * 1000.0) / 27.0, 0xab82u);
+        float g = 1.5 * sp * (1.0 + 0.48 * pool);
+        if (c.edge < g + aa && layer == SD_LAYER_SS) {
+          // Spines radiate out from individual cell bodies. Resolve the strands
+          // only when the section can show their submicron separation.
+          float strands = sd_valueNoise2(uv * (6.0 / max(2.0, length(uv))) + c.o.id * 43.0, 0xab83u);
+          float bridge = smoothstep(0.2, 0.62, strands) * (1.0 - smoothstep(0.28, 0.85, aa));
+          float gap = 1.0 - smoothstep(g - aa, g + aa, c.edge);
+          acc = sdm_over(acc, fluid, gap * (0.56 + 0.34 * sp) * (1.0 - 0.86 * bridge));
         }
       }
       if (layer == SD_LAYER_SG && c.kind == SDM_CELL_GRANULAR) {
@@ -505,7 +513,17 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
           sdm_cand2(${glu(PATH_SEEDS.VES)}, ${glf(PATH.VES_A)}, i0 + di, j0 + dj, cc, u);
           if (u.x >= vp) continue;
           vec3 e = vec3((p.xy - cc) / vr, (p.z - zc) / rz);
-          if (dot(e, e) < 1.0) acc = sdm_over(acc, fluid, 0.7);
+          if (dot(e, e) < 1.21) {
+            vec2 uv = sdm_faceUv(p, p * 1000.0);
+            float pockets = sd_valueNoise2(uv / 14.0, 0xab84u);
+            float rim = (1.0 - length(e)) * rz * 1000.0 + 1.2 * pockets;
+            float cavity = smoothstep(-aa, 1.7 + aa, rim);
+            float threads = (1.0 - smoothstep(0.0, 0.12 + 0.02 * aa, abs(pockets)))
+                          * (1.0 - smoothstep(0.4, 1.8, aa));
+            vec3 serum = he ? fluid : mix(fluid, ${gl('serum')}, 0.26 + 0.15 * pockets);
+            serum *= 0.85 + 0.15 * smoothstep(0.0, 5.0, rim);
+            acc = sdm_over(acc, serum, cavity * (0.96 - 0.29 * threads));
+          }
         }
     }
     // Kogoj spongiform pustules: neutrophils in the upper spinous layer
@@ -890,8 +908,16 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
   // ---------------- dermis: infiltrate, elastosis ----------------
   if ((layer == SD_LAYER_PAPILLARY || layer == SD_LAYER_RETICULAR) && !tumourSheet) {
     float depth = s.zTop - p.z;
-    float ip = min(1.0, ${M['@infiltrateSum']}(f));
-    if (ip > 0.0 && depth < ${glf(PATH.INFIL_MAX_DEPTH_MM)}) {
+    float total = ${M['@infiltrateSum']}(f);
+    float ip = min(1.0, total);
+    if (ip > 0.0 && cellVis > 0.0 && depth < ${glf(PATH.INFIL_MAX_DEPTH_MM)}) {
+      // Representative section sample. Weight granulocytes by their cell
+      // densities, leaving the rest of the aggregate as mononuclear profiles.
+      float eos = ${M['dermis.infiltrate.eos']}(f);
+      float neut = ${M['dermis.infiltrate.neut']}(f);
+      float mono = max(0.0, total - eos - neut);
+      eos *= ${glf(CELL_MAX.eos / CELL_MAX.lymph)};
+      neut *= ${glf(CELL_MAX.neut / CELL_MAX.lymph)};
       float A = ${glf(PATH.INFIL_A)};
       int i0 = int(floor(p.x / A - 0.5));
       int j0 = int(floor(p.y / A - 0.5));
@@ -901,9 +927,39 @@ vec4 sdm_pathology(vec3 p, int layer, ZoneF f) {
           for (int di = 0; di <= 1; di++) {
             vec3 c; vec3 u;
             sdm_site3(A, ${glu(PATH_SEEDS.INFIL)}, i0 + di, j0 + dj, k0 + dk, c, u);
-            if (u.x >= ip) continue;
-            float r = length(vec3(p.xy - c.xy, depth - c.z * A)) * 1000.0;
-            acc = sdm_over(acc, he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.8, 0.8 * (1.0 - smoothstep(3.6 - aa, 3.6 + aa, r)));
+            // Shared threshold with genDermalImmune. Group candidates in
+            // 2x2x2 neighbourhoods without changing expected recruitment.
+            ivec3 block = ivec3(i0 + di, j0 + dj, k0 + dk) >> 1;
+            float local = float(sd_pcg3d(uvec3(block) ^ uvec3(0u, 0u, 0x0a45u)).x >> 8u) * SDM_U24;
+            if (fract(local + 0.45 * u.x) >= ip) continue;
+            vec3 e = vec3(p.xy - c.xy, depth - c.z * A) * 1000.0;
+            if (dot(e, e) > 81.0) continue;
+            float pick = u.y * (mono + eos + neut);
+            bool isEos = pick < eos;
+            bool lobed = pick < eos + neut;
+            float radius = isEos ? ${glf(val('eosinophilUm') / 2)} : (lobed ? ${glf(val('neutrophilUm') / 2)} : ${glf(val('lymphocyteUm') / 2)});
+            float angle = 6.283185 * u.z;
+            vec2 dir = vec2(cos(angle), sin(angle));
+            vec2 uv = sdm_faceUv(p, e);
+            vec2 q = mat2(dir.x, -dir.y, dir.y, dir.x) * uv;
+            float off = dot(e, sdm_faceNormal(p));
+            float grain = sdm_cellGrain(uv + 43.0 * u.z, aa);
+            float r = length(vec3(q * vec2(0.94, 1.06), off)) + 0.23 * grain;
+            float body = (1.0 - smoothstep(radius - aa, radius + aa, r)) * cellVis;
+            vec3 cyto = he ? ${glHe('cytoplasm')} : ${gl('cellCytoplasm')};
+            float nd = length(vec3(q + vec2(0.38, 0.0), off)) - 3.18;
+            if (lobed) {
+              float side = isEos ? 2.0 : 2.25;
+              nd = length(vec3(abs(q.x) - side, q.y + 0.55, off)) - (isEos ? 2.12 : 1.72);
+              if (!isEos) nd = min(nd, length(vec3(q.x, q.y - 1.98, off - 0.42)) - 1.65);
+              float dots = sdm_granules2(uv + u.z * 21.0, 1.1, 0.84, 0xab85u, aa, 0.25);
+              vec3 tint = isEos ? (he ? ${glHe('muscle')} : ${gl('serousCrust')}) : (he ? ${glHe('nuclei')} : ${gl('cellNucleus')});
+              cyto = mix(cyto, tint, dots * (isEos ? 0.85 : 0.28));
+            }
+            float nucleus = 1.0 - smoothstep(-aa, aa, nd + 0.17 * grain);
+            vec3 chromatin = he ? ${glHe('nuclei')} : ${gl('cellNucleus')} * 0.53;
+            vec3 cellColor = mix(cyto, chromatin, nucleus) * (1.0 + 0.23 * grain);
+            cells = sdm_over(cells, cellColor, body * (0.72 + 0.24 * nucleus));
           }
     }
     // papillary dermis (QC SC-12): fine, loosely woven collagen fibrils (~1 um) whose density follows dermis.collagen,

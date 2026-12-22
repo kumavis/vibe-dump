@@ -780,7 +780,7 @@ Clock: `{kind: 'stops', count: 13}`: t splits into 13 equal stops; inside each s
 | 13 | face:-y:x=0:d=5, H 8 | none | hypodermis, superficial-fascia, deep-fascia, muscle, vein, cutaneous-nerve | Fat lobules, two fascial sheets, then muscle fibres running along the arm. |
 
 Caveats: hair-stream direction varies between people; touch dome and Ruffini densities are poorly known.
-Sources: sandby2003, taylor2013, otberg2004, jonsson2017, seago1985, braverman2000, montagna1974, ueda2019, elsevierapm, ezure2022.
+Sources: sandby2003, taylor2013, otberg2004, jonsson2017, seago1985, braverman2000, montagna1974, ueda2019, koehler2011, lboukili2023, elsevierapm, ezure2022.
 
 ---
 
@@ -942,7 +942,7 @@ treatment (lin). Gauges: transit time (days), epidermal thickness (um).
 
 Untreated variant holds the week-8 state to week 28. Caveats: thickness, papilla height and loop lumen are
 medium/low-confidence morphometry; "4 days" is transit time, not cell-cycle time (37 h vs 311 h). Sources:
-lowes2007, weinstein1965, weinstein1984, weedon, bolognia, braverman1997.
+lowes2007, weinstein1965, weinstein1984, weedon, bolognia, braverman1997, man2023.
 
 #### 4.2.2 `cond-contact-dermatitis`: Allergic contact dermatitis (poison-ivy streak) (P0)
 
@@ -967,7 +967,7 @@ Clock: log 0-21 d, tau 6 h (acute); chronic: lin 0-6 months. Gauges: TEWL.
 Caveats: lesion timings are typical (poison-ivy reactions can appear from 1 day to over a week after contact); a
 honey-coloured crust would mean secondary S. aureus infection (impetiginisation), which is not shown; S. aureus
 colonisation is a feature of atopic dermatitis, which this scenario does not model. Sources: bolognia,
-fitzpatrick9, weedon, palmer2006, totte2016.
+fitzpatrick9, weedon, palmer2006, totte2016, emanuel2013.
 
 #### 4.2.3 `cond-tinea`: Ringworm (tinea corporis) (P0)
 
@@ -1002,7 +1002,7 @@ View: F01 at H 3, magnifier on F01 infundibulum (H 0.4).
 | day 10 | faint brown spots; hairs still growing | follicles intact | pustule 0, crustUm 0, pigment{pih 0.15} | The follicles survive; only faint marks remain. |
 
 Caveats: deep furuncle not shown; real pustules contain ~10^5-10^6 neutrophils, rendered as a subsample.
-Sources: bolognia, weedon, ross.
+Sources: bolognia, weedon, ross, miro2012.
 
 #### 4.2.5 `cond-ak-scc`: Sun damage to skin cancer: actinic keratosis -> SCC (P0)
 
@@ -1108,7 +1108,7 @@ Note: the path runs along x through F01's orifice, i.e. within the plane of F01'
 splits F01's infundibulum, isthmus and upper bulge lengthwise to 0.35 mm but leaves the lower bulge, the
 inferior segment and the bulb (1.32 mm) intact; F01 therefore keeps growing a hair (it is not "transected" in
 the sense of WP8's acceptance rule, which means cut across below the bulge). Sources: robbins, singer1999,
-martin1997, levenson1965.
+martin1997, levenson1965, wester1979, cines2014, odland1968.
 
 #### 4.3.3 `cut-laceration`: Deep laceration into fat (P0)
 
@@ -1137,7 +1137,7 @@ bulging into the base. Variant `closure`: `sutured` (default, 2 stitches of 4-0 
 
 Caveats: wound contraction rate and re-epithelialisation speed are mostly animal data; the forearm is a
 low-risk keloid site for this phototype (keloid not shown). Sources: robbins, singer1999, gurtner2008,
-hinz2007, levenson1965, robson1973, borges1984, ito2005, rittie2013, weedon.
+hinz2007, levenson1965, robson1973, borges1984, ito2005, rittie2013, weedon, wester1979, cines2014, odland1968.
 
 #### 4.3.4 `cut-care-compare`: Graze: dry scab vs moist dressing (P0)
 
@@ -1161,7 +1161,7 @@ TissueState per zone: `wound.plane` 'dry' | 'moist'; `wound.reepi` from `cover(t
 and eccrine pores inside the band (each island radius grows at the same rate); `crustUm` 150 (Z1) / 0 (Z2);
 dry tissue loss: Z1 `wound.depthLossUm` 40. Caveats: speeds come from pig (Winter 1962) and human
 partial-thickness (Hinman & Maibach 1963) data and vary; hydrogen peroxide and alcohol slow healing (myth
-card). Sources: winter1962, hinman1963, field1994, smack1996, rittie2013, ito2005.
+card). Sources: winter1962, hinman1963, field1994, smack1996, rittie2013, ito2005, wester1979.
 
 ---
 
@@ -2535,6 +2535,8 @@ Skin structure and thickness
 | uitto1979 | Uitto. 1979. (elastic fibres) | knowledge |
 | cottapereira1976 | Cotta-Pereira et al. 1976. (oxytalan, elaunin, elastic fibres) | knowledge |
 | ueda2019 | Ueda M, Saito S, Murata T et al. 2019. Sci Rep 9:10644. (collagen and elastic fibre orientation in stretched human thigh skin) | web |
+| koehler2011 | Koehler MJ et al. 2011. Skin Res Technol 17:479–486. (human keratinocyte morphology by multiphoton imaging) | web |
+| lboukili2023 | Lboukili I et al. 2023. Skin Res Technol 29:e13343. (epidermal cell shape and size by reflectance confocal microscopy) | web |
 | meigel1977 | Meigel et al. 1977. (collagen III immunolocalisation) | knowledge |
 | laforest2015 | Laforest et al. 2015. Crit Rev Clin Lab Sci. (adipocyte size) | knowledge |
 | grice2009 | Grice et al. 2009. Science. (skin microbiome; volar forearm dry site) | knowledge |
@@ -2639,6 +2641,9 @@ Diseases
 | totte2016 | Totté et al. 2016. Br J Dermatol 175:687-695. | web |
 | leyden1974 | Leyden, Marples, Kligman. 1974. Br J Dermatol. | knowledge |
 | lowes2007 | Lowes, Bowcock, Krueger. 2007. Nature. (psoriasis) | web |
+| man2023 | Man AM et al. 2023. Int J Mol Sci 24:16095. (psoriatic inflammation and plaque histology) | web |
+| emanuel2013 | Emanuel P, Cheng H. 2013. DermNet. (eczema pathology, spongiosis and inflammatory infiltrates) | web |
+| miro2012 | Montalván Miró E, Sánchez NP. 2012. Cutaneous Manifestations of Infectious Diseases. (folliculitis histology) | web |
 | criscione2009 | Criscione et al. 2009. Cancer. (AK progression) | knowledge |
 | werner2013 | Werner et al. 2013. Br J Dermatol. (AK regression) | knowledge |
 | brantsch2008 | Brantsch et al. 2008. Lancet Oncol. (SCC thickness and metastasis) | knowledge |
@@ -2665,7 +2670,9 @@ Wounds
 | levenson1965 | Levenson et al. 1965. (wound tensile strength; rat) | knowledge |
 | hinz2007 | Hinz. 2007. (myofibroblasts) | knowledge |
 | weisel2005 | Weisel. 2005. (fibrin structure) | knowledge |
-| odland1968 | Odland, Ross. 1968. (human wound repair, epidermal regeneration) | knowledge |
+| wester1979 | Wester J et al. 1979. Lab Invest 41:182–192. (microscopy of early hemostatic plugs in human skin wounds) | web |
+| cines2014 | Cines DB et al. 2014. Blood 123:1596–1603. (fibrin and red cell packing in contracted clots) | web |
+| odland1968 | Odland, Ross. 1968. (human wound repair, epidermal regeneration) | web |
 | smack1996 | Smack et al. 1996. JAMA. (petrolatum vs antibiotic ointment) | knowledge |
 | chadwick2012 | Chadwick et al. 2012. (scar pigmentation) | knowledge |
 | ogawa2017 | Ogawa. 2017. (keloid and hypertrophic scars) | knowledge |

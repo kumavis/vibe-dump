@@ -368,7 +368,7 @@ function pose(ctx, state) {
   gauze.material.opacity = 0.3 * op // a ghost: shows pressure without hiding the wound
 }
 
-const SOURCES = ['robbins', 'singer1999', 'gurtner2008', 'hinz2007', 'levenson1965', 'robson1973', 'borges1984', 'ito2005', 'rittie2013', 'weedon']
+const SOURCES = ['robbins', 'singer1999', 'gurtner2008', 'hinz2007', 'levenson1965', 'robson1973', 'borges1984', 'ito2005', 'rittie2013', 'weedon', 'wester1979', 'cines2014', 'odland1968']
 const LIVE = new WeakMap()
 
 export default {
@@ -399,6 +399,7 @@ export default {
   },
   sources: SOURCES,
   caveats: [
+    'The model approximates clot packing and wall texture. The cut follows a simplified curved profile.',
     'Wound contraction rate and re-epithelialisation speed are mostly animal data.',
     'The forearm is a low-risk keloid site for this phototype, so keloid is not shown.',
     'The cutaneous vein is not present under every square centimetre; here it crosses the cut.',

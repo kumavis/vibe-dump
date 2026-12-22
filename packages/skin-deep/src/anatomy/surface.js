@@ -259,10 +259,12 @@ const SURFACE_FS_COLOR = /* glsl */ `
   vec3 sdaCol;
   float sdaRough;
   bool sdaWall = false;
+  float recess = 0.0;
   SdWound sdaWg = sd_wound();
   if (sdaWg.present && !sdaBeyondCavity && sd_woundClosest(xy, sdaWg).z < sda_woundMaxHalfW(sdaWg)) {
     LayerStack sdaS = sd_layers(xy, sdaF);
     float zs = sda_surfaceZ(xy, sdaF, sdaS, sdaCls);
+    recess = max(0.0, sdaS.zTop - zs);
     if (sdaCls == SD_FILL_CAVITY) {
       sdaWall = true;
       float rr;
@@ -340,6 +342,56 @@ const SURFACE_FS_COLOR = /* glsl */ `
     float sdaNearT = (1.0 - smoothstep(0.0004, 0.004, sdaPxXY)) * smoothstep(0.45, 0.6, sdaRough);
     sdaCol = sdaCol * (1.0 + ${glf(STYLE.skin.nearTone[0])} * sdaNearT) + ${glf(STYLE.skin.nearTone[1])} * sdaNearT;
   }
+  // Sample along the actual wall, including the nearly vertical lips where
+  // XY alone stretches a single texel down the entire depth of the cut.
+  vec3 woundSlope = vec3(0.0);
+  float scab = 0.0;
+  if (sdaWall || sdaCls == SD_FILL_CLOT || sdaCls == SDA_FILL_BLOOD || sdaCls == SD_FILL_GRANULATION || sdaCls == SD_FILL_CRUST) {
+    vec3 p = vSdaWorld;
+    vec2 uv = vec2(dot(xy, normalize(sdaWg.b - sdaWg.a)), p.z);
+    if (sdaCls == SD_FILL_CRUST) uv = xy;
+    vec3 folds = sda_flow(uv / 0.24 + 2.0 * xy, 0xB328u);
+    vec3 fine = sda_flow((uv + 0.037 * folds.xy + 0.67 * xy) / vec2(0.065, 0.041), 0xB329u);
+    vec3 speck = sda_flow((uv + 0.53 * xy + 0.007 * fine.xy) / 0.014, 0xB32Au) * (1.0 - smoothstep(0.004, 0.015, sdaPx));
+    // Normal of the persisting U or V profile, scaled by the remaining
+    // recess above the clot. Geometric triangle normals facet wet reflections.
+    if ((sdaWall || sdaCls == SD_FILL_CLOT) && sdaWg.profile < 2) {
+      vec3 c = sd_woundClosest(xy, sdaWg);
+      float hw = max(0.0001, sd_woundHalfW(sdaWg, sdaF, 0.0));
+      float q = min(0.99999, c.z / hw);
+      float slope = sdaWg.profile == 1 ? q * recess / (1.0 - q * q) : recess / (1.0 - q);
+      if (recess + sda_gClotMm <= (1.0 - ZF_WOUND_GRANULATION(sdaF)) * sda_gCavMm - 1e-5 || ZF_WOUND_GRANULATION(sdaF) == 0.0)
+        sdaGeoN = normalize(vec3((c.xy - xy) * slope / max(c.z, 0.00001), hw));
+    }
+    float deep = smoothstep(0.15, 0.65, sdaWg.depth);
+    float shade = deep * (1.0 - exp(-1.7 * recess));
+    float relief = 0.15 * folds.y + 0.18 * fine.x + 0.12 * speck.z;
+    sdaCol *= (1.0 + relief) * mix(vec3(1.0), vec3(0.33, 0.21, 0.18), shade);
+    if (sdaWall) {
+      float ooze = smoothstep(-0.65, 0.71, folds.x + 0.48 * fine.y);
+      sdaCol = mix(sdaCol, SDA_L_CLOT_FRESH * 0.62, deep * shade * ooze * 0.58);
+    }
+    sdaRough = max(sdaRough, sdaCls == SDA_FILL_BLOOD ? 0.13 : 0.27);
+    woundSlope = 0.12 * folds + 0.14 * fine + 0.075 * speck;
+    if (sdaCls == SD_FILL_CRUST) {
+      // A thin new film still shows red clot. The drying surface becomes a
+      // broken, matte brown layer, thinnest at the margins of the wound.
+      scab = smoothstep(0.5, 8.0, ZF_WOUND_CRUST_UM(sdaF) * ZF_WOUND_CRUST(sdaF));
+      float edgeMm = sd_woundHalfW(sdaWg, sdaF, 0.0) - sd_woundClosest(xy, sdaWg).z;
+      float edge = 1.0 - smoothstep(0.0, 0.019, edgeMm + 0.009 * fine.z + 0.005 * speck.y);
+      float grain = 0.73 * fine.z + 0.51 * speck.x + 0.34 * folds.y;
+      float split = 1.0 - smoothstep(0.01, 0.11, abs(fine.y + 0.23 * speck.z));
+      float scale = smoothstep(-0.31, 0.65, grain);
+      vec3 dry = sdaCol * (0.59 + 1.32 * scale - 0.46 * split);
+      if (int(ZF_SURFACE_CRUST_KIND(sdaF) + 0.5) != 1) {
+        dry = mix(dry, SDA_L_CLOT_FRESH, 0.27 * edge + 0.14 * smoothstep(0.4, 0.84, folds.x));
+        dry = mix(dry, SDA_L_SEROUS_CRUST, (0.025 + 0.12 * edge) * scale);
+      }
+      sdaCol = mix(sdaCol, dry, scab);
+      sdaRough = mix(sdaRough, 0.68 + 0.23 * scale, scab);
+      woundSlope = scab * (0.24 * fine + 0.27 * speck);
+    }
+  }
   diffuseColor.rgb = sdaWall ? sdaCol : sdaCol * (1.0 - rootShade);
   // normal: macro elevation slope + microrelief; geometric inside a wound (steep walls)
   vec2 sl = vSdaSlope + sdaRel;
@@ -349,14 +401,19 @@ const SURFACE_FS_COLOR = /* glsl */ `
     // the open bed and the cut walls: the true (steep) geometry
     sdaNW = sdaGeoN.z < 0.0 ? -sdaGeoN : sdaGeoN;
     sdaNMacro = sdaNW;
+    sdaNW = normalize(sdaNW + woundSlope);
   } else if (sdaCls != SD_FILL_NONE) {
     // fill tops (clot, granulation, crust, new epithelium, scar) are smooth: no microrelief
-    sdaNW = sdaNMacro;
+    sdaNW = sdaCls == SD_FILL_CRUST ? normalize(sdaNMacro + woundSlope) : sdaNMacro;
+    if (sdaCls == SD_FILL_CLOT || sdaCls == SDA_FILL_BLOOD || sdaCls == SD_FILL_GRANULATION) {
+      sdaNMacro = normalize(mix(sdaNMacro, sdaGeoN, 0.76));
+      sdaNW = normalize(sdaNMacro + woundSlope);
+    }
     // (look-dev) a clotting, drying or granulating bed is wet and uneven: the SPECULAR normal wobbles (glints); the
     // diffuse normal stays close to the macro one (STYLE.skin.diffuseSoften), so no relief is drawn
     if (sdaCls == SD_FILL_CLOT || sdaCls == SD_FILL_GRANULATION || sdaCls == SD_FILL_CRUST || sdaCls == SD_FILL_DESICCATED) {
       float sdaWf = ${glf(STYLE.skin.woundSheen)} * (1.0 - smoothstep(0.3, 1.0, sdaPxXY / 0.07));
-      sdaNW = normalize(sdaNMacro + vec3(sd_valueNoise2(xy / 0.07, 0xB322u), sd_valueNoise2(xy / 0.07, 0xB323u), 0.0) * sdaWf);
+      sdaNW = normalize(sdaNW + vec3(sd_valueNoise2(xy / 0.07, 0xB322u), sd_valueNoise2(xy / 0.07, 0xB323u), 0.0) * sdaWf);
     }
   }
 `
@@ -390,7 +447,7 @@ function skinMaterial(ctx, { own }) {
     // at close range (films, wet wound fills and gloss fields keep theirs)
     fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sdaCls == SD_FILL_NONE ? mix(sdaRough, max(sdaRough, ' + glf(STYLE.skin.roughnessNear) + '), (1.0 - smoothstep(0.0004, 0.004, sdaPxXY)) * smoothstep(0.45, 0.6, sdaRough)) : sdaRough;')
     fs = fs.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize((viewMatrix * vec4(sdaNW, 0.0)).xyz);\n  sdaNDiffV = normalize((viewMatrix * vec4(mix(sdaNW, sdaNMacro, mix(' + glf(STYLE.skin.diffuseSoftenNear) + ', ' + glf(STYLE.skin.diffuseSoften) + ', smoothstep(0.0002, 0.002, sdaPxXY))), 0.0)).xyz);\n  nonPerturbedNormal = normalize((viewMatrix * vec4(sdaNMacro, 0.0)).xyz);')
-    fs = fs.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  material.clearcoat = sdaCoat;')
+    fs = fs.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  material.clearcoat = sdaCoat;\n  material.sheenColor *= 1.0 - scab;\n  material.specularColor *= 1.0 - 0.67 * scab;')
     shader.fragmentShader = fs
   }
   m.customProgramCacheKey = () => 'sdaSkin'

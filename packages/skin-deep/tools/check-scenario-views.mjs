@@ -40,7 +40,7 @@ try {
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text())
   })
-  await page.goto(new URL('?tier=1&debug=core', server.url).href)
+  await page.goto(new URL('?tier=1&debug=inspect', server.url).href)
   await page.waitForFunction(() => window.__skin?.ready, null, { timeout: 90000 })
   const registered = await page.evaluate(modes => modes.flatMap(mode => window.__skin.listScenarios(mode)), modes)
   if (registered.length !== 16 || definitions.some(def => !registered.includes(def.id))) throw new Error(`Mismatched non-Anatomy scenarios: ${registered.join(', ')}`)

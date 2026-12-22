@@ -8,7 +8,7 @@
 //   24-26 field slots v21-v23 (SPEC-ERRATA RV-2: dermal share of the elevation '@elevDermUm'; RV-9: the leaves
 //   that §5.6 / §5.7 / §6.9 say GPU shaders read per fragment or per cell but the v1.0 table left out).
 //   27 field slot v24 (LEAD RESOLUTIONS LR-1 '@elevBlisterUm', the subepidermal-blister share of the elevation;
-//   LR-2 wound.regen; two spare channels).
+//   LR-2 wound.regen; neutrophil and eosinophil fractions).
 //   The texture is therefore 28 x 6 (STATE_TEX_W); consumers never hard-code the width or the slot count.
 //   row 5: 0-7 pigment spots (cx, cy, r, kindIndex + amount * 0.5); 8 wound (ax, ay, bx, by); 9 wound (depthMm,
 //   widthMm, gapeMm, profileIndex); 10 wound (kindIndex, present, 0, 0); 11 reserved; 12 settings
@@ -66,10 +66,10 @@ export const PACK = Object.freeze([
   ['@elevDermUm', 24, 0, 'elev'], ['sc.swelling', 24, 1, 'num'], ['sc.edgeCurl', 24, 2, 'num'], ['surface.film.wet', 24, 3, 'num'],
   ['sc.layers', 25, 0, 'num'], ['sc.lipidIntegrity', 25, 1, 'num'], ['sc.nmf', 25, 2, 'num'], ['surface.reliefDepth', 25, 3, 'num'],
   ['vessels.leak', 26, 0, 'num'], ['dermis.collagenIII', 26, 1, 'num'], ['dermis.fibroCollapse', 26, 2, 'num'], ['surface.pigment.mottling', 26, 3, 'num'],
-  ['@elevBlisterUm', 27, 0, 'elev'], ['wound.regen', 27, 1, 'num'],
+  ['@elevBlisterUm', 27, 0, 'elev'], ['wound.regen', 27, 1, 'num'], ['dermis.infiltrate.neut', 27, 2, 'num'], ['dermis.infiltrate.eos', 27, 3, 'num'],
 ].map((r) => Object.freeze(r)))
-/** ZoneF channels with no PACK row (always 0): v24.z, v24.w. */
-export const ZONEF_SPARE = 2
+/** ZoneF channels with no PACK row (always 0). */
+export const ZONEF_SPARE = 0
 
 const DERIVED_PACK = {
   // §5.3.3 mix(dryUm, wetUm, wet); a sampled TissueFields carries the zone-blended value (zones.js sampleTissue)

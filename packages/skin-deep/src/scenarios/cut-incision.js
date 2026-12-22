@@ -153,7 +153,7 @@ function keyframes(variants) {
   ]
 }
 
-const SOURCES = ['robbins', 'singer1999', 'martin1997', 'levenson1965']
+const SOURCES = ['robbins', 'singer1999', 'martin1997', 'levenson1965', 'wester1979', 'cines2014', 'odland1968']
 const LIVE = new WeakMap()
 
 export default {
@@ -175,6 +175,7 @@ export default {
   ],
   sources: SOURCES,
   caveats: [
+    'The advancing skin tapers beneath the scab. Its shape and the distribution of red cells and fibrin are illustrative.',
     'The cut splits follicle F01 lengthwise above its bulge, so it keeps growing hair.',
     'Tensile-strength values partly come from rat data (Levenson 1965); timings vary with age and health.',
     'Clot and inflammatory cells shown are representative subsamples at true size.',

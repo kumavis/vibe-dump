@@ -138,6 +138,9 @@ void main() {
     vec2 d = aB.xy - aA.xy;
     vec2 n = normalize(vec2(-d.y, d.x) + 1e-9);
     vec2 p = aA.xy + d * ph(i, seed, 1.0) + n * (ph(i, seed, 2.0) - 0.5) * aA.z;
+    // The path extends beyond the sample. Clamping those cells onto the
+    // section plane piles up clipped particle silhouettes at the cut face.
+    if (max(abs(p.x), abs(p.y)) + size >= 5.0) hide = true;
     p = clamp(p, vec2(-5.0), vec2(5.0));
     ZoneF fw = sd_sampleZones(p);
     LayerStack s = sd_layers(p, fw);
@@ -165,6 +168,9 @@ void main() {
       c.z = top - 0.0025 - 0.006 * ph(i, seed, 7.0);
       stretch = vec3(1.0, 1.0, 0.3);
     }
+    // Keep migrating cells beneath the dried plug, including their radius.
+    float crust = ${ZM['wound.crustUm']}(fw) * ${ZM['wound.crust']}(fw) * 0.001;
+    if (crust > 0.0 && c.z + size * stretch.z > s.zTop - crust) hide = true;
   } else if (region == ${REGION.vessel}) {
     // capillary loops near (A.xy): a papilla of the core lattice, up the arterial limb and down the venous one
     vec2 q = aA.xy + (vec2(ph(i, seed, 1.0), ph(i, seed, 2.0)) - 0.5) * 0.4;

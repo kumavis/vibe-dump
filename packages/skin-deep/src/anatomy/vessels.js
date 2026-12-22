@@ -42,7 +42,7 @@ export function loopHash(i, j) {
 
 const LOOP_HALF_SEP_MM = 0.007 // twin of structures.glsl.js LOOP_LIMB_HALF_SEP_MM (design)
 const LOOP_TORT_AMP_MM = 0.008
-const LOOP_TORT_WAVE_MM = 0.024
+const LOOP_TORT_WAVE_MM = 0.068
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)
@@ -91,7 +91,9 @@ export function loopFrame(i, j, state) {
       p = [c.x + e * k[0], c.y + e * k[1], zc - (s - H - arc)]
       limb = 1
     }
-    const w = tort * smooth(apex - hairpin, apex - 0.5 * hairpin, p[2]) * LOOP_TORT_AMP_MM * Math.sin(((p[2] - apex) / LOOP_TORT_WAVE_MM) * 2 * Math.PI + hash * 17)
+    // JS twin of sda_loopBend, shared by the section and Glass meshes.
+    const phase = (p[2] - apex) * 2 * Math.PI / (LOOP_TORT_WAVE_MM * (0.8 + 0.4 * hash)) + 17 * hash
+    const w = tort * smooth(apex - hairpin, apex - 0.5 * hairpin, p[2]) * LOOP_TORT_AMP_MM * Math.sin(phase + 0.53 * Math.sin(0.59 * phase + hash))
     return { p: [p[0] - k[1] * w, p[1] + k[0] * w, p[2]], limb }
   }
   return { i, j, x: c.x, y: c.y, k, apex, zc, zPlex, e, rA, rV, hairpin, tortuosity: tort, hash, tipZ: tip, zTop: st.zTop, point }
@@ -329,7 +331,7 @@ const LOOP_VS_NORMAL = /* glsl */ `
   }
   float sdaHp = SDA_LOOP_HEIGHT_MM * max(0.5, ZF_VESSELS_LOOP_HEIGHT(sdaF));
   float sdaTw = ZF_VESSELS_TORTUOSITY(sdaF) * smoothstep(sdaApex - sdaHp, sdaApex - 0.5 * sdaHp, sdaC.z);
-  sdaC.xy += sdaKp * sdaTw * SDA_LOOP_TORT_AMP_MM * sin((sdaC.z - sdaApex) / SDA_LOOP_TORT_WAVE_MM * 6.2831853 + aPap.z * 17.0);
+  if (sdaTw > 0.0) sdaC.xy += sdaKp * sdaTw * sda_loopBend(sdaC.z - sdaApex, aPap.z);
   vec3 sdaB = vec3(sdaKp, 0.0);
   float sdaU = min(aLoop.x, 3.0 - aLoop.x) / 0.8;
   if (sdaU < 1.0) {

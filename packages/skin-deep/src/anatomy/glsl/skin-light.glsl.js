@@ -370,7 +370,12 @@ vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, 
   if (halo > 0.0) {
     float elev = ZF_SURFACE_EXTRA_ELEV_UM(f);
     float roof = smoothstep(50.0, 75.0, elev - ZF_ELEV_DERM_UM(f) - ZF_ELEV_BLISTER_UM(f));
-    c = mix(c, SDA_L_PUS, 0.85 * roof);
+    // The translucent roof stays warm at the thin margins. The thicker
+    // centre scatters more light from the pale cellular material below.
+    float cloud = sd_valueNoise2(xy / 0.058, 0xB20Au);
+    vec3 pus = mix(SDA_L_PUS, SDA_L_STRATUM_CORNEUM, 0.24 + 0.08 * cloud);
+    c = mix(c, pus, (0.78 + 0.09 * cloud) * roof);
+    rough = mix(rough, 0.32, 0.62 * roof);
   }
   // vesicles: clear glistening domes
   if (ves.y > 0.0) {
@@ -389,6 +394,12 @@ vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, 
     // thick middle is deeper and warmer (Beer-Lambert through the same material). Shading by the crust's own true
     // thickness, so a patch reads as a raised, dried drop and not as flat poster paint
     cc *= mix(vec3(1.07, 1.06, 1.02), vec3(0.84, 0.76, 0.62), smoothstep(12.0, 75.0, cr));
+    if (int(ZF_SURFACE_CRUST_KIND(f) + 0.5) == 1) {
+      // Thin dried serum still transmits the colour of the inflamed skin.
+      float fleck = sd_valueNoise2(xy / 0.022, 0xB20Bu);
+      cc = mix(cc, SDA_L_SERUM, 0.31 + 0.12 * fleck);
+      crA *= 0.63 + 0.26 * smoothstep(8.0, 70.0, cr) + 0.08 * fleck;
+    }
     c = mix(c, cc, crA);
     rough = mix(rough, 0.9, crA);
   }

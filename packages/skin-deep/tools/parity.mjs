@@ -726,6 +726,11 @@ section('wound SDF and fill')
   // INT-open (a): an apposed (sutured, 0.02 mm) deep laceration re-epithelialises at the SURFACE (under the crust
   // when there is one), never on its 4 mm cleft floor; an open one keeps the sheet on its bed
   {
+    const edge = wound.epithelialThickness(true, 0.025, 0.05, 0.5)
+    const behind = wound.epithelialThickness(true, 0.04, 0.05, 0.5)
+    ok(edge > 0 && edge < behind && behind < wound.EPITHELIUM_SHEET_MM, 'apposed epithelial front tapers')
+    ok(wound.epithelialThickness(true, 0, 0.05, 1) === wound.EPITHELIUM_SHEET_MM, 'closed epithelial bridge is full thickness')
+    ok(wound.epithelialThickness(false, 0.5, 1, 0.5) === wound.EPITHELIUM_SHEET_MM, 'open wound retains the bed sheet')
     const mk = (gape, crust) => {
       const s = S.baselineState()
       s.wound = { kind: 'laceration', a: [-5.5, -1.5], b: [5.5, -1.5], depthMm: 4, widthMm: 0, gapeMm: 3, profile: 'U' }
@@ -1044,9 +1049,17 @@ section('engine: evaluate all 17 scenarios (Node, headless ctx)')
   engine.tick(45000 / 2)
   ok(near(engine.current.t, 0.5, 1e-9) && engine.current.playing, 'playback advances t by dt / playSeconds')
   engine.tick(60000)
-  ok(engine.current.t === 1 && !engine.current.playing, 'playback clamps at 1 and pauses')
+  ok(engine.current.t === 1 && engine.current.playing, 'playback holds the final frame before advancing')
+  engine.tick(1999)
+  ok(engine.current.id === 'cond-psoriasis' && engine.current.t === 1, 'outgoing scenario remains during the hold')
+  engine.tick(1)
+  ok(engine.current.id === 'cond-contact-dermatitis' && engine.current.t === 0 && engine.current.playing, 'next scenario starts after two seconds')
   bus.emit('time:set', { t: 0.2 })
-  ok(engine.current.t === 0.2, 'time:set scrubs')
+  ok(engine.current.t === 0.2 && !engine.current.playing, 'time:set scrubs and pauses')
+  engine.setScenario('cut-care-compare')
+  engine.play()
+  engine.tick(60000)
+  ok(engine.current.t === 1 && !engine.current.playing, 'playback pauses at the end of the last scenario')
   // leak detection on a synthetic leaky scenario
   const leaky = {
     id: 'test-leaky', mode: 'anatomy', title: 'leaky', priority: 'P2', clock: { kind: 'linear', spanSec: 10 }, keyframes: [], sources: [], caveats: [],

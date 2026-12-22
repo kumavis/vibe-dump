@@ -138,8 +138,8 @@ int sdm_rowCount(int layer, ZoneF f) {
 float sdm_rowBend(int layer, int n, vec2 xy) {
   if (n <= 1) return 0.0;
   bool sc = layer == SD_LAYER_SC;
-  float w = sc ? 0.035 : 0.018;
-  return min(0.45, (sc ? 2.8 : 1.42) / float(n)) *
+  float w = sc ? 0.021 : 0.015;
+  return min(0.45, (sc ? 4.4 : 1.68) / float(n)) *
     (0.73 * sd_valueNoise2(xy / w, 0xac21u) + 0.27 * sd_valueNoise2(xy / 0.008, 0xac22u));
 }
 float sdm_bendRow(float t, float a) { return t + a * t * (1.0 - t); }
@@ -359,7 +359,13 @@ bool sdm_rowCell(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out Sd
     }
   }
   float A = n > 1 ? (ss ? ${glf(POLY.A_SS)} : (layer == SD_LAYER_SG ? ${glf(POLY.A_SG)} : 0.0)) : 0.0;
-  SdmRowNear own = sdm_rowNearest(layer, kr, p.xy);
+  // Same tissue-space displacement as rowCellAt, shared by the two rows.
+  vec2 xy = p.xy;
+  if (layer != SD_LAYER_SC) {
+    vec2 uv = (p.xy + vec2(p.z, -p.z)) / 0.0048;
+    xy += 0.00084 * vec2(sd_valueNoise2(uv, 0xac23u), sd_valueNoise2(uv, 0xac24u));
+  }
+  SdmRowNear own = sdm_rowNearest(layer, kr, xy);
   SdmRowNear res = own;
   int rf = r;
   float frac = v - float(r);
@@ -367,7 +373,7 @@ bool sdm_rowCell(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out Sd
   int exact = -1;
   if (A > 0.0 && m > 0 && m < n && abs(v - float(m)) < ${glf(POLY.ZONE)}) {
     int other = m == r ? r - 1 : r + 1;
-    SdmRowNear oth = sdm_rowNearest(layer, ss ? n - 1 - other : other, p.xy);
+    SdmRowNear oth = sdm_rowNearest(layer, ss ? n - 1 - other : other, xy);
     bool othUp = m == r;
     float hU = othUp ? oth.h : own.h;
     float hL = othUp ? own.h : oth.h;
@@ -376,7 +382,9 @@ bool sdm_rowCell(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out Sd
     float vb = float(m) + A * (hU - hL);
     if (other < r ? v < vb : v > vb) { rf = other; res = oth; }
     vec2 g = A * (gU - gL) * rowH;
-    float ve = abs(v - vb) * rowH * 1000.0 / sqrt(1.0 + dot(g, g));
+    float dv = abs(v - float(m));
+    float dist = abs(v - vb) / sqrt(1.0 + dot(g, g));
+    float ve = mix(dist, dv, smoothstep(A, ${glf(POLY.ZONE)}, dv)) * rowH * 1000.0;
     if (ve < vEdge) { vEdge = ve; nrm = normalize(vec3(g, 1.0)); }
     exact = m;
   }
@@ -384,12 +392,12 @@ bool sdm_rowCell(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out Sd
     int mm = rf + t;
     if (mm == exact) continue;
     float dv = abs(v - float(mm));
-    float ap = (mm > 0 && mm < n) ? max(0.0, dv - A) : dv;
-    if (ap * rowH * 1000.0 < vEdge) { vEdge = ap * rowH * 1000.0; nrm = vec3(0.0, 0.0, 1.0); }
+    if (dv * rowH * 1000.0 < vEdge) { vEdge = dv * rowH * 1000.0; nrm = vec3(0.0, 0.0, 1.0); }
   }
   c.k = ss ? n - 1 - rf : rf;
   c.rowH = rowH;
   c.zc = span.x - sdm_bendRow((float(rf) + 0.5) / float(n), bend) * T;
+  if (layer == SD_LAYER_SB) c.zc += 0.19 * (res.n1.u3 - 0.5) * rowH;
   c.res = 0;
   if (res.spKind > 0) {
     // melanocyte (basal row)

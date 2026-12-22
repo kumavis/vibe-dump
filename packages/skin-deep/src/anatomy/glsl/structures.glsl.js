@@ -62,7 +62,7 @@ const K = (name) => `#define SDA_K_${name} ${KIND[name]}`
 // limbs inside one papilla (they must fit in a ~70 um papilla), and the tortuosity wiggle amplitude and wavelength
 const LOOP_LIMB_HALF_SEP_MM = 0.007
 const LOOP_TORT_AMP_MM = 0.008
-const LOOP_TORT_WAVE_MM = 0.024
+const LOOP_TORT_WAVE_MM = 0.068
 // design: lattice cell of the surface-vesicle sites (fits the 1.5 mm vesicles of §4.2.2 at up to ~40 per cm^2)
 const VESICLE_CELL_MM = 1.6
 
@@ -260,6 +260,12 @@ float sda_loopFrame(vec4 pap, LayerStack s, ZoneF f, out vec2 k, out float zPlex
   zPlex = s.dejMid - (s.dej - s.dermTop) - (SDA_SUP_PLEXUS_MM - SDA_EPI_MM);
   return apex;
 }
+// Stagger bends between neighbouring loops and vary curvature along each
+// limb. The short-wave model produced a repeated sawtooth in thick plaques.
+float sda_loopBend(float dz, float seed) {
+  float phase = dz * 6.2831853 / (SDA_LOOP_TORT_WAVE_MM * (0.8 + 0.4 * seed)) + 17.0 * seed;
+  return SDA_LOOP_TORT_AMP_MM * sin(phase + 0.53 * sin(0.59 * phase + seed));
+}
 // signed distance (mm) from p to the capillary loop of papilla pap; limb = 0 arterial .. 1 venous
 float sda_loopDist(vec3 p, vec4 pap, LayerStack s, ZoneF f, out float limb) {
   vec2 k;
@@ -274,7 +280,7 @@ float sda_loopDist(vec3 p, vec4 pap, LayerStack s, ZoneF f, out float limb) {
   // tortuosity: a lateral wiggle of both limbs inside the hairpin region (40 um x loopHeight below the apex)
   float hairpin = SDA_LOOP_HEIGHT_MM * max(0.5, ZF_VESSELS_LOOP_HEIGHT(f));
   float t = ZF_VESSELS_TORTUOSITY(f) * smoothstep(apex - hairpin, apex - 0.5 * hairpin, p.z);
-  v -= t * SDA_LOOP_TORT_AMP_MM * sin((p.z - apex) / SDA_LOOP_TORT_WAVE_MM * 6.2831853 + pap.w * 17.0);
+  if (t > 0.0) v -= t * sda_loopBend(p.z - apex, pap.w);
   float dA, dV;
   if (p.z > zc) {
     float w = p.z - zc;

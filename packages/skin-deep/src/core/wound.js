@@ -11,6 +11,16 @@ import { getLayout } from './layout.js'
 const f32 = Math.fround
 /** Re-epithelialising sheet: 2-4 cells, 20-40 um (§5.3.4); 30 um used. */
 export const EPITHELIUM_SHEET_MM = 0.03
+// A flattened leading edge under the crust thickens behind the front.
+// Taper length and thickness are visual estimates. Restore the complete
+// sheet as the two fronts meet. Open beds retain the usual migration plane.
+export function epithelialThickness(bridged, u, hw0, reepi) {
+  if (!bridged || reepi >= 1) return EPITHELIUM_SHEET_MM
+  const front = hw0 * (1 - reepi)
+  const t = Math.max(0, Math.min(1, (u - front) / 0.026))
+  const edge = Math.min(1, front / 0.01) * (1 - t * t * (3 - 2 * t))
+  return EPITHELIUM_SHEET_MM * (1 - 0.8 * edge)
+}
 /** Apposed-wound threshold (INT-open a): a cavity whose surface half width hw0 (at the path) is at most this is a
  * closed / apposed wound (sutured laceration 0.01 mm, incision 0.025-0.075 mm; open laceration >= 0.2 mm even fully
  * contracted, graze 2 mm, scratch 0.3 mm). Its narrow cleft fills with clot and the epithelial tongues meet at the
@@ -176,6 +186,7 @@ export function woundColumn(x, y, state, f = null, stack = null) {
     desiccatedBotZ: bedZ - loss,
     bridged,
     epiTopZ: epitheliumTop(scar, dry, bridged, zTop, bedZ, crustBotZ, loss),
+    epiThickness: epithelialThickness(bridged, p.u, hw0, f.wound.reepi),
     epiFront: hw0 * (1 - f.wound.reepi),
     covered: inFootprint && epithelialCover(x, y, p.u, hw0, w, fPath, f),
     u: p.u,
@@ -200,7 +211,7 @@ function classify(z, c, f) {
   const loss = dry ? f.wound.depthLossUm / 1000 : 0
   if (c.covered) {
     const top = c.epiTopZ
-    if (z <= top && z >= top - EPITHELIUM_SHEET_MM) return WOUND_FILL.EPITHELIUM
+    if (z <= top && z >= top - c.epiThickness) return WOUND_FILL.EPITHELIUM
   }
   if (loss > 0 && !c.scar && z <= c.bedZ && z >= c.bedZ - loss) return WOUND_FILL.DESICCATED
   if (z >= c.floorZ) {

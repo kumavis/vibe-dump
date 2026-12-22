@@ -200,7 +200,7 @@ function keyframes(variants) {
   ]
 }
 
-const SOURCES = ['winter1962', 'hinman1963', 'field1994', 'smack1996', 'rittie2013', 'ito2005']
+const SOURCES = ['winter1962', 'hinman1963', 'field1994', 'smack1996', 'rittie2013', 'ito2005', 'wester1979']
 const LIVE = new WeakMap()
 
 export default {

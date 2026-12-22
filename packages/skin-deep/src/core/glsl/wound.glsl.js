@@ -123,6 +123,13 @@ float sd_woundEpiTop(bool scar, bool dry, bool bridged, float zTop, float bedZ, 
   return min(zTop, bedZ + SD_EPI_SHEET_MM);
 }
 
+// Leading edge of an apposed wound (wound.js epithelialThickness).
+float sd_epiThickness(bool bridged, float u, float hw0, ZoneF f) {
+  float front = hw0 * (1.0 - ZF_WOUND_REEPI(f));
+  float edge = min(1.0, front / 0.01) * (1.0 - smoothstep(0.0, 0.026, u - front));
+  return SD_EPI_SHEET_MM * (bridged ? 1.0 - 0.8 * edge : 1.0);
+}
+
 // fill class at p (wound.js woundFillAt); f = fields at p.xy
 int sd_woundFill(vec3 p, ZoneF f) {
   SdWound w = sd_wound();
@@ -149,7 +156,7 @@ int sd_woundFill(vec3 p, ZoneF f) {
   if (z >= crustBotZ && crustBotZ < zTop) return SD_FILL_CRUST;
   if (sd_epithelialCover(p.xy, u, hw0, w, f)) {
     float top = sd_woundEpiTop(scar, dry, bridged, zTop, bedZ, crustBotZ, loss);
-    if (z <= top && z >= top - SD_EPI_SHEET_MM) return SD_FILL_EPITHELIUM;
+    if (z <= top && z >= top - sd_epiThickness(bridged, u, hw0, f)) return SD_FILL_EPITHELIUM;
   }
   if (loss > 0.0 && !scar && z <= bedZ && z >= bedZ - loss) return SD_FILL_DESICCATED;
   if (z >= floorZ) {

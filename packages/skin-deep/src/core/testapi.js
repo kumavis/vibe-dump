@@ -186,8 +186,8 @@ export function installTestApi(ctx) {
     programList: () => (ctx.renderer.info.programs ?? []).map((p) => `${p.name}|${p.cacheKey}`),
     leaks: () => eng()?.leaks ?? [],
   }
-  // debug builds of the page (?debug=core) expose ctx for interactive inspection; never used by the app itself
-  if (/(^|[?&])debug=core(&|$)/.test(location.search)) {
+  // The inspect option exposes camera state without rendering the debug block over wounds.
+  if (/(^|[?&])debug=(core|inspect)(&|$)/.test(location.search)) {
     api.ctx = ctx
     api.debug = { three: { Mesh, BoxGeometry, CylinderGeometry, BufferAttribute, MeshStandardMaterial, ShaderMaterial }, lod: { withDitherFade, minCoverageLine } }
   }

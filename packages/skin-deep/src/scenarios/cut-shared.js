@@ -273,7 +273,7 @@ export function publishCutAnchors(ctx, variants, coord) {
       const [x, y] = facePoint(-hw0 * (1 - f.wound.reepi))
       const fl = sampleTissue(s, x, y)
       const c = woundColumn(x, y, s, fl)
-      const half = EPITHELIUM_SHEET_MM / 2
+      const half = c.inFootprint ? c.epiThickness / 2 : EPITHELIUM_SHEET_MM / 2
       const z = !c.inFootprint ? c.zTop - half : c.epiTopZ - half
       return [x, y, z]
     }),

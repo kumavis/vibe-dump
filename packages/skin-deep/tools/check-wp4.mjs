@@ -47,7 +47,8 @@ const lat = await import(src('micro/lattice.js'))
 const B = await import(src('micro/bricks.js'))
 const { STRIDE, OFF } = await import(src('micro/writer.js'))
 const { visible } = await import(src('micro/visibility.js'))
-const { MODE } = await import(src('micro/rules.js'))
+const { MODE, RULE } = await import(src('micro/rules.js'))
+const { PATH, PATH_SEEDS } = await import(src('micro/pathology.js'))
 const { allocateParticles } = await import(src('micro/particles.js'))
 
 const base = finalizeState(baselineState())
@@ -123,6 +124,32 @@ console.log('== 1 determinism')
   ok(ordered && offsets.length === 121, 'epidermal rows remain ordered and invertible across a furrow')
   ok(Math.max(...offsets) - Math.min(...offsets) > 0.02 && offsets.every((v, i) => !i || Math.abs(v - offsets[i - 1]) < 0.05),
     'spinous rows vary smoothly without a jump in local row count')
+  // At a row midpoint far from the lateral edges, there should be nearly a
+  // half row of cytoplasm on either side. A conservative interface estimate
+  // used at the midpoint used to draw a false seam through these cell bodies.
+  const maxMidpointClearance = new Map()
+  const basalOffsets = []
+  for (let iy = 0; iy < 24; iy++) for (let ix = 0; ix < 24; ix++) {
+    const x = 0.704 + ix * 0.0012
+    const y = -4.99 + iy * 0.0012
+    const f = sampleTissue(base, x, y)
+    const stack = layerStackF(x, y, f, base)
+    for (const layer of [LAYER.SB, LAYER.SG, LAYER.SS]) {
+      const n = lat.rowCount(layer, f)
+      if (layer !== LAYER.SB && n < 3) continue
+      const k = layer === LAYER.SB ? 0 : 1
+      const [, , z] = B.rowWorld(layer, k, f, stack, x, y)
+      const cell = lat.rowCellAt(x, y, z, layer, f, stack, 0.0002)
+      if (!cell || cell.resident) continue
+      if (layer === LAYER.SB) basalOffsets.push((cell.nc[2] - z) / cell.rowH)
+      else maxMidpointClearance.set(layer, Math.max(maxMidpointClearance.get(layer) ?? 0, cell.edge / (cell.rowH * 1000)))
+    }
+  }
+  ok([LAYER.SG, LAYER.SS].every(layer => maxMidpointClearance.get(layer) >= 0.45),
+    'granular and spinous row centers are free of false horizontal seams',
+    [...maxMidpointClearance.values()].map(v => v.toFixed(2)).join(', '))
+  ok(basalOffsets.length > 100 && Math.min(...basalOffsets) < -0.025 && Math.max(...basalOffsets) > 0.025 &&
+    basalOffsets.every(v => Math.abs(v) < 0.1), 'basal nuclei vary in height within the basal row')
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -251,6 +278,55 @@ function forInstances(state, bricks, fn) {
   ok(lcN > 0 && lcBad === 0, 'Langerhans cells only in spinous rows 0-2 (2-4 cells above the BM, never basal)', `${lcN} cells`)
   ok(melN > 0 && melBad === 0, 'melanocytes (and Merkel cells) on the basement membrane (SB)', `${melN}`)
   ok(vascN > 0 && vascBad === 0, 'no RBC / endothelial / pericyte instance above the DEJ', `${vascN} vascular instances`)
+  // Compare the union of slab-owned lymphocytes to the shared absolute-depth
+  // lattice, and check the rendered cutoff for every infiltrate cell kind.
+  for (const elevationUm of [0, 430, 800]) {
+    const inflamed = cloneState(base)
+    const f = inflamed.zones[0].fields
+    f.surface.extraElevUm = elevationUm
+    for (const kind of Object.keys(f.dermis.infiltrate)) f.dermis.infiltrate[kind] = 1
+    const state = finalizeState(inflamed)
+    const ix = 57
+    const iy = 0
+    const { x0, y0, x1, y1 } = B.brickRect(ix, iy)
+    const A = PATH.INFIL_A
+    const limit = PATH.INFIL_MAX_DEPTH_MM
+    const expected = new Set()
+    lat.forEachSite3({ a: A }, { seed: PATH_SEEDS.INFIL }, x0, y0, x1, y1, 0, limit / A, (candidate) => {
+      const { x, y, w, id } = candidate
+      const stack = layerStackF(x, y, sampleTissue(state, x, y), state)
+      const z = stack.zTop - w * A
+      const layer = layerFromStack(z, stack)
+      if (layer !== LAYER.PAPILLARY && layer !== LAYER.RETICULAR) return
+      const [top, bottom] = layerSpan(layer, stack)
+      const sv = Math.min(0.98, Math.max(0.02, (top - z) / (top - bottom)))
+      if (stack.zTop - (top + (bottom - top) * sv) < limit) expected.add(id)
+    })
+    let duplicates = 0
+    let outside = 0
+    let count = 0
+    const seen = new Set()
+    for (const sl of slabs.filter(s => s.kind === 'pap' || s.kind === 'ret')) {
+      forInstances(state, [[ix, iy, sl]], (kind, d, o) => {
+        const rule = d[o + OFF.D + 2]
+        if (rule < RULE.INFILTRATE || rule > RULE.INFILTRATE + 4) return
+        count++
+        const sv = d[o + OFF.T + 2]
+        const w = worldOf(d, o, state)
+        const [top, bottom] = layerSpan(sl.layer, w.s)
+        const depth = w.s.zTop - (top + (bottom - top) * Math.min(0.98, Math.max(0.02, sv)))
+        if (w.layers[0] !== sl.layer || sv < sl.s0 - 1e-7 || sv >= sl.s1 + 1e-7 || depth >= limit + 1e-7) outside++
+        if (kind !== 'lymphocyte') return
+        const id = d[o + OFF.E + 1]
+        if (seen.has(id)) duplicates++
+        seen.add(id)
+      })
+    }
+    ok(duplicates === 0 && outside === 0 && seen.size === expected.size && [...seen].every(id => expected.has(id)) &&
+      (elevationUm === 800 ? count === 0 : count > 0),
+    `infiltrates respect local dermal depth and slab ownership at ${elevationUm} um elevation`,
+    `${seen.size}/${expected.size} lymphocytes, ${count} infiltrates, ${outside} outside, ${duplicates} duplicate`)
+  }
   // Merkel cells: touch dome only, ~30
   const td = getLayout().touchDome
   let merkel = 0

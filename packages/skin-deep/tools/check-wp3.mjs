@@ -544,6 +544,12 @@ const S0 = { lensIdx: P.meshes.find((x) => x.name === 'pilo-lens').geometry.inde
   let worst = 0
   let worstAt = ''
   let maxLift = 0
+  for (const direction of ['along-arm', 'around-arm']) {
+    for (const t of [0, 0.5, 1]) {
+      const cut = eng.evaluate('cut-incision', { direction }, t)
+      check(`shallow incision ${direction} at ${t} preserves F01 below the split`, follicleStates(cut, L).present[1] === 1)
+    }
+  }
   for (const def of eng.list()) {
     for (const t of [0, 0.35, 0.65, 1]) {
       const st = eng.evaluate(def.id, {}, t)

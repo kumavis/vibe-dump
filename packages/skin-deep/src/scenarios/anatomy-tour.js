@@ -194,8 +194,9 @@ export default {
     highlights: s.highlights,
     ...(s.glass || s.microtome ? { overrides: { ...(s.glass ? { glass: true } : {}), ...(s.microtome ? { microtome: s.microtome } : {}) } } : {}),
   })),
-  sources: ['sandby2003', 'taylor2013', 'otberg2004', 'jonsson2017', 'seago1985', 'braverman2000', 'montagna1974', 'ueda2019', 'elsevierapm', 'ezure2022'],
+  sources: ['sandby2003', 'taylor2013', 'otberg2004', 'jonsson2017', 'seago1985', 'braverman2000', 'montagna1974', 'ueda2019', 'koehler2011', 'lboukili2023', 'elsevierapm', 'ezure2022'],
   caveats: [
+    'Cell shapes and spacing vary by layer. Their contours and colours are illustrative.',
     'The goosebump motion, bump size and timing are estimates. The muscle study used abdominal skin. Hair sway illustrates a light breeze.',
     'The fibre pattern is illustrative. The orientation study used stretched thigh skin.',
     'Hair-stream direction varies between people.',

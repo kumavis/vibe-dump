@@ -147,7 +147,6 @@ vec3 sda_flow(vec2 q, uint salt) {
 }
 
 // ---- fat lobules (3D Voronoi in the anisotropic SAT / DAT metric) ----------------------------------------
-#ifndef SDA_SECTION_LITE
 // Local packing within a lobule. Eight compact, overlapping kernels at
 // the corners of a skew lattice. A dominant kernel gives a plump centre,
 // near-equal contributions give a cleft, and triple contacts open out.
@@ -174,6 +173,7 @@ vec3 sda_packing(vec3 q) {
   return vec3(peak, lift, dome) / (total + 0.008);
 }
 
+#ifndef SDA_SECTION_LITE
 // returns (distance to the nearest septum mm, lobule hash, 0)
 vec3 sda_fat(vec3 p, bool dat) {
   int i0 = dat ? SDA_SAT_SEEDS : 0;
@@ -630,11 +630,15 @@ vec3 sda_kindColour(int kind, float rn, float idh, vec3 p, vec3 axis, vec3 bg, f
     return mix(blood, wall, smoothstep(lum - aa, lum + aa, rn));
   }
   if (kind == SDA_K_LYMPH_INITIAL || kind == SDA_K_LYMPH_COLLECTOR) {
-    // thin-walled, nearly clear lymph (alpha 0.35)
-    float wall = smoothstep(0.86, 0.94, rn);
-    vec3 lumen = mix(bg, sda_pal(SDA_L_LYMPHATIC, SDA_H_SERUM), 0.35 + (he ? 0.3 : 0.0));
+    // The surrounding stroma remains visible through the clear fluid.
+    // Let the thin lining recede into it rather than drawing a white disc.
+    vec3 flow = sda_flow(vec2(p.x + p.y, p.z - 0.31 * p.x) / 0.024, 0xA52Au);
+    float r = rn + 0.055 * flow.x;
+    float wall = smoothstep(0.78, 0.94, r);
+    vec3 lumen = mix(bg, sda_pal(SDA_L_LYMPHATIC, SDA_H_SERUM), he ? 0.65 : 0.25 + 0.08 * flow.y);
+    vec3 lining = sda_pal(mix(bg, SDA_L_SEPTUM_FASCIA, 0.24), SDA_H_COLLAGEN);
     rough = 0.3;
-    return mix(lumen, sda_pal(mix(SDA_L_LYMPHATIC, SDA_L_SEPTUM_FASCIA, 0.5), SDA_H_COLLAGEN), wall);
+    return mix(lumen, lining, wall) * (1.0 - 0.14 * wall * (1.0 - smoothstep(0.92, 1.0, r)));
   }
   if (kind == SDA_K_NERVE_FASCICLE || kind == SDA_K_CUTANEOUS_NERVE) {
     // perineurium ring and axon speckle
@@ -855,8 +859,19 @@ vec3 sda_layerColour(int layer, vec3 p, LayerStack s, ZoneF f, float px, out flo
       // (QC F21) scale is laminated roughly horizontally and fills the furrows: only the lamellae just above the
       // compact SC follow the skin lines; the imprint fades over ~40 um, higher lamellae lie flat
       float zRef = scaleTop - sd_surfaceHeight(p.xy) * smoothstep(0.0, 0.04, p.z - scaleTop);
-      float air = int(ZF_SURFACE_SCALE_KIND(f) + 0.5) == 1 ? sda_line(fract((p.z - zRef) / 0.006) - 0.5, 0.12, px / 0.006) : 0.0;
-      c = mix(extra, extra * 0.86, air);
+      // Overlapping fragments of scale separate unevenly above the SC.
+      // At a follicle, show the gradient through the cloudy collection.
+      vec2 uv = vec2(p.x + p.y, p.z - zRef);
+      vec3 drift = sda_flow(uv / vec2(0.086, 0.037), 0xA61Du);
+      float air = int(ZF_SURFACE_SCALE_KIND(f) + 0.5) == 1 ? sda_line(fract((uv.y + 0.004 * drift.x) / 0.006) - 0.5, 0.12, px / 0.006) : 0.0;
+      c = extra * (1.0 - air * (0.14 + 0.09 * drift.y));
+#ifndef SDA_SECTION_LITE
+      if (!he) {
+        float dust = sda_closeGrain(uv + drift.xy * 0.004, px, vec2(1, 0), vec2(0.634, 0.073), vec2(0.47, 0.20));
+        c *= 1.0 + (0.085 * dust + 0.07 * drift.z) * (1.0 - smoothstep(0.002, 0.007, px));
+        if (halo > 0.0) c = mix(c, SDA_L_VIABLE_EPIDERMIS, 0.21 + 0.12 * drift.y);
+      }
+#endif
       rough = 0.8;
     }
     return c;
@@ -880,24 +895,18 @@ vec3 sda_layerColour(int layer, vec3 p, LayerStack s, ZoneF f, float px, out flo
     if (!he) c *= 1.0 - vec3(0.17, 0.23, 0.28) * min(mel, 1.0) * (1.0 - smoothstep(0.004, 0.012, hAbove));
     // spongiosis: intercellular fluid makes the spinous layer paler and bluish
     float sp = ZF_EPI_SPONGIOSIS(f);
-    if (sp > 0.0) c = mix(c, sda_pal(SDA_L_INTERSTITIAL_FLUID, SDA_H_SERUM), 0.45 * sp);
+    if (sp > 0.0 && layer == SD_LAYER_SS) {
+      float pool = sda_vnoise3(p / 0.028, 0xA603u);
+      c = mix(c, sda_pal(SDA_L_INTERSTITIAL_FLUID, SDA_H_SERUM), (0.1 + 0.5 * pool) * sp);
+    }
     // atypia: from the basal layer up (fraction of the viable thickness): crowded, darker, disordered cells
     float at = ZF_EPI_ATYPIA(f);
     if (at > 0.0 && p.z < s.dej + at * (s.scBot - s.dej)) {
       float n = mix(sda_vnoise3(p / 0.01, 0xA602u), 0.5, smoothstep(0.3, 1.0, px / 0.01));
       c = mix(c, sda_pal(mix(SDA_L_CELL_NUCLEUS, SDA_L_BASAL_MELANIN_BAND, 0.3), SDA_H_NUCLEI), 0.25 + 0.2 * n);
     }
-    // microvesicles (spongiotic, §4.2.2 48 h): fluid spheres in the spinous layer
-    float mv = ZF_EPI_MICROVESICLES_PER_MM2(f);
-    float mvr = ZF_EPI_MICROVESICLE_UM(f) / 2000.0;
-    if (mv > 0.0 && mvr > 0.0) {
-      float cell = 1.0 / sqrt(mv);
-      vec2 g = floor(p.xy / cell);
-      vec2 c0 = (g + 0.25 + 0.5 * vec2(sd_hash01(uvec3(uint(int(g.x)), uint(int(g.y)), 0xA603u)), sd_hash01(uvec3(uint(int(g.x)), uint(int(g.y)), 0xA604u)))) * cell;
-      float zc = mix(s.sbTop, s.sgBot, 0.45);
-      float r = min(mvr, 0.45 * (s.sgBot - s.sbTop) + 0.5 * mvr);
-      if (length(vec3(p.xy - c0, (p.z - zc) * 1.4)) < r) c = sda_pal(mix(SDA_L_INTERSTITIAL_FLUID, SDA_L_SERUM, 0.3), SDA_H_SERUM);
-    }
+    // Microvesicles use the stable candidate sites in sdm_pathology. A second
+    // grid here would slide as density changes and show through intact cells.
     // surface vesicles (QC F10): intraepidermal (never subepidermal, §7.3) fluid cavities inside the spinous layer
     // under each vesicle dome: a floor of basal + suprabasal keratinocytes, a roof of granular cells and SC, thin
     // stretched keratinocyte strands (multilocular). sda_vesicleCavity also keeps the cell mosaic out of the fluid.
@@ -991,7 +1000,10 @@ vec3 sda_layerColour(int layer, vec3 p, LayerStack s, ZoneF f, float px, out flo
     }
     // oedema and plasma leak: paler, watery papillary dermis
     float wet = pap ? 0.4 * ZF_DERMIS_EDEMA(f) + 0.25 * ZF_VESSELS_LEAK(f) : 0.2 * ZF_DERMIS_EDEMA(f);
-    if (wet > 0.0) c = mix(c, sda_pal(SDA_L_INTERSTITIAL_FLUID, SDA_H_SERUM), wet);
+    if (wet > 0.0) {
+      float pocket = sda_vnoise3(p / vec3(0.046, 0.046, 0.022), 0xA7051u);
+      c = mix(c, sda_pal(SDA_L_INTERSTITIAL_FLUID, SDA_H_SERUM), wet * (0.4 + 1.35 * pocket));
+    }
     // lichenification: vertical collagen streaks in the papillary dermis
     float vs = ZF_DERMIS_VERTICAL_STREAKS(f);
     if (vs > 0.0 && pap) {
@@ -1019,7 +1031,9 @@ vec3 sda_layerColour(int layer, vec3 p, LayerStack s, ZoneF f, float px, out flo
   if (layer == SD_LAYER_SAT || layer == SD_LAYER_DAT) {
     rough = 0.3; // buttery, wet
 #ifdef SDA_SECTION_LITE
-    return sda_pal(SDA_L_SUBCUTANEOUS_FAT, SDA_H_FAT);
+    vec3 fat = sda_packing(SDA_ROT * (p / vec3(0.46, 0.46, 0.56)));
+    float crease = 1.0 - smoothstep(0.24, 0.82, fat.x);
+    return sda_pal(SDA_L_SUBCUTANEOUS_FAT, SDA_H_FAT) * (0.93 + 0.34 * fat.z + 0.4 * fat.y - 0.41 * crease);
 #else
     bool dat = layer == SD_LAYER_DAT;
     vec3 q = p;
@@ -1140,9 +1154,18 @@ vec3 sda_woundColour(int fill, vec3 p, ZoneF f, LayerStack s, float px, out floa
   }
   if (fill == SD_FILL_CLOT) {
     float fib = mix(sda_vnoise3(p / 0.01, 0xA902u), 0.5, smoothstep(0.3, 1.0, px / 0.01));
-    rough = 0.22; // wet
+    // Resolve broad differences in packing before individual red cells become
+    // visible. As the clot contracts the exterior becomes enriched in fibrin.
+    vec3 q = SDA_ROT * p;
+    vec3 drift = sda_flow(q.xy / 0.18 + q.z, 0xA911u);
+    float pack = sda_vnoise3((q + 0.051 * drift) / 0.115, 0xA912u);
+    float mesh = sda_vnoise3((q + 0.032 * drift) / vec3(0.074, 0.024, 0.057), 0xA913u);
+    float density = 0.62 * pack + 0.38 * mesh;
+    rough = 0.16 + 0.16 * density;
     vec3 c = sda_pal(SDA_L_CLOT_FRESH, SDA_H_RBC) * (0.9 + 0.2 * fib);
-    c = mix(c, sda_pal(SDA_L_FIBRIN_BASE, SDA_H_COLLAGEN), 0.12 * smoothstep(0.7, 0.8, fib));
+    if (uPalette != 1) c *= (0.43 + 1.04 * density) * mix(1.08, 0.56, smoothstep(0.0, 2.3, s.zTop - p.z));
+    float fibres = smoothstep(0.58, 0.86, mesh) * smoothstep(0.39, 0.76, pack);
+    c = mix(c, sda_pal(SDA_L_FIBRIN_BASE, SDA_H_COLLAGEN), 0.026 * smoothstep(0.63, 0.89, fib) + fibres * 0.042);
     return mix(c, sda_pal(SDA_L_PUS, SDA_H_NUCLEI), 0.6 * inf);
   }
   if (fill == SD_FILL_CRUST) {
@@ -1165,10 +1188,12 @@ vec3 sda_woundColour(int fill, vec3 p, ZoneF f, LayerStack s, float px, out floa
 
 // wound fill class at p with the layer stack already computed: the logic of core sd_woundFill (core/glsl/wound.glsl.js,
 // core/wound.js woundFillAt), kept identical, minus its second sd_layers evaluation (shader size and cost)
-int sda_woundFillS(vec3 p, ZoneF f, LayerStack s, SdWound w) {
+int sda_woundFillS(vec3 p, ZoneF f, LayerStack s, SdWound w, out float clotTopZ, out float wallDist) {
+  clotTopZ = s.zTop;
   vec3 cl = sd_woundClosest(p.xy, w);
   ZoneF fPath = sd_sampleZones(cl.xy);
   float u = cl.z;
+  wallDist = sd_woundHalfW(w, fPath, s.zTop - p.z) - u;
   float hw0 = sd_woundHalfW(w, fPath, 0.0);
   float dF = sd_woundFloorDepth(w, fPath, u);
   if (dF < 0.0) return SD_FILL_NONE;
@@ -1178,7 +1203,7 @@ int sda_woundFillS(vec3 p, ZoneF f, LayerStack s, SdWound w) {
   bool scar = sd_woundIsScar(f); // the one SCAR rule (core/wound.js woundIsScar, QC CUT-01 / R2-c)
   bool bridged = hw0 <= SD_EPI_BRIDGE_HALF_MM; // apposed: seam clot to the surface, epithelium bridges it (INT-open a)
   float bedZ = scar ? zTop : max(floorZ, min(zTop, granTopZ));
-  float clotTopZ = bedZ + (zTop - bedZ) * ZF_WOUND_CLOT(f) * (bridged ? 1.0 : 1.0 - 0.5 * ZF_WOUND_RETRACT(f));
+  clotTopZ = bedZ + (zTop - bedZ) * ZF_WOUND_CLOT(f) * (bridged ? 1.0 : 1.0 - 0.5 * ZF_WOUND_RETRACT(f));
   float crustBotZ = max(floorZ, zTop - (ZF_WOUND_CRUST_UM(f) / 1000.0) * ZF_WOUND_CRUST(f));
   bool dry = int(ZF_WOUND_PLANE(f) + 0.5) == 1;
   float loss = dry ? ZF_WOUND_DEPTH_LOSS_UM(f) / 1000.0 : 0.0;
@@ -1187,7 +1212,7 @@ int sda_woundFillS(vec3 p, ZoneF f, LayerStack s, SdWound w) {
   if (z >= crustBotZ && crustBotZ < zTop) return SD_FILL_CRUST;
   if (sd_epithelialCover(p.xy, u, hw0, w, f)) {
     float top = sd_woundEpiTop(scar, dry, bridged, zTop, bedZ, crustBotZ, loss);
-    if (z <= top && z >= top - SD_EPI_SHEET_MM) return SD_FILL_EPITHELIUM;
+    if (z <= top && z >= top - sd_epiThickness(bridged, u, hw0, f)) return SD_FILL_EPITHELIUM;
   }
   if (loss > 0.0 && !scar && z <= bedZ && z >= bedZ - loss) return SD_FILL_DESICCATED;
   if (z >= floorZ) {
@@ -1231,7 +1256,8 @@ SdaSec sda_section(vec3 p, float px) {
   // wound
   SdWound sdaW = sd_wound();
   if (sdaW.present && sd_woundClosest(p.xy, sdaW).z < 0.5 * (sdaW.width + sdaW.gape) + 1e-4) {
-    int fill = sda_woundFillS(p, f, s, sdaW);
+    float clotTopZ, wallDist;
+    int fill = sda_woundFillS(p, f, s, sdaW, clotTopZ, wallDist);
     if (fill == SD_FILL_CAVITY) {
       // (QC CUT-08) welling blood fills an open deep cut from the floor (skin-light sda_surfaceZ, same level)
       vec3 clB = sd_woundClosest(p.xy, sdaW);
@@ -1253,6 +1279,40 @@ SdaSec sda_section(vec3 p, float px) {
     }
     if (fill != SD_FILL_NONE) {
       o.col = sda_woundColour(fill, p, f, s, px, o.rough);
+#ifndef SDA_SECTION_LITE
+      // Sub-resolution fibres and pockets in the cut plane. Use the existing
+      // filtered tissue atlas to avoid a second volume search per fragment.
+      // Keep the cavity, picking and layer guards on the analytic profile.
+      vec2 uv = sdaFace.z > 0.5 ? p.xy : vec2(p.x + p.y, p.z);
+      float detail = 1.0 - smoothstep(0.002, 0.008, px);
+      vec3 folds = sda_flow(uv / 0.027, 0xA927u);
+      vec2 sampleAt = uv + 0.006 * folds.xy;
+      float stroma = sda_closeGrain(mat2(0.87, -0.49, 0.49, 0.87) * sampleAt, px, vec2(0), vec2(0.214, 0.116), vec2(0.36, 0.21));
+      float cells = sda_closeGrain(sampleAt, px, vec2(0, 1), vec2(0.172, 0.092), vec2(0.29));
+      float contact = 1.0 - smoothstep(0.0, 0.012 + 0.005 * folds.x, wallDist + 0.003 * stroma);
+      if (fill == SD_FILL_CLOT || fill == SD_FILL_GRANULATION) {
+        float matrix = smoothstep(0.32, 2.1, stroma + 0.38 * folds.y);
+        o.col *= 1.0 + detail * (0.12 * cells + 0.16 * stroma + 0.16 * folds.z);
+        o.col = mix(o.col, sda_pal(SDA_L_FIBRIN_BASE, SDA_H_COLLAGEN), detail * (0.046 * matrix + contact * (0.18 + 0.24 * matrix)));
+      } else if (fill == SD_FILL_CRUST || fill == SD_FILL_DESICCATED) {
+        // Dried blood and serum form broken laminae above the moist bed.
+        float fissure = smoothstep(0.46, 1.96, stroma + 0.49 * folds.x);
+        o.col *= 1.0 + detail * (0.29 * cells + 0.16 * folds.z);
+        o.col = mix(o.col, sda_pal(SDA_L_SEROUS_CRUST, SDA_H_SERUM), detail * (0.014 + 0.085 * fissure));
+      } else if (fill == SD_FILL_EPITHELIUM) {
+        vec3 sites = sda_flow(sampleAt / vec2(0.011, 0.0045), 0xA929u);
+        float nuclei = smoothstep(0.29, 0.78, sites.z) * (1.0 - smoothstep(0.001, 0.003, px));
+        o.col = mix(o.col, sda_pal(SDA_L_CELL_NUCLEUS, SDA_H_NUCLEI), 0.63 * nuclei);
+        o.col *= 1.0 + detail * (0.08 * cells + 0.14 * sites.x);
+      } else {
+        o.col *= 1.0 + detail * (0.085 * stroma + 0.065 * cells);
+      }
+#endif
+      if (fill == SD_FILL_CLOT) {
+        float rim = 1.0 - smoothstep(0.0, 0.055, abs(clotTopZ - p.z));
+        float fleck = sda_vnoise3(p / 0.044, 0xA914u);
+        o.col = mix(o.col, sda_pal(SDA_L_FIBRIN_BASE, SDA_H_COLLAGEN), rim * fleck * ZF_WOUND_RETRACT(f) * 0.36);
+      }
       o.layer = SD_LAYER_PAPILLARY;
       return o;
     }
@@ -1389,21 +1449,29 @@ SdaSec sda_section(vec3 p, float px) {
         // Soft transmission through cytoplasm, with an optically denser
         // cortex at each measured membrane. Resolve the fine grain only
         // when the field of view is small enough to distinguish it.
-        vec2 uv = vec2(p.x + p.y, p.z) * 1000.0;
+        vec2 uv = (sdaFace.z > 0.5 ? p.xy : vec2(p.x + p.y, p.z)) * 1000.0;
         float fold = sd_valueNoise2(uv / 2.4, 0xAB03u);
         float thickness = (layer == SD_LAYER_SG ? 0.92 : 1.87) * (1.0 + 0.43 * fold);
         float cortex = (1.0 - smoothstep(0.0, thickness, mo.y)) * (0.76 + 0.27 * fold);
         float cloud = sd_valueNoise2(mat2(0.85, 0.54, -0.54, 0.85) * uv / 0.58, 0xAB01u);
         float dust = 0.0;
         if (px < 0.00015) dust = sd_valueNoise2(uv / 0.105, 0xAB02u) * (1.0 - smoothstep(0.000045, 0.00015, px));
-        float relief = 0.115 * cloud + 0.13 * dust + 0.07 * fold;
-        c *= 1.0 + cellVis * (0.038 + 0.15 * (mo.x - 0.5) + relief - cortex * vec3(0.19, 0.29, 0.32));
+        // Narrow contacts inside a broader scattering margin. Use the same
+        // distance on either side, including where a cut grazes a cell.
+        float contact = 1.0 - smoothstep(0.0, 0.27 + px * 650.0, mo.y);
+        float relief = 0.10 * cloud + 0.10 * dust + 0.10 * fold;
+        float transmission = smoothstep(0.1, 2.9, mo.y) * (0.11 + 0.055 * cloud);
+        c *= 1.0 + cellVis * (0.032 + 0.24 * (mo.x - 0.5) + transmission + relief
+                             - cortex * vec3(0.24, 0.39, 0.46) - contact * (0.16 + 0.08 * cloud));
         if (mo.z > 0.0) {
+          // Peripheral chromatin and coarser clumps inside a translucent
+          // nuclear profile, sampled in tissue coordinates to avoid shimmer.
           float radial = length(nucOffset);
-          float rim = smoothstep(0.80, 1.0, radial);
-          float density = max(0.25, 0.82 - 0.27 * rim + 0.18 * nucOffset.z + 2.0 * relief);
+          float rim = smoothstep(0.77, 0.99, radial + 0.046 * cloud);
+          float clumps = smoothstep(-0.08, 0.85, cloud + 0.72 * dust);
+          float density = max(0.23, 1.02 - 0.42 * rim + 0.26 * nucOffset.z - 0.43 * clumps - 0.18 * dust + 0.16 * fold);
           nucleus *= mix(1.0, density, cellVis);
-          opacity += cellVis * 0.48;
+          opacity += cellVis * (0.38 + 0.15 * max(rim, clumps));
         }
       }
       c = mix(c, nucleus, opacity * mo.z);

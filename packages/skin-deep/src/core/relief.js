@@ -12,10 +12,11 @@ const smoothstep = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)
 }
-/** max(0, 1 - |d| / halfWidth)^1.5: furrow cross-section profile (§5.3.1). */
+/** Round the floor and shoulders of the crease. The quartic retains the
+ * original depth, full width and integral (0.4 over one half-width). */
 const furrowProfile = (d, halfWidth) => {
   const t = Math.max(0, 1 - Math.abs(d) / halfWidth)
-  return t * Math.sqrt(t)
+  return t * t * t * (4 - 3 * t)
 }
 
 // §5.3.1 secondary-furrow design constants (not §2 table values): width 20 um, two extra families at a_k + 60 deg
@@ -54,6 +55,10 @@ const WARP_MM = val('furrowWarpMm')
 // and the broad trough below it move together, preserving their separation.
 const CROSSING_MM = 0.055
 const CROSSING_EASE_MM = 0.007
+// Fine relief on the plateaus, shared by surface, section and cell positions.
+// Offset its axes from the coarser bands to avoid lining up the extrema.
+const FINE_SCALE_MM = 0.032
+const FINE_HEIGHT_MM = 0.0016
 const BANDS = [
   { scale: 0.43, dx: 0.085, dz: 0.009, cos: 0.8, sin: 0.6, salt: 0x106 },
   { scale: 0.143, dx: 0.016, dz: 0.004, cos: 0.6, sin: -0.8, salt: 0x107 },
@@ -121,8 +126,9 @@ export function rawReliefPair(x, y) {
   const [wx, wy, roll] = displacement(x, y)
   const qx = x + wx
   const qy = y + wy
-  let h = roll
-  let hd = roll
+  const fine = FINE_HEIGHT_MM * valueNoise2((0.96 * x + 0.28 * y) / FINE_SCALE_MM, (0.96 * y - 0.28 * x) / FINE_SCALE_MM, SALT.PLATEAU)
+  let h = roll + fine
+  let hd = roll + fine * 0.35
   for (const f of FAM.primary) {
     const s = (qx * f.nx + qy * f.ny) / P_MM + f.phase
     const d = (fract(s) - 0.5) * P_MM
@@ -141,11 +147,11 @@ export function rawReliefPair(x, y) {
   // Crossing grooves share a floor. Beyond a single primary groove, ease
   // the additive depth toward a limit so triple junctions cannot punch
   // through viable epidermis. Keep the broad, rounded DEJ trough intact.
-  const excess = Math.max(0, roll - h - CROSSING_MM)
+  const excess = Math.max(0, roll + fine - h - CROSSING_MM)
   return [h + excess * excess / (excess + CROSSING_EASE_MM), hd]
 }
 
-// Approximate mean before small drift and intersection corrections: each family contributes w * D * (W / spacing) * integral_0^1 (1-t)^1.5 dt = w D W / spacing * 0.4.
+// Mean before small drift and crossing corrections. The quartic integrates to 0.4.
 // The secondary mask's mean coverage is measured once on a fixed 256^2 grid (deterministic) and baked in.
 function measureMaskMean() {
   let s = 0
@@ -328,6 +334,7 @@ export function dejOffsetUm(x, y, f) {
 /** Constants the GLSL generator inlines (single source with the JS above). */
 export const RELIEF = Object.freeze({
   P_MM, D1_MM, W1_MM, D2_MM, S2_MM, WARP_MM, WARP_SCALE_MM, BANDS, CROSSING_MM, CROSSING_EASE_MM,
+  FINE_HEIGHT_MM, FINE_SCALE_MM,
   SECONDARY_WIDTH_MM, SECONDARY_MASK_SCALE_MM, SECONDARY_MASK_EDGES,
   primary: FAM.primary, secondary: FAM.secondary,
   MEAN_MM: RELIEF_MEAN_MM,

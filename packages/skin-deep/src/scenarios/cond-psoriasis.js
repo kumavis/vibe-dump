@@ -163,8 +163,9 @@ export default {
     { key: 'scrape', label: 'Scrape the scale', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On (Auspitz sign)' }], default: 'off' },
   ],
   keyframes: (v) => (KEYFRAMES[v.course] ?? KEYFRAMES.treated)[v.scrape === 'on' ? 'on' : 'off'],
-  sources: ['lowes2007', 'weinstein1965', 'weinstein1984', 'weedon', 'bolognia', 'braverman1997'],
+  sources: ['lowes2007', 'weinstein1965', 'weinstein1984', 'weedon', 'bolognia', 'braverman1997', 'man2023'],
   caveats: [
+    'The spacing of bends in the enlarged capillaries is illustrative.',
     'Epidermal thickness, papilla height and capillary loop lumen are medium- to low-confidence morphometry.',
     '"4 days" is the transit time from basal layer to surface, not the cell-cycle time (about 37 h versus 311 h).',
     'Neutrophils and immune cells are a representative subsample at true size.',

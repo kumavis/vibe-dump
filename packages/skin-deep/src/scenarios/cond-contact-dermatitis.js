@@ -97,8 +97,9 @@ export default {
     { key: 'branch', label: 'Course', options: [{ value: 'acute', label: 'Single contact (acute)' }, { value: 'chronic', label: 'Repeated contact + scratching (chronic)' }], default: 'acute' },
   ],
   keyframes: (v) => (v.branch === 'chronic' ? KF_CHRONIC : KF_ACUTE),
-  sources: ['bolognia', 'fitzpatrick9', 'weedon', 'palmer2006', 'totte2016'],
+  sources: ['bolognia', 'fitzpatrick9', 'weedon', 'palmer2006', 'totte2016', 'emanuel2013'],
   caveats: [
+    'The section shows a sample of immune cells. The fluid pockets and cell clusters vary in real skin.',
     'Timings are typical: poison-ivy reactions can appear from 1 day to over a week after contact.',
     'A single poison-ivy contact resolves as in the acute course and never becomes chronic; lichenification needs repeated re-exposure plus months of scratching.',
     'A honey-coloured crust would mean secondary S. aureus infection (impetiginisation), which is not shown.',

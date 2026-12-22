@@ -30,6 +30,12 @@ At close range, intersecting strands follow shared bends in the reticular dermis
 
 Cell labels reuse world coordinates and visibility results while the tissue stays unchanged. At wider views above the surface, the exposed hair tips sway gently at 12 updates per second. Static views skip redundant WebGL draws.
 
+### Wounds and inflammation
+
+The close-up section follows a clot from wet blood and fibrin to a dry crust and a thin advancing layer of epidermis. Wound particles stay inside the specimen and below the crust. In dermatitis, fluid widens spaces between cells and pools into small blisters. The stained sections show a sample of rounded and lobed immune cell nuclei. Plaque capillaries bend at different intervals.
+
+The cut profile and simulated cell densities remain approximations. The [model notes](research/SPEC-ERRATA.md#epidermis-wound-bed-and-inflammation-at-close-range) describe the references and the visual estimates. The in-app Details panel links to each scenario’s sources.
+
 ## Checking a build
 
 From this directory, run the following commands with dependencies installed. Set `CHROMIUM_PATH` if using a local Chrome instead of Playwright's Chromium.
@@ -39,6 +45,7 @@ npm run build
 node tools/check-organic.mjs
 node tools/check-fat-grid.mjs
 node tools/check-label-motion.mjs
+node tools/check-tissue-views.mjs dist tools/shots/tissue
 node tools/check-skin-seams.mjs dist tools/shots/seams --all-tiers
 node tools/check-wp4.mjs --browser dist --quick
 node tools/check-tour-views.mjs dist tools/shots/tour

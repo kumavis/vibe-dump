@@ -211,8 +211,8 @@ export function rowCount(layer, f) {
 function rowBend(layer, n, x, y) {
   if (n <= 1) return 0
   const sc = layer === LAYER.SC
-  const w = sc ? 0.035 : 0.018
-  return Math.min(0.45, (sc ? 2.8 : 1.42) / n) *
+  const w = sc ? 0.021 : 0.015
+  return Math.min(0.45, (sc ? 4.4 : 1.68) / n) *
     (0.73 * valueNoise2(x / w, y / w, 0xac21) + 0.27 * valueNoise2(x / 0.008, y / 0.008, 0xac22))
 }
 const bendRow = (t, a) => t + a * t * (1 - t)
@@ -448,7 +448,7 @@ export function cellMosaic(x, y, z, layer, fIn, s, mmPerPx, opts = {}) {
 // Voronoi (the neighbours close round them) and each is drawn as its own body: the melanocyte a rounded clear cell
 // 9 um across sitting on the basement membrane (melanocyteBodyUm), the Langerhans cell a lobulated 12 um body
 // (langerhansBodyUm) with an indented nucleus. Their dendrites are drawn by sdm_pathology along the seams.
-export const POLY = Object.freeze({ A_SS: 0.25, A_SG: 0.3, HS: 0.3, ZONE: 0.34 })
+export const POLY = Object.freeze({ A_SS: 0.34, A_SG: 0.31, HS: 0.4, ZONE: 0.48 })
 export const LC_BODY_UM = Object.freeze([val('langerhansBodyUm') / 2, 4.8]) // [rxy, max rz]
 export const MEL_BODY_UM = val('melanocyteBodyUm') / 2
 /** 1 = melanocyte, 2 = Langerhans cell, -1 = a Langerhans cell hidden by one below (lcBelow: neither drawn nor a
@@ -590,18 +590,27 @@ export function rowCellAt(x, y, z, layer, f, s, mmPerPx) {
     }
   }
   const A = n > 1 ? (layer === LAYER.SS ? POLY.A_SS : layer === LAYER.SG ? POLY.A_SG : 0) : 0
-  const own = rowNearest(layer, kOf(r), x, y, f)
+  // A continuous lateral displacement wrinkles shared interfaces in section.
+  // Query both candidate rows in the same coordinates. Resident bodies stay
+  // anchored to their sites, as do the strata and the basement membrane.
+  const u = (x + z) / 0.0048
+  const w = (y - z) / 0.0048
+  const bx = layer === LAYER.SC ? x : x + 0.00084 * valueNoise2(u, w, 0xac23)
+  const by = layer === LAYER.SC ? y : y + 0.00084 * valueNoise2(u, w, 0xac24)
+  const own = rowNearest(layer, kOf(r), bx, by, f)
   let rf = r
   let res = own
   // vertical distances (row units) to the cell's top and bottom borders; the shared one computed exactly below
   const interior = (m) => m > 0 && m < n
-  const approx = (m) => (interior(m) ? Math.max(0, Math.abs(v - m) - A) : Math.abs(v - m))
+  // Fade the dome correction out before switching neighbours at mid-row.
+  // Subtracting the maximum possible dome height here paints a false seam.
+  const approx = (m) => Math.abs(v - m)
   const frac = v - r
   const m = frac < 0.5 ? r : r + 1
   let exact = -1
   if (A > 0 && interior(m) && Math.abs(v - m) < POLY.ZONE) {
     const other = m === r ? r - 1 : r + 1
-    const oth = rowNearest(layer, kOf(other), x, y, f)
+    const oth = rowNearest(layer, kOf(other), bx, by, f)
     const up = m === r ? oth : own
     const lo = m === r ? own : oth
     const vb = m + A * (up.h - lo.h)
@@ -611,12 +620,15 @@ export function rowCellAt(x, y, z, layer, f, s, mmPerPx) {
     }
     const gx = A * (up.gx - lo.gx) * rowH
     const gy = A * (up.gy - lo.gy) * rowH
-    vEdge = Math.min(vEdge, (Math.abs(v - vb) * rowH) / UM / Math.sqrt(1 + gx * gx + gy * gy))
+    const dist = Math.abs(v - vb) / Math.sqrt(1 + gx * gx + gy * gy)
+    const dv = Math.abs(v - m)
+    vEdge = Math.min(vEdge, (dist + (dv - dist) * smooth(A, POLY.ZONE, dv)) * rowH / UM)
     exact = m
   }
   for (const mm of [rf, rf + 1]) if (mm !== exact) vEdge = Math.min(vEdge, (approx(mm) * rowH) / UM)
   const k = kOf(rf)
-  const zc = span[0] - bendRow((rf + 0.5) / n, bend) * T
+  const shift = layer === LAYER.SB ? 0.19 * (res.n1.u3 - 0.5) : 0
+  const zc = span[0] + shift * rowH - bendRow((rf + 0.5) / n, bend) * T
   if (res.sp) {
     // melanocyte (basal row)
     const b = melBody(span, rowH)

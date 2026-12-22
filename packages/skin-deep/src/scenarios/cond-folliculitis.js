@@ -56,8 +56,9 @@ export default {
   playSeconds: 45,
   variants: [],
   keyframes: KEYFRAMES,
-  sources: ['bolognia', 'weedon', 'ross'],
+  sources: ['bolognia', 'weedon', 'ross', 'miro2012'],
   caveats: [
+    'The image represents cell crowding with a sample of the neutrophils and a change in fluid opacity.',
     'A deep infection (furuncle, boil) is not shown.',
     'Real pustules hold about 100,000 to 1,000,000 neutrophils; they are rendered as a representative subsample at true size.',
     'On darker skin the halo looks less red and the marks left behind are browner and last longer.',

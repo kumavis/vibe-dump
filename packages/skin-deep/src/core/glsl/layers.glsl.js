@@ -93,7 +93,7 @@ struct LayerStack {
 
 float sd_furrowProfile(float d, float hw) {
   float t = max(0.0, 1.0 - abs(d) / hw);
-  return t * sqrt(t);
+  return t * t * t * (4.0 - 3.0 * t);
 }
 // relief.js drift: use all three PCG channels at each lattice corner.
 vec3 sd_drift(vec2 p, uint salt) {
@@ -124,13 +124,14 @@ float sd_troughProfile(float d, float hw) {
 vec2 sd_rawReliefPair(vec2 p) {
   vec3 drift = sd_displacement(p);
   vec2 q = p + drift.xy;
-  vec2 h = vec2(drift.z);
+  float fine = ${glf(R.FINE_HEIGHT_MM)} * sd_valueNoise2(mat2(0.96, -0.28, 0.28, 0.96) * p / ${glf(R.FINE_SCALE_MM)}, SD_SALT_PLATEAU);
+  vec2 h = vec2(drift.z) + vec2(1.0, 0.35) * fine;
 ${famPrimaryPair}
   float m = smoothstep(${glf(R.SECONDARY_MASK_EDGES[0])}, ${glf(R.SECONDARY_MASK_EDGES[1])}, 0.5 * (sd_valueNoise2(p / SD_MASK_SCALE_MM, SD_SALT_SECONDARY_MASK) + 1.0));
   if (m > 0.0) {
 ${famSecondaryPair}
   }
-  float excess = max(0.0, drift.z - h.x - ${glf(R.CROSSING_MM)});
+  float excess = max(0.0, drift.z + fine - h.x - ${glf(R.CROSSING_MM)});
   h.x += excess * excess / (excess + ${glf(R.CROSSING_EASE_MM)});
   return h;
 }

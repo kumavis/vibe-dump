@@ -8,6 +8,8 @@
 import { val } from '../data/anatomy.js'
 import { CELL, LAYER, CELL_MAX } from '../core/contract.js'
 import { pcg3d } from '../core/rng.js'
+import { layerStack } from '../core/layers.js'
+import { layerSpan } from '../core/tissue.js'
 import { getLayout } from '../core/layout.js'
 import { RULE } from './rules.js'
 import { UM, hdir } from './writer.js'
@@ -105,6 +107,10 @@ const INFIL = [
   [3, CELL.macrophage, MAC_R, 42, 'macro'],
   [4, CELL.macrophage, MAC_R, 43, 'melanophage'],
 ]
+// Tissue-mode instances clamp their center away from the layer boundaries on the GPU.
+const infiltrateDepth = (stack, top, bottom, sv) =>
+  stack.zTop - top + (top - bottom) * Math.min(0.98, Math.max(0.02, sv))
+
 const latInf = (id, key, thicknessMm) => {
   const a = Math.cbrt(1 / CELL_MAX[key])
   return { id, a, rows: Math.max(1, Math.round(thicknessMm / a)) }
@@ -132,28 +138,31 @@ export function genDermalImmune(g, out, layer, s0, s1, lv) {
       out.add(kind, d, [-d[1], d[0], 0.15 * (o.u2 - 0.5)], r * (0.9 + 0.2 * o.u3), r, kind === CELL.ddc ? r * 0.6 : r * 0.9, t, [kind, o.u1, RULE.ALWAYS, g.birth], [o.u2, o.id, nucl, nucl])
     })
   }
-  // infiltrates: only in the perivascular band of the upper dermis (papillary + reticular to 0.6 mm deep)
-  const maxS = pap ? 1 : Math.max(0, (PATH.INFIL_MAX_DEPTH_MM - 0.225) / val('reticularDermisMm'))
-  const s1i = Math.min(s1, maxS)
-  if (s1i <= s0) return
-  // lymphocytes: the same lattice as the section's infiltrate dots (pathology.js INFIL, absolute depth)
+  // Enumerate the shared absolute-depth lattice, then assign each lymphocyte
+  // to one half-open slab using the layer stack at its own lateral position.
   if (lv.infil[0] > 0) {
     const A = PATH.INFIL_A
-    const st = g.stackAt(g.cx, g.cy)
-    const span = pap ? [st.dermTop, st.papBot] : [st.papBot, st.dermBot]
-    const dTop = st.zTop - (span[0] + (span[1] - span[0]) * s0)
-    const dBot = st.zTop - (span[0] + (span[1] - span[0]) * s1i)
+    const depthLimit = PATH.INFIL_MAX_DEPTH_MM
+    const lattice = { a: A }
+    const seed = { seed: PATH_SEEDS.INFIL }
     const c = {}
-    for (let k = Math.floor(dTop / A) - 1; k <= Math.ceil(dBot / A); k++) {
-      for (let j = Math.floor(g.y0 / A) - 1; j <= Math.ceil(g.y1 / A); j++) {
-        for (let i = Math.floor(g.x0 / A) - 1; i <= Math.ceil(g.x1 / A); i++) {
-          site3({ a: A }, { seed: PATH_SEEDS.INFIL }, i, j, k, c)
+    for (let j = Math.floor(g.y0 / A); j < Math.ceil(g.y1 / A); j++) {
+      for (let i = Math.floor(g.x0 / A); i < Math.ceil(g.x1 / A); i++) {
+        for (let k = 0; k < Math.ceil(depthLimit / A); k++) {
+          site3(lattice, seed, i, j, k, c)
           const depth = c.w * A
-          if (c.x < g.x0 || c.x >= g.x1 || c.y < g.y0 || c.y >= g.y1 || depth < dTop || depth >= dBot || c.u1 >= lv.infil[0]) continue
-          const sx = g.stackAt(c.x, c.y)
-          const tt = g.toTissue(c.x, c.y, sx.zTop - depth, sx)
-          if (tt[3] !== layer) continue
-          out.add(CELL.lymphocyte, [1, 0, 0], [0, 1, 0], LYMPH_R, LYMPH_R, LYMPH_R, tt, [CELL.lymphocyte, c.u1, RULE.INFILTRATE, g.birth], [c.u2, c.id, 0.8, 0.8])
+          if (c.x < g.x0 || c.x >= g.x1 || c.y < g.y0 || c.y >= g.y1 || depth >= depthLimit) continue
+          // Correlate recruitment within small neighbourhoods while preserving
+          // uniform marginal thresholds. Mirrored in sdm_pathology.
+          const patch = pcg3d(i >> 1, j >> 1, (k >> 1) ^ 0x0a45)
+          c.u1 = ((patch[0] >>> 8) / 16777216 + 0.45 * c.u1) % 1
+          if (c.u1 >= lv.infil[0]) continue
+          const stack = layerStack(c.x, c.y, g.state)
+          const [top, bottom] = layerSpan(layer, stack)
+          if (top <= bottom) continue
+          const sv = (depth - (stack.zTop - top)) / (top - bottom)
+          if (sv < s0 || sv >= s1 || infiltrateDepth(stack, top, bottom, sv) >= depthLimit) continue
+          out.add(CELL.lymphocyte, [1, 0, 0], [0, 1, 0], LYMPH_R, LYMPH_R, LYMPH_R, [c.x, c.y, sv, layer], [CELL.lymphocyte, c.u1, RULE.INFILTRATE, g.birth], [c.u2, c.id, 0.8, 0.8])
         }
       }
     }
@@ -163,11 +172,15 @@ export function genDermalImmune(g, out, layer, s0, s1, lv) {
     if (!(cap > 0)) continue
     const L = latInf(id, key, T)
     const S = latSeed(L.id, pap ? 1 : 2)
-    forEachSite3(L, S, g.x0, g.y0, g.x1, g.y1, s0 * L.rows, s1i * L.rows, (o) => {
+    forEachSite3(L, S, g.x0, g.y0, g.x1, g.y1, s0 * L.rows, s1 * L.rows, (o) => {
       if (o.u1 >= cap) return
+      const sv = o.w / L.rows
+      const stack = layerStack(o.x, o.y, g.state)
+      const [top, bottom] = layerSpan(layer, stack)
+      if (infiltrateDepth(stack, top, bottom, sv) >= PATH.INFIL_MAX_DEPTH_MM) return
       const d = hdir(o.u3)
       // aE.x = 2 marks a melanophage (macrophage with phagocytosed melanin) for the shader
-      out.add(kind, d, [-d[1], d[0], 0], r, r * 0.9, r * 0.85, [o.x, o.y, o.w / L.rows, layer], [kind, o.u1, RULE.INFILTRATE + idx, g.birth], [idx === 4 ? 2 : o.u2, o.id, 0.45, 0.45])
+      out.add(kind, d, [-d[1], d[0], 0], r, r * 0.9, r * 0.85, [o.x, o.y, sv, layer], [kind, o.u1, RULE.INFILTRATE + idx, g.birth], [idx === 4 ? 2 : o.u2, o.id, 0.45, 0.45])
     })
   }
 }
