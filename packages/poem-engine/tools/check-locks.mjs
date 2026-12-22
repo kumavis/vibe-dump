@@ -15,6 +15,7 @@ for (let k = 0; k < n; k++) { const [c] = all[Math.floor(rng() * all.length)], x
   const y = Array.from({ length: D.H }, (_, h) => x.some((q, i) => stops(m.W1[i][h], q)) ? 0 : 1), f = m.vocab.map((_, v) => y.some((q, h) => stops(m.W2[h][v], q)) ? 0 : 1)
   const a = at(Lk.combA(T, D, x), D.zA), ones = q => q.map(() => 1), half = q => q.map(v => v * .5)
   const cards = c.map((w, i) => A.parts.find(p => p.key === w).solid.transform(A.seat(i)))
+  if (x.includes(1) && cards.reduce((v, q) => v + at(A.parts[1].solid, D.zA).intersect(q).volume(), 0) < 1) fail(`situation ${k}: the cards do not reach the bars`) // a card has to overlap the bars at rest, or it pushes nothing
   // every bar tried on its own: pushed the whole way it must hit a tooth exactly when the arithmetic says blocked
   const bAll = at(Lk.combB(T, D, m.W1, m.W2, ones(y), L.pull), D.zB).intersect(a), p = L.pitch
   y.forEach((v, h) => { bars++; const hit = bAll.intersect(T.box(-50, 300, h * p, (h + 1) * p, 0, 30)).volume() > .5; if (hit === !!v) fail(`situation ${k}: hidden bar ${h} blocked ${hit}, expected ${!v}`) })

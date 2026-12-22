@@ -35,6 +35,8 @@ Three combs is the least assembly: springs are printed into the combs, and the l
 | No two parts collide; each reading is right | `npm run check -- "" wheels wheels drums` | all layer combinations, with keys and drums, pass |
 | Comb bars slide exactly when the arithmetic says so | `npm run check:locks` | 2,016 bar moves in 42 situations, all right |
 | Sloppy combs | `node tools/tolerance-locks.mjs` | right up to 0.25 mm sideways play plus 0.1 mm fat teeth; beyond that bars jam |
+| The cards reach the bars | part of `npm run check:locks` | yes since 22 December 2026. Files made before that had cards 3 mm too short, and spines that caught: do not print them |
+| Combs with friction, every bar loose | `python3 tools/physics_locks.py cycle` | the four-word machine: 6 of 6 words. The spines must be pushed home by hand. What to measure on a real one: [docs/test-print.md](docs/test-print.md) |
 | Comb springs | `python3 tools/spring.py` | 1.3 % strain at full pull; PLA yields near 2 %, PETG near 4 % |
 | Comb guide posts | `node tools/posts-locks.mjs` | about a third of the strength between layers |
 | Balls drop, roll and stack | `node tools/physics.mjs` | exact at the design slope of 12.4°; a ball stuck at 6° |
@@ -42,7 +44,7 @@ Three combs is the least assembly: springs are printed into the combs, and the l
 | Star wheel clicks | `python3 tools/physics_wheel.py` | exact with the axle 0.4 mm too low to 0.5 mm too high |
 | Samples in the parts bin | `node tools/check-cells.mjs` | nothing touches |
 
-The comb machine has no friction simulation yet. The other mechanisms (beam, cord, whiffletree, gears, siphon, magnets) are single samples with estimated errors.
+The other mechanisms (beam, cord, whiffletree, gears, siphon, magnets) are single samples with estimated errors.
 
 ## Print files from the command line
 
