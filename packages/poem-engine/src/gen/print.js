@@ -52,6 +52,7 @@ export async function zip(files) {
 }
 
 const STEPS = {
+  voice: ['This is one comb for a machine you already have. It fits every machine whose comb B has teeth at all crossings: the gloomy, silly, haiku and lullaby ones.', 'Push spine C, then spine B, against their home stops and take the cards out.', 'Lift off the old comb C and lay this one on, word names to the front. All names must stand in one row.', 'The board, combs A and B and the word cards stay the same.'],
   lock: ['Lay the base board on the table.', 'Comb A (inputs): hold its spine about 12 mm up, feed the tips of the bars under the ledge that carries the names, from behind, slide it forward, then press the spine down over the three studs.', 'Comb B (hidden units): lay it across, teeth up, spine to the right. Its pockets go over the teeth of comb A.', 'Comb C (words): lay it on top, word names to the front.', 'Push spine C, then spine B, against their home stops. All names must stand in one row.',
     'To run it: put in three word cards from left to right: the newest word, the word before, and the remembered word (START if there is none). Push each card back until it drops in front of its ridge.', 'Pull comb B to the right to its stop and hold it there. Pull comb C back to its stop. Pull low, with your fingertips resting on the spine, so that it does not tip. The names that step back from the row are the words allowed next.', 'Push spine C to its home stop, then spine B, and only then take the cards out. The spines do not go home by themselves.'],
   frame: ['Each layer stands on two side panels joined by a cross panel. Pegs hold the layer on the panels.', 'Layer 1 stands crosswise beside layer 2, so that its sums stop the bars of layer 2.'],
@@ -61,7 +62,7 @@ const STEPS = {
 }
 export function readme(info) {
   const { title, kinds, items, bought, plan } = info, L = ['POEM ENGINE: ' + title, '', 'Generated from trained weights. Checked in simulation only: nobody has printed this machine yet.', 'Print the small test print first.', '', `Plates: ${plan.length} (256 x 256 mm). 0.4 mm nozzle, 0.2 mm layers, 2 walls, 15 % infill, no supports.`, bought.length ? 'Not printed: ' + bought.join('; ') : 'Not printed: nothing.', '', 'ASSEMBLY AND USE']
-  const s = kinds[0] === 'lock' ? STEPS.lock : [...STEPS.frame, ...(kinds.includes('wheels') ? STEPS.wheels : []), ...(kinds.includes('balls') ? STEPS.balls : []), ...STEPS.tail]
+  const s = kinds[0] === 'lock' ? items.length === 1 && /^Comb C/.test(items[0].name) ? STEPS.voice : STEPS.lock : [...STEPS.frame, ...(kinds.includes('wheels') ? STEPS.wheels : []), ...(kinds.includes('balls') ? STEPS.balls : []), ...STEPS.tail]
   s.forEach((t, i) => L.push(`${i + 1}. ${t}`)); L.push('', 'PARTS', ...items.map(i => `${String(i.qty).padStart(3)} x ${i.name}  [stl/${i.file}]`), '', 'PLATES', ...plan.map((p, k) => `plate ${k + 1}: ${[...p.reduce((m, q) => m.set(q.i, (m.get(q.i) || 0) + 1), new Map())].map(([i, n]) => n + ' x ' + items[i].name).join(', ')}`), '')
   return L.join('\r\n')
 }

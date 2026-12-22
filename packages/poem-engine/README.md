@@ -17,6 +17,14 @@ Inspired by Ethan Mollick's simulated [Answering Machine](https://www.oneusefult
 
 It writes lines such as *the lost crow calls — no wind fades — the crow dreams of wind.* It carries the crow and the wind across the poem.
 
+The comb machine has six poets, chosen in the app under "Who is writing?":
+
+- **Lost fox** (`locks.json`): 10 hidden bars, the smallest board. It offers every word its little grammar allows in 123 situations, and no wrong one.
+- **Gloomy, silly, haiku, lullaby** (`voice-*.json`): four voices on one machine. Board, combs A and B and all cards stay; only comb C is swapped (one part, about 108 g). How: `tools/train/voices/`.
+- **Real poems** (`real.json`): trained on lines from public-domain books and tested on books it never saw. It beats a printed look-up table of the same size by about 8 %, and drifts after three or four words. Details: [tools/train/real/README.md](tools/train/real/README.md).
+
+The first five compress grammars that I wrote by hand: they saw every situation in training. On situations held back from it, a network of the lost fox kind offered 78 % legal words.
+
 ## The machines
 
 | | Printed parts | Bought | Adds by |
@@ -28,6 +36,11 @@ It writes lines such as *the lost crow calls — no wind fades — the crow drea
 
 Three combs is the least assembly: springs are printed into the combs, and the layers drop onto the board.
 
+Two further studies:
+
+- **A crank that writes by itself**: [docs/crank.md](docs/crank.md).
+- **More than three combs** (`src/gen/deep.js`, `tools/check-deep.mjs`): five combs work on paper, but save little bed and need four pulls per word. From seven combs on the guide pillars lean too far. Three combs with a better trainer won.
+
 ## What was checked, and how
 
 | Check | Command | Result |
@@ -36,7 +49,9 @@ Three combs is the least assembly: springs are printed into the combs, and the l
 | Comb bars slide exactly when the arithmetic says so | `npm run check:locks` | 2,016 bar moves in 42 situations, all right |
 | Sloppy combs | `node tools/tolerance-locks.mjs` | right up to 0.25 mm sideways play plus 0.1 mm fat teeth; beyond that bars jam |
 | The cards reach the bars | part of `npm run check:locks` | yes since 22 December 2026. Files made before that had cards 3 mm too short, and spines that caught: do not print them |
-| Combs with friction, every bar loose | `python3 tools/physics_locks.py cycle` | the four-word machine: 6 of 6 words. The spines must be pushed home by hand. What to measure on a real one: [docs/test-print.md](docs/test-print.md) |
+| Four voices on one machine | `node tools/check-voices.mjs` | board, comb A, comb B and cards are identical solids; every comb C fits |
+| Combs with friction, every bar loose | `python3 tools/physics_locks.py cycle` | the four-word machine: 6 of 6 words; lost fox, all bars: 2 of 2 words tried, about 6 N to pull comb B and 21 N for comb C. The spines must be pushed home by hand. What to measure on a real one: [docs/test-print.md](docs/test-print.md) |
+| The live Physics tab | `node tools/check-physics.mjs` | compared with the full-contact simulation, word by word. It is too kind when the combs are only let go |
 | Comb springs | `python3 tools/spring.py` | 1.3 % strain at full pull; PLA yields near 2 %, PETG near 4 % |
 | Comb guide posts | `node tools/posts-locks.mjs` | about a third of the strength between layers |
 | Balls drop, roll and stack | `node tools/physics.mjs` | exact at the design slope of 12.4°; a ball stuck at 6° |

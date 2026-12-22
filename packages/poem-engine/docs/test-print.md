@@ -38,7 +38,7 @@ Comb A does not drop straight in: its bars run under the ledge that carries the 
 7. **Sliding and stopping.** Hold the board, pull spine B to its stop and keep it there. A free bar moves about 3 mm, a blocked one about 0.5 mm. Then pull spine C.
 8. **Return.** Push spine C to its home stop, then spine B, then take the cards out. All names must stand in one row again, within 0.3 mm. The spines do **not** go home by themselves; that is how it is built.
 
-Pull the rail low, with the fingertips resting on the spine, so that the spine does not tip. Expect about 3 N (300 g) for each comb. The 28-word machine needs about 18 N for B and 24 N for C in PLA.
+Pull the rail low, with the fingertips resting on the spine, so that the spine does not tip. Expect about 3 N (300 g) for each comb. The 28-word machine needs about 6 N for B and 21 N for C in PLA (two words simulated, friction 0.45).
 
 ## What it should say
 

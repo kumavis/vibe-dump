@@ -98,13 +98,18 @@ export function lockCard(T, D, bits, word, kind) {
   const body = T.sheet([rect(0, w, 0, h - 3.4)], [], t), tooth = bits.flatMap((b, i) => b ? [M.hull([box((i + .5) * p - .55 - 2.1, (i + .5) * p - .55 + 2.1, h - 3.6, h + 2.6 + L.stroke, 1.2, t), box((i + .5) * p - .55 - 2.1, (i + .5) * p - .55 + 2.1, h - 3.6, h + 1.2 + L.stroke, 0, t)])] : [])
   return sum([body, ...tooth]).add(flat([...textPolys(word, fit(word, .85), 2.5, 8.5), ...textPolys(kind, fit(kind, .6), 2.5, 2.2)], .6, t - .05))
 }
-export function buildLock(T, m) {
+/** the voice, cut 0.5 mm deep into the spine of a comb that is swapped, in front of the finger rail */
+export function lockLabel(T, D, which, text) {
+  const { L } = D, px = .5, w = textWidth(text, px), mid = (D.spine - 2.2) / 2; return which === 'C'
+    ? T.flat(textPolys(text, px, D.V * L.pitch / 2 - w / 2, D.Y + 3 + D.spring + mid - 3.5 * px), 1, L.h - .5)
+    : T.flat(textPolys(text, px, D.Y / 2 - w / 2, 0).map(q => q.map(([x, y]) => [D.X + 3 + D.spring + mid + 3.5 * px - y, x])), 1, L.h - .5) }
+export function buildLock(T, m) { // m.teeth: comb B has these teeth instead of only those it needs, so that several combs C fit it
   const D = lockDims(m), { L } = D, mv = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1], V = m.vocab.length, name = v => v === V ? 'START' : m.vocab[v], seat = k => mv(k * m.e * L.pitch + .55, D.tail - 2.6 - D.card[1], L.floor + .1)
   const parts = [
     { id: 'base', name: 'Base board', group: 'frame', qty: 1, solid: lockBase(T, D), place: [mv(0, 0, 0)] },
     { id: 'combA', name: 'Comb A: inputs', group: 'moving', qty: 1, solid: combA(T, D), place: [mv(0, 0, D.zA)] },
-    { id: 'combB', name: 'Comb B: hidden units', group: 'weights', qty: 1, solid: combB(T, D, m.W1, m.W2), place: [mv(0, 0, D.zB)], trained: true },
-    { id: 'combC', name: 'Comb C: words', group: 'register', qty: 1, solid: combC(T, D, m.W2, m.vocab), place: [mv(0, 0, D.zC)], trained: true }]
+    { id: 'combB', name: 'Comb B: hidden units', group: 'weights', qty: 1, solid: combB(T, D, m.W1, m.teeth || m.W2), place: [mv(0, 0, D.zB)], trained: true },
+    { id: 'combC', name: `Comb C: words${m.voice ? `, voice "${m.voice}"` : ''}`, group: 'register', qty: 1, solid: m.voice ? combC(T, D, m.W2, m.vocab).subtract(lockLabel(T, D, 'C', m.voice.toUpperCase())) : combC(T, D, m.W2, m.vocab), place: [mv(0, 0, D.zC)], trained: true }]
   for (let v = 0; v <= V; v++) parts.push({ id: `card-${name(v)}`.replace('—', 'dash').replace(/\.$/, 'stop').replace(',', 'comma'), name: `Word card "${name(v)}"`, group: 'keys', qty: v === V ? 3 : 2, solid: lockCard(T, D, m.E[v], name(v), v === V ? 'OR NOTHING' : (m.Q[v] < m.C ? `ASKS ${m.Q[v] + 1}  ` : '') + `KIND ${m.K[v] + 1}`), place: [], trained: true, key: v })
   return { D, parts, seat, model: m }
 }
