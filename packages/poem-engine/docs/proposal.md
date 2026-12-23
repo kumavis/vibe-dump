@@ -57,9 +57,25 @@ What it is not: sums and weights with many levels. A hidden unit is an AND, and 
 
 ## Where it stands
 
-**No drawing of the whole machine has passed an independent review yet.** Two were drawn; each passed its designer's checks and then failed a reader who had not designed it. The second has now been reworked against its review, and the same reviewer is reading it again. Until that reading is in, what follows about the rework is the designer's word, run again by the lead. The logic, the pegs and the margins of the geometry have held every time. Detail is in [drum.md](drum.md), [drum-review.md](drum-review.md) and [drum-review2.md](drum-review2.md).
+**The reworked second drawing has passed an independent reading: as drawn, and turned at no more than one turn of the handle a second, it would write correct words, as far as solids and simulation can tell** ([drum-review3.md](drum-review3.md)). The reader is the one who had failed both earlier drawings, and found nothing left that stops it in slow use. It is the proposal as a drawing to print test pieces from. It is not yet a drawing to print whole: two small faults are to be cured first, and friction, stiffness and printer errors are still assumed. Nothing has been printed. Earlier rounds are in [drum.md](drum.md), [drum-review.md](drum-review.md) and [drum-review2.md](drum-review2.md).
 
-**What the second review found, and what the rework does about it:**
+**What the second reading found** (the lead ran its tests for A to D again; they give the same):
+
+| | finding | cure | how sure |
+| --- | --- | --- | --- |
+| may stop it | **A.** The lock starts to close 1 to 2 degrees before a read has settled. At 1.5 turns a second the axle can be 0.88 of a row beside its notch while the wedge comes in, with room for 0.41: a jam is expected. At 1 turn a second it is 0.29 at worst | close the lock 6 degrees later (0.34 at 1.5 turns a second); the whole shifted plan is not tested yet | simulated |
+| may stop it | **B.** The comb pushes the keys out only to 0.67 to 0.78 of their way. They still couple, on less face, and above a friction of 0.5 a key can lock itself | ledges 1.05 mm longer (worked on a copy), a flatter slope, grease | solids |
+| may stop it | **C.** The look-up drum goes on in three wrong places, not one: 26, 40 and 66 teeth round. Each gives another word in about 9 searches of 10. Rings, some code plates, cams and levers can be swapped; only marks tell | two fat teeth at uneven distance | solids |
+| may stop it | **D.** Turned back against its guard, the left handle is half a degree from blocking the axle again | a narrower gap | solids |
+| unpleasant | discs can be set only after a quarter turn of the right handle; a weak flick barely turns the braked drum; the keys print upright, 116 mm high on 29 mm²; 82 parts must be set solid by hand | manual, plates sorted by fill | solids, simulated |
+| check | the new check of what holds each part can be fooled: it saw none of six new planted faults (keys that nothing pushes, a missing bolt, a missing bearing, one key of four left out) | move each key against its comb; test parts that stand still | solids |
+| holds | 59,962 words read off the pegs of three models: 0 differ. Of the twelve findings of the review before: eight cured, one cured up to 1 turn a second, three partly | | solids, simulated |
+
+At twice the assumed errors 6 to 8 of 200 simulated machines write a wrong word (counted over 1,000), most often by stopping at a forbidden word when the carriage hangs askew in its hinge. Lowering the first line of the search by 0.3 mm brings that to 5 to 6. At 1 and 1.5 times: 0 of 300.
+
+**The round under way** cures A to D, repairs the check, and exports five sets of test pieces ([What to print first](#what-to-print-first)).
+
+**What the review before had found, and what the rework did about it:**
 
 | | what the review found | the rework | how sure |
 | --- | --- | --- | --- |
@@ -70,15 +86,7 @@ What it is not: sums and weights with many levels. A hidden unit is an AND, and 
 | might stop it | thin webs, latches falling by a thousandth of a newton, a cam far from its bearing, twist of the programme shaft | webs are forks of 2.6 mm (16 N/mm² at most); a bar presses the latches down; a bearing beside the cam; a solid shaft of 18 mm | computed from estimated forces |
 | unpleasant | no row for the full stop; uneven spins; mistakes of the hand | models with a full-stop row; a brake on the spin (likeliest side 1.07 to 1.37 times the mean); a guard that stops the wrong handle and turning back | simulated, solids |
 
-**Still open in the rework, by the designer's own account:**
-
-- At 2 times the assumed errors the reviewer's count gives 5 to 7 wrong machines of 200 (it was 25 to 46). Some of them stop at a forbidden word. At 1 and 1.5 times: none.
-- Parts that return by their own weight have ten times the friction against them only at a friction of 0.3. At 0.6 it is 5.5 to 39 times.
-- Nothing notices a forgotten spin, or a new poem begun without setting the discs back.
-- Five limits in the checks were loosened, with reasons in [drum.md](drum.md). The reviewer is asked to judge them.
-- Four of the reviewer's own tests still describe the old parts and have to be brought up to the new ones by the reviewer.
-
-**Why the designer's checks did not see the faults:** they put each part where the plan says it is and asked whether parts collide. They did not ask what pushes a part there. A new check does: it pushes each of 72 moving parts a little, at about 2,400 moments of a word, and names what stops it. It found five more real faults, now cured, and the five faults the reviewer had planted (hook cut off, a gear touching no tooth, and so on) now all fail the suite.
+**Why the designer's checks did not see the faults:** they put each part where the plan says it is and asked whether parts collide. They did not ask what pushes a part there. A new check does: it pushes each of 72 moving parts a little, at about 2,400 moments of a word, and names what stops it. It found five more real faults, now cured, and the five faults the reviewer had planted (hook cut off, a gear touching no tooth, and so on) now all fail the suite. It is still too blunt, see above.
 
 **The designer's own results for the reworked drawing follow.** They are right as far as they go.
 
@@ -97,7 +105,7 @@ What it is not: sums and weights with many levels. A hidden unit is an AND, and 
 | reading as solids | every feeler leans as the model says (672 looked at); 2,000 searched words end at the right row | solids |
 | the parts do not run into each other | 190 solids through 6 words, 1,402 positions: no unwanted contact | solids |
 | what holds each moving part | 72 parts at about 2,400 moments: each is stopped by the part the plan names; eleven planted faults are all noticed | solids |
-| a read at speed | no slip up to 1.5 turns of the right handle a second; the disc ends at most 0.20 of a row beside its place and the lock takes 0.57. Parts of the read then carry up to 24 N/mm², so 1.5 is a limit and not a pace | simulated from estimated stiffness |
+| a read at speed | the discs do not slip up to 1.5 turns of the right handle a second. **The lock, though, comes in too early for 1.5: the reviewer's limit is 1 turn a second** (finding A) | simulated from estimated stiffness |
 | assembly | every part comes off along its axle, one at a time; none can move more than 1.5 mm | solids |
 | right handle, 120 mm | 3 to 5 N at friction 0.3, 13 to 20 N at 0.6; about 10 N for a moment at speed | estimated |
 | left handle | about 1 N | estimated |
@@ -121,7 +129,8 @@ Each hidden unit costs about 22 mm of length, because the look-up drum carries t
 
 ## Open
 
-- **The second reading by the reviewer** of the reworked drawing. Until then nothing here should be printed as a whole.
+- **Findings A to D of the second reading,** and the test pieces. Until those are printed nothing here should be printed as a whole.
+- **Speed:** one turn of the right handle a second is the limit, so a word takes at least ten seconds of the right handle.
 - **Chance depends on the hand.** If a person's spins vary by 0.2 of a turn, one row can be 91 % too likely; at 0.5 of a turn 1.4 % (computed). About one spin in six stops on a ridge between two notches and needs a nudge.
 - **Two handles and a spin are not one crank.** Nothing stops a person from turning the left handle between words. One crank that does all three is a later step.
 - **Friction and the stiffness of printed arms are estimates.** The click now only keeps a disc in its row while the axle is locked; the keys carry the axle through a read. One disc, the sleeve, the keys with their comb and the rocker are the print that would settle it.
@@ -180,9 +189,15 @@ These are the files to build. An uneven spin makes their poems longer, never wro
 
 ## What to print first
 
-1. The coupon ([coupon.md](coupon.md)): it turns the assumed printer errors into measured ones.
-2. One memory disc, its sleeve and one lever: does the disc click round under the roller, and stay put when the axle turns.
-3. One feeler, the blade, the edge and one ring of the word drum: does the blade slide in its slots, and does a feeler fall back by its own weight.
+The reviewer's order ([drum-review3.md](drum-review3.md)). The plates for these sets are being exported; the coupon exists ([coupon.md](coupon.md)).
+
+| | print | passes if |
+| --- | --- | --- |
+| 1 | the coupon, one gib and one wedge | a fit of 0.15 mm a side slides |
+| 2 | a slice of the sleeve, one disc, four keys, the comb | with a finger on the comb the keys come out fully and go back, 200 times, dry and greased; the disc then turns less than 0.3 mm at its bore |
+| 3 | add the rocker and its barrel | the drag on the sleeve is 50 to 300 Nmm (a weight on a thread shows it); no key sticks |
+| 4 | one heart lever with its roller, and the lock | a disc turned by the roller stops in its notch at one turn a second, with a flywheel of 4.5 g m² on the sleeve. Without that weight the test says nothing |
+| 5 | two feelers, a ring, the knife edge, the blade | the blade slides in its slots and a feeler falls back by its own weight |
 
 ## What becomes of the earlier machines
 

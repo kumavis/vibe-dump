@@ -2,24 +2,25 @@
 // Labels: sliced (a slicer worked it out), simulated, computed, estimated.
 
 export const STATUS = {
-  head: 'Proposed, drawn whole, reworked after its second review. A second reading is under way: do not print yet.',
+  head: 'Proposed and drawn whole. It has passed an independent reading for slow turning; two small faults are being cured before test pieces. Do not print it whole yet.',
   lines: [
-    'Nothing here has been printed.',
-    'Two drawings of the whole machine passed their designer’s checks and then failed an independent review. The second has now been reworked against that review.',
-    'The logic, the pegs and the margins of the geometry held every time: 0 of about 60,000 words differ between the solids and the model.',
+    'Nothing here has been printed. Friction, stiffness and printer errors are assumed.',
+    'Two drawings failed an independent review. The second was reworked, and the same reviewer now finds nothing that stops it at up to one turn of the handle a second.',
+    'The logic and the pegs have held every time: 0 of about 60,000 words differ between the solids and the model.',
   ],
-  ask: 'What the review found, and what the rework does about it',
+  ask: 'What the reviewer still found',
   why: [
-    'The pawl of the search stopped the axle from turning back, which 9 words in 10 need to read a memory disc. A bank now holds the pawl clear while the left handle rests.',
-    'The axle was too heavy for the clicks that dragged it. Four keys now join the discs to the axle by shape while a disc is read, and the gear is lower: ten turns of the right handle a word instead of five. Simulated up to 1.5 turns a second without a slip.',
-    'Gears, code plates and staves carried no marks, and many fits had only 0.05 mm a side. Now every wrong position but one refuses to go together, and the fits are loose and then tightened by wedges and tongues.',
-    'The designer’s checks did not ask what moves each part. A new check pushes each of 72 moving parts at about 2,400 moments and names what stops it; the five faults the reviewer planted now all fail it.',
+    'The lock starts to close a little before a read has settled. At one turn a second that is fine; at 1.5 the wedge can meet the wrong notch and jam. Cure: close it 6 degrees later.',
+    'The comb pushes the new keys out only to about three quarters of their way. They still couple, on less face. Cure: ledges 1 mm longer.',
+    'The look-up drum can be put on in three wrong places, and some rings, plates, cams and levers can be swapped. Only marks tell.',
+    'The check of what holds each part can be fooled: it saw none of six new planted faults.',
+    'At twice the assumed printer errors 6 to 8 of 200 simulated machines write a wrong word; at 1 and 1.5 times, none of 300.',
   ],
-  next: 'The reviewer is reading the reworked drawing. Until that is done this is the designer’s word alone.',
+  next: 'These are being cured, and five sets of test pieces are being exported: fits, a disc with its keys, the brake, the lock with a flywheel, and feelers.',
 }
 /** said wherever the drawn machine or its numbers are shown */
-export const DRAWING = 'Second drawing, reworked; under review'
-export const PICTURE = 'This is the second drawing as reworked after its review. The picture shows every part where the plan wants it; whether each part is truly driven there is what the review asks.'
+export const DRAWING = 'Second drawing, reworked; two cures pending'
+export const PICTURE = 'This is the second drawing as reworked after its review. The picture shows every part where the plan wants it.'
 
 /** [what, value, label, note] */
 export const FACTS = [
@@ -49,9 +50,9 @@ export const FRAMES = {
 export const CHECKS = [
   ['The pegs say what the model says', '0 of about 20,000 words differ', 'solids, simulated'],
   ['Parts running into each other, through 6 words', 'no unwanted contact', 'solids'],
-  ['What holds each moving part', '72 parts pushed a little at about 2,400 moments of a word: each is stopped by the part the plan names. Eleven planted faults are caught', 'solids'],
-  ['200 machines with print errors, 30 words each', 'none writes a wrong word at the assumed errors or at 1.5 times them. At 2 times 5 to 7 do, by the reviewer’s stricter count (before the rework: 25 to 46)', 'simulated'],
-  ['A read at speed', 'no slip up to 1.5 turns of the right handle a second, at frictions of 0.15 to 0.6. Without the keys the disc slips 14 rows', 'simulated, from estimated stiffness'],
+  ['What holds each moving part', '72 parts pushed a little at about 2,400 moments of a word: each is stopped by the part the plan names. Eleven planted faults are caught, but none of six new ones of the reviewer', 'solids'],
+  ['200 machines with print errors, 30 words each', 'none writes a wrong word at the assumed errors or at 1.5 times them. At 2 times 6 to 8 do, by the reviewer’s stricter count over 1,000 machines (before the rework: 25 to 46)', 'simulated'],
+  ['A read at speed', 'the discs do not slip up to 1.5 turns of the right handle a second; without the keys they slip 14 rows. The lock comes in too early for 1.5, so the limit is 1 turn a second', 'simulated, from estimated stiffness'],
 ]
 
 export const OPEN = [
@@ -59,7 +60,8 @@ export const OPEN = [
   'Friction and the stiffness of printed arms are estimates. The returns that fall by their own weight have ten times the friction against them only if friction is 0.3; at 0.6 some have 5.5 times.',
   'Chance depends on the hand. A brake evens it out: the likeliest side of the drum comes 1.07 to 1.37 times as often as the mean (simulated). The discs are still out of balance.',
   'Nothing notices a forgotten spin, or a new poem begun without setting the discs back.',
-  'The look-up drum can be put on half a turn round; only marks show it.',
+  'One turn of the right handle a second is the limit, so a word takes at least ten seconds of it.',
+  'The keys print upright, 116 mm high on a small foot, and 82 parts must be set solid by hand.',
   'Two handles and a spin are not yet one crank.',
   'An uneven spin makes the tales longer, not wrong. With one side of the drum 1.4 times as likely as the mean, 95.5 % of the tales with refrains still keep their form; at 2.1 times 77 %, and 97 % of the small tales (simulated).',
 ]
