@@ -11,7 +11,7 @@ export const codeLift = (q, x) => 1.07 * Math.max(0, Math.min(q.bump, q.bump - (
 const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Math.PI
 
 export const PICK2 = { perG: 36, roller: 12, rollerPin: 2.6, heart: 7.6, disc: 4.6, rest: 23, code: 3, bump: 4.3, steep: 1.14, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 36, far: .6, reset: 4.5, over: 8.5, arm: 142 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 2.7, armUp: 1.35, armLong: 95, play0: .15, sheet: 5,
-  lockR: 80, gearR: 72, side: 55, pegW: 7, snug: 0, wheel: { teeth: 140, m: 1.5, wide: 16 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 6.1, line: .5, slack: .5, wary: .3, wideX: 8.3, plateLow: 14, tail: 37, bore: .1, journal: 3.5, sleeveDog: 47, axle: 18,
+  lockR: 80, gearR: 72, side: 61, pegW: 7, snug: 0, wheel: { teeth: 140, m: 1.5, wide: 16 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 6.1, line: .5, slack: .5, wary: .3, wideX: 8.3, plateLow: 14, tail: 37, bore: .1, journal: 3.5, sleeveDog: 47, axle: 18,
   hingeZ: -6, beat: [87, 63.1], pin: 12, ratR: 70, lugY: 87, idler: 40 } // beat: the shaft of the search, from the axle of the drum; pin: throw of its crank, which pulls the pawl; ratR: ratchet; lugY: where cams and lever lift the carriage
 
 /** sizes. R rows with words, H hidden units, discs of the model */
@@ -79,7 +79,7 @@ export function margins2(q) { const S = q.st, d = q.d, half = Math.PI / q.n, row
  *  spin: while it stands here the axle is free and nothing touches the discs: the drum is spun by hand. cliff: the carriage is let down on the row that the spin gave: the first test.
  *  shift: the look-up drum is slid to looked up (-1), before (0), newest (1) */
 export const PLAN2 = { A: [[8, 38, 46, 60], [212, 260, 266, 279]], B: [[140, 188, 194, 207], [280, 304, 312, 324]], ask: [48, 108, 115, 142], store: { own: [280, 304, 312, 338], after: [202, 211, 280, 304, 312, 324] },
-  R: { own: [[14, 38, 56, 66, 1], [250, 279, 300, 314, 2]], after: [[14, 38, 56, 66, 1], [195, 202, 212, 222, 2]] }, away: [212, 222, 256, 268, .06],
+  R: { own: [[14, 38, 48, 66, 1], [250, 279, 300, 314, 2]], after: [[14, 38, 56, 66, 1], [195, 202, 212, 222, 2]] }, away: [212, 222, 256, 268, .06],
   free: [[45, 53, 107, 115], [137, 145, 187, 195], [210, 218, 258, 266], [312, 320, 343, 351], [354.5, 359.5, 360, 368]], keys: [[2, 10, 38, 46], [268, 276, 304, 312]], brake: [[47, 55, 257, 265], [324, 332, 344, 351, .6]], climb: [1, 28], bail: [28, 43, 46, 92], bailReady: [292, 330], sink: [46, 53], lift: [[96, 131, 133, 146], [179, 204, 205, 218], [252, 277, 280, 293]],
   ready: [[1, 14], [236, 250]], shift: [[293, 333], [146, 172], [218, 241]], start: 11, spin: [333, 343], cliff: [351, 354] }
 /** how a roller goes in while the axle is read: fast at first, where it only comes near, and slow where the heart is about to stop the axle */
@@ -87,7 +87,7 @@ const LAW = (() => { const n = 400, c = [0]; for (let i = 0; i < n; i++) { const
 export const readLaw = x => { x = Math.max(0, Math.min(1, x)) * 400; const i = Math.min(399, Math.floor(x)); return LAW[i] + (LAW[i + 1] - LAW[i]) * (x - i) }
 const readHill = (p, [a, b, c, d]) => p < c ? readLaw((p - a) / (b - a)) : 1 - ease((p - c) / (d - c))
 const hill = (p, [a, b, c, d, h = 1]) => h * (ease((p - a) / (b - a)) - ease((p - c) / (d - c))), mix = (a, b, x) => a + (b - a) * x
-export const levels = { up: 1, park: 3 }
+export const levels = { up: 1, park: 2 }
 /** how far the programme shaft has the lock out of its notch, 0 to 1. At rest it is out: then the lock belongs to the search */
 export const freeAt = g => Math.max(hills(g, PLAN2.free), hills(g + 360, PLAN2.free))
 /** the keys that hold the discs to the axle by shape. 1: they stand in the discs, and disc and axle turn as one; 0: they are drawn in, and a disc can be turned on the axle that is locked. A little over 1: the comb is pressed on and rubs, so that the axle does not run ahead of its roller while it is read */
@@ -102,7 +102,7 @@ export function liftAt(q, g) { const P = PLAN2, l = levels, d = q.d, low = -d.df
  *  up: the carriage leaves the pegs. push (free numbers of the crank): the pawl pulls the drum one row on. in: the lock shuts and sets the axle right. down: the feelers are let down, not quite as deep as they may go. out: the lock opens. drop: the rest of the way, which opens the right handle */
 export const BEAT = { up: [.03, .33], bdc: .12, in: [.63, .71], down: [.7, .885], out: [.89, .95], drop: [.95, .995] }
 /** the pawl hangs on a pin of the left handle and hooks into the ratchet. Where its hook stands (angle round the drum, against the clock from the right) */
-export function hookAt(q, f) { const a0 = q.hook.a0 + TAU * (f - BEAT.bdc) * q.hook.dir, p = [q.beat[0] + q.pin * Math.cos(a0), q.beat[1] + q.pin * Math.sin(a0)], l = Math.hypot(...p), r = q.ratR - q.ratDeep; return { pin: p, at: Math.atan2(p[1], p[0]) - Math.acos((l * l + r * r - q.hook.L ** 2) / 2 / l / r) } }
+export function hookAt(q, f) { const a0 = q.hook.a0 + TAU * (f - BEAT.bdc) * q.hook.dir, p = [q.beat[0] + q.pin * Math.cos(a0), q.beat[1] + q.pin * Math.sin(a0)], l = Math.hypot(...p), reach = r => Math.atan2(p[1], p[0]) - Math.acos((l * l + r * r - q.hook.L ** 2) / 2 / l / r); return { pin: p, at: Math.max(reach(q.ratR - q.ratDeep), reach(q.ratR - .1)) } } // the hook touches the foot of the tooth or its tip, whichever comes first
 function hookOf(q) { const l = Math.hypot(...q.beat), r = q.ratR - q.ratDeep, L = Math.sqrt(l * l - r * r), at = Math.atan2(q.beat[1], q.beat[0]) - Math.acos(r / l), n = [r * Math.cos(at), r * Math.sin(at)]; q.hook = { L, dir: -1, a0: Math.atan2(n[1] - q.beat[1], n[0] - q.beat[0]) }; let lo = [9, 0], hi = [-9, 0]; for (let f = 0; f < 1; f += .002) { const a = hookAt(q, f).at; if (a < lo[0]) lo = [a, f]; if (a > hi[0]) hi = [a, f] } Object.assign(q.hook, { low: lo[0], high: hi[0], lowF: lo[1], highF: hi[1], idle: hi[0] - lo[0] - TAU / q.n }); return q.hook }
 export function beatAt(q, f) { const B = BEAT, u = ([a, b]) => ease((f - a) / (b - a)), low = -q.d.df - 1, wait = (q.d.at1 + q.d.at2) / 2 - 1; const h = hookAt(q, f).at - q.hook.low - q.hook.idle; return { push: f > .2 && f < q.hook.highF + .001 ? Math.max(0, Math.min(1, h / (TAU / q.n))) : f >= q.hook.highF ? 1 : 0, level: f < .5 ? mix(low, levels.up, u(B.up)) : mix(mix(levels.up, wait, u(B.down)), low, u(B.drop)), free: 1 - u(B.in) + u(B.out) } }
 /** t: turns of the handles since the beginning of the word, first the right one (g: angle of the programme shaft), then the left one (s: beats) */

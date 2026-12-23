@@ -52,7 +52,7 @@ export function carriage(T, q, L) { const d = q.d, b = BOT(d), zC = D.hingeZ(d),
   g.push(ex(T, [end], -d.end - .9, -.9, [hole, ...cut]), ex(T, [end], d.W + .9, d.W + d.end - .6, [hole, ...cut]), ex(T, [end], d.W + d.end - .7, d.W + d.end + .9, cut)) // on the right the pocket of the knife edge is closed
   for (const [y0, y1, h] of [[-42, -38, 5], [-20, -16, 5], [18, 22, 5], [37, 42, 4]]) g.push(T.box(-1, d.W + 1, y0, y1, b, b + h))
   g.push(ex(T, [B.circ(L.H1, 10, 48)], d.W + d.end + .8, L.right[0] - .15, [B.circ(L.H1, HR, 48)])) // reaches to the right sheet: sets the place of the carriage along its axle
-  const lug = z => [[36, b + (z ? z : 0)], [104, b + z], [104, b + 8 + z], [98, b + 22.5], [36, b + 22.5]], l = lugLanes(q); g.push(...l.cams.map(x => ex(T, [lug(0)], ...x)), ...l.lever.map(x => ex(T, [[[36, b], [42, b], [48, b + HIGH], [68, b + HIGH], [71, b + HIGH + 9], [98, b + 22.5], [36, b + 22.5]]], ...x)), ex(T, [[[36, b], [49, b], [49, b + 18.5], [TOOTH[0], b + 18.5], [TOOTH[0], b], [TOOTH[1], b], [TOOTH[1], b + 22.5], [36, b + 22.5]]], ...l.stop), ex(T, [[[30, b], [96, b], [96, b + 7], [87, b + 20], [30, b + 20]]], d.W + d.end + .8, L.gate[1] - .1))
+  const lug = z => [[36, b + (z ? z : 0)], [104, b + z], [104, b + 8 + z], [98, b + 22.5], [36, b + 22.5]], l = lugLanes(q); g.push(...l.cams.map(x => ex(T, [lug(0)], ...x)), ...l.lever.map(x => ex(T, [[[36, b], [42, b], [48, b + HIGH], [78, b + HIGH], [81, b + HIGH + 9], [98, b + 22.5], [36, b + 22.5]]], ...x)), ex(T, [[[36, b], [49, b], [49, b + 18.5], [TOOTH[0], b + 18.5], [TOOTH[0], b], [TOOTH[1], b], [TOOTH[1], b + 22.5], [36, b + 22.5]]], ...l.stop), ex(T, [[[30, b], [96, b], [96, b + 7], [87, b + 20], [30, b + 20]]], d.W + d.end + .8, L.gate[1] - .1))
   return T.sum(g).subtract(T.sum([ex(T, [slot], -9, d.W + .8)])) }
 /** the rod with the knife edge goes to the left sheet, which keeps it in */
 export const edge = (T, q, L) => ex(T, [[[0, 0], [2, -2], [2, -4.5], [-2, -4.5], [-2, -2]]], L.left[1] + .4, q.d.W + q.d.end - .9)
@@ -66,7 +66,7 @@ export const beatAngle = f => -TAU * f
 function flatCam(T, q, L) { const n = 288, cuts = []; for (let i = 0; i < n; i++) { const f = i / n, [a, b] = lugLine(q, L, Math.max(-q.d.df - 1, M.beatAt(q, f).level)), v = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...v), up = [-v[1] / l * 60, v[0] / l * 60], far = k => [a[0] + v[0] * k, a[1] + v[1] * k]; cuts.push(B.cs(T, turn([far(-1), far(2), B.add2(far(2), up), B.add2(far(-1), up)], -beatAngle(f)))) }
   return B.cs(T, B.circ([0, 0], 50, 200)).subtract(T.C.union(cuts)) }
 /** the finger that stands before the tooth of the lug when the carriage is deep. Its reach decides which height is deep */
-export const reachOf = (q, L) => { const y = TOOTH[0], at = u => { const [a, b] = lugLine(q, L, u), p = B.add2(D.onCarriage(q.d, u, y, BOT(q.d)), L.Bs, -1); return Math.hypot(...p) }; return at(q.d.at1 + .25) }
+export const reachOf = (q, L) => { const y = TOOTH[0], at = u => { const [a, b] = lugLine(q, L, u), p = B.add2(D.onCarriage(q.d, u, y, BOT(q.d)), L.Bs, -1); return Math.hypot(...p) }; return at(q.d.at1 + .19) }
 function finger(T, q, L) { const r = reachOf(q, L), p = B.add2(D.onCarriage(q.d, -q.d.df, TOOTH[0], BOT(q.d)), L.Bs, -1), a = Math.acos((p[0] - 1.2) / r); return [[5, -3], [r * Math.cos(a), Math.max(0, p[1] - 6)], [r * Math.cos(a), r * Math.sin(a)], [r * Math.cos(a + .14), r * Math.sin(a + .14)], [-7, 6]] }
 /** a cam from the way of a round nose: at(k) the nose seen from the axle of the cam at angle k of n */
 function noseCam(T, at, angle, r, n = 480) { return new T.C([Array.from({ length: n }, (_, k) => turn([at(k / n)], -angle(k / n))[0])]).offset(-r, 'Round', 2, 48) }
@@ -108,7 +108,7 @@ function crushed(T, q) { const rib = p => B.cs(T, p), h = 2.3; return B.cs(T, en
 export const endLine = (q, g = 0) => B.circ([0, 0], q.journal + g, 48).map(([y, z]) => [y, Math.min(z, 2.3 + g)])
 
 // ---------------------------------------------------------------- levers on the rod K: lift of the carriage, bar that resets the feelers, catch of the right handle
-export const LIFT = { y: 60, r: 4, nose: [31.2, -18], noseR: 8 }, BAIL = { r: 3.5, nose: [58, 4], noseR: 8 }, CATCH = { y: 95, r: 3, from: -8.7, disc: 52, bump: 58, arm: 57 }
+export const LIFT = { y: 60, r: 4, nose: [31.2, -18], noseR: 8 }, BAIL = { r: 3.5, nose: [58, 4], noseR: 8 }, CATCH = { y: 95, r: 3, disc: 52, bump: 58, arm: 57 }
 const bisect = (f, lo, hi) => { const s = Math.sign(f(lo)); for (let i = 0; i < 44; i++) { const m = (lo + hi) / 2; if (Math.sign(f(m)) === s) lo = m; else hi = m } return (lo + hi) / 2 }
 /** height of a point above the underside of the lug when the carriage stands at u */
 const overLug = (q, u, p) => { const d = q.d, a = D.onCarriage(d, u, 60, d.footZ), b = D.onCarriage(d, u, 110, d.footZ), l = hyp(a, b); return ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l }
@@ -120,8 +120,9 @@ const nubOf = (q, u, a) => D.nubAt(q.d, D.carriage(q.d, u), a, 1)
 export const bailAt = q => B.add2(nubOf(q, q.d.uu, -q.d.th - q.d.reset * rad), [0, BAIL.r + .05])
 export const bailUp = (q, L) => { const N = bailAt(q), z = nubOf(q, q.d.uf, q.d.stop)[1] + BAIL.r + 2.2; return bisect(a => B.spin2(N, L.K, a)[1] - z, 0, -1) }
 /** the catch of the right handle, drawn at rest with its tooth on the rim of its disc. The lug pushes it out when the carriage falls the last bit */
-const catchTip = (q, L) => [CATCH.y, bisect(z => overLug(q, CATCH.from, [CATCH.y, z]) + CATCH.r, -90, 40)]
-export const catchTurn = (q, L, u) => u >= CATCH.from ? 0 : bisect(a => overLug(q, u, B.spin2(catchTip(q, L), L.K, a)) + CATCH.r, 0, .5)
+const letsGo = q => q.d.at2 + 1.9 // the lug meets the catch here; 1.9 mm lower its tooth is out
+const catchTip = (q, L) => [CATCH.y, bisect(z => overLug(q, letsGo(q), [CATCH.y, z]) + CATCH.r, -90, 40)]
+export const catchTurn = (q, L, u) => u >= letsGo(q) ? 0 : bisect(a => overLug(q, u, B.spin2(catchTip(q, L), L.K, a)) + CATCH.r, 0, .5)
 /** where the tooth stands on its disc: there its pull goes through the rod */
 const toothAt = L => { const l = hyp(L.K, L.G), a = Math.atan2(L.G[1] - L.K[1], L.G[0] - L.K[0]) + Math.asin((CATCH.disc + 3) / l), t = Math.sqrt(l * l - (CATCH.disc + 3) ** 2); return { at: B.add2(L.K, B.ray(t, a)), along: a } }
 export function levers(T, q, L, add) { const K = L.K, d = q.d, bore = B.circ(K, HR, 48), l = lugLanes(q), about = f => o => ({ about: K, a: f(o) }), hub = (a, b, r = 10) => ex(T, [B.circ(K, r, 60)], a, b, [bore]), W = d.W, u = B.cs
@@ -220,7 +221,7 @@ function guardCam(T, q, L, G) { const v = B.add2(L.G, G.nose, -1), l = Math.hypo
   return new T.C([B.circ([0, 0], G.r + 4, 240)]).subtract(T.C.union(cuts).offset(.3, 'Miter', 2)).decompose().sort((a, b) => a.bounds().max[0] - b.bounds().max[0])[0] }
 
 // ---------------------------------------------------------------- bearing beside the lift cam, on two rods between the left and the right sheet
-export function bridge(T, q, L, add) { const x = L.bridge, R = L.R1, t = L.T1, G = L.G, post = L.slot[1] - 7, u = c => B.cs(T, belt(...c)); add('bearing beside the lift cam', T.sum([ex(T, T.C.union([[[R, 12], [G, 13]], [[t, 12], [G, 13]]].map(u)), ...x, [B.circ(R, HR, 48), B.circ(t, S.body + .15, 48), B.circ(G, B.S.progR + B.S.play, 60)]), ex(T, [B.circ(R, 11, 48)], x[1] - .1, post - .15, [B.circ(R, HR, 48)])])); add('tube beside that bearing', ex(T, [B.circ(R, 10, 48)], L.left[1] + .2, x[0] - .15, [B.circ(R, HR, 48)])) }
+export function bridge(T, q, L, add) { const x = L.bridge, R = L.R1, t = L.T1, G = L.G, post = L.slot[1] - 7, u = c => B.cs(T, belt(...c)); add('bearing beside the lift cam', T.sum([ex(T, T.C.union([[[R, 12], [G, 13]], [[t, 12], [G, 13]]].map(u)), ...x, [B.circ(R, HR, 48), B.circ(t, S.body + .15, 48), B.circ(G, B.S.progR + B.S.play, 60)]), ex(T, [B.circ(R, 11, 48)], x[1] - .1, post - .15, [B.circ(R, HR, 48)])])); add('tube beside that bearing', ex(T, [B.circ(R, 8.5, 48)], L.left[1] + .2, x[0] - .15, [B.circ(R, HR, 48)])) }
 
 // ---------------------------------------------------------------- right handle
 /** the groove on the wheel stands before the dot in the end sheet while the axle may be spun by hand */
