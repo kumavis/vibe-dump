@@ -1,0 +1,24 @@
+{
+  "name": "@vibe-dump/ip-afterlife",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test test/*.test.mjs"
+  },
+  "gallery": {
+    "title": "IP Afterlife",
+    "description": "Eighteen Sankey diagrams of where IP addresses went: SkyMall's to Starlink, a fraud ring's haul forfeited to the US Marshals, a Kyiv cable company's to Amazon, Iran's second-hand mobile network, a hosting pool now marked seized, and more from five registries' transfer logs.",
+    "tags": [
+      "tool",
+      "tutorial"
+    ],
+    "status": "done",
+    "models": [
+      "Fable 5.2"
+    ],
+    "thinking": "unknown"
+  }
+}

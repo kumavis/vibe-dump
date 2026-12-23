@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IP Afterlife</title>
+    <meta name="description" content="Where IP addresses go when their owners die, shrink or get caught. Nine Sankey diagrams from the public transfer logs." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 4h3v24H3zM26 3h3v10h-3zM26 18h3v11h-3z' fill='%23888'/%3E%3Cpath d='M6 5c11 0 9-1 20-1v8c-11 0-9 4-20 4z' fill='%23f47230'/%3E%3Cpath d='M6 17c11 0 9 2 20 2v9c-11 0-9-1-20-1z' fill='%23257de0'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>IP Afterlife</h1>
+      <p>When a company dies, its IP addresses don’t. Registries publish transfer logs, so you can follow many blocks from one holder to the next. Read every diagram left to right.</p>
+    </header>
+    <nav id="nav" aria-label="Diagrams"></nav>
+    <main id="main"></main>
+    <footer>
+      <p>Drawn from the transfer logs of ARIN, RIPE NCC, APNIC, LACNIC and AFRINIC as of <span id="asof"></span>, combined with Quin Gillespie’s <a href="https://github.com/trypsynth/ipstory">ipstory</a>. The idea and the first diagram come from <a href="https://quin.fyi/posts/skymall.html">What the hell happened to SkyMall’s IP addresses?</a></p>
+      <p>A transfer is not proof of a sale, and the logs give no prices or reasons. They start in 2009, so earlier moves are missing, and so is any company sale that left the registration alone. Spellings of the same company are merged by hand. People are shown as “A private individual”.</p>
+    </footer>
+    <div id="tip" role="status" hidden></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
