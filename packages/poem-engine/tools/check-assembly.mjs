@@ -8,7 +8,7 @@ import * as B1 from '../src/gen/drum-machine-parts.js'
 import * as B2 from '../src/gen/drum2-parts.js'
 import { stand } from './make-drum2.mjs'
 const second = process.argv[2] === 'stand', B = second ? B2 : B1; let bad = 0; const fail = s => { bad++; console.log(`  PROBLEM: ${s}`) }
-const px = +process.argv[3] || .4, { q, m, L, parts } = second ? await stand('drum14') : await whole(process.argv[2] || 'drum14'), mo = new B.Motion(q, L, m), o = mo.state(0)
+const px = +process.argv[3] || .4, { q, m, L, parts } = second ? await stand('drum-tales') : await whole(process.argv[2] || 'drum14'), mo = new B.Motion(q, L, m), o = second ? (() => { for (let j = 0; ; j++) { mo.begin(j); if (mo.T > q.T + 1) return mo.state(q.T + .5); mo.M.reset() } })() : mo.state(0) // second drawing: half a turn of the left handle, so that its finger stands clear of the levers
 /** least and greatest x of a solid over a grid in y, z */
 function depth(s) { const g = s.getMesh(), P = g.vertProperties, k = g.numProp, T = g.triVerts, b = s.boundingBox(), y0 = Math.floor(b.min[1] / px), z0 = Math.floor(b.min[2] / px), w = Math.ceil(b.max[1] / px) - y0 + 1, h = Math.ceil(b.max[2] / px) - z0 + 1, lo = new Float32Array(w * h).fill(1e9), hi = new Float32Array(w * h).fill(-1e9)
   for (let t = 0; t < T.length; t += 3) { const [a, c, e] = [0, 1, 2].map(i => { const v = T[t + i] * k; return [P[v], P[v + 1] / px - y0, P[v + 2] / px - z0] }), area = (c[1] - a[1]) * (e[2] - a[2]) - (c[2] - a[2]) * (e[1] - a[1]); if (Math.abs(area) < 1e-9) continue
@@ -21,12 +21,27 @@ function blocks(a, b, dir) { const y0 = Math.max(a.y0, b.y0), y1 = Math.min(a.y0
 const soft = /^search gear x clutch disc|^clutch disc x search gear|^ratchet x pawls$|^pawls x ratchet|^second sheet x pawls$|^pawls x second sheet/ // sprung arms on teeth and the pawls on their banks: turned to a gap they pass
 const way = [1, -1].map(d => D.map((a, i) => D.flatMap((b, k) => k !== i && !soft.test(`${parts[i].name} x ${parts[k].name}`) && blocks(a, b, d) ? [k] : []))), left = new Set(parts.keys()), name = i => parts[i].name
 for (const i of [...left]) if (/^floor/.test(name(i))) left.delete(i) // the floor is dropped away first
+const late = new Map() // wedges that are pulled once something else is off
 if (second) { const at = parts.map(p => B.placed(p, o)); for (const i of [...left]) if (/^wedge/.test(name(i))) { const a = parts[i].at(o)[0], b = parts[i].s.boundingBox(), cut = z => { const c = parts[i].s.slice(z); return c.area() }, way = cut(b.max[2] - 1) > cut(b.min[2] + 1) ? 1 : -1, dir = [0, -Math.sin(a) * way, Math.cos(a) * way]; // it leaves with its thick end first
-      let hit = new Set(); for (let k = 2; k <= 28; k += 2) { const s = at[i].translate(dir.map(v => v * k)); for (let j = 0; j < N; j++) if (j !== i && !/^wedge/.test(name(j)) && s.intersect(at[j]).volume() > .5) hit.add(name(j)) } if (hit.size) fail(`${name(i)} cannot be pulled out: ${[...hit].join(', ')}`); left.delete(i) } }
+      let hit = new Set(); for (let k = 2; k <= 28; k += 2) { const s = at[i].translate(dir.map(v => v * k)); for (let j = 0; j < N; j++) if (j !== i && !/^wedge/.test(name(j)) && s.intersect(at[j]).volume() > .5) hit.add(name(j)) } if (!hit.size) left.delete(i); else late.set(i, [...hit]) } }
+/** parts that go in or out across the axles. up: tried in the finished machine without its caps; alone: tried in its own unit. A unit moves as one afterwards */
+const UNIT = second ? parts.flatMap((p, i) => /^(feeler \d+|knife edge)$/.test(p.name) ? [i] : []) : [], home = parts.findIndex(p => p.name === 'carriage')
+if (second) { const at = parts.map(p => B.placed(p, o)), hits = (i, v, among) => among.filter(j => j !== i && at[i].translate(v).intersect(at[j]).volume() > .5).map(name), caps = parts.flatMap((p, j) => /^(cap|wedge)/.test(p.name) ? [j] : [])
+  const lift = (n, among, far, what) => { const i = parts.findIndex(p => p.name === n), bad = new Set(); for (let k = 1; k <= far; k += k < 12 ? 1 : 6) for (const h of hits(i, [0, 0, k], among)) bad.add(h); if (bad.size) fail(`${n} cannot be lifted out ${what}: ${[...bad].join(', ')}`); left.delete(i); return i }
+  const all = [...parts.keys()].filter(j => !caps.includes(j)); lift('cap, post', all, 60, 'of the machine'); lift('lever of the slide', all, 60, 'of the machine')
+  for (const i of UNIT) if (/^feeler/.test(name(i))) { lift(name(i), [home], 130, 'of the carriage') } else { for (let k = 2; k <= 260; k += 6) if (hits(i, [-k, 0, 0], [home]).length) { fail('the knife edge cannot be drawn out of the carriage'); break } left.delete(i) }
+  console.log(`across the axles: cap, post and lever of the slide go up out of the machine; ${UNIT.length - 1} feelers go up out of the carriage after the knife edge has gone out to the left`) }
+/** a unit is in the way as long as its carriage is */
+const alive = k => left.has(k) || UNIT.includes(k) && left.has(home)
+if (second) for (const d of [0, 1]) way[d][home] = [...new Set([home, ...UNIT].flatMap(i => way[d][i]))].filter(k => k !== home && !UNIT.includes(k))
 /** everything that has to leave with part i */
 const along = (i, d) => { const s = new Set([i]), todo = [i]; while (todo.length) for (const k of way[d][todo.pop()]) if (left.has(k) && !s.has(k)) { s.add(k); todo.push(k) } return s }
-for (let round = 1; left.size; round++) { const out = []; for (const i of left) { const d = [0, 1].filter(d => !way[d][i].some(k => left.has(k))); if (d.length) out.push([i, d]) }
+const TILT = .3; let turnedOut = false
+for (let round = 1; left.size; round++) { const out = []; for (const [i, h] of late) if (left.has(i) && !h.some(n => left.has(parts.findIndex(p => p.name === n)))) { left.delete(i); console.log(`round ${round}: ${name(i)} pulled, ${h.join(', ')} being off`) }
+  for (const i of left) { if (late.has(i)) continue; const d = [0, 1].filter(d => !way[d][i].some(alive)); if (d.length) out.push([i, d]) }
   if (out.length) { for (const [i] of out) left.delete(i); console.log(`round ${round}: ${out.map(([i, d]) => name(i) + (d.length > 1 ? '' : d[0] ? ' <' : ' >')).join(', ')}`); continue }
+  if (second && left.has(home) && !turnedOut) { turnedOut = true; const H = L.H1, up = (i, a) => { const s = B.placed(parts[i], o); return s.translate([0, -H[0], -H[1]]).rotate([a / (Math.PI / 180), 0, 0]).translate([0, ...H]) }, all = [home, ...UNIT], rest = [...left].filter(i => i !== home).map(i => [name(i), B.placed(parts[i], o)]), bad = new Set(); for (let a = .02; a <= TILT + .001; a += .02) for (const i of all) { const s = up(i, a); for (const [n, r] of rest) if (s.intersect(r).volume() > .5) bad.add(n) }
+    const D2 = all.map(i => depth(up(i, TILT))), free1 = [1, -1].map(dir => [...left].filter(k => k !== home && D2.some(a => blocks(a, D[k], dir)))); console.log(`round ${round}: carriage with its feelers turned up by ${(TILT * 180 / Math.PI).toFixed(0)} degrees on its hinge: touches ${[...bad].join(', ') || 'nothing'}; then to the right in the way: ${free1[0].map(name).join(', ') || 'nothing'}; to the left: ${free1[1].map(name).join(', ') || 'nothing'}`); if (!bad.size && free1.some(f => !f.length)) { left.delete(home); continue } }
   if (second) fail('nothing comes off alone')
   let best = null; for (const i of left) for (const d of [0, 1]) { const s = along(i, d); if (!best || s.size < best.s.size) best = { s, d } } // nothing leaves alone: the smallest group that can
   if (best.s.size === left.size) break; for (const i of best.s) left.delete(i); console.log(`round ${round}: TOGETHER ${best.d ? '<' : '>'} (${best.s.size}) ${[...best.s].map(name).join(', ')}`) }
