@@ -115,8 +115,8 @@ export function geneva(d, a) { const n = d.ins, half = 90 - 180 / n, s = Math.si
 
 // ------------------------------------------------------------------ solids. Every part is made where it stands at level 0; printed(part) lays it on the bed
 /** an outline in the plane of a feeler (y, z), pushed along x */
-const ex = (T, add, x0, x1, cut = []) => { let s = add instanceof Array ? T.C.union(add.map(p => new T.C([p]))) : add; if (cut.length) s = s.subtract(T.C.union(cut.map(p => new T.C([p])))); return s.extrude(x1 - x0).rotate([90, 0, 90]).translate([x0, 0, 0]) }
-const spin = (s, a, y, z) => s.translate([0, -y, -z]).rotate([a / rad, 0, 0]).translate([0, y, z]), pol = (r, a, y = 0, z = 0) => [y + r * Math.sin(a), z + r * Math.cos(a)] // a from the top, to the right
+export const ex = (T, add, x0, x1, cut = []) => { let s = add instanceof Array ? T.C.union(add.map(p => new T.C([p]))) : add; if (cut.length) s = s.subtract(T.C.union(cut.map(p => new T.C([p])))); return s.extrude(x1 - x0).rotate([90, 0, 90]).translate([x0, 0, 0]) }
+export const spin = (s, a, y, z) => s.translate([0, -y, -z]).rotate([a / rad, 0, 0]).translate([0, y, z]), pol = (r, a, y = 0, z = 0) => [y + r * Math.sin(a), z + r * Math.cos(a)] // a from the top, to the right
 export const X = (d, h) => (h + .5) * d.pitch
 const HINGE = 3, LUG = [46, 52], CHEEK = [13, 5]
 
@@ -131,7 +131,7 @@ export function feeler(T, d, h = 0) { const q = d.slotW / 2, c = Math.cos(d.th),
 /** the rod with the knife edge all feelers hang on */
 export const edge = (T, d) => ex(T, [[[0, 0], [2, -2], [2, -4.5], [-2, -4.5], [-2, -2]]], -6.9, d.W + 6.9)
 /** the blade that holds the bits */
-export const blade = (T, d) => { const b = d.blade / 2, z = d.zb, w = d.baseW / 2, l = z - d.bladeH; return ex(T, [[[-b + .2, z - b + .2], [-.2, z], [.2, z], [b - .2, z - b + .2], [b, z - b], [b, l], [w, l], [w, l - d.base], [-w, l - d.base], [-w, l], [-b, l], [-b, z - b]]], -CHEEK[0] - CHEEK[1], d.W + CHEEK[0] + CHEEK[1]) }
+export const blade = (T, d, x0 = -CHEEK[0] - CHEEK[1], x1 = d.W + CHEEK[0] + CHEEK[1]) => { const b = d.blade / 2, z = d.zb, w = d.baseW / 2, l = z - d.bladeH; return ex(T, [[[-b + .2, z - b + .2], [-.2, z], [.2, z], [b - .2, z - b + .2], [b, z - b], [b, l], [w, l], [w, l - d.base], [-w, l - d.base], [-w, l], [-b, l], [-b, z - b]]], x0, x1) }
 /** the carriage: walls between the feelers, an end plate each side with a foot, an arm to the hinge and a lug for the lifter */
 export function carriageBox(T, d) { const b = d.footZ, zC = d.uf / 2, plate = d.pitch - d.thick - 2 * d.play, top = 3, hole = [[0, .15], [2.15, -2], [2.15, -4.65], [-2.15, -4.65], [-2.15, -2]], slot = [[-.5, .5], ...hole.slice(1), [.5, .5]], g = []
   for (let h = 0; h <= d.H; h++) { const x = h * d.pitch, o = [[-42, b], [42, b], [42, -3], [15, top], [-42, top]]; if (h && h < d.H) g.push(ex(T, [o], x - plate / 2, x + plate / 2, [hole, [[-34, b + 7], [-20, b + 7], [-15, 0], [-34, 0]], [[34, b + 6], [20, b + 6], [16, -1], [34, -5]]])) }
@@ -139,7 +139,7 @@ export function carriageBox(T, d) { const b = d.footZ, zC = d.uf / 2, plate = d.
   for (const [x0, x1] of [[-d.end - .9, -.9], [d.W + .9, d.W + d.end + .9]]) g.push(ex(T, [end], x0, x1, [hole, T.circle(-d.arm, zC, HINGE + d.hingePlay / 2, 32), [[-d.arm + 12, b + 6], [-66, b + 6], [-78, zC], [-d.arm + 12, zC]]]))
   for (const [y0, y1, h] of [[-42, -38, 5], [-20, -16, 5], [18, 22, 5]]) g.push(T.box(-1, d.W + 1, y0, y1, b, b + h))
   return T.sum(g) }
-export const hinge = (T, d) => ex(T, [T.circle(-d.arm, d.uf / 2, HINGE, 32)], -CHEEK[0] - CHEEK[1], d.W + CHEEK[0] + CHEEK[1])
+export const hinge = (T, d, x0 = -CHEEK[0] - CHEEK[1], x1 = d.W + CHEEK[0] + CHEEK[1]) => ex(T, [T.circle(-d.arm, d.uf / 2, HINGE, 32)], x0, x1)
 
 /** a drum: hub with flat sides, segments that slide on along the axle and carry the pegs. n rows, k rows on a segment, R tips of the pegs, body R - tall */
 function drumOf(d, n, k, R, tall) { const sides = n / k, body = R - tall, half = Math.PI / sides, flat = (body - 1) * Math.cos(half) - 4.6; return { n, k, R, tall, body, sides, half, flat, neck: Math.min(5, 2 * (flat * Math.tan(half) - 2.2)) } } // neck: the segment keeps 2 mm beside its groove
@@ -152,7 +152,7 @@ function segment(T, d, q, pegs, j) { const a = q.half - .3 / q.body, n = 12, arc
   for (let r = 0; r < q.k; r++) for (const [da, x, wx, l, run = 0, deep = 0] of pegs(j * q.k + r)) { const an = (r - (q.k - 1) / 2) * 2 * Math.PI / q.n + da, up = q.R * Math.cos(Math.asin(l / 2 / q.R)); s.push(ex(T, [[[-l / 2 - run, q.body - .8], [l / 2, q.body - .8], [l / 2, up - .3], [l / 2 - .3, up], ...run ? [[-l / 2, up], [-l / 2 - run, up - deep]] : [[-l / 2 + .3, up], [-l / 2, up - .3]]].map(([y, z]) => [y * Math.cos(an) + z * Math.sin(an), z * Math.cos(an) - y * Math.sin(an)])], x - wx / 2, x + wx / 2)) }
   return T.sum(s) }
 const segAngle = (q, j) => 2 * Math.PI / q.n * (j * q.k + (q.k - 1) / 2)
-const about = (s, a) => s.rotate([-a / rad, 0, 0])
+export const about = (s, a) => s.rotate([-a / rad, 0, 0])
 /** the word drum stands with its row 0 under the feelers; rows follow to the right, the top moves left. All its parts are made around their own axle */
 export function wordSegment(T, d, pegs, j) { const q = wordDrum(d), e = -swing(d, -d.dr - d.lost) * d.Rp / d.Rw - d.slack / 2, yT = tipAt(d, true) + e, yF = tipAt(d, false) + e; return about(segment(T, d, q, r => pegs.words[r] ? d_(d, pegs.words[r].one, yT).concat(d_(d, pegs.words[r].zero, yF)) : [], j), segAngle(q, j)) }
 const d_ = (d, on, y) => on.flatMap((p, h) => p ? [[Math.asin(y / d.Rp), X(d, h), d.pegX, d.pegY, d.run, d.chamfer]] : [])
@@ -187,7 +187,7 @@ export function driver(T, d) { const g = genR(d), x = d.W + CHEEK[0] + CHEEK[1] 
 export function lifter(T, d) { const b = d.footZ, y0 = LUG[0] + .3, y1 = LUG[1] - .1, z = b - d.gate - 6; return T.sum([T.box(-d.end - .9 - 1.5, d.W + d.end + 2.4, y0 - 1, y1 + 1, z, z + 6), ...[-d.end - .9, d.W + .9].map(x => T.box(x, x + d.end, y0, y1, z + 5.9, b))]) }
 /** bar that pushes all feelers back to "yes", on two arms from a hinge of its own */
 export function bail(T, d) { const y = nubAt(d, carriage(d, d.uf), d.th + d.reset * rad, -1)[0], B = bailHinge(d), g = [T.box(-10.6, d.W + 10.6, y - 2.4, y + 2.4, 0, 5)]; for (const x of [-11, d.W + 8]) g.push(ex(T, [[[y - 2.4, 0], [y + 2.4, 0], [y + 2.4, 5], [y - 2.4, 9], [B[0] + 5, B[1] + 5], [B[0] - 5, B[1] + 5], [B[0] - 5, B[1] - 5], [B[0] + 5, B[1] - 5], [y - 12, 4]]], x, x + 3, [T.circle(B[0], B[1], 3.2, 32)])); return T.sum(g) }
-const bailHinge = d => [-100, 34], bailAngle = (d, z) => { const y = nubAt(d, carriage(d, d.uf), d.th + d.reset * rad, -1)[0], B = bailHinge(d), r = [y - B[0], -B[1]], R = Math.hypot(...r); return Math.asin((z - B[1]) / R) - Math.atan2(r[1], r[0]) }
+export const bailHinge = d => d.bailAt || [-100, 34], bailAngle = (d, z) => { const y = nubAt(d, carriage(d, d.uf), d.th + d.reset * rad, -1)[0], B = bailHinge(d), r = [y - B[0], -B[1]], R = Math.hypot(...r); return Math.asin((z - B[1]) / R) - Math.atan2(r[1], r[0]) }
 export const bailRod = (T, d) => ex(T, [T.circle(...bailHinge(d), 3, 32)], -CHEEK[0] - CHEEK[1], d.W + CHEEK[0] + CHEEK[1])
 /** side of the frame: every bearing in one flat plate, so that all distances that decide come from one print */
 export function cheek(T, d, right = false) { const x = right ? d.W + CHEEK[0] : -CHEEK[0] - CHEEK[1], B = bailHinge(d), zC = d.uf / 2, low = d.Zd - d.Rw - 6, w = d.baseW / 2 + .1, b = d.blade / 2 + .1, l = d.zb - d.bladeH, top = d.Zi + (right ? GEN.a + 16 : 16), bz = d.footZ - d.gate - 6
