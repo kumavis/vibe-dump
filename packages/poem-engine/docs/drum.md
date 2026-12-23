@@ -6,7 +6,7 @@ Question: can a machine of pegged drums write with a margin of 1.5 against print
 
 | | |
 | --- | --- |
-| **second drawing, the whole machine** (185 parts) | **drawn a second time after a review found that it would not have worked, and passes every check as solids.** 28 words, 28 places, 8 hidden units, 2 memory discs: the model `drum-tales-refrain-stop`. The tales and the rhymes with 7 hidden units and 1 disc run on the same frame |
+| **second drawing, the whole machine** (190 parts) | **drawn a second time after a review found that it would not have worked, and passes every check as solids.** 28 words, 28 places, 8 hidden units, 2 memory discs: the model `drum-tales-refrain-stop`. The tales and the rhymes with 7 hidden units and 1 disc run on the same frame |
 | first drawing, the whole machine (264 parts) | **fails. Do not print it.** The play on its square axles was in no sum; 191 of 200 machines write a wrong word at the assumed errors |
 
 After the second drawing come the reading station and the first drawing as they were; what is wrong in them is marked.
@@ -48,7 +48,7 @@ A word takes 10 turns of the right handle and on average 7.5 of the left one wit
 | route | result |
 | --- | --- |
 | longer read, lower gear | 10 instead of 5 turns a word. Alone it is not enough: at one turn a second the axle still slips up to 13.9 rows with the lighter click |
-| less inertia | the axle with both drums has 4.5 g m2. A quarter less, had I found it, changes the forces by a quarter and no more. Not followed |
+| less inertia | the axle with both drums has 4.5 g m2. That is measured on the solids. No lighter drum was drawn, so what this route could give was **not computed**; the keys make the question smaller |
 | **coupling by shape** (chosen, with the first) | four keys lie in slots of the sleeve. A comb pushes them along a slope into notches of all discs at once. A rocker and a grooved barrel on the programme shaft move the comb both ways. **10 parts and 13 mm of length.** No slip at 1.5 turns a second for friction .15 to .6 and for soft and stiff plastic; the disc ends at most .20 of a row beside its place, the lock takes .57 |
 
 While the keys are in, the rocker presses the comb a little too far, which brakes the axle so that it does not run ahead of its roller. The click now only keeps a disc in its row while its keys are drawn in and the axle is locked. It is therefore softer (59 to 151 Nmm at friction .6) and nothing hangs on its strength any more.
@@ -73,7 +73,7 @@ The old checks put every part where the plan has it and looked for collisions. T
 - Weakest returns by weight, in multiples of friction .6: memory levers 5.5, lock 6.0, guard 6.3, levers A and B 6.5, bar M 8.7, catch 9.5, reset bar 10.8, carriage 39. **That is the rule of ten at friction .3, not at .6.** If the lock does not open the axle stands still, which shows; it is shut by its cams.
 - **Faults it found in this drawing while I made it,** all cured: the lift lever slid off its lug in the last fifth of the lift; the guard fell the wrong way and stopped nothing; the pawl's plan was .4 mm beside the real contact; the ratchet had 3 degrees of play; nothing pushed bar R for a moment.
 - **Copies drawn wrong on purpose, all ten noticed:** the reviewer's dogs of the hub cut off, gear between without teeth, hook of the pawl cut off, look-up drum one tooth off (the fifth, the web of .25 mm, is in `speed`); and no rollers, no keys, no barrel, no weight on the catch, a ring without tongues, bar M without its second edge.
-- **Limits.** One word, single positions, one part at a time, no speed. Friction is guessed.
+- **Limits.** One word, single positions, one part at a time, no speed. The copy without keys is noticed only because a listed part is missing; what the keys do is tested by `speed`. Friction is guessed.
 
 ### What the parts of the second half do
 
@@ -200,11 +200,11 @@ What raised it: wider pegs and longer feelers, three heights 6.1 instead of 5.7 
 | each peg its own | half of the errors of edges, height of a peg |
 | new at every move | every play and every crumb; the rest is thrown once per machine |
 
-- **The count at 2 x fell in this round from 5, 7 and 12 to 0 or 1 of 200.** Part of that is the smaller play above. Part is only that the errors of the slide are now listed as eleven terms instead of three, which seldom all add up. So trust the step from 2 to 2.5 more than the 0.
-- What fails first is the latch that takes the wrong disc, not the search. Wrong words at a forbidden row: none at 2 x.
-- Machines drawn wrong must fail, and do: hub held by the square axle 197, bumps 1.8 mm lower 200, line of the search 2.7 mm higher 165, tips half as far apart 200. Hearts 3 times smaller: only 5. **This one is weak.** The controls for line and hearts were made coarser until they were seen (first 2.0 mm and 2.4 times).
+- **The count at 2 x in this older table had fallen from 5, 7 and 12 to 0 or 1 of 200.** Part of that is the smaller play above. Part is only that the errors of the slide are now listed as eleven terms instead of three, which seldom all add up. So trust the step from 2 to 2.5 more than the 0.
+- What fails first now, in the reviewer's throw at 2 x: stopping at a forbidden word, reading or writing a disc one row off, 7 machines in all. **Three of the 5 and two of the 7 write a forbidden word,** the kind of fault that should be the rarest. In our own throw it is a latch and a peg.
+- Machines drawn wrong must fail, and do: hub held by the square axle 36 (at errors x 1.5), bumps 1.8 mm lower 75, line of the search 2.7 mm higher 191, feelers pushed 3.5 mm less far 132, tips half as far apart 200. Hearts 3 times smaller: only 24. The controls for line and hearts were made coarser until they were seen (first 2.0 mm and 2.4 times).
 
-`check-drum2.mjs whole`: 7 runs of 5,000 words against a second reading of the model: 0 wrong.
+`check-drum2.mjs whole`: 6 runs of 5,000 words against a second reading of the model: 0 wrong.
 
 ### Solids
 
@@ -212,7 +212,7 @@ What raised it: wider pegs and longer feelers, three heights 6.1 instead of 5.7 
 | --- | --- |
 | `holds` | nothing stands where nothing holds it; ten spoiled copies noticed |
 | `pawl`, `guard`, `marks` | see above |
-| `turn 2 .05`: 185 parts through two words, 501 places | nothing touches that should not |
+| `turn 6 .05`: 190 parts through six words, 1,402 places | nothing touches that should not |
 | `solids`: is there a bump, a peg, a hollow where the model wants one? Is enough left of each part on the bed? | 0 missing, 0 too many. Spoiled copies are noticed |
 | `station`: 672 feelers at the look-up drum, 448 over the word drum; 2,000 words searched on the heights of the solids | every feeler leans as the model says, 0 words wrong. Copies without pegs, with the drum one row off, or with a short finger are noticed |
 | `lock`: does the axle turn while its lock is shut? 40 words | no, not with a wedge .7 degrees late either. 12 degrees late is noticed |
@@ -228,7 +228,20 @@ What raised it: wider pegs and longer feelers, three heights 6.1 instead of 5.7 
 - The control for a late lock is 12 degrees of the programme now, 4 before. Between lock and axle there is more time than there was.
 - An axle spun by hand was braked by 50 to 160 Nmm in the first version of `spin`. **Those were numbers of mine, not of the drawing.** Worked out from the sections of the solid rocker it was less than half. The brake was then made stronger, not the number.
 
-**Modes of `review2.mjs` on this drawing:** `read` and `weight` run as before. Four cannot see what was changed, because they carry numbers or parts of the old drawing: `pawl` looks at pawl and ratchet only and not at the bank, so it still prints .01 to .94; `speed` has the old programme and no keys; `strength` has the old web and shaft; `fit` calls every overlap "does not fit", so sprung noses and tongues find no place at all, not even the right one. `pawl`, `speed`, `holds` and `marks` of `check-drum2.mjs` ask the same questions of the parts as they are.
+**Modes of `review2.mjs` on this drawing** (unchanged files). Not all come out clean, and four cannot:
+
+| mode | result | what it carries from the old drawing |
+| --- | --- | --- |
+| `read` | clean: 0 of 62,800 words differ | the models without a full-stop row, so it still counts 87 % of poems that never stop. With the `-stop` models none do |
+| `sag` | clean: every room larger than its sum. With the lift cam as the old plan held it, it still sags .9 to 1.4 mm | two bearings; it does not know the new one beside the cam |
+| `light` | levers and bars 5 or more times friction .6; **latches still fall by 1.2 to 2 mN** | it weighs only. The bar that now presses the latches is outside its question |
+| `weight` | **1.26 to 1.45 times at a drag of 36 Nmm, 1.7 to 1.9 at 9** (2,400 spins, noise .11) | the drag is a number put in by hand; our `spin` takes the brake from the solids. It also counts sides of 3 rows where this counts single ones: ours is the kinder measure |
+| `pawl` | **still prints .01 to .94** | looks at pawl and ratchet only, not at the bank |
+| `speed` | **still slips above .12 to .38 turns a second** | old programme, no keys |
+| `strength` | **still up to 225 N/mm2 in a lever** | web of 1.3 mm on one side of the roller, load of the old click. Shaft: 18 N/mm2 solid |
+| `fit` | cams go on one way, staves 1 place of 7; **code plates and rings find no place at all** | calls every overlap "does not fit"; sprung noses and tongues press on purpose |
+
+`pawl`, `speed`, `holds`, `spin` and `marks` of `check-drum2.mjs` ask the same questions of the parts as they are.
 
 ### Forces
 
