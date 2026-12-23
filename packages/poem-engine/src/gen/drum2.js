@@ -8,7 +8,7 @@ import { GROUP, DrumMachine, startAt, polar, rho, angleAt, pressed, codeLift, ea
 export { DrumMachine, startAt, polar, rho, angleAt, pressed, codeLift, ease, hills }
 const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Math.PI
 
-export const PICK2 = { perG: 72, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.9, apart: 8.3, clear: 8.3, st0: { pegZ: 3, pressArm: 44 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 3.8, armLong: 95, play0: .15, sheet: 5,
+export const PICK2 = { perG: 72, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.9, apart: 8.3, clear: 8.3, st0: { pegZ: 3, pressArm: 44 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 4, armLong: 95, play0: .15, sheet: 5,
   lockR: 80, gearR: 72, side: 41, pegW: 7, snug: .05, wheel: { teeth: 60, m: 2.5, wide: 16 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 5.7, line: .55, slack: 0, wary: .8, wideX: 8, plateLow: 14, tail: 39, bore: .1, journal: 3.5, sleeveDog: 47, axle: 18,
   hingeZ: -6, beat: [87, 63.1], pin: 12, ratR: 70, lugY: 87, idler: 40 } // beat: the shaft of the search, from the axle of the drum; pin: throw of its crank, which pulls the pawl; ratR: ratchet; lugY: where cams and lever lift the carriage
 
@@ -75,15 +75,17 @@ export function margins2(q) { const S = q.st, d = q.d, half = Math.PI / q.n, row
  *  shift: the look-up drum is slid to looked up (-1), before (0), newest (1) */
 export const PLAN2 = { A: [[9, 43, 44, 57], [182, 216, 222, 236]], B: [[122, 158, 164, 178], [238, 274, 275, 289]], ask: [40, 88, 97, 112], store: { own: [272, 310, 311, 325], after: [186, 196, 272, 310, 311, 325] },
   R: { own: [[20, 34, 50, 56, 1], [256, 268, 294, 304, 2]], after: [[20, 34, 50, 56, 1], [178, 185, 200, 206, 2]] },
-  free: [[44, 52, 87, 96], [119, 127, 157, 166], [180, 188, 215, 224], [313, 325, 343, 351], [354.5, 359.5, 360, 368]], climb: [9, 27], bail: [28, 43, 46, 76], bailReady: [280, 330], sink: [46, 53], lift: [[90, 112, 113, 126], [155, 174, 175, 188], [215, 234, 237, 250]],
-  shift: [[22, 44], [126, 150], [188, 210]], spin: [325, 343], cliff: [351, 354] }
+  free: [[44, 52, 87, 96], [119, 127, 157, 166], [180, 188, 215, 224], [313, 325, 343, 351], [354.5, 359.5, 360, 368]], climb: [1, 28], bail: [28, 43, 46, 92], bailReady: [280, 330], sink: [46, 53], lift: [[76, 111, 113, 126], [149, 174, 175, 188], [209, 234, 237, 250]],
+  shift: [[256, 320], [126, 150], [188, 210]], spin: [325, 343], cliff: [351, 354] }
 const hill = (p, [a, b, c, d, h = 1]) => h * (ease((p - a) / (b - a)) - ease((p - c) / (d - c))), mix = (a, b, x) => a + (b - a) * x
 export const levels = { up: 1, park: 3 }
 /** how far the programme shaft has the lock out of its notch, 0 to 1. At rest it is out: then the lock belongs to the search */
 export const freeAt = g => Math.max(hills(g, PLAN2.free), hills(g + 360, PLAN2.free))
 /** height that the cam of the programme shaft gives the carriage */
-export function liftAt(q, g) { const P = PLAN2, l = levels, d = q.d, low = -d.df - 1; if (g < P.climb[1]) return mix(low, d.uu, ease((g - P.climb[0]) / (P.climb[1] - P.climb[0])))
-  if (g >= P.cliff[0]) return mix(l.park, low, Math.min(1, (g - P.cliff[0]) / (P.cliff[1] - P.cliff[0]))); if (g < P.lift[0][0]) return mix(d.uu, l.park, ease((g - P.sink[0]) / (P.sink[1] - P.sink[0]))); return P.lift.reduce((s, h) => Math.max(s, mix(l.park, d.uf, hill(g, h))), l.park) }
+/** for the lift: even speed with short soft ends, so that its cam is nowhere steeper than it must be */
+const even = x => { x = Math.max(0, Math.min(1, x)); const e = .15, v = 1 / (1 - e); return x < e ? v * x * x / 2 / e : x > 1 - e ? 1 - v * (1 - x) ** 2 / 2 / e : v * (x - e / 2) }, rise = (g, [a, b, c, d]) => g < c ? even((g - a) / (b - a)) : 1 - ease((g - c) / (d - c))
+export function liftAt(q, g) { const P = PLAN2, l = levels, d = q.d, low = -d.df - 1; if (g < P.climb[1]) return mix(low, d.uu, even((g - P.climb[0]) / (P.climb[1] - P.climb[0])))
+  if (g >= P.cliff[0]) return mix(l.park, low, Math.min(1, (g - P.cliff[0]) / (P.cliff[1] - P.cliff[0]))); if (g < P.lift[0][0]) return mix(d.uu, l.park, ease((g - P.sink[0]) / (P.sink[1] - P.sink[0]))); return P.lift.reduce((s, h) => Math.max(s, mix(l.park, d.uf, rise(g, h))), l.park) }
 /** One beat of the search is one turn of the left handle, f 0 to 1. At rest (0) the last test stands: carriage down, lock out. An allowed row lets the carriage so deep that its lug stands behind a wall of the cam: the handle cannot be turned on.
  *  up: the carriage leaves the pegs. push (free numbers of the crank): the pawl pulls the drum one row on. in: the lock shuts and sets the axle right. down: the feelers are let down, not quite as deep as they may go. out: the lock opens. drop: the rest of the way, which opens the right handle */
 export const BEAT = { up: [.03, .33], bdc: .12, in: [.63, .71], down: [.7, .885], out: [.89, .95], drop: [.95, .995] }
@@ -118,7 +120,7 @@ export function pose2(q, p, t, mark) { const { n } = q, w = TAU / n, { g, s } = 
   o.mark = { A: g > P.A[0][0] ? write(mark.A, o.A, P.A[0][1]) : mark.A, B: g > P.B[1][0] ? write(mark.B, o.B, P.B[1][1]) : mark.B, disc: mark.disc.map((m0, k) => { const h = kind === 'own' ? S.own : S.after.slice(2); return k && k === p.store && g > h[0] ? write(m0, o.mem[k], h[1]) : m0 }) }
   o.shift = shiftAt(g); o.bail = bailIn(g); return o }
 /** the look-up drum along its axle: -1 looked up, 0 before, 1 newest */
-export const shiftAt = g => { const P = PLAN2; return g < P.shift[0][0] ? 1 : -1 + 2 * (1 - ease((g - P.shift[0][0]) / (P.shift[0][1] - P.shift[0][0]))) + ease((g - P.shift[1][0]) / (P.shift[1][1] - P.shift[1][0])) + ease((g - P.shift[2][0]) / (P.shift[2][1] - P.shift[2][0])) }
+export const shiftAt = g => { const P = PLAN2.shift, k = ([a, b]) => ease((g - a) / (b - a)); return -1 + k(P[1]) + k(P[2]) - 2 * k(P[0]) }
 export const bailIn = g => hill(g, PLAN2.bail)
 
 /** which errors are walls (made once, by the printer) and which fall anew at every move */
