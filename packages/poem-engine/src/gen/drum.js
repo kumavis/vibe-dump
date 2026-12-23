@@ -15,7 +15,7 @@ export function drumStacks(d, P = PRINTER) { const r2 = 2 * P.rnd, wide = d.H * 
   const seat = [['segment on its hub, two walls', r2], ['height of a peg', P.layer]], foot = [['foot and rim', r2 + P.corner], ['a crumb under a foot', P.blob]], tip = [['tip of the feeler', P.rnd + P.corner], ['knife edge and its seat', r2], ['tip and pegs all fat or thin', 2 * P.sys]]
   const lean = [['blade in its slot: play', d.slotPlay * slot], ['its two walls, and both thin', (r2 + 2 * P.sys) * slot], ['blade not straight', P.straight * slot]], beside = [['knife edge beside its place', (P.rnd + P.corner) * (1 + slot)], ['hinge: play and walls', hinge * slot]]
   const k = d.rest ? (d.Rp || 45) / d.rest.lockR : 0, turn = [...d.rest ? [['lock wedge: lever play, walls, corners', (.1 + 2 * r2 + P.corner) * k], ['a crumb in the notch', P.blob * k], ['drum axle in its bearing, play', .15 + r2], ['bearing beside its place, seam', P.seam], ['ring on its hub, play', d.rest.snug + r2], ['hub on the flange with the notches, play', (d.rest.snug + r2) * (d.Rp || 45) / d.rest.dog]] : [['foot against the stop: two walls', r2], ['a crumb at the stop', P.blob]], ['segment beside its place', P.seat], ['edges of tip and peg', 2 * P.rnd + 2 * P.corner]]
-  const over = (d.tail - d.plateBottom) / (d.plateBottom + 3), aside = [['feeler between its walls: play', d.play], ['walls', r2 + 2 * P.sys], ['feeler leans between them', 2 * (d.play + r2) * over], ['carriage and drum along the axle: play', .4], ['their stops', 2 * r2], ['edges of tip and peg', 2 * P.rnd + 2 * P.corner], ...d.rest ? [['look-up drum slid along: thread and collar, play', .4]] : [], [`shrinkage over ${(wide / 2).toFixed(0)} mm`, wide / 2 * P.scale]]
+  const over = (d.tail - d.plateBottom) / (d.plateBottom + 3), aside = [['feeler between its walls: play', d.play], ['walls', r2 + 2 * P.sys], ['feeler leans between them', 2 * (d.play + r2) * over], ...d.rest ? [['carriage along its rod: play', .15], ['stops of the carriage', r2], ['staves and flange along their hub: play', .15], ['staves and flange along their hub: walls', r2], ['fork on the flange of the look-up drum: play', .1], ['fork on the flange: walls', r2], ['lever of the slide on its post, both arms as long: play', .16], ['lever of the slide on its post: walls', r2], ['peg in the groove of the barrel: play', .06], ['groove of the barrel: walls', r2], ['barrel along the programme shaft: play', .05]] : [['carriage and drum along the axle: play', .4], ['their stops', 2 * r2]], ['edges of tip and peg', 2 * P.rnd + 2 * P.corner], [`shrinkage over ${(wide / 2).toFixed(0)} mm`, wide / 2 * P.scale]]
   const lift = [['lifter: cam, bar, gate, lug', 4 * P.rnd + P.blob], ['lifter stands crooked', .2], ['hinge', hinge * .5]], blade = [['blade: height and seat', P.layer + r2], ['edge of the slot', P.rnd + P.corner]]
   const press = [['pegs of the input drum: seat and height', r2 + P.layer], ['drum in its bearing', .15 + r2], ['nub', P.rnd + P.corner], ['index of the drum: the peg stands askew', .1]]
   const back = [['blade beside the knife edge: hinge', hinge], ['blade not straight', P.straight], ['walls and edges', r2 + 2 * P.corner], ['blade and tooth fat', 2 * P.sys]]
@@ -31,11 +31,12 @@ export function stationFor({ rows = 12, ins = 14, H = 4, P = PRINTER, o = {} } =
     d.pegX = Math.max(d.thick, up(2 * (e('aside') + d.land) - d.thick)); d.pitch = up(Math.max(d.thick / 2 + d.pegX / 2 + e('aside'), d.thick + 2 * d.play + d.wall)); if (d.rest) { d.sub = d.pitch; d.pitch = up(3 * d.sub) }
     d.pegY = up(2 * (e('along') + d.land + (d.rest ? d.rest.wary : 0)) + d.slack - d.tip)                      // a peg covers the tip while the foot may fall
     d.lost = .3; d.chamfer = up(d.lost + e('hang')); d.run = d.chamfer / Math.tan(d.front * rad) // sloping front of a peg: it lifts tips that hang low beside a held one
-    d.s = up((d.tip + d.pegY) / 2 + d.slack / 2 + d.run + e('along')); d.th = Math.asin(d.s / 2 / d.tail); d.row = 2 * d.s // way of a tip; a row holds both places
+    d.s = up((d.tip + d.pegY) / 2 + d.slack / 2 + d.run + e('along')); d.th = Math.asin(d.s / 2 / d.tail); d.row = Math.max(2 * d.s, 2 * Math.PI * (d.least || 0) / d.rows) // way of a tip; a row holds both places
     d.Rp = up(d.rows * d.row / 2 / Math.PI); d.dr = up(e('clear')) // lost: a feeler rises this much on its edge before the carriage feels it
     d.ds = up(d.dr + d.lost + e('blocked')); d.df = up(d.rest ? d.dr + d.lost + 2 * d.rest.step : d.ds + d.land + e('caught')); d.peg2 = up(Math.max(d.df - d.dr + e('clear'), d.chamfer + 1.2))
     d.slotW = d.blade + 2 * d.slotPlay; const rr = d.rTip + d.toothH || 30; d.toothW = 2 * rr * Math.sin(d.th) - d.slotW; d.toothH = d.toothW / 2 / Math.tan(d.flank * rad)
-    d.uu = up(d.toothH + d.enter + e('unlock')); d.uc = up(d.uu + e('early')); d.half = d.pressArm * Math.sin(d.th); d.uf = up(d.uc + d.half + e('pushed') + M * total(S.back) * d.pressArm / (d.rTip || 30)) // unlocked; a peg touches; pushed over
+    d.uu = up(d.toothH + d.enter + e('unlock')); d.uc = up(d.uu + e('early') + (d.rest ? d.reset * rad * d.pressArm : 0)); // second drawing: the feelers are pushed back under the pegs, so their other nub stands higher than when it only leans
+     d.half = d.pressArm * Math.sin(d.th); d.uf = up(d.uc + d.half + e('pushed') + M * total(S.back) * d.pressArm / (d.rTip || 30)) // unlocked; a peg touches; pushed over
     d.bladeH = up(d.toothH + d.enter + d.df + .8); d.zb = up(d.uf + d.bladeH + d.base + d.web + .8) // top of the blade above the knife edge at level 0
     d.rTip = d.zb - d.enter - d.toothH; d.hb = d.zb; d.rRoot = d.zb + d.df + .8; d.peg1 = up(d.uf - d.uc + d.reset * rad * d.pressArm + e('pushed')); d.gate = up(d.uf + e('idle'))
     if (JSON.stringify([d.pitch, d.hb, d.s, d.uf, (d.rTip || 0).toFixed(3)]) === was) break }
@@ -57,7 +58,9 @@ export function margins(d) { const S = d.stacks, row = (name, room, stack) => ({
     row('gate in: block under the lug', d.end - d.land, S.gate), row('gate out: block beside the lug', d.gateStep - d.end, S.gate), row('gate out: the lifter does not reach the carriage', d.gate - lugAt(d, d.uf), S.idle) ] }
 
 /** one feeler, carriage and frame move like this. u: height of the knife edge above level 0 */
-export function carriage(d, u) { const zC = d.uf / 2, r = Math.hypot(d.arm, zC), a0 = Math.atan2(-zC, d.arm), a = Math.asin((u - zC) / r); return { zC, turn: a - a0, y: -d.arm + r * Math.cos(a), z: u } }
+/** height of the hinge. The edge moves on an arc round it: a little sideways, least where the hinge is as high as the edge. Second drawing: chosen by hinge() so that it is right down among the pegs, where the tips need it */
+export const hingeZ = d => d.hingeZ ?? d.uf / 2
+export function carriage(d, u) { const zC = hingeZ(d), r = Math.hypot(d.arm, zC), a0 = Math.atan2(-zC, d.arm), a = Math.asin((u - zC) / r); return { zC, turn: a - a0, y: -d.arm + r * Math.cos(a), z: u } }
 /** where a point of the carriage is when the knife edge stands at u */
 export const onCarriage = (d, u, y, z) => { const c = carriage(d, u), s = Math.sin(c.turn), k = Math.cos(c.turn), a = y + d.arm, b = z - c.zC; return [-d.arm + a * k - b * s, c.zC + a * s + b * k] }
 /** the lifter pushes from below at the inner edge of the lug, which rises more than the knife edge */
@@ -74,7 +77,7 @@ export function rim(d, u) { const n = d.row * d.Rw / d.Rp, t = Math.tan(d.ramp *
 export function leanAt(d, u) { const r = d.zb - u, t = r - d.rTip, h = d.blade / 2, f = Math.tan(d.flank * rad); if (t <= 0) return 0; const c = t < h ? t : Math.min((t - h) * f + h, d.toothW / 2 + h); return Math.asin(Math.min(1, (c + .1) / r)) }
 
 /** pegs: the matrices as rows of the two drums. order: which word stands on which row of the word drum; words may stand on several rows. It belongs to the model: field drumRows, else the list of words */
-export function pegRows(m, order = m.drumRows || m.vocab.map((_, v) => v)) { const inputs = m.W1.flatMap((w, i) => [1, 2].map(k => ({ input: i, when: k === 1 ? 1 : 0, pegs: w.map(x => x === k) }))), words = order.map(v => ({ word: v, one: m.W2.map(w => w[v] === 1), zero: m.W2.map(w => w[v] === 2) })); return { inputs, words } }
+export function pegRows(m, order = m.drumRows || m.vocab.map((_, v) => v)) { const inputs = m.W1.flatMap((w, i) => [1, 2].map(k => ({ input: i, when: k === 1 ? 1 : 0, pegs: w.map(x => x === k) }))), words = m.pegs ? m.pegs.map((p, r) => ({ word: m.drumRows[r], one: p.map(x => x === 1), zero: p.map(x => x === 2) })) : order.map(v => ({ word: v, one: m.W2.map(w => w[v] === 1), zero: m.W2.map(w => w[v] === 2) })); return { inputs, words } }
 
 /** What the crank does, in degrees of the crank. One word: clear all feelers, pass every row of the input drum, then turn the word drum once */
 export const STEP = { row: 90, look: 60, up0: 41, up1: 62, down0: 68, down1: 89 }
@@ -122,13 +125,17 @@ export const X = (d, h) => (h + .5) * d.pitch
 const HINGE = 3, LUG = [46, 52], CHEEK = [13, 5]
 
 /** the feeler: a flat cross. Same left and right, so it cannot be put in the wrong way */
+/** width of a feeler over its tip, second drawing: slimmer, because it falls down beside the pegs */
+export const SHANK = 2
 export function feeler(T, d, h = 0) { const q = d.slotW / 2, c = Math.cos(d.th), s = Math.sin(d.th), P = (r, a) => [r * s + a * c, r * c - a * s], both = f => [...f.map(p => p), ...[...f].reverse().map(([y, z]) => [-y, z])]
   const wall = r => r * Math.sin(d.stop - d.th) + d.baseW / 2 + .1, r1 = d.rTip, r2 = d.rTip + d.toothH
   const win = both([[0, r1], P(r2, -q), P(d.rRoot, -q), P(d.rRoot, q), P(r2 + d.enter, q), P(r1, wall(r1)), P(d.web, wall(d.web) + .3)]), tooth = [[0, r1], P(r2, -q), P(d.rRoot + 1, -q)]
-  const window = new T.C([win]), ring = window.offset(3, 'Miter', 2).add(new T.C([[...tooth, ...[...tooth].reverse().slice(0, 2).map(([y, z]) => [-y, z])]]))
-  const n = d.pressArm, w = d.pegZ / 2, half = [[0, 0], [-1.8, -.9], [-3.4, -1.75], [-3.4, -5], [0, -5]], hole = [...half.slice(1, 4), ...half.slice(1, 4).reverse().map(([y, z]) => [-y, z]), [0, 0]]
-  const body = [[-n - w, d.zn], [-n + w, d.zn], [-n + w + .4, -.6], [-9, .8], [-9, 8], [9, 8], [9, .8], [n - w - .4, -.6], [n - w, d.zn], [n + w, d.zn], [n + w, -4], [n - 4, -6], [9, -6], [6.4, -8.4], [d.tip / 2, -d.tail + 5], [d.tip / 2, -d.tail], [-d.tip / 2, -d.tail], [-d.tip / 2, -d.tail + 5], [-6.4, -8.4], [-9, -6], [-n + 4, -6], [-n - w, -4]]
-  return ex(T, new T.C([body]).add(ring).subtract(window).subtract(new T.C([hole])), X(d, h) - d.thick / 2, X(d, h) + d.thick / 2) }
+  if (d.sway) for (const i of win.keys()) if (win[i][0] > d.baseW / 2 && win[i][1] < r1 + 1) win[i] = [win[i][0] + d.sway, win[i][1]] // the edge swings to the left when the carriage is up, so the blade needs room on the right
+  const window = new T.C([win]), ring = window.offset(d.rest ? 2.2 : 3, 'Miter', 2).add(new T.C([[...tooth, ...[...tooth].reverse().slice(0, 2).map(([y, z]) => [-y, z])]]))
+  const slim = d.rest ? 3.2 : 6.4, n = d.pressArm, w = d.pegZ / 2, half = [[0, 0], [-1.8, -.9], [-3.4, -1.75], [-3.4, -5], [0, -5]], hole = [...half.slice(1, 4), ...half.slice(1, 4).reverse().map(([y, z]) => [-y, z]), [0, 0]]
+  const body = [[-n - w, d.zn], [-n + w, d.zn], [-n + w + .4, -.6], [-9, .8], [-9, 8], [9, 8], [9, .8], [n - w - .4, -.6], [n - w, d.zn], [n + w, d.zn], [n + w, -4], [n - 4, -6], [9, -6], [slim, -8.4], ...d.rest ? [[SHANK / 2, -d.tail + d.df + 1], [SHANK / 2, -d.tail + 2.5], [d.tip / 2, -d.tail + 1.8]] : [[d.tip / 2, -d.tail + 5]], [d.tip / 2, -d.tail], [-d.tip / 2, -d.tail], ...d.rest ? [[-d.tip / 2, -d.tail + 1.8], [-SHANK / 2, -d.tail + 2.5], [-SHANK / 2, -d.tail + d.df + 1]] : [[-d.tip / 2, -d.tail + 5]], [-slim, -8.4], [-9, -6], [-n + 4, -6], [-n - w, -4]]
+  const head = d.rest ? ring.intersect(new T.C([T.circle(0, 0, d.rRoot + 2.2, 120)])) : ring // second drawing: round on top, so that it clears the pegs of the look-up drum
+  return ex(T, new T.C([body]).add(head).subtract(window).subtract(new T.C([hole])), X(d, h) - d.thick / 2, X(d, h) + d.thick / 2) }
 /** the rod with the knife edge all feelers hang on */
 export const edge = (T, d) => ex(T, [[[0, 0], [2, -2], [2, -4.5], [-2, -4.5], [-2, -2]]], -6.9, d.W + 6.9)
 /** the blade that holds the bits */
@@ -149,7 +156,7 @@ export const wordDrum = d => drumOf(d, d.rows, share(d.rows), d.Rp, d.peg2), inp
 const rib = (f, w, g = 0) => [[-w / 2 - g, f - .5], [w / 2 + g, f - .5], [w / 2 + 1.4 + g, f + 2 + g], [-w / 2 - 1.4 - g, f + 2 + g]]
 /** segment j, standing on top (z up from the axle). pegs(row) gives [angle in the row, x, width in x, length along the rim] */
 export function segment(T, d, q, pegs, j) { const a = q.half - .3 / q.body, n = 12, arc = Array.from({ length: n + 1 }, (_, i) => pol(q.body, -a + 2 * a * i / n)), g = q.flat + .1, w = g * Math.tan(q.half) - .3
-  const s = [ex(T, [[...arc, [w, g], [-w, g]]], .3, d.W - .3, [rib(q.flat, q.neck, .1)])]
+  const s = [ex(T, [[...arc, [w, g], [-w, g]]], ...d.rest ? [-.1, d.W + .1] : [.3, d.W - .3], [rib(q.flat, q.neck, .1)])]
   for (let r = 0; r < q.k; r++) for (const [da, x, wx, l, run = 0, deep = 0] of pegs(j * q.k + r)) { const an = (r - (q.k - 1) / 2) * 2 * Math.PI / q.n + da, up = q.R * Math.cos(Math.asin(l / 2 / q.R)); s.push(ex(T, [[[-l / 2 - run, q.body - .8], [l / 2, q.body - .8], [l / 2, up - .3], [l / 2 - .3, up], ...run ? [[-l / 2, up], [-l / 2 - run, up - deep]] : [[-l / 2 + .3, up], [-l / 2, up - .3]]].map(([y, z]) => [y * Math.cos(an) + z * Math.sin(an), z * Math.cos(an) - y * Math.sin(an)])], x - wx / 2, x + wx / 2)) }
   const own = new T.C([[...arc.map(([y, z]) => [y * 1.1, z * 1.1]), [0, 0]]]), beside = new T.C([T.circle(0, 0, q.body + .15, 120)]).subtract(own) // a peg may reach over the next segment but not into it
   return s[0].add(T.sum(s.slice(1)).subtract(ex(T, beside, -1, d.W + 1))) }
