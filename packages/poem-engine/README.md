@@ -14,6 +14,7 @@ An audit found that none of the machines below meets the whole goal: the ones th
 | --- | --- |
 | [docs/proposal.md](docs/proposal.md) | the one machine, what is checked and what is open |
 | [docs/drum.md](docs/drum.md) | the drum machine: reading station, the whole machine, every check and what is not checked |
+| [docs/drum-review.md](docs/drum-review.md) | an independent review of the drum machine: what would stop it working as drawn |
 | [docs/margins.md](docs/margins.md), [docs/size.md](docs/size.md) | the printer error budget, a bar cell with margin, and what it costs in size |
 | [docs/coupon.md](docs/coupon.md) | a 15-minute print that measures what the budget assumes |
 | [docs/pick.md](docs/pick.md) | picking one of several offered words |
