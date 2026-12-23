@@ -1,5 +1,5 @@
 // Checks of the drum station (src/gen/drum.js, docs/drum.md).   node tools/check-drum.mjs [logic] [margins] [motion] [friction] [shapes [degrees per step]]     nothing named: all
-//   node tools/check-drum.mjs whole | copy | sloppy | turn | start | forces | sizes     the whole machine, see tools/check-drum-machine.mjs
+//   node tools/check-drum.mjs whole | copy | sloppy | turn | start | forces | joints | sizes     the whole machine, see tools/check-drum-machine.mjs
 //   node tools/check-drum.mjs stl <folder>     the parts of the drawn station, each lying as it is printed
 import fs from 'node:fs'
 import Module from 'manifold-3d'
@@ -9,7 +9,7 @@ import { LockPoet, rngOf } from '../src/poet.js'
 import { stl } from './export-cell2.mjs'
 const args = process.argv.slice(2), folder = args[0] === 'stl' ? args.splice(1, 1)[0] || '.' : null, num = +args.find(a => +a) || 3, asked = args.filter(a => !+a), want = k => !asked.length || asked.includes(k), model = n => JSON.parse(fs.readFileSync(new URL(`../src/models/${n}.json`, import.meta.url))), rad = Math.PI / 180
 let bad = 0; const fail = s => { bad++; if (bad < 40) console.log('FAIL', s) }, tiny = model('tiny-locks'), three = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3], d = D.stationFor()
-if (['whole', 'copy', 'sloppy', 'turn', 'start', 'forces', 'sizes'].includes(args[0])) { const { run } = await import('./check-drum-machine.mjs'); await run(args[0], args.slice(1), fail); console.log(bad ? `${bad} PROBLEMS` : 'All checks passed'); process.exit(bad ? 1 : 0) }
+if (['whole', 'copy', 'sloppy', 'turn', 'start', 'forces', 'joints', 'sizes'].includes(args[0])) { const { run } = await import('./check-drum-machine.mjs'); await run(args[0], args.slice(1), fail); console.log(bad ? `${bad} PROBLEMS` : 'All checks passed'); process.exit(bad ? 1 : 0) }
 const truth = (m, words) => { const p = new LockPoet(m), s = p.step([m.vocab.length], { rng: () => 0 }); const x = words.flatMap(w => m.E[w]); p.bits = () => ({ x }); const q = p.step([m.vocab.length], { rng: () => 0 }); return { x, y: q.y, tie: q.tie } } // the poet's own step, with the three words put in by hand
 
 if (want('logic')) { const run = (name, m, d, order, list) => { const sim = new D.DrumSim(d, m, { order }); let b0 = bad; for (const ws of list) { const t = truth(m, ws); sim.input(t.x).turn(D.STEP.row * (m.W1.length * 2 + 1) + 1); if (sim.bits + '' !== t.y + '') fail(`${name} ${ws}: hidden ${sim.bits}, expected ${t.y}`); sim.turn(sim.cycle - sim.at - .5); const got = [...new Set(sim.offered.map(r => order[r]))].sort((a, b) => a - b); if (got + '' !== t.tie + '') fail(`${name} ${ws}: offers ${got}, expected ${t.tie}`); if (sim.bits + '' !== t.y + '') fail(`${name} ${ws}: bits changed while the words were tried`); sim.turn(.5) } console.log(`logic, ${name}: ${list.length} situations, ${bad - b0} wrong`) }

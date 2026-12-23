@@ -1,0 +1,26 @@
+// Plates of the word axle with its memory, second drawing (docs/drum.md).   node tools/make-drum2.mjs <folder> [model, else drum14]
+import fs from 'node:fs'
+import Module from 'manifold-3d'
+import * as M from '../src/gen/drum2.js'
+import * as B from '../src/gen/drum2-parts.js'
+import { toolkit } from '../src/gen/parts.js'
+import { stl } from './export-cell2.mjs'
+import { hanging, load } from './make-drum.mjs'
+export { load }
+const BED = 256, GAP = 7
+export const machineOf = m => M.machineFor({ R: m.drumRows.length, H: m.H, discs: m.look.discs, kind: m.look.kind })
+export async function stand(model = 'drum14', o) { const K = await Module(); K.setup(); const T = toolkit(K), m = typeof model === 'string' ? load(model) : model, q = M.machineFor({ R: m.drumRows.length, H: m.H, discs: m.look.discs, kind: m.look.kind, o }); return { K, T, m, q, ...B.machine(T, q, m) } }
+/** how a part lies on the bed: the side with the least in the air, then turned until it fits. Sides that may never be used: standing bars, which would bend across their layers */
+export function lay(name, s) { const drop = q => { const b = q.boundingBox(); return q.translate(b.min.map(x => -x)) }, long = /^(axle|bar |programme shaft|lever axle|tie |pin |stub)/.test(name) && !/ arm$/.test(name), sides = [[0, -90, 0], [0, 90, 0], [90, 0, 0], [-90, 0, 0], [0, 0, 0], [180, 0, 0]].slice(long ? 2 : 0, long ? 6 : /^wedge/.test(name) ? 6 : 2)
+  const best = sides.map(a => { const q = drop(s.rotate(a)); return { s: q, ...hanging(q) } }).sort((a, b) => a.wide - b.wide || b.base - a.base)[0]; let r = null; for (let a = 0; a < 180; a += 3) { const q = drop(best.s.rotate([0, 0, a])), [w, l] = q.boundingBox().max; if (!r || Math.max(w, l, BED) * 1e6 + w * l < Math.max(r.w, r.l, BED) * 1e6 + r.w * r.l - 1) r = { s: q, w, l } }
+  return { ...best, ...r, h: r.s.boundingBox().max[2] } }
+/** tall for what it stands on, or nearly nothing on the bed */
+const brim = p => p.base < 60 || p.h > 4 * Math.sqrt(p.base) || p.base < p.l * 12 && p.l > 60
+if (process.argv[1].endsWith('make-drum2.mjs')) { const folder = process.argv[2]; if (!folder) throw new Error('node tools/make-drum2.mjs <folder> [model]'); fs.mkdirSync(folder, { recursive: true }); const { T, q, m, L, parts } = await stand(process.argv[3]), all = []
+  { const mo = new B.Motion(q, L, m), o = mo.state(0), s = T.sum(parts.map(p => B.placed(p, o))), b = s.boundingBox(); fs.writeFileSync(`${folder}/assembled.stl`, stl(s)); console.log(`as it stands: ${b.max.map((v, i) => (v - b.min[i]).toFixed(0)).join(' x ')} mm (along the axles, deep, high)`) }
+  for (const p of parts) { const r = lay(p.name, p.roll ? p.s.rotate([p.roll, 0, 0]) : p.s); all.push({ name: p.name, ...r, g: p.s.volume() * 1.24e-3 }) }
+  for (const p of all) if (p.w > p.l) { p.s = p.s.rotate([0, 0, 90]).translate([p.l, 0, 0]);[p.w, p.l] = [p.l, p.w] }
+  all.sort((a, b) => b.l - a.l); const plates = [], put = p => { for (const pl of plates) { for (const c of pl.cols) if (c.w >= p.w && c.y + p.l <= BED) { p.x = c.x; p.y = c.y; c.y += p.l + GAP; pl.list.push(p); return } if (pl.x + p.w <= BED) { pl.cols.push({ x: pl.x, w: p.w, y: p.l + GAP }); p.x = pl.x; p.y = 0; pl.x += p.w + GAP; pl.list.push(p); return } } plates.push({ x: 0, cols: [], list: [] }); put(p) }
+  for (const p of all) { if (p.l > BED + .01) { console.log(`TOO LARGE for the bed: ${p.name} ${p.w.toFixed(0)} x ${p.l.toFixed(0)}`); continue } put(p) }
+  const text = []; plates.forEach((pl, i) => { const s = T.sum(pl.list.map(p => p.s.translate([p.x, p.y, 0]))); fs.writeFileSync(`${folder}/plate-${String(i + 1).padStart(2, '0')}.stl`, stl(s)); text.push(`plate ${i + 1}`); for (const p of pl.list) text.push(`  ${p.name.padEnd(32)} ${p.w.toFixed(0)} x ${p.l.toFixed(0)} x ${p.h.toFixed(0)} mm, ${p.g.toFixed(1)} g if solid, stands on ${(p.base / 100).toFixed(1)} cm2, hanging ${p.wide}${brim(p) ? ', BRIM' : ''}`) })
+  fs.writeFileSync(`${folder}/parts.txt`, text.join('\n') + '\n'); console.log(`give a brim to: ${all.filter(brim).map(p => p.name).join(', ')}`); const few = all.filter(p => p.base < 20); if (few.length) console.log(`little on the bed: ${few.map(p => `${p.name} ${p.base.toFixed(0)} mm2`).join(', ')}`); console.log(`${all.length} parts on ${plates.length} plates, ${all.reduce((s, p) => s + p.g, 0).toFixed(0)} g if printed solid. Wider than 1 mm in the air: ${all.filter(p => p.wide > 1).map(p => `${p.name} ${p.wide}`).join(', ') || 'none'}`) }
