@@ -10,11 +10,11 @@ const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Ma
 export const GROUP = n => [5, 4, 3, 2, 1].find(k => n % k === 0 && (k - 1) * 180 / n <= 21)
 
 /** chosen sizes. starts: places of the chance wheel; perTurn: rows that pass in one turn of the crank; setTurns: turns of the crank for all but the search */
-export const MPICK = { starts: 11, perTurn: 4.4, setTurns: 6.25, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.6, apart: 6.1, hang: 76, codeR: 74, sleeve: 20, groove: 1, park: 2, clear: 6, camPin: 3, gearR: 24, flank: 35, valley: 26, vee: 5, muHeart: .6, eOut: 40, cc: 5, gapL: 26, gapR: 17, armT: 3.3, armLong: 95, play0: .15, sheet: 5, tight: .1, bailOut: 3.5 }
+export const MPICK = { starts: 11, perTurn: 4.4, setTurns: 6.25, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.7, apart: 7.9, hang: 53, codeR: 74, sleeve: 20, groove: 1, park: 2, clear: 7.9, camPin: 3, gearR: 24, flank: 35, valley: 26, vee: 5, muHeart: .6, eOut: 40, cc: 5, gapL: 26, gapR: 17, armT: 3.3, armLong: 95, play0: .15, sheet: 5, tight: .1, bailOut: 3.5 }
 /** what the crank does, in degrees of the programme shaft (one turn a word). The shaft makes this turn in setTurns turns of the crank and then waits while the word drum searches.
  *  Four numbers: starts to go in, is in, starts to go out, is out. M: the bar that pushes the memory levers; R: the bar that holds them off the code (0), at the bumps for "asks" (1) or for "stores" (2) */
-const RAW = { A: [[7, 35, 36, 48], [210, 250, 258, 271]], B: [[130, 170, 178, 191], [260, 290, 291, 303]], ask: [40, 88, 96, 109], store: { own: [264, 306, 307, 320], after: [184, 194, 262, 298, 307, 320] },
-  R: { own: [[24, 38, 58, 64, 1], [253, 264, 285, 291, 2]], after: [[24, 38, 58, 64, 1], [177, 183, 197, 203, 2]] },
+const RAW = { A: [[7, 35, 36, 48], [210, 250, 258, 271]], B: [[130, 170, 178, 191], [260, 290, 291, 303]], ask: [40, 88, 95, 112], store: { own: [264, 305, 306, 323], after: [184, 194, 262, 298, 307, 320] },
+  R: { own: [[24, 38, 58, 64, 1], [251, 263, 288, 297, 2]], after: [[24, 38, 58, 64, 1], [177, 183, 197, 203, 2]] },
   free: [[47, 57, 86, 97], [127, 136, 168, 178], [207, 216, 248, 258], [319, 329, 374, 375]], lift: [[0, 28, 31, 49], [86, 118, 121, 137], [170, 198, 201, 217], [251, 279, 282, 298]],
   turret: [[49, 95.75], [133.5, 180.25], [214.5, 261.25], [296, 342.75]], arm: [150, 220], kick: [329, 366], drop: [366, 374] }
 const scaled = (x, first = true) => typeof x === 'number' ? x * 360 / 374 : Array.isArray(x) ? x.map((v, i) => i === 4 && x.length === 5 ? v : scaled(v)) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, scaled(v)]))
@@ -25,7 +25,7 @@ export const hills = (p, list) => list.reduce((s, q) => s + hill(p, q), 0)
 
 /** all sizes. R rows with words, H hidden units, discs of the model (one more is never written and stands for "asks for nothing") */
 export function machineFor(a = {}) { const o = { ...a.o }; for (let k = 0; k < 80; k++) { const q = sized({ ...a, o }), bad = copyMargins(q).filter(r => r.ratio < 1.5).map(r => r.name); if (!bad.length) return q // larger hearts and larger first-layer drums until every margin is met
-    let done = false; if (bad.some(x => /^(write|read|heart)/.test(x))) { o.valley = q.valley + 1; done = true } if (bad.some(x => /^press: the wedge/.test(x))) { o.minR1 = q.R1 + 1; done = true } if (bad.some(x => /^ask/.test(x))) { o.codeR = q.codeR + 2; done = true } if (!done) return q } }
+    let done = false; if (bad.some(x => /^(write|read|heart)/.test(x))) { o.valley = q.valley + 1; done = true } if (bad.some(x => /^press: the wedge/.test(x))) { o.minR1 = q.R1 + 1; done = true } if (bad.some(x => /next row$/.test(x) && /^ask/.test(x))) { o.codeR = q.codeR + 2; done = true } if (!done) return q } }
 function sized({ R = 27, H = 10, discs = 6, kind = 'own', P = PRINTER, o = {} } = {}) { const q = { ...MPICK, ...o, R, H, discs, kind, P }
   q.n = o.n || [...Array(9).keys()].map(k => R + 1 + k).find(n => GROUP(n) > 1 && n / GROUP(n) >= 5); q.step = 360 / q.n
   // the roller path on the heart, seen by its centre: a steep hollow, then a curve that leaves the same moment per force everywhere at friction muHeart
@@ -63,6 +63,9 @@ export function angleAt(q, r, side) { if (r <= q.rho0) return 0; let a = 0, b = 
 /** angle of a hollow after a roller at lever angle t was pressed on it. a: before */
 export function pressed(q, a, t) { const p = polar(q, t); if (p.r >= q.rho1) return a; let x = a - p.a; x -= 2 * Math.PI * Math.floor((x + flank(q, -1)) / 2 / Math.PI); const s = x > 0 ? 1 : -1, m = angleAt(q, p.r, s); return Math.abs(x) > m ? a - s * (Math.abs(x) - m) : a }
 
+/** how far the hook of a latch is lifted when its tail stands x beside the middle of a bump (bar: 2 above the hook at rest) */
+export const codeLift = (q, x) => 1.07 * Math.max(0, Math.min(q.bump, q.bump - (Math.abs(x) - 1.6) / 1.28))
+
 /** margins of every place where a word could be taken for its neighbour */
 export function copyMargins(q) { const S = q.st, d = q.d, half = Math.PI / q.n, row = (name, room, stack) => ({ name, room, stack, need: total(stack), ratio: room / total(stack) }), deg = (list, r) => list.map(([k, v]) => [k, v / r]), mm = r => ([k, v]) => [k, v * r]
   const heart = deg(S.heart, q.valley), lockR = d.Rw, tipOff = half * q.heartR, reach = q.mue * (q.roller + 1), x = 0
@@ -71,8 +74,8 @@ export function copyMargins(q) { const S = q.st, d = q.d, half = Math.PI / q.n, 
     row('heart: with the hollow opposite, the roller still finds a side', tipOff - reach, S.heart.map(([k, v]) => [k, v])),
     row('press: the wedge finds the right notch of a first-layer drum', half * q.starR, [...S.link.map(([k, v]) => [k, v * q.starR / q.eOut]), ...S.linkIn.map(([k, v]) => [k, v * q.starR / q.eIn]), ...S.lock.map(([k, v]) => [k, v * q.starR / lockR]), ...S.turn]),
     row('press: the next row of a first-layer drum misses the nubs', (q.R1 - (d.uf - d.uc)) * Math.sin(TAU / q.n) - d.pegZ, S.nub), row('press: the right row meets the nubs', d.pegZ - d.land, S.nub),
-    row('ask, store: a bump brings the latch in front of the bar', q.bump * 1.07 - 2, S.code), row('ask, store: without a bump the bar passes', 2, S.code), // latch.top and the bar, drum-machine-parts.js
-    row('ask, store: a bump lies under its tail', 1.6 + .9, S.side), row('ask and store do not take each other\'s bumps', q.apart - 5.61 - .6 + 1.28 * 1.6, S.side), row('ask, store: nor those of the next row', TAU * q.codeR / q.n - q.clear - 5.61 - .6 + 1.28 * 1.6 - q.apart, S.side),
+    ...(() => { const h = total(S.code), b = total(S.side), pitch = TAU * q.codeR / q.n, joint = (name, ok) => { let k = 0; while (k < 9 && ok(k + .01)) k += .01; return { name, room: k * (h + b), stack: [...S.code, ...S.side], need: h + b, ratio: k } }, apart = way => k => 2 - codeLift(q, way - b * k) >= h * k // both errors at once: a latch that stands beside its bump is lifted less or more
+      return [joint('ask, store: a bump brings the latch in front of the bar', k => codeLift(q, b * k) - 2 >= h * k), joint('ask and store do not take each other\'s bumps', apart(q.apart)), joint('a latch at rest takes no bump', apart(q.clear)), joint('ask, store: nor those of the next row', apart(pitch - q.apart - q.clear))] })(),
     row('lever stays on its own disc', (q.heart + .5 - 0) / 2 - 0, S.beside.slice(0, 1).concat(S.beside.slice(2))) ] }
 
 /** the machine as whole numbers and moves. m: model with drumRows, pegs, tables, look, H, vocab */
@@ -126,7 +129,7 @@ export function sloppyMachine(q, m, rng, { k = 1, words = 30, search = true } = 
   for (let w = 0, line = 0; w < words; w++, line++) { if (M.done || line > 30) { M.reset(); line = 0 } const p = M.plan(Math.floor(rng() * q.starts)), bad = what => ({ what, at: w + 1 })
     if (copy(0, true) || copy(1, true) || p.store && copy(2 + p.store, true)) return bad('a disc clicks into the wrong tooth')
     if (copy(2 + p.ask, false) || copy(1, false) || copy(0, false)) return bad('the axle is read one row off')
-    for (let i = 0; i <= q.discs; i++) { const h = code[2 + i][0](), s = Math.abs(code[2 + i][2]()), s2 = Math.abs(code[2 + i][3]()), up = x => Math.max(0, Math.min(q.bump, q.bump - (x - 1.6) / 1.28)); if (up(s) * 1.07 - 2 + h < 0 || 2 - up(q.apart - s) * 1.07 + h < 0) return bad('a latch takes the wrong disc when asked'); if (up(s2) * 1.07 - 2 + h < 0 || 2 - up(q.apart - s2) * 1.07 + h < 0) return bad('a latch takes the wrong disc when it should store') }
+    for (let i = 0; i <= q.discs; i++) { const h = code[2 + i][0](), s = Math.abs(code[2 + i][2]()), s2 = Math.abs(code[2 + i][3]()), no = x => codeLift(q, q.apart - x) + h > 2 || codeLift(q, q.clear - x) + h > 2 || codeLift(q, TAU * q.codeR / q.n - q.apart - q.clear - x) + h > 2; if (codeLift(q, s) - 2 + h < 0 || no(s)) return bad('a latch takes the wrong disc when asked'); if (codeLift(q, s2) - 2 + h < 0 || no(s2)) return bad('a latch takes the wrong disc when it should store') }
     for (const r of [0, 1, 2]) { if (Math.abs(link() / q.eOut + linkIn[r]() / q.eIn + lock() / d.Rw + turn[r]() / q.starR) > half) return bad('a first-layer drum shows the wrong row'); const e = Math.abs(nub[r]()); if (e > (q.R1 - d.uf + d.uc) * Math.sin(2 * half) - d.pegZ) return bad('the next row of a first-layer drum touches a nub'); if (e > d.pegZ - d.land) return bad('a peg of a first-layer drum misses its nub') }
     if (search) { const n = d.row * d.Rw / d.Rp, from = (p.from + u() * .25 * k) * n, end = D.sweep(d, pegs, p.y, from, rng, { k }); if (end.wrong) return bad(end.wrong); const got = end.row
       if (got == null ? p.next != null : !M.free(got, p.y)) return bad(got == null ? 'no word found though one is allowed' : 'the word drum stops at a forbidden word')
