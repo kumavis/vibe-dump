@@ -127,7 +127,7 @@ The machine cannot see "no row allowed": the search would go round for ever. In 
 
 **Training from nothing is still a lottery.** Full stop with a row, `--norow .005`, `--leak 8 --heat 3`: 95 % or better in **2 of 24** runs without refrains (11 to 98.0 %) and **1 of 16** with (30 to 95.5 %).
 
-**Going on from a good drum is not** (`--warm`). Runs of 45 to 100 s. Without refrains, from the 98.0 % drum and then from its followers: 11 of 11 had 98 % or more and no wrong recall. With refrains, from the 95.5 % drum: the same price on impossible words left it at 87 to 95 % (7 runs, one of them from another drum); `--leak 25` gave 96.7 and 97.5 %; from there `--leak 40` or its followers `--leak 40` gave 99 to 99.9 % and no wrong recall in 12 of 12. Four runs from older drums whose full stop has no row gave 50 to 92 %. The step from 98 or 95 % to 99 % is therefore worth taking from the best run, not from nothing.
+**Going on from a good drum is not** (`--warm`). Runs of 45 to 100 s. Without refrains, from the 98.0 % drum and then from its followers: 11 of 11 had 98 % or more and no wrong recall. With refrains, from the 95.5 % drum: the same price on impossible words left it at 87 to 95 % (7 runs, one of them from another drum); `--leak 25` gave 96.7 and 97.5 %; from there and from its followers `--leak 40` gave 99 to 99.9 % and no wrong recall in 12 of 12. Four runs from older drums whose full stop has no row gave 50 to 92 %. The step from 98 or 95 % to 99 % is therefore worth taking from the best run, not from nothing.
 
 ### When the spin is not even
 
