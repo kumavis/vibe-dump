@@ -10,8 +10,8 @@ export { DrumMachine, startAt, polar, rho, angleAt, pressed, ease, hills }
 export const codeLift = (q, x) => 1.07 * Math.max(0, Math.min(q.bump, q.bump - (Math.abs(x) - 1.6) / q.steep))
 const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Math.PI
 
-export const PICK2 = { perG: 36, roller: 10, rollerPin: 2.2, heart: 7.6, disc: 4.6, rest: 23, code: 3, bump: 4.3, steep: 1.14, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 40, far: 1.1, reset: 4, over: 7, arm: 150 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 2.7, armUp: 1.35, armLong: 95, play0: .15, sheet: 5,
-  lockR: 80, gearR: 72, side: 41, pegW: 7, snug: .05, wheel: { teeth: 140, m: 1.5, wide: 16 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 5.7, line: .55, slack: 0, wary: .8, wideX: 8, plateLow: 14, tail: 39, bore: .1, journal: 3.5, sleeveDog: 47, axle: 18,
+export const PICK2 = { perG: 36, roller: 10, rollerPin: 2.2, heart: 7.6, disc: 4.6, rest: 23, code: 3, bump: 4.3, steep: 1.14, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 36, far: 1.5, reset: 4.5, over: 8.5, arm: 150 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 2.7, armUp: 1.35, armLong: 95, play0: .15, sheet: 5,
+  lockR: 80, gearR: 72, side: 54, pegW: 7, snug: .05, wheel: { teeth: 140, m: 1.5, wide: 16 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 5.7, line: .55, slack: 0, wary: .8, wideX: 8, plateLow: 14, tail: 37, bore: .1, journal: 3.5, sleeveDog: 47, axle: 18,
   hingeZ: -6, beat: [87, 63.1], pin: 12, ratR: 70, lugY: 87, idler: 40 } // beat: the shaft of the search, from the axle of the drum; pin: throw of its crank, which pulls the pawl; ratR: ratchet; lugY: where cams and lever lift the carriage
 
 /** sizes. R rows with words, H hidden units, discs of the model */
@@ -171,3 +171,10 @@ export function sloppy2(q, m, rng, { k = 1, words = 30, search = true, harsh = f
 /** what stands on the word drum: for each row and hidden unit [peg for 0, peg for 1], 2: high, 1: low. The row of a full stop has low pegs on both sides, so the feelers go down half as far */
 export const levelOf = (q, row, y) => { const h = Math.max(...row.map((w, i) => w[y[i]])); return h === 2 ? q.d.levels[0] : h === 1 ? q.d.levels[1] : -q.d.df }
 export const wordRows2 = (q, m) => { const full = m.vocab.indexOf('.'); return Array.from({ length: q.n }, (_, r) => Array.from({ length: q.H }, (_, h) => { const p = m.pegs[r]; if (!p) return [2, 2]; const low = m.drumRows[r] === full ? 1 : 0; return [p[h] === 2 ? 2 : low, p[h] === 1 ? 2 : low] })) }
+
+// ---------------------------------------------------------------- which machine is drawn. In here and not with the tools, so that a page can use it too
+export const machineOf = m => machineFor({ R: m.drumRows.length, H: m.H, discs: m.look.discs, kind: m.look.kind, places: m.places })
+/** the machine that is drawn, and the frame that other models share */
+export const DRAWN = 'drum-tales-refrain-stop', FRAME = { H: 8, discs: 2, places: 28 }
+/** a smaller model on the same frame: a feeler that has no pegs on either drum and a disc whose code plate has no bumps. The feeler then lets every row pass, the disc is never caught by the bar */
+export function fit(m) { const { H, discs, places } = FRAME, fill = a => [...a, ...Array(H - m.H).fill(0)]; if (m.H > H || m.look.discs > discs || (m.places || places) !== places || m.drumRows.length >= places) return m; return { ...m, H, places, pegs: m.pegs.map(fill), tables: Object.fromEntries(Object.entries(m.tables).map(([k, t]) => [k, t.map(fill)])), look: { ...m.look, discs } } }

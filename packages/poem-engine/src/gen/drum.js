@@ -38,7 +38,7 @@ export function stationFor({ rows = 12, ins = 14, H = 4, P = PRINTER, o = {} } =
     d.uu = up(d.toothH + d.enter + e('unlock')); d.uc = up(d.uu + e('early') + (d.rest ? d.reset * rad * d.pressArm : 0)); // second drawing: the feelers are pushed back under the pegs, so their other nub stands higher than when it only leans
      d.half = d.pressArm * Math.sin(d.th); d.uf = up(d.uc + d.half + e('pushed') + M * total(S.back) * d.pressArm / (d.rTip || 30) + (d.far || 0)) // far: more than the sums ask. unlocked; a peg touches; pushed over
     d.bladeH = up(d.toothH + d.enter + d.df + .8); d.zb = up(d.uf + d.bladeH + d.base + d.web + .8) // top of the blade above the knife edge at level 0
-    d.rTip = d.zb - d.enter - d.toothH; d.hb = d.zb; d.rRoot = d.zb + d.df + .8; d.peg1 = up(d.uf - d.uc + d.reset * rad * d.pressArm + e('pushed') + (d.far || 0) / 2); d.gate = up(d.uf + e('idle'))
+    d.rTip = d.zb - d.enter - d.toothH; d.hb = d.zb; d.rRoot = d.zb + d.df + .8; d.peg1 = up(d.uf - d.uc + d.reset * rad * d.pressArm + e('pushed') + (d.far || 0) / 4); d.gate = up(d.uf + e('idle'))
     if (JSON.stringify([d.pitch, d.hb, d.s, d.uf, (d.rTip || 0).toFixed(3)]) === was) break }
   d.stop = d.th + d.over * rad; d.drag = (d.uf - d.uu) / d.arm; d.Rw = d.Rp + d.dr + d.plateLow; d.stacks = drumStacks(d, P); d.sigma = d.slack * d.Rw / d.Rp
   d.Zd = -(d.tail * Math.cos(d.th) + d.tip / 2 * Math.sin(d.th) + d.dr + d.Rp); d.footZ = d.Zd + d.Rw          // centre of the word drum, bottom of the foot
@@ -131,7 +131,7 @@ export function feeler(T, d, h = 0) { const q = d.slotW / 2, c = Math.cos(d.th),
   const wall = r => r * Math.sin(d.stop - d.th) + d.baseW / 2 + .1, r1 = d.rTip, r2 = d.rTip + d.toothH
   const win = both([[0, r1], P(r2, -q), P(d.rRoot, -q), P(d.rRoot, q), P(r2 + d.enter, q), P(r1, wall(r1)), P(d.web, wall(d.web) + .3)]), tooth = [[0, r1], P(r2, -q), P(d.rRoot + 1, -q)]
   if (d.sway) for (const i of win.keys()) if (win[i][0] > d.baseW / 2 && win[i][1] < r1 + 1) win[i] = [win[i][0] + d.sway, win[i][1]] // the edge swings to the left when the carriage is up, so the blade needs room on the right
-  const window = new T.C([win]), ring = window.offset(d.rest ? 2.2 : 3, 'Miter', 2).add(new T.C([[...tooth, ...[...tooth].reverse().slice(0, 2).map(([y, z]) => [-y, z])]]))
+  const window = new T.C([win]), ring = window.offset(d.rest ? 1.8 : 3, d.rest ? 'Round' : 'Miter', 2, 32).add(new T.C([[...tooth, ...[...tooth].reverse().slice(0, 2).map(([y, z]) => [-y, z])]]))
   const slim = d.rest ? 3.2 : 6.4, n = d.pressArm, w = d.pegZ / 2, half = [[0, 0], [-1.8, -.9], [-3.4, -1.75], [-3.4, -5], [0, -5]], hole = [...half.slice(1, 4), ...half.slice(1, 4).reverse().map(([y, z]) => [-y, z]), [0, 0]]
   const body = [[-n - w, d.zn], [-n + w, d.zn], [-n + w + .4, -.6], [-9, .8], [-9, 8], [9, 8], [9, .8], [n - w - .4, -.6], [n - w, d.zn], [n + w, d.zn], [n + w, -4], [n - 4, -6], [9, -6], [slim, -8.4], ...d.rest ? [[SHANK / 2, -d.tail + d.df + 1], [SHANK / 2, -d.tail + 2.5], [d.tip / 2, -d.tail + 1.8]] : [[d.tip / 2, -d.tail + 5]], [d.tip / 2, -d.tail], [-d.tip / 2, -d.tail], ...d.rest ? [[-d.tip / 2, -d.tail + 1.8], [-SHANK / 2, -d.tail + 2.5], [-SHANK / 2, -d.tail + d.df + 1]] : [[-d.tip / 2, -d.tail + 5]], [-slim, -8.4], [-9, -6], [-n + 4, -6], [-n - w, -4]]
   const head = d.rest ? ring.intersect(new T.C([T.circle(0, 0, d.rRoot + 2.2, 120)])) : ring // second drawing: round on top, so that it clears the pegs of the look-up drum

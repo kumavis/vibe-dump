@@ -1,4 +1,4 @@
-// Plates of the word axle with its memory, second drawing (docs/drum.md).   node tools/make-drum2.mjs <folder> [model, else drum-tales-refrain]
+// Plates of the word axle with its memory, second drawing (docs/drum.md).   node tools/make-drum2.mjs <folder> [model, else the one that is drawn]
 import fs from 'node:fs'
 import Module from 'manifold-3d'
 import * as M from '../src/gen/drum2.js'
@@ -8,11 +8,8 @@ import { stl } from './export-cell2.mjs'
 import { hanging, load } from './make-drum.mjs'
 export { load }
 const BED = 256, GAP = 7, FREE = 246 // FREE: what a part may measure and still have its brim
-export const machineOf = m => M.machineFor({ R: m.drumRows.length, H: m.H, discs: m.look.discs, kind: m.look.kind, places: m.places })
-/** the machine that is drawn, and the frame that other models share */
-export const DRAWN = 'drum-tales-refrain', FRAME = { H: 8, discs: 2, places: 28 }
-/** a smaller model on the same frame: a feeler that has no pegs on either drum and a disc whose code plate has no bumps. The feeler then lets every row pass, the disc is never caught by the bar */
-export function fit(m) { const { H, discs, places } = FRAME, fill = a => [...a, ...Array(H - m.H).fill(0)]; if (m.H > H || m.look.discs > discs || (m.places || places) !== places || m.drumRows.length >= places) return m; return { ...m, H, places, pegs: m.pegs.map(fill), tables: Object.fromEntries(Object.entries(m.tables).map(([k, t]) => [k, t.map(fill)])), look: { ...m.look, discs } } }
+/** the machine that is drawn, the frame that other models share, and how a smaller model is put on it: src/gen/drum2.js */
+export const { DRAWN, FRAME, fit, machineOf } = M
 export async function stand(model = DRAWN, o) { const K = await Module(); K.setup(); const T = toolkit(K), m = fit(typeof model === 'string' ? load(model) : model), q = M.machineFor({ R: m.drumRows.length, H: m.H, discs: m.look.discs, kind: m.look.kind, places: m.places, o }); return { K, T, m, q, ...B.machine(T, q, m) } }
 /** every part is drawn a little smaller in its first two layers, inside and outside, because the first layer is squashed wider than it is drawn (.2 mm in budget.js). s: as it lies on the bed */
 export const FOOT = [[0, .2, .35], [.2, .4, .15]]

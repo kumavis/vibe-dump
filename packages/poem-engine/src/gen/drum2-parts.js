@@ -14,12 +14,12 @@ const { ex } = D, rad = Math.PI / 180, TAU = 2 * Math.PI
 export const add2 = (a, b, k = 1) => [a[0] + k * b[0], a[1] + k * b[1]], ray = (r, a) => [r * Math.cos(a), r * Math.sin(a)] // a from the right, against the clock
 export const circ = (p, r, n = 48) => Array.from({ length: n }, (_, i) => add2(p, ray(r, TAU * (i + .5) / n))), turn = (p, a) => p.map(([y, z]) => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]), move = (p, o) => p.map(q => add2(q, o))
 export const spin2 = (p, o, a) => add2(turn([add2(p, o, -1)], a)[0], o), box2 = (y0, y1, z0, z1) => [[y0, z0], [y1, z0], [y1, z1], [y0, z1]]
-export const square = (s, g = 0, c = .2) => { const h = s / 2 + g, k = s * c; return [[-h, -h], [h, -h], [h, h], [-h + k, h], [-h, h - k]] } // one corner cut: it goes on one way only
+export const square = (s, g = 0, c = .2, e = c) => { const h = s / 2 + g, k = s * c, l = s * e; return [[-h, -h], [h, -h], [h, h], [-h + k, h], [-h, h - l]] } // one corner cut: it goes on at one angle only. c and e not the same: the cut is slanted, and it does not go on back to front either
 /** play a side of a square bore on its shaft. It has to go on without force; where turning play matters something else takes it away: tongues in the rings and plates, gibs between hub and sleeve */
 export const FIT = .15
 export const S = { play: .15, lever: 9, end: 6, tie: 5, tieBody: 8, prog: 14, progR: 8.6, sheet: 6, hub: 13.5 }
 /** outline of the programme shaft: a square with its corners turned round, so that it runs in a round hole. One corner is cut deeper */
-export const progLine = (T, g = 0) => new T.C([square(S.prog, g, .3)]).intersect(new T.C([circ([0, 0], S.progR + g, 90)]))
+export const progLine = (T, g = 0) => new T.C([square(S.prog, g, .45, .15)]).intersect(new T.C([circ([0, 0], S.progR + g, 90)]))
 
 /** where the lanes lie along x, and the axles */
 export function layout(q) { const d = q.d, W = d.W, L = { W, sheet: S.sheet }; L.gear = [-14, -8]; L.ratchet = [-8, -.2]; L.left = [-36, -30]; L.lock = [W + .4, W + 6.4]; L.right = [W + 22.5, W + 22.5 + S.sheet]; let x = L.right[1] + .5; const lane = (name, w, gap) => { L[name] = [x, x + w]; x += w + gap }
