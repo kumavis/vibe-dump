@@ -27,7 +27,7 @@ Four pieces of work led to the machine below.
 
 The weights are fixed pegs on drums. One row of feelers reads them a row at a time, like a musical box. It is described and checked in [drum.md](drum.md).
 
-**A word is a place of one axle.** The word drum, the memory discs and, through parallel cranks, the three first drums all turn with that axle. Nothing copies an angle from one part to another, so errors do not add up from word to word.
+**A word is a place of one axle.** The word drum, the memory discs and the look-up drum all turn with that axle. Nothing copies an angle from one part to another, so errors do not add up from word to word.
 
 **A memory disc is a heart-shaped cam,** as in the reset of a stopwatch, clicking on a grooved sleeve of the axle. With the axle locked, a roller pressed on the heart turns the disc to this row: that is a write. With the axle free, the same roller turns disc and axle to the remembered row: that is a read.
 
