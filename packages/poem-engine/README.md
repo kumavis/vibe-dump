@@ -37,6 +37,8 @@ Lost fox and the four voices compress grammars that I wrote by hand: they saw ev
 
 Three combs is the least assembly: springs are printed into the combs, and the layers drop onto the board.
 
+**Who did this before:** a verse machine in 1845, a blocking-rod toy in 1963, Zuse's sliding plates, and what their makers learned about tolerance, set beside our machines: [docs/precedent.md](docs/precedent.md).
+
 Two further studies:
 
 - **A crank that writes by itself** (Crank tab): a full-size machine with two million poems (41 parts, 21 plates) and a four-word one to print first (13 parts, 3 plates): [docs/crank.md](docs/crank.md).
