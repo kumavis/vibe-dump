@@ -47,7 +47,7 @@ The short answer: it needs no balls or counting. The same tooth-in-a-pocket cros
 
 **Faults these checks found while it was designed:** a hidden bar that had to stay out would have jammed; the pocket that shuts chance out was in the logic but not in the drawing; slim pull bars would have bent by about 9 mm; short rails let their ends swing by 0.9 mm; one slot left a sliver of plastic that would have broken off.
 
-**Still open:** nothing is printed. The disc is spun by hand. 21 plates, about 1.3 kg and 33 hours by a rough estimate. The board is glued from four tiles, and how straight it stays matters for bars 300 mm long. Warping, wear and bending of the board are not in any test. Build the small machine first.
+**Still open:** nothing is printed. The disc is spun by hand. 21 plates, about 1.3 kg and 33 hours by a volume formula; it was never sliced, and the same formula gave about half the sliced time for another machine. The board is glued from four tiles, and how straight it stays matters for bars 300 mm long. Warping, wear and bending of the board are not in any test. Build the small machine first.
 
 ## How it works
 
