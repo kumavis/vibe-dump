@@ -8,8 +8,8 @@ import { GROUP, DrumMachine, startAt, polar, rho, angleAt, pressed, codeLift, ea
 export { DrumMachine, startAt, polar, rho, angleAt, pressed, codeLift, ease, hills }
 const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Math.PI
 
-export const PICK2 = { perG: 72, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.9, apart: 8.3, clear: 8.3, st0: { pegZ: 3 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 3.8, armLong: 95, play0: .15, sheet: 5,
-  lockR: 80, gearR: 72, side: 28, pegW: 6.4, snug: .05, wheel: { teeth: 60, m: 2.5, wide: 16 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 5.7, line: .55, slack: 0, wary: .8, wideX: 10, plateLow: 14, tail: 39, bore: .1, journal: 3.5, sleeveDog: 47, axle: 18,
+export const PICK2 = { perG: 72, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.9, apart: 8.3, clear: 8.3, st0: { pegZ: 3, arm: 150, reset: 2 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 3.8, armLong: 95, play0: .15, sheet: 5,
+  lockR: 80, gearR: 72, side: 28, pegW: 6.4, snug: .05, wheel: { teeth: 60, m: 2.5, wide: 16 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 5.7, line: .55, slack: 0, wary: .8, wideX: 8, plateLow: 14, tail: 39, bore: .1, journal: 3.5, sleeveDog: 47, axle: 18,
   beat: [87, 63.1], pin: 12, ratR: 70, lugY: 87, idler: 40 } // beat: the shaft of the search, from the axle of the drum; pin: throw of its crank, which pulls the pawl; ratR: ratchet; lugY: where cams and lever lift the carriage
 
 /** sizes. R rows with words, H hidden units, discs of the model */
@@ -69,7 +69,7 @@ export function margins2(q) { const S = q.st, d = q.d, half = Math.PI / q.n, row
  *  shift: the look-up drum is slid to looked up (-1), before (0), newest (1) */
 export const PLAN2 = { A: [[9, 43, 44, 57], [182, 216, 222, 236]], B: [[122, 158, 164, 178], [238, 274, 275, 289]], ask: [40, 88, 97, 112], store: { own: [272, 310, 311, 325], after: [186, 196, 272, 310, 311, 325] },
   R: { own: [[20, 34, 50, 56, 1], [256, 268, 294, 304, 2]], after: [[20, 34, 50, 56, 1], [178, 185, 200, 206, 2]] },
-  free: [[44, 52, 87, 96], [119, 127, 157, 166], [180, 188, 215, 224], [313, 325, 343, 351], [354.5, 359.5, 360, 368]], climb: [10, 27], reset: [72, 84], bail: [84, 92, 93, 101], lift: [[100, 112, 113, 126], [155, 174, 175, 188], [215, 234, 237, 250]],
+  free: [[44, 52, 87, 96], [119, 127, 157, 166], [180, 188, 215, 224], [313, 325, 343, 351], [354.5, 359.5, 360, 368]], climb: [10, 27], reset: [28, 44], bail: [36, 66, 72, 99], lift: [[100, 112, 113, 126], [155, 174, 175, 188], [215, 234, 237, 250]],
   shift: [[22, 44], [126, 150], [188, 210]], spin: [325, 343], cliff: [351, 354] }
 const hill = (p, [a, b, c, d, h = 1]) => h * (ease((p - a) / (b - a)) - ease((p - c) / (d - c))), mix = (a, b, x) => a + (b - a) * x
 export const levels = { up: 1, park: 5.6 }
@@ -80,7 +80,7 @@ export function liftAt(q, g) { const P = PLAN2, l = levels, d = q.d, low = -d.df
   if (g >= P.cliff[0]) return mix(l.park, low, Math.min(1, (g - P.cliff[0]) / (P.cliff[1] - P.cliff[0]))); if (g >= P.reset[0] && g < P.lift[0][0]) return mix(l.park, d.uu, ease((g - P.reset[0]) / (P.reset[1] - P.reset[0]))); return P.lift.reduce((s, h, i) => Math.max(s, i === 0 && g < h[2] ? (g < h[0] ? s : mix(d.uu, d.uf, ease((g - h[0]) / (h[1] - h[0])))) : mix(l.park, d.uf, hill(g, h))), l.park) }
 /** One beat of the search is one turn of the left handle, f 0 to 1. At rest (0) the last test stands: carriage down, lock out. An allowed row lets the carriage so deep that its lug stands behind a wall of the cam: the handle cannot be turned on.
  *  up: the carriage leaves the pegs. push (free numbers of the crank): the pawl pulls the drum one row on. in: the lock shuts and sets the axle right. down: the feelers are let down, not quite as deep as they may go. out: the lock opens. drop: the rest of the way, which opens the right handle */
-export const BEAT = { up: [.03, .33], bdc: .12, in: [.63, .71], down: [.7, .9], out: [.91, .955], drop: [.955, .995] }
+export const BEAT = { up: [.03, .33], bdc: .12, in: [.63, .71], down: [.7, .885], out: [.89, .95], drop: [.95, .995] }
 /** the pawl hangs on a pin of the left handle and hooks into the ratchet. Where its hook stands (angle round the drum, against the clock from the right) */
 export function hookAt(q, f) { const a0 = q.hook.a0 + TAU * (f - BEAT.bdc) * q.hook.dir, p = [q.beat[0] + q.pin * Math.cos(a0), q.beat[1] + q.pin * Math.sin(a0)], l = Math.hypot(...p), r = q.ratR - q.ratDeep; return { pin: p, at: Math.atan2(p[1], p[0]) - Math.acos((l * l + r * r - q.hook.L ** 2) / 2 / l / r) } }
 function hookOf(q) { const l = Math.hypot(...q.beat), r = q.ratR - q.ratDeep, L = Math.sqrt(l * l - r * r), at = Math.atan2(q.beat[1], q.beat[0]) - Math.acos(r / l), n = [r * Math.cos(at), r * Math.sin(at)]; q.hook = { L, dir: -1, a0: Math.atan2(n[1] - q.beat[1], n[0] - q.beat[0]) }; let lo = [9, 0], hi = [-9, 0]; for (let f = 0; f < 1; f += .002) { const a = hookAt(q, f).at; if (a < lo[0]) lo = [a, f]; if (a > hi[0]) hi = [a, f] } Object.assign(q.hook, { low: lo[0], high: hi[0], lowF: lo[1], highF: hi[1], idle: hi[0] - lo[0] - TAU / q.n }); return q.hook }
