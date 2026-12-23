@@ -8,7 +8,7 @@ Inspired by Ethan Mollick's simulated [Answering Machine](https://www.oneusefult
 
 ## Where this stands
 
-An audit found that none of the machines below meets the whole goal: the ones that learned from text are worked by hand, the ones with a crank run on a grammar written by hand, and none has margin for a real printer. Their print times were about half the truth. **The current proposal is one new machine, with the weights as pegs on drums: [docs/proposal.md](docs/proposal.md).** There is no complete drawing of it yet that passes its checks. A first whole drawing (264 parts) failed an independent review and should not be printed. A second drawing cures what was found and is drawn and checked for the part that keeps the words (110 parts). Nothing is printed.
+An audit found that none of the machines below meets the whole goal: the ones that learned from text are worked by hand, the ones with a crank run on a grammar written by hand, and none has margin for a real printer. Their print times were about half the truth. **The current proposal is one new machine, with the weights as pegs on drums: [docs/proposal.md](docs/proposal.md).** A first whole drawing (264 parts) failed an independent review and should not be printed. A second drawing is a whole machine of 165 parts for 28 words (457 x 465 x 391 mm, 3.0 kg, 263 hours sliced) and passes its designer's checks as solids; a second independent review of it is under way. Nothing is printed.
 
 | | |
 | --- | --- |
