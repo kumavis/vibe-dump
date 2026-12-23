@@ -57,6 +57,8 @@ What it is not: sums and weights with many levels. A hidden unit is an AND, and 
 
 The small machine is drawn whole: 14 words on 27 rows, 10 hidden units, 4 memory discs. Detail and the runs that failed on the way are in [drum.md](drum.md).
 
+**A review has found an error that none of these checks contains.** Parts sit on square axles in bores drawn 0.1 mm wide each side. On an 8 mm square that lets each part turn 1.4 degrees either way, and half a row is 6.4 degrees. Several parts that must agree in angle meet only through the axle. With this play added, the margins for moving a word fall below 1 (to 0.61 at worst), and in the reviewer's run 179 of 200 simulated machines write a wrong word at the assumed errors. **So the rows marked "moving a word" and "finding a word" below are too good, and the machine as drawn would not work.** The cure being drawn: tie such parts to each other at a large radius or make them one piece. The numbers here will be replaced when that is checked.
+
 | | result | how |
 | --- | --- | --- |
 | it writes what the model writes | 0 words wrong in 4 runs of 5,000 words, against a second reading of the model that shares no code with the machine | simulated; the word tables are test tables, not trained |
@@ -86,7 +88,8 @@ The small machine is drawn whole: 14 words on 27 rows, 10 hidden units, 4 memory
 
 ## Open
 
-- **Finding a word is the weakest step,** by the simulation above. Reading the word rows at rest, as the first drums are read, is the first thing being tried. It should also make the word drum much smaller.
+- **Turning play on the square axles,** see the note under "What is checked". It comes before everything else.
+- **Finding a word is the weakest step after that,** by the simulation above. Reading the word rows at rest, as the first drums are read, is the first thing being tried. It should also make the word drum much smaller.
 - **Too much to handle:** 264 parts, about 30 steps to put together (a guess), and the order of assembly is not checked, not even on the solids. What holds the tops of the frame sheets apart is unchecked too.
 - **Grease** for teeth, hearts and rollers, unless the teeth are made stronger.
 - **The disc clicks rest on an estimate.** If a disc clicks too early or too late, the memory fails. One disc, its sleeve and one lever are worth printing before anything else.
