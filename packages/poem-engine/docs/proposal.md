@@ -116,7 +116,25 @@ Trained and scored in `tools/train/drum/README.md`. Bits per word on real rhymes
 - **On real rhymes the memory discs bring almost nothing,** and the poems are still loose words: "o my love / come to me ." at best.
 - **On the made-up tales they are everything.** With 28 words, 28 rows, 10 hidden units and 2 discs, every one of 20,000 poems is well formed and recalls the right animal ("small fox sings but lost fox burns who burns fox ."); without discs 13 %. But this is a cut of the tales to those a disc can handle: 590 of 1,500, with half the variety of the comb model. Trained on all the tales, the best run writes 29 % good poems, where the learned look-up of the combs wrote 95.8 %.
 
-**The machine now being finished is sized for the tales model:** 28 words, about 30 places, 10 feelers, 2 memory discs. A rhymes model for the same frame is another set of drums.
+### Smaller drums
+
+A second round looked for the smallest drum that still writes good tales (20,000 poems each, simulated):
+
+| file | hidden / discs / places | good poems | different | words a poem |
+| --- | --- | --- | --- | --- |
+| `drum-tales-small` | 7 / 1 / 28 | 98.3 % | 15,264 | 18.6 |
+| `drum-tales-short` | 7 / 1 / 28 | 99.9 % | 12,422 | 13.2 |
+| `drum-tales-refrain` | 8 / 2 / 28 | 96.1 % | 13,569 | 18.8 |
+| `drum-tales` (the first one) | 10 / 2 / 30 | 100 % | 7,555 | 10.5 |
+| the comb model with learned look-up | | 95.8 % | 14,889 | 16.3 |
+
+- **Seven feelers and one disc are enough** for tales without refrains, and the variety of the comb model is back. With refrains ("still the fox sings") it takes 8 feelers and 2 discs.
+- **Training is a lottery at this size:** 2 of 12 runs of the shipped setting passed 95 % (37 to 98.3 %). Six hidden units passed once in nine runs; five and four never.
+- **Rhymes on the same drum lose to counts:** 3.50 against 3.34 bits (0.16 worse, 95 %: 0.07 to 0.25). Ten hidden units and two discs do not help. The level score above needed 42 rows.
+- **The chance start should count from a fixed place** and reach all 28 places: 3.49 bits on rhymes, against 3.71 for 11 steps from the newest word's row. On the tales the four rules tried are within 0.2 % of each other.
+- **Not built, from counts only:** letting chance write the word on the asked disc directly, before the search, would be worth about 0.2 bits on rhymes with two discs. That would put the small drum at 3.28, just past counts.
+
+**The machine now being finished** is one frame for all of these: 28 places, room for 8 feelers and 2 memory discs, chance start from a fixed place. The tales with 7 feelers and 1 disc, the tales with refrains and the rhymes are each a set of drums for it.
 
 ## What to print first
 

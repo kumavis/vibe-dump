@@ -3,22 +3,43 @@ A place is judged as in ../rhymes: the newest word, the one before and the next 
 import collections, gzip, json, math, os, sys
 sys.dont_write_bytecode = True
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here + '/../rhymes')
-from texts import load as load_rhymes, numbers, places
+from texts import load as load_rhymes, numbers, places as all_places
 import torch, torch.nn as nn, torch.nn.functional as F
 torch.set_num_threads(1)
 
-def load(size):
+TALES = ('tales', 'newest', 'who', 'free', 'plain')
+class Text(list): skip = frozenset() # places that are read but not learned
+def places(x, V): skip = getattr(x, 'skip', ()); return [i for i in all_places(x, V) if i not in skip]
+def tale(w, cut, who, rnd):
+    """One tale (words), cut to what a disc can know; None: left out.  tales: as it is.  newest: only if it recalls nothing but the newest pair.  who: and ends with a question.
+    free: every tale is read, but three things are not learned: the names in a recall of an older pair, a full stop after a refrain, and (who < 1) some of the turns to the question, which makes poems longer.  plain: free, and no refrains (still ...) either"""
+    B = 'sleeps sings waits falls fades calls burns drifts'.split(); pair, skip, older = None, set(), False
+    for i in range(2, len(w)):
+        told = {w[i - 1], w[i]}
+        if w[i] in B and w[i - 2] == 'the' or w[i - 1] in B and w[i - 2] == 'who':
+            if told != pair: older = True; skip |= {i - 1, i}
+            pair = told
+        elif w[i] in B and w[i - 1] != 'who': pair = told
+    ends = w[-4] == 'who'
+    if cut == 'newest' and older or cut == 'who' and (older or not ends): return None
+    if cut in ('free', 'plain'):
+        if not ends: skip.add(len(w) - 1)
+        for i, x in enumerate(w):
+            if x == 'who' and rnd.random() >= who: skip.add(i)
+            if x == 'still' and cut == 'plain': skip |= {i, i + 1, i + 2, i + 3}
+    else: skip = ()
+    t = Text(w); t.skip = frozenset(skip); return t
+def load(size, who=1.):
     """vocab, {part: [numbers of a text]}; parts: real.train real.dev real.test written.* more"""
-    if size in ('tales', 'newest', 'who'): # newest: only the tales that recall nothing but the newest pair, all a disc can know; who: and of those the ones that end with a question and its answer
-        d = json.load(open(here + '/../attention/poems.json')); v = d['vocab']; no = {w: i for i, w in enumerate(v)}
-        def last(w):
-            pair, B = None, 'sleeps sings waits falls fades calls burns drifts'.split()
-            for i in range(2, len(w)):
-                if w[i] in B and w[i - 2] == 'the' or w[i - 1] in B and w[i - 2] == 'who':
-                    if {w[i], w[i - 1]} != pair: return False
-                elif w[i] in B and w[i - 1] != 'who': pair = {w[i - 1], w[i]}
-            return True
-        return v, {'real.' + a: [[no[w] for w in t.split()] for t in d[a] if size == 'tales' or last(t.split()) and (size == 'newest' or t.split()[-4] == 'who')] for a in ('train', 'dev', 'test')}
+    if size in TALES:
+        import random
+        d = json.load(open(here + '/../attention/poems.json')); v = d['vocab']; no = {w: i for i, w in enumerate(v)}; rnd = random.Random(7); out = {}
+        for a in ('train', 'dev', 'test'):
+            L = out['real.' + a] = []
+            for t in d[a]:
+                t = tale(t.split(), size, who, rnd)
+                if t is not None: n = Text(no[w] for w in t); n.skip = t.skip; L.append(n)
+        return v, out
     if size.startswith('bridge'): size = here + '/../rhymes/' + size + '.json'
     v, real, mine = load_rhymes(size); parts = {f'{n}.{k}': numbers(v, t[k]) for n, t in (('real', real), ('written', mine)) for k in ('train', 'dev', 'test')}
     if not size.endswith('.json'): parts['more'] = numbers(v, json.loads(gzip.open(here + '/../rhymes/more.json.gz').read()))

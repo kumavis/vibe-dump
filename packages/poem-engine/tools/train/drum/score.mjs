@@ -1,11 +1,11 @@
-// The scoreboard of ../rhymes/board.mjs with drum models on it: the same places, the same count tables, the same scoring rule.   node score.mjs 14|28|60|bridge24 [model.json ...] [--texts 5] [--n 20000] [--side test|dev]
+// The scoreboard of ../rhymes/board.mjs with drum models on it: the same places, the same count tables, the same scoring rule.   node score.mjs 14|28|60|bridge24 [model.json ...] [--texts 5] [--n 20000] [--side test|dev] [--starts N] [--from newest|fixed]: another chance start than the model was trained for
 // Files named xxx-1.json, xxx-2.json ... are one group. --side dev shows no test number at all.
 // Zero chance, as before: a word the machine cannot write shares e with all other such words, the rest gets 1 - e; e is chosen on dev. The count tables have no zero, so nothing changes for them.
 // "rounded" is the bigram table a drum of so many rows could hold at best if every situation had its own drum: chances in whole rows, scored by the same rule.
 import fs from 'node:fs'
 import zlib from 'node:zlib'
 import { DrumPoet, rngOf } from '../../../src/drumpoet.js'
-const dir = new URL('../rhymes/', import.meta.url), opt = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv.splice(i, 2)[1] }, TEXTS = +opt('texts', 5), N = +opt('n', 20000), SIDE = opt('side', 'test'), [size, ...files] = process.argv.slice(2)
+const dir = new URL('../rhymes/', import.meta.url), opt = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv.splice(i, 2)[1] }, TEXTS = +opt('texts', 5), N = +opt('n', 20000), SIDE = opt('side', 'test'), STARTS = opt('starts'), FROM = opt('from'), [size, ...files] = process.argv.slice(2)
 const read = f => JSON.parse(fs.readFileSync(f)), zip = n => JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL(n, dir)))), song = size.startsWith('bridge')
 const D = song ? read(new URL(size + '.json', dir)) : { vocab: [...read(new URL('words.json', dir))[size], '/', '.'], written: read(new URL('written.json', dir))[size], real: (d => Object.fromEntries(['train', 'dev', 'test'].map(k => [k, d[k].map(t => t[2])])))(zip('real.json.gz')) }, more = song ? [] : zip('more.json.gz')
 const V = D.vocab.length, W = V + 1, no = new Map(D.vocab.map((w, i) => [w, i])), num = t => t.split(' ').map(w => no.get(w) ?? V), mean = a => a.reduce((x, y) => x + y, 0) / a.length, own = (x, i) => i < 0 || x[i] < V, bits = x => (x / Math.LN2).toFixed(2)
@@ -25,7 +25,7 @@ const round = (c, R) => { const n = c.map(() => 0); for (let r = 0; r < R; r++) 
 for (const R of [V, 3 * V]) add(`bigram counts rounded to ${R} rows`, g2.flatMap(g => { const T = Array.from({ length: W }, (_, h) => round(D.vocab.map((_, y) => g(h, y)), R)); return withZero(p => T[seat(p)[0]]) }))
 const GROUP = n => [5, 4, 3, 2, 1].find(k => n % k === 0 && (k - 1) * 180 / n <= 21), PLACES = R => [...Array(9).keys()].map(k => R + 1 + k).find(n => GROUP(n) > 1 && n / GROUP(n) >= 5)
 const f1 = x => x.toFixed(1), group = {}, extra = []
-for (const file of files) { const m = read(file), p = new DrumPoet(m), name = file.split('/').at(-1).replace('.json', ''); if (m.vocab.join() !== D.vocab.join()) throw Error('other words')
+for (const file of files) { const m = read(file); if (STARTS) m.starts = +STARTS; if (FROM) m.from = FROM; const p = new DrumPoet(m), name = file.split('/').at(-1).replace('.json', ''); if (m.vocab.join() !== D.vocab.join()) throw Error('other words')
   // the start of the drawn machine: 11 places, counted from the row of the newest word. PLACES as machineFor in src/gen/drum-machine.js gives them
   const n = m.places || PLACES(m.drumRows.length), drawn = m.pick === 'even' ? null : new DrumPoet({ ...m, places: n, starts: m.places ? m.starts : 11 }), texts = new Map(), follow = c => { if (!texts.has(c.x)) texts.set(c.x, drawn.follow(c.x)); return texts.get(c.x)[c.ctx.length - 1] }
   const o = add(name, withZero(c => m.places ? follow(c) : p.at(c.ctx).chance)), od = m.places || !drawn ? o : add(name + ' (start of the drawn machine)', withZero(follow)); if (od !== o) rows.pop()

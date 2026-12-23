@@ -2,7 +2,7 @@
 //   look up   the newest word reads the memory disc it asks for; then a word is stored (see look below)
 //   layer 1   each of the three earlier words (newest, before, found) turns its drum to its own row; the pegs of that row block hidden units. A unit nobody blocks is alive
 //   layer 2   the word drum starts at a place set by chance and turns row by row in one direction; the first row none of whose pegs meets its feeler stops it: that row's word is written
-// Where the drum starts: with `places` in the model (rows plus some empty places) as in the drawn machine, 1 + floor(j * places / starts) places on from the row where the newest word stopped it, j by chance. Without: anywhere, `starts` places evenly round the drum.
+// Where the drum starts: with `places` in the model (rows plus some empty places) as in the drawn machine, 1 + floor(j * places / starts) places on from the row where the newest word stopped it, or with from: 'fixed' from the first empty place, j by chance. Without places: anywhere, `starts` places evenly round the drum.
 // No row allowed in a whole turn: the full stop. The format of the model file is described in tools/train/drum/README.md.
 import { rngOf } from './poet.js'
 export { rngOf }
@@ -32,7 +32,7 @@ export class DrumPoet {
   }
   walk(rows, start, n = this.R) { for (let i = 0; i < n; i++) { const row = (start + i) % n; if (rows[row]) return { row, read: i + 1 } } return { row: -1, read: n } }
   /** chance of every ROW (the last entry: none allowed) if the drum stands on row `from`; from = R at the beginning */
-  rowsFrom(rows, from, starts = this.m.starts, n = this.m.places) { const o = new Array(this.R + 1).fill(0); for (let j = 0; j < starts; j++) { const { row } = this.walk(rows, (from + 1 + Math.floor(j * n / starts)) % n, n); o[row < 0 ? this.R : row] += 1 / starts } return o }
+  rowsFrom(rows, from, starts = this.m.starts, n = this.m.places) { if (this.m.from === 'fixed') from = this.R; const o = new Array(this.R + 1).fill(0); for (let j = 0; j < starts; j++) { const { row } = this.walk(rows, (from + 1 + Math.floor(j * n / starts)) % n, n); o[row < 0 ? this.R : row] += 1 / starts } return o }
   /** exact chance of the next word after words that are given (V: a word that is not on the machine), in the drawn machine. It keeps account of the row each word may have stopped on, for a word can own several. One result for every word of the text */
   follow(text) {
     const { V, R } = this, own = w => { const r = w < V ? this.m.drumRows.flatMap((x, q) => x === w ? [q] : []) : []; return r.length ? r.map(q => [q, 1 / r.length]) : [[R, 1]] }, out = []; let at = [[R, 1]]; const ctx = [V]
@@ -43,7 +43,7 @@ export class DrumPoet {
   at(ctx, starts) { return this.see(ctx.at(-1), ctx.length > 1 ? ctx.at(-2) : this.V, this.found(ctx), starts) }
   /** one word, by the rule of the mechanism */
   step(ctx, { rng = Math.random, starts = this.m.starts || this.R, row: from = this.R } = {}) {
-    if (this.m.places) { const s = this.see(ctx.at(-1), ctx.length > 1 ? ctx.at(-2) : this.V, this.found(ctx)), start = (from + 1 + Math.floor(Math.floor(rng() * starts) * this.m.places / starts)) % this.m.places, w = this.walk(s.rows, start, this.m.places); return { ...s, start, ...w, word: w.row < 0 ? this.stop : this.m.drumRows[w.row] } }
+    if (this.m.places) { const s = this.see(ctx.at(-1), ctx.length > 1 ? ctx.at(-2) : this.V, this.found(ctx)), start = ((this.m.from === 'fixed' ? this.R : from) + 1 + Math.floor(Math.floor(rng() * starts) * this.m.places / starts)) % this.m.places, w = this.walk(s.rows, start, this.m.places); return { ...s, start, ...w, word: w.row < 0 ? this.stop : this.m.drumRows[w.row] } }
     const s = this.at(ctx, starts); if (this.m.pick === 'even') { const o = s.rows.flatMap((a, r) => a ? [r] : []), row = o.length ? o[Math.floor(rng() * o.length)] : -1; return { ...s, row, read: this.R, word: row < 0 ? this.stop : this.m.drumRows[row] } }
     const start = DrumPoet.starts(this.R, starts)[Math.floor(rng() * starts)], w = this.walk(s.rows, start); return { ...s, start, ...w, word: w.row < 0 ? this.stop : this.m.drumRows[w.row] }
   }
