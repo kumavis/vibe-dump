@@ -13,7 +13,9 @@ export const PICK2 = { perG: 72, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3
   hingeZ: -6, beat: [87, 63.1], pin: 12, ratR: 70, lugY: 87, idler: 40 } // beat: the shaft of the search, from the axle of the drum; pin: throw of its crank, which pulls the pawl; ratR: ratchet; lugY: where cams and lever lift the carriage
 
 /** sizes. R rows with words, H hidden units, discs of the model */
-export function machineFor(a = {}) { const o = { ...a.o }; let q; for (let k = 0; k < 120; k++) { q = sized({ ...a, o }); const bad = margins2(q).filter(r => r.ratio < 1.5).map(r => r.name); let done = false
+/** the frame is drawn for drums of these radii, which 30 places need. Drums with fewer places are made as large, so that every shaft stays where it is; their pegs then stand further apart than they must */
+export const FRAME30 = { places: 30, R1: 59, codeR: 119.2, valley: 40, Rp: 80.3 }
+export function machineFor(a = {}) { const o = { ...a.o }, F = FRAME30; if ((a.places || a.R + 1 || 99) <= F.places && !o.free) { o.R1 ||= F.R1; o.codeR ||= F.codeR; o.valley ||= F.valley; o.least ||= F.Rp } let q; for (let k = 0; k < 120; k++) { q = sized({ ...a, o }); const bad = margins2(q).filter(r => r.ratio < 1.5).map(r => r.name); let done = false
     if (bad.some(x => /^(write|read|heart)/.test(x))) { o.valley = q.valley + 1; done = true } if (bad.some(x => /^look-up: the next/.test(x))) { o.R1 = q.R1 + 1; done = true } if (bad.some(x => /next row$/.test(x) && /^ask/.test(x))) { o.codeR = q.codeR + 2; done = true } if (!done) return q } return q }
 function sized({ R = 27, H = 10, discs = 6, kind = 'own', places, P = PRINTER, o = {} } = {}) { const q = { ...PICK2, ...o, R, H, discs, kind, P }
   q.n = o.n || places || [...Array(9).keys()].map(k => R + 1 + k).find(n => n % 4 === 0); q.starts = q.n; // the drum is spun by hand: every place can be the first
@@ -24,7 +26,7 @@ function sized({ R = 27, H = 10, discs = 6, kind = 'own', places, P = PRINTER, o
   q.in = th(q.rho0); q.store = th(q.rho1 + 1.5); q.ask = q.store + q.apart / q.rT; q.off = q.store + (q.apart + q.clear) / q.rT; q.barOff = q.off + 2 / q.rT
   const tip = polar(q, th(q.rho1)); q.tilt = tip.a; const w = TAU / q.n, i = Math.floor((Math.PI + tip.a) / w) + .5, near = [i - 1, i, i + 1].sort((a, b) => Math.abs(a * w - Math.PI - tip.a) - Math.abs(b * w - Math.PI - tip.a))[0]; q.skew = near * w - Math.PI - tip.a
   // the station: feelers, blade and carriage as in drum.js, but read at rest: no sloping pegs, three levels
-  q.d = D.stationFor({ rows: q.n, ins: q.n, H, P, o: { front: 89.999, slack: q.slack, plateLow: q.plateLow, tail: q.tail, ...q.st0, rest: { step: q.step2, lockR: q.lockR, snug: q.snug, wary: q.wary, dog: q.sleeveDog } } }); const d = q.d
+  q.d = D.stationFor({ rows: q.n, ins: q.n, H, P, o: { front: 89.999, least: o.least, slack: q.slack, plateLow: q.plateLow, tail: q.tail, ...q.st0, rest: { step: q.step2, lockR: q.lockR, snug: q.snug, wary: q.wary, dog: q.sleeveDog } } }); const d = q.d
   d.hingeZ = q.hingeZ; d.sway = Math.abs(D.carriage(d, d.uf).y) * 1; { const y = u => D.carriage(d, u).y; q.nubY = (y(d.uc) + y(d.uf)) / 2; q.nubSwing = Math.abs(y(d.uc) - y(d.uf)) / 2 } // the nubs move a little sideways while they are pushed: the drum stands for the middle of that
   d.levels = [-d.dr - d.lost, -d.dr - d.lost - q.step2, -d.df]; d.at1 = -d.dr - d.lost - q.step2 * q.line; d.at2 = -d.dr - d.lost - q.step2 * 1.5 // held, full stop, any other word; and the two lines between them. The first line stands a little low: a held row is safer than an allowed one, so a word is rather missed than wrong
   q.press = [-d.yIn + q.nubY, d.nub + d.uc]; q.D = [q.press[0] - q.R1 * Math.sin(q.side * rad), q.press[1] + q.R1 * Math.cos(q.side * rad)]; q.sub = TAU / q.n

@@ -31,7 +31,7 @@ export function stationFor({ rows = 12, ins = 14, H = 4, P = PRINTER, o = {} } =
     d.pegX = Math.max(d.thick, up(2 * (e('aside') + d.land) - d.thick)); d.pitch = up(Math.max(d.thick / 2 + d.pegX / 2 + e('aside'), d.thick + 2 * d.play + d.wall)); if (d.rest) { d.sub = d.pitch; d.pitch = up(3 * d.sub) }
     d.pegY = up(2 * (e('along') + d.land + (d.rest ? d.rest.wary : 0)) + d.slack - d.tip)                      // a peg covers the tip while the foot may fall
     d.lost = .3; d.chamfer = up(d.lost + e('hang')); d.run = d.chamfer / Math.tan(d.front * rad) // sloping front of a peg: it lifts tips that hang low beside a held one
-    d.s = up((d.tip + d.pegY) / 2 + d.slack / 2 + d.run + e('along')); d.th = Math.asin(d.s / 2 / d.tail); d.row = 2 * d.s // way of a tip; a row holds both places
+    d.s = up((d.tip + d.pegY) / 2 + d.slack / 2 + d.run + e('along')); d.th = Math.asin(d.s / 2 / d.tail); d.row = Math.max(2 * d.s, 2 * Math.PI * (d.least || 0) / d.rows) // way of a tip; a row holds both places
     d.Rp = up(d.rows * d.row / 2 / Math.PI); d.dr = up(e('clear')) // lost: a feeler rises this much on its edge before the carriage feels it
     d.ds = up(d.dr + d.lost + e('blocked')); d.df = up(d.rest ? d.dr + d.lost + 2 * d.rest.step : d.ds + d.land + e('caught')); d.peg2 = up(Math.max(d.df - d.dr + e('clear'), d.chamfer + 1.2))
     d.slotW = d.blade + 2 * d.slotPlay; const rr = d.rTip + d.toothH || 30; d.toothW = 2 * rr * Math.sin(d.th) - d.slotW; d.toothH = d.toothW / 2 / Math.tan(d.flank * rad)
