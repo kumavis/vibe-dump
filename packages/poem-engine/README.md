@@ -8,7 +8,7 @@ Inspired by Ethan Mollick's simulated [Answering Machine](https://www.oneusefult
 
 ## Where this stands
 
-An audit found that none of the machines below meets the whole goal: the ones that learned from text are worked by hand, the ones with a crank run on a grammar written by hand, and none has margin for a real printer. Their print times were about half the truth. **The current proposal is one new machine, with the weights as pegs on drums: [docs/proposal.md](docs/proposal.md).** A first whole drawing (264 parts) failed an independent review and should not be printed. A second drawing passed its designer's checks, and a second independent review found that as drawn it would not write correct words either: a pawl blocked the reads that turn the axle back, and the axle was too heavy for the clicks that dragged it. Logic, pegs and margins held. It has been reworked against that review (190 parts for 28 words, 519 x 562 x 381 mm, 3.6 kg and 325 hours sliced, ten turns of the right handle a word), with a check that asks what holds each moving part. The same reviewer is reading it again; until then that is the designer's word. Nothing is printed.
+An audit found that none of the machines below meets the whole goal: the ones that learned from text are worked by hand, the ones with a crank run on a grammar written by hand, and none has margin for a real printer. Their print times were about half the truth. **The current proposal is one new machine, with the weights as pegs on drums: [docs/proposal.md](docs/proposal.md).** A first whole drawing (264 parts) failed an independent review and should not be printed. A second drawing failed too (a pawl blocked the reads that turn the axle back, and the axle was too heavy for the clicks that dragged it), was reworked against that review, and has now passed a second reading by the same reviewer: as drawn, and turned at no more than one turn a second, it would write correct words, as far as solids and simulation can tell (190 parts for 28 words, 519 x 562 x 381 mm, 3.6 kg and 325 hours sliced, ten turns of the right handle a word). Two small faults, in the timing of the lock and the travel of the new keys, are being cured before test pieces are printed from it. It is not yet a drawing to print whole. Nothing is printed.
 
 | | |
 | --- | --- |
@@ -16,6 +16,8 @@ An audit found that none of the machines below meets the whole goal: the ones th
 | [docs/drum.md](docs/drum.md) | the drum machine: reading station, the whole machine, every check and what is not checked |
 | [docs/drum-review.md](docs/drum-review.md) | an independent review of the drum machine: what would stop it working as drawn |
 | [docs/drum-review2.md](docs/drum-review2.md) | the review of the second drawing: what stops it, what may, and what held |
+| [docs/drum-review3.md](docs/drum-review3.md) | the second reading, of the reworked drawing: nothing stops it at up to one turn a second; what to cure and what to print first |
+| [docs/drum-print.md](docs/drum-print.md) | how hard the drums are to print in filament and resin, other constructions drawn and sliced, and the one recommended |
 | [docs/margins.md](docs/margins.md), [docs/size.md](docs/size.md) | the printer error budget, a bar cell with margin, and what it costs in size |
 | [docs/coupon.md](docs/coupon.md) | a 15-minute print that measures what the budget assumes |
 | [docs/pick.md](docs/pick.md) | picking one of several offered words |
