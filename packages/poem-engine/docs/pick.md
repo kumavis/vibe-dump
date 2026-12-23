@@ -2,6 +2,8 @@
 
 A model trained on text ends each step with a *set* of words that may come next. By hand you point at one. A crank cannot, and until now that kept the learned machines off the crank. This is a mechanism that takes any set and leaves exactly one of its words. **Nothing here has been printed.** The logic is exact, motion and shapes are simulated, forces are estimates.
 
+**If the machine reads its words one after another from a drum, do not build this. See "A drum does it with almost no parts" below.** The leaf picker is for a machine that offers all words at once.
+
 | | |
 | --- | --- |
 | Generator and simulation | `src/gen/pick.js` |
@@ -9,6 +11,7 @@ A model trained on text ends each step with a *set* of words that may come next.
 | Badly printed machines | `node tools/check-pick.mjs motion 200` |
 | Solids: nothing overlaps, what should touch touches | `node tools/check-pick.mjs shapes 14 2`, `... shapes 28 4` |
 | What it does to the poems | `node tools/check-pick.mjs poems` |
+| Orders of the rows on a word drum | `node tools/pick-layout.mjs search`, `... why`, `... other`, `... text` |
 | Pieces and plates; with a folder it also writes STL files | `node tools/check-pick.mjs plates 14 [folder]` |
 
 ## How it works
@@ -62,7 +65,7 @@ We **estimate** that discs of 130 g coast by up to about three places when the c
 
 20,000 poems each, judged with the rules of `check-attend.mjs`; the second model is judged by the 972 poems it was trained on.
 
-| attention.json (27 words) | good | wrong recall | form broken | different poems |
+| attention.json (27 words and the full stop) | good | wrong recall | form broken | different poems |
 | --- | --- | --- | --- | --- |
 | even draw | 95.8 % | 0.9 % | 3.2 % | 14,882 |
 | **this picker, fair coins** | 95.7 % | 0.9 % | 3.3 % | 12,993 |
@@ -85,8 +88,127 @@ With locks.json (28 words) every picker writes only good poems. What differs is 
 - **With fair coins the poems are as good as with an even draw.** The draw is not even: a word whose neighbours in the code tree are not offered comes more often. With attention.json 17 % of the picks would have come out differently from an even draw. It costs variety, about 13 % fewer different poems, and no quality.
 - **The discs alone are worse.** One to two and a half points fewer good poems, and with locks.json well under half of its 972 poems. The reason is that the coins of one poem hang together: a disc with 11 places can only write 11 different strings of coins.
 - **Kicked discs bring almost all of it back.** Even if a disc runs on in only three turns of ten, 945 to 955 of the 972 poems appeared in 10,000 (measured on the side, not part of the check).
-- **"The first offered word after a random start" is not good enough,** although it looks harmless. 74 % good poems instead of 96: words that stand behind a long gap in the list win far too often. This rules out every picker that sweeps along the bars, however well it is built.
+- **"The first offered word after a random start" fails with the words in the order of the list:** 74 % good poems instead of 96. Words behind a long gap win far too often. An earlier version of this page concluded that this rules out every picker that sweeps along the words. **That was wrong.** It is the order that fails, not the rule; see the next section.
 - Good codes help a little. `codesFor` shuffles them so that words often offered together sit far apart in the tree.
+
+## A drum does it with almost no parts
+
+A machine that keeps its weights as pegs on drums reads one word after another. Its word drum has a row for every word. Start it at a row chosen by chance and stop at the first allowed row: that is a picker, and all it adds is the chance start and the stop. In the order of the list it writes 74 % good poems. **In a better order it is as good as an even draw.** Rows are fixed pegs, so the order costs nothing.
+
+All of this is computed. "Good" is 3 x 20,000 poems with seeds that the search never saw, and the three runs mostly differ by less than half a point. "Uneven" is the share of the picks that an even draw would have made otherwise, exact for each situation, averaged over the situations of 3,000 other poems.
+
+### Why the order of the list fails
+
+One situation does it. In one step of five the model offers *and, while, but, still, who*. *And* stands behind 22 rows that are not offered, so it gets 82 % instead of 20, and *who* and *still*, the only two that lead to an end, get 11 % together instead of 40. The poem goes on and on: 36 words on average instead of 16. 25.6 of the 25.7 % broken poems had simply not ended after 60 words. When only this one situation is drawn evenly, 98 % are good.
+
+The full stop is innocent. In 99 of 100 cases this model offers it alone. *Old* and *fox* win four to five times too often as well, for the same reason, but that spoils no poem. **So the share of good poems is a blunt judge.** With a chance direction in the order of the list, 99 % are good, and there are half as many different ones. Unevenness and the number of different poems have to be read with it.
+
+### The layouts
+
+| 28 words | rows | good, attention.json | different of 20,000 | uneven | locks.json: of its 972 | uneven |
+| --- | --- | --- | --- | --- | --- | --- |
+| even draw | | 95.9 % | 14,862 | 0 | 972 | 0 |
+| leaf picker, fair coins | | 95.6 % | 13,116 | 17 % | 971 | |
+| order of the list | 28 | 74.3 % | 16,137 | 64 % | 278 | 54 % |
+| 20 orders thrown at random | 28 | 57 to 97 %, middle 95.8 | | 23 to 38 % | | 21 to 35 % |
+| each kind of word spread evenly, no search | 28 | 95.7 % | 15,584 | 10 % | 850 | 26 % |
+| a. best single order | 28 | 95.7 % | 15,193 | 5.2 % | 929 | 8.2 % |
+| **b. some words in two rows** | **35** | **95.8 %** | **14,858** | **2.1 %** | **972** | **3.3 %** |
+| b. the same | 42 | 95.8 % | 14,632 | 1.9 % | 972 | 2.7 % |
+| b. the same | 56 | 96.0 % | 14,981 | 1.9 % | 972 | 1.5 % |
+| b. the same | 84 | 95.9 % | 15,054 | 0.9 % | 972 | 0.8 % |
+| c. two whole lists in different order | 56 | 96.0 % | 15,002 | 2.1 % | 972 | 2.0 % |
+| c. three whole lists | 84 | 95.9 % | 14,843 | 1.2 % | 972 | 1.5 % |
+| **d. chance start and chance direction** | **28** | **95.8 %** | 14,768 | **2.7 %** | **972** | **2.3 %** |
+| d. second allowed row instead of the first | 28 | 96.0 % | 14,764 | 5.2 % | 915 | 8.1 % |
+| d. a coin: first or second allowed row | 28 | 95.8 % | 15,186 | 2.7 % | 972 | 2.3 % |
+| d. two drums, a coin chooses | 56 | 96.1 % | 14,896 | 2.1 % | 972 | 2.0 % |
+
+(The 17 % of the leaf picker comes from `check-pick.mjs poems`; the numbers of different poems are means of three runs.)
+
+**I would build 35 rows.** The rule stays the simplest one, one direction and the first allowed row. By the paper sum of the size study (`docs/size.md`, another branch) the word drum grows from 79 to 96 mm. 28 rows with a chance direction are as good and smaller, but the drum has to run and stop both ways. Beyond 35 rows the poems do not get better. The second allowed row alone brings nothing, and costs up to two turns of the drum.
+
+The 35 rows for attention.json: *frog waits while burns old moth who frog sings who lost . wolf fades still sleeps pale fox but drifts owl but gray still calls hare waits owl small burns and the crow falls quiet*
+
+The 35 rows for locks.json: *pale wind small frog sings ghost burns falls snow the of gray cat waits calls rain fox cat sings — lost dreams moon moth fades falls small crow fox star sleeps calls . no dreams*
+
+### Where the start comes from
+
+This matters more than the order.
+
+| 35 rows | attention.json: good, different | locks.json: of 972 |
+| --- | --- | --- |
+| chance wheel of 67 / 36 / 34 places | 96.0 / 96.0 / 95.8 %, 14,777 / 14,942 / 14,684 | 972 / 971 / 971 |
+| 13 / 9 / 5 / 3 places | 95.6 / 95.8 / 96.4 / 99.9 %, 16,192 / 14,062 / 14,023 / 9,116 | 971 / 961 / 971 / 342 |
+| on from the last stop by 1 to 9 steps of 4 rows | 95.8 %, 14,975 | 970 |
+| on by 1 to 5 steps of 6 rows | 95.7 %, 14,514 | 672 |
+| on by 1 to 18 rows | 96.0 %, 14,323 | 581 |
+| on by 1 to 9 rows | 95.9 %, 10,675 | 100 |
+| no chance, always 11 rows on from the last stop | 0 or 100 %, 2 to 133 | 1 |
+
+- **A drum that is only nudged on from where it stopped is not enough.** The kick must carry it anywhere round the whole turn. Nine steps of four rows do that, nine steps of one row do not.
+- A wheel with no common factor with the rows brings nothing of its own. What counts is how many different starts there are: 9 or more, spread round the drum, do. With three or five places some words are never picked in some situations. The high share of good poems at 3 places is the blunt judge again.
+- Without chance the machine writes the same few poems for ever.
+
+### Is it real, or found for this one model?
+
+**The method is robust, one particular drum is not.** Four more models of the same words and the same kind, trained from other seeds, and what they lose against their own even draw, in points:
+
+| model (even draw) | its own 28 rows | its own 35 rows | its own order, chance direction | the 28 rows of attention.json | the 35 rows of attention.json |
+| --- | --- | --- | --- | --- | --- |
+| second (94.3 %) | -0.2 | -0.3 | +0.3 | -0.2 | -1.7 |
+| third (94.1 %) | +0.1 | 0.0 | -0.3 | -0.3 | -0.7 |
+| fourth (87.4 %) | +1.5 | -0.6 | +0.3 | **-3.6** | **-4.0** |
+| fifth (87.5 %) | -0.4 | +0.6 | -0.4 | +0.5 | -1.9 |
+
+With its own 35 rows every model stays within 0.6 points of its even draw, and its unevenness is 2.1 to 2.3 %. With a drum made for another model it is 3 to 4 %, and the poems lose up to 4 points. A new voice needs new pegs anyway, so it gets its own order too. The search takes less than a minute.
+
+(These four models are training runs that are not in the repository. `other` takes any models with the same words.)
+
+Real rhymes (models of another branch) have no judge, so only unevenness and variety can be compared: 14 words 7.5 % with 14 rows, 5.4 % with 18, 2.3 % with 28 rows, 1.9 % with a chance direction. 28 words: 7.9 / 7.1 / 4.6 / 3.4 % with 28 / 35 / 56 rows / direction. There 35 rows are hardly better than 28, because more different sets of words are offered; a chance direction or 56 rows are. In the order of the list 32 and 55 % of these texts never end. With the found orders it is about as many as with an even draw.
+
+### Not looked at
+
+- The start and the stop as parts. The drum must stop *on* the first allowed row. One row late is a word that was not offered.
+- A drum that starts between two rows, or some places of which come more often.
+- The search makes the average small, not the worst case. Single words in rare situations still get from 0.5 to 1.5 times their share (35 rows, attention.json).
+- In a situation without any allowed word the drum would run for ever. It needs an end after one turn.
+
+## How small can the leaf picker get?
+
+For a machine that offers all its words at once. 14 words. **Nothing in the lower rows is drawn or checked**: they are counted from the parts list, plates by the same packing sum. Grams are the formula times 0.86, which is how it compares with the slicer for the version as built.
+
+| | pieces | plates | kg |
+| --- | --- | --- | --- |
+| as built | 113 | 31 | 3.6 |
+| without the level for the full stop: no leaf down means *stop* | 107 | 29 | 3.5 |
+| and one coin drum of 16 places instead of four discs | 98 | 27 | 3.3 |
+| **and bail and rails only over the leaves, not over the coins** | **90** | **26** | **3.2** |
+| and four coins set by hand, no discs, rings, carriage or table | 72 | 18 | 2.4 |
+
+**The smallest I would defend is about 90 pieces, 26 plates and 3.2 kg.** The last row is no longer driven by the crank alone, and its four sliders are not counted.
+
+Where the 4.2 kg of the formula go:
+
+| | share |
+| --- | --- |
+| coins: discs, pawls, carriage, rings, table | 24 % |
+| leaves, solid because they must sink by weight | 19 % |
+| walls, end walls, rails | 14 % |
+| trays, covers, feet | 14 % |
+| pushers with their trays and disc | 13 % |
+| bail and its cams | 8 % |
+| gates | 6 % |
+| shaft and crank | 3 % |
+
+What drives it:
+
+- **The pitch.** A leaf is 3 mm, needs 2 mm of air on each side of its notch, and the gate has to move it 10 mm. A notch of 7 mm, the way of 10 and a wall of 1.6 make the pitch of 18.6 mm. Of the 2.0 mm the worst sum of errors uses 1.9. There is nothing to take away here; the width of 213 mm stays.
+- **The levels.** Every question costs a tray, a push tray, two gates, a pusher and 10.4 mm of height, for 2 words as for 16. That does not pay at 14 words.
+- **Weight as a spring.** 43 g per leaf keep it from sticking after a gate has squeezed it. Lighter leaves would have to be driven down, which means more parts.
+- **Chance as a machine of its own.** It is a quarter of the plastic and stands beside the picker. One drum instead of four discs needs a good kick: with locks.json and 32 patterns it reaches 958 of the 972 poems when kicked anywhere, 856 when kicked by 1 to 5 places, 707 by 1 to 3 (20,000 poems each, one run, measured on the side).
+
+None of this brings it near the drum, whose picker is seven more rows of pegs, a chance start and a stop.
 
 ## Margins
 
@@ -148,10 +270,11 @@ There are no bought parts. The bail, the rails, the two end walls and, with 28 w
 
 | | how | why it lost |
 | --- | --- | --- |
-| **Pawl or token carried past the bars**, drops into the first one stepped back | one token, so never two | It picks the first word after a start: 74 % good poems, see above. It also depends on speed. To see all of 28 words from any start it travels there and back, about 1,040 mm at this pitch. In 200 degrees of a four-second turn that is 470 mm/s, and a pawl that falls 4 mm needs 29 ms, in which it runs on 13 mm |
+| **Pawl or token carried past the bars**, drops into the first one stepped back | one token, so never two | It picks the first word after a start. In a good order that is as good as an even draw (next section), so that is no reason against it. The speed is. To see all of 28 words from any start it travels there and back, about 1,040 mm at this pitch. In 200 degrees of a four-second turn that is 470 mm/s, and a pawl that falls 4 mm needs 29 ms, in which it runs on 13 mm |
 | **Lockout**: all offered bars push at once, a row of slugs has room for one (the Answering Machine; `precedent.md`) | few parts, nothing to sequence | The play of the slugs adds up. 28 slugs with two faces each 0.2 mm off: up to 11 mm, 2.6 mm at three sigma. The row must have room for one bar and not for two, so with a 4 mm wedge the sum has to stay inside a 4 mm window. Two bars that start together also jam half way in. A random head start helps against that, not against the sum |
-| **One selector disc with a window** at a random place | one part | The window may stand over a word that is not offered. It then has to move on to the next one, which is the sweep again |
+| **One selector disc with a window** at a random place | one part | The window may stand over a word that is not offered. It then has to move on to the next one, which is the sweep again, with the same speeds |
 | **All questions at once**: a tree of bars in the crossings we already have | only four moves, no gravity | Needs two bars for every fork: 54 for 28 words, 118 for 60. The questions one after another need 11 and 13 gates |
+| **A drum that stops at the first allowed row** after a chance start | hardly any parts | Did not lose: it is the better picker for a machine that reads word by word (see above). It cannot serve one that offers all words at once |
 | **Weights trained so that one word is left** (today's crank) | no picker | Works for a hand-written grammar. Weights learned from text offer sets |
 | **Questions one after another, with leaves** | built here | most moves, needs gravity, tall |
 
