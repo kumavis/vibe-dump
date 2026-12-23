@@ -1,5 +1,5 @@
 {
-"note": "Tales with refrains (still the fox sings): 8 hidden units, 2 discs, 27 rows on 28 places. The start is counted from a fixed place. No row allowed is the full stop. Trained by tools/train/drum, best of 6 runs.",
+"note": "NOT FOR BUILDING: the full stop has no row, the search would never stop at the end of a poem; take drum-tales-refrain-stop.json. Tales with refrains (still the fox sings): 8 hidden units, 2 discs, 27 rows on 28 places. The start is counted from a fixed place. No row allowed is the full stop. Trained by tools/train/drum, best of 6 runs.",
 "kind": "drum",
 "lang": "free",
 "vocab": ["old","gray","small","pale","lost","quiet","fox","crow","moth","owl","hare","wolf","frog","sleeps","sings","waits","falls","fades","calls","burns","drifts","and","while","but","still","the","who","."],

@@ -20,11 +20,12 @@ Can the drum machine learn real old rhymes better than counting neighbours of wo
 - **The chance wheel is the cheapest thing to improve.** Eleven starting places instead of 36 cost 0.13 to 0.23 bits at 28 words. 18 places cost 0.05 (2 runs).
 - **None of these texts is a poem.** At 14 and 28 words they are word salad with the right neighbours. Bits per word do not change that.
 - **One small machine can carry both voices: 7 hidden units, 1 disc.** 98 % good tales, as many different ones as the hand-worked machine; rhymes 0.16 bits worse than bigram counts. Next section.
+- **For building: `drum-tales-small-stop`, `drum-tales-refrain-stop`, `drum-rhymes-small`.** In the other tales files the machine cannot find the end of a poem.
 - **On a text that fits the machine it is very good.** *London Bridge* with 24 rows and 3 discs: 97.5 % of the texts are whole verses. The made-up tales with 28 rows, 10 hidden units and 2 discs: 100 % good, **but only after the training tales were cut down to what a disc can know**. On all tales the best drum reaches 29 % good poems, where the hand-worked machine has 96 %.
 
 ## How small can one machine be that carries both voices?
 
-**7 hidden units, 1 disc, 27 rows on 28 places, chance start counted from a fixed place.** Both voices have this geometry: `drum-tales-small.json` and `drum-rhymes-small.json`. By `src/gen/drum2.js` it has 28 places, 11 turns of the crank a word, no margin below 1.5. Three hidden units fewer than `drum-tales.json` make the word drum 65 mm shorter.
+**7 hidden units, 1 disc, 27 rows on 28 places, chance start counted from a fixed place.** (Newer: `drum-tales-small-stop.json`, see further down.) Both voices have this geometry: `drum-tales-small.json` and `drum-rhymes-small.json`. By `src/gen/drum2.js` it has 28 places, 11 turns of the crank a word, no margin below 1.5. Three hidden units fewer than `drum-tales.json` make the word drum 65 mm shorter.
 
 | | hidden / discs / places | good | different of 20,000 | words a poem | rows read a word | pegs |
 |---|---|---|---|---|---|---|
@@ -105,6 +106,48 @@ The four columns on the right are finished drums, trained for (c) and put under 
 - `night` and `tree` have no row and are never written: 27 rows for 28 words, the search chose which.
 - The texts are word salad, as before, and 27 % have no end after 32 words.
 
+## A full stop that has a row, and a drum spun by hand
+
+The machine cannot see "no row allowed": the search would go round for ever. In `drum-tales-small`, `-short`, `-refrain` and the older `drum-tales` **every finished poem ends that way** (in `drum-tales` the full stop has a row and it is never allowed). Do not build those. In their place:
+
+| | hidden / discs / places | good | wrong recall | different of 20,000 | words a poem | rows read a word | words without a row |
+|---|---|---|---|---|---|---|---|
+| **`drum-tales-small-stop`** | 7 / 1 / 28 | **99.8 %** | 0 | 13,059 | 14.2 | 5.4 | `still`, `the` |
+| **`drum-tales-refrain-stop`** | 8 / 2 / 28 | **99.2 %** | 0 | 11,189 | 16.8 | 8.5 | `but` |
+| **`drum-rhymes-small`**, unchanged | 7 / 1 / 28 | 3.50 bits, counts 3.34 | | | | 3.3 | `night`, `tree` |
+
+- **No row allowed: 0 times in 20,000 poems of each.** And not by luck: `states.mjs` goes through every state that can be reached at all (784, 3,199 and 1,631) and finds none without an allowed row. So there is nothing to define for that case.
+- `drum-rhymes-small` had this already: its full stop has a row and is used. No new file.
+- The poems that are not good (0.2 and 0.8 %) are longer than 60 words. They go on telling correctly.
+
+**What the full stop costs.** One row, and hidden units must now say "only the full stop" instead of blocking everything.
+- Without refrains: nothing that matters. 25 words and the full stop leave one row over. With `--who .7` instead of .8 the same machine gives 99.1 % good and 14,482 different; before it was 98.3 % and 15,264.
+- With refrains: a word. 28 words do not go on 27 rows; I gave up `but`, since `and` and `while` do the same work. (`drum-tales-refrain` had lost `fades`, which was not said here.) 11,189 different poems instead of 13,569, but 99.2 % good instead of 96.1.
+- `still` and `the` cannot come back in the small one: 28 words, 27 rows, and without the second disc they have nothing to say.
+
+**Training from nothing is still a lottery.** Full stop with a row, `--norow .005`, `--leak 8 --heat 3`: 95 % or better in **2 of 24** runs without refrains (11 to 98.0 %) and **1 of 16** with (30 to 95.5 %).
+
+**Going on from a good drum is not** (`--warm`). Runs of 45 to 100 s. Without refrains, from the 98.0 % drum and then from its followers: 11 of 11 had 98 % or more and no wrong recall. With refrains, from the 95.5 % drum: the same price on impossible words left it at 87 to 95 % (7 runs, one of them from another drum); `--leak 25` gave 96.7 and 97.5 %; from there `--leak 40` or its followers `--leak 40` gave 99 to 99.9 % and no wrong recall in 12 of 12. Four runs from older drums whose full stop has no row gave 50 to 92 %. The step from 98 or 95 % to 99 % is therefore worth taking from the best run, not from nothing.
+
+### When the spin is not even
+
+`spin.mjs`. *One place x 2*: one place twice as likely as the others. *Smooth*: a bias once round the drum, its peak 1.4 or 2.1 times the mean. The peak is tried at all 28 places, fixed on the drum, and again moving with the newest word, since the heavy side of the discs moves with what they remember. Good tales in %: **mean of all places / worst place** (worst written again, 20,000 poems, other random numbers; for `drum-tales-small` and `-refrain` 8,000):
+
+| | even | one place x 2 | smooth 1.4, on the drum | smooth 2.1, on the drum | smooth 1.4, with the word | smooth 2.1, with the word |
+|---|---|---|---|---|---|---|
+| `drum-tales-small` | 98.1 | 98.1 / 98.0 | 97.1 / 93.3 | 90.4 / **71.0** | 98.2 / 98.3 | 98.2 / 98.1 |
+| **`drum-tales-small-stop`** | 99.8 | 99.8 / 99.7 | 99.8 / 99.2 | 99.1 / **96.6** | 99.8 / 99.9 | 99.8 / 99.7 |
+| `drum-tales-short` | 99.9 | 99.9 / 99.9 | 99.7 / 99.3 | 97.8 / 90.4 | 99.9 / 99.9 | 99.9 / 99.9 |
+| `drum-tales-refrain` | 96.3 | 95.9 / 95.7 | 95.3 / 91.8 | 89.2 / 72.0 | 96.0 / 95.2 | 94.7 / 92.4 |
+| **`drum-tales-refrain-stop`** | 99.2 | 99.1 / 98.8 | 98.4 / 95.5 | 93.5 / **77.0** | 98.8 / 97.6 | 97.0 / 90.1 |
+| `drum-rhymes-small`, bits on test (worst place chosen on dev) | 3.50 | 3.50 / 3.52 | 3.54 / 3.55 | 3.75 / 3.76 | 3.54 / 3.55 | 3.75 / 3.77 |
+
+- **An uneven spin never makes the two new tales drums tell something wrong** (0 wrong recalls everywhere, even if the drum always stops at the same place). It only makes poems longer: if the row of `who` is rarely reached, no question comes and the poem goes on past 60 words. At the worst place of 2.1 the poems with refrains have 34 words instead of 17.
+- **Cure for the small one:** two rows for `who`, well apart (`--twice who`), trained for the worst of seven leans (`--spin 2.1`), and a question a little more often (`--who .8`). Training for uneven spins without the second row brought nothing (70 to 71 %).
+- With refrains there is no row to spare. Giving up a further word for a second `who` (`quiet`, or `while`) gives 81 to 91 % at the worst place, for 6,300 to 10,300 different poems; fewer `and`, `while` learned (`--more .4`) gives 90 %, but only 3,067 different of 8,000. Not shipped.
+- **Rhymes lose 0.04 bits at 1.4 and 0.25 at 2.1.** Trained for uneven spins (4 runs) they are worse when the spin is even (3.48 against 3.37 on dev) and no better when it is not. Not shipped.
+- A drum that always stops at one place writes one poem for ever, of course; 1.4 to 2.1 is what the review simulates, nobody has measured a hand.
+
 ## On paper: write the word on the disc itself, by chance
 
 `node direct.mjs 14|28 [drum.json] [--side dev]`. Nothing was trained. When the newest word asks and finds a word, that word is written with chance w; else the machine goes on as usual. Which words store and ask was searched on the training texts, w on dev (one number for the whole machine). Real test rhymes, bits per word:
@@ -165,7 +208,7 @@ The older generator (`pegRows` in `src/gen/drum.js`) takes the pegs from `W2`, o
 
 **Checks.** `check.mjs`: chances against texts written by the mechanical rule, the memory worked out a second way, and the trainer's own score worked out again. `machine.mjs`: `DrumMachine` of the mechanism's branch and this model get the same chance places; for all six files hidden units, row and word are the same in every one of 21,000 to 53,000 words. For the two `-even` files it was given a chance wheel of 28 or 36 places, which nobody has drawn. The four newer files were compared the same way with both drawings (`machine.mjs MODEL ../../../src/gen/drum2.js`), 26,000 to 40,000 words each, all the same. **Their start is not drawn:** the check works out for each word the step from the newest word that leads to the same place.
 
-**Looks at the test texts.** Settings and choices were made on dev. Test was read for the older models at the start (to see that the board gives the published numbers: it does), once for all groups below, and once more for the two groups marked *, which were trained after that. All six files were chosen on dev. For the small machine test was read once more, for all its groups together, and once for the paper estimate. `drum-rhymes-small` was chosen on dev; the tales files by their good poems, because the tales have a rule to judge them by.
+**Looks at the test texts.** Settings and choices were made on dev. Test was read for the older models at the start (to see that the board gives the published numbers: it does), once for all groups below, and once more for the two groups marked *, which were trained after that. All six files were chosen on dev. For the small machine test was read once more, for all its groups together, once for the paper estimate, and once for `drum-rhymes-small` under uneven spins. `drum-rhymes-small` was chosen on dev; the tales files by their good poems, because the tales have a rule to judge them by.
 
 ## What each change gives
 
@@ -397,6 +440,12 @@ python3 export.py out-1.json ../../../src/models/drum14-rhymes.json 'note'
 node score.mjs 14 ../../../src/models/drum14-rhymes.json [--side dev]
 node tales.mjs ../../../src/models/drum-tales.json ../../../src/models/attention.json
 node tales.mjs MODEL --starts 11 --from newest        # the same drum under another start; score.mjs too
+# with a full stop on a row: from nothing, many seeds; then on from the best. WARM.json: a run of train.py or a model file
+O="--rows 27 --places 28 --starts 28 --fixed 1 --norow .005 --decay 1e-5 --cut .02"
+python3 train.py plain a.json $O --who .5 --without still,the --hidden 7 --seconds 45 --leak 8 --heat 3 --look ../../../src/models/drum-tales-small.json --seed 18
+python3 train.py plain b.json $O --who .7 --without still,the --hidden 7 --seconds 60 --leak 8 --heat 2 --spin 2.1 --warm a.json --look ../../../src/models/drum-tales-small.json      # then twice more from its own result with --twice who, last with --who .8: drum-tales-small-stop
+python3 train.py free c.json $O --without but --hidden 8 --seconds 100 --leak 8 --heat 3 --look ../../../src/models/drum-tales-refrain.json --seed 1      # then --warm with --leak 25 --heat 3 (90 s), then --leak 40 --heat 2 --spin 2.1: drum-tales-refrain-stop
+node states.mjs MODEL        node spin.mjs MODEL
 node direct.mjs 28 ../../../src/models/drum-rhymes-small.json
 node check.mjs MODEL        node machine.mjs MODEL [../../../src/gen/drum2.js]
 ```

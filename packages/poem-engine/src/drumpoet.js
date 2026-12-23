@@ -31,8 +31,10 @@ export class DrumPoet {
     const o = { newest, before, found, y, rows, chance, none }; this.memo.set(k, o); return o
   }
   walk(rows, start, n = this.R) { for (let i = 0; i < n; i++) { const row = (start + i) % n; if (rows[row]) return { row, read: i + 1 } } return { row: -1, read: n } }
+  /** m.bias, for tests only: how likely each place is as the start, one number a place, adding up to 1; biasFrom 'newest': counted from the row of the newest word */
+  start(from, u, b = this.m.bias) { let s = 0; for (; s < b.length - 1 && u >= b[s]; s++) u -= b[s]; return (s + (this.m.biasFrom === 'newest' ? from : 0)) % this.m.places }
   /** chance of every ROW (the last entry: none allowed) if the drum stands on row `from`; from = R at the beginning */
-  rowsFrom(rows, from, starts = this.m.starts, n = this.m.places) { if (this.m.from === 'fixed') from = this.R; const o = new Array(this.R + 1).fill(0); for (let j = 0; j < starts; j++) { const { row } = this.walk(rows, (from + 1 + Math.floor(j * n / starts)) % n, n); o[row < 0 ? this.R : row] += 1 / starts } return o }
+  rowsFrom(rows, from, starts = this.m.starts, n = this.m.places) { if (this.m.bias) { const o = new Array(this.R + 1).fill(0); this.m.bias.forEach((b, s) => { const { row } = this.walk(rows, (s + (this.m.biasFrom === 'newest' ? from : 0)) % n, n); o[row < 0 ? this.R : row] += b }); return o } if (this.m.from === 'fixed') from = this.R; const o = new Array(this.R + 1).fill(0); for (let j = 0; j < starts; j++) { const { row } = this.walk(rows, (from + 1 + Math.floor(j * n / starts)) % n, n); o[row < 0 ? this.R : row] += 1 / starts } return o }
   /** exact chance of the next word after words that are given (V: a word that is not on the machine), in the drawn machine. It keeps account of the row each word may have stopped on, for a word can own several. One result for every word of the text */
   follow(text) {
     const { V, R } = this, own = w => { const r = w < V ? this.m.drumRows.flatMap((x, q) => x === w ? [q] : []) : []; return r.length ? r.map(q => [q, 1 / r.length]) : [[R, 1]] }, out = []; let at = [[R, 1]]; const ctx = [V]
@@ -43,7 +45,7 @@ export class DrumPoet {
   at(ctx, starts) { return this.see(ctx.at(-1), ctx.length > 1 ? ctx.at(-2) : this.V, this.found(ctx), starts) }
   /** one word, by the rule of the mechanism */
   step(ctx, { rng = Math.random, starts = this.m.starts || this.R, row: from = this.R } = {}) {
-    if (this.m.places) { const s = this.see(ctx.at(-1), ctx.length > 1 ? ctx.at(-2) : this.V, this.found(ctx)), start = ((this.m.from === 'fixed' ? this.R : from) + 1 + Math.floor(Math.floor(rng() * starts) * this.m.places / starts)) % this.m.places, w = this.walk(s.rows, start, this.m.places); return { ...s, start, ...w, word: w.row < 0 ? this.stop : this.m.drumRows[w.row] } }
+    if (this.m.places) { const s = this.see(ctx.at(-1), ctx.length > 1 ? ctx.at(-2) : this.V, this.found(ctx)), start = this.m.bias ? this.start(from, rng()) : ((this.m.from === 'fixed' ? this.R : from) + 1 + Math.floor(Math.floor(rng() * starts) * this.m.places / starts)) % this.m.places, w = this.walk(s.rows, start, this.m.places); return { ...s, start, ...w, word: w.row < 0 ? this.stop : this.m.drumRows[w.row] } }
     const s = this.at(ctx, starts); if (this.m.pick === 'even') { const o = s.rows.flatMap((a, r) => a ? [r] : []), row = o.length ? o[Math.floor(rng() * o.length)] : -1; return { ...s, row, read: this.R, word: row < 0 ? this.stop : this.m.drumRows[row] } }
     const start = DrumPoet.starts(this.R, starts)[Math.floor(rng() * starts)], w = this.walk(s.rows, start); return { ...s, start, ...w, word: w.row < 0 ? this.stop : this.m.drumRows[w.row] }
   }
