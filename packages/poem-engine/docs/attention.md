@@ -61,7 +61,7 @@ Of 20,000 poems it wrote alone, 95.8 % keep the form and recall only true things
 | word cards | 53 | 185 g | 5 h |
 | word strips | 68 | 100 g | 2.5 h |
 
-Seven plates, about 680 g and 46 hours in all on a fast printer (sliced; an earlier text here said 860 g and 21 hours, from a volume formula), nothing to buy, no glue. Only five pieces are put together; the rest is loose, like a small printer's case, and has to be sorted. These are rough estimates, not slicer results.
+Seven plates, about 680 g and 46 hours in all on a fast printer (sliced; an earlier text here said 860 g and 21 hours, from a volume formula), nothing to buy, no glue. Only five pieces are put together; the rest is loose, like a small printer's case, and has to be sorted. The app's own figures still come from the volume formula.
 
 Checked on the solid shapes (`node tools/check-attend.mjs shapes`): each row of pins on each word's strip, 9,396 cases with sideways play. Every wrong bit stops the card, with at least 8 mm3 of plastic in the way. A card that fits still lies flat when pins and holes are both 0.15 mm too fat per side, whichever way the strips have slid. A stopped card stands 1.9 mm higher. The combs were tried in four situations, 192 bars, and moved exactly as calculated.
 
