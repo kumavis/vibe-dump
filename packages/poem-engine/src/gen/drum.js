@@ -74,7 +74,7 @@ export function rim(d, u) { const n = d.row * d.Rw / d.Rp, t = Math.tan(d.ramp *
 export function leanAt(d, u) { const r = d.zb - u, t = r - d.rTip, h = d.blade / 2, f = Math.tan(d.flank * rad); if (t <= 0) return 0; const c = t < h ? t : Math.min((t - h) * f + h, d.toothW / 2 + h); return Math.asin(Math.min(1, (c + .1) / r)) }
 
 /** pegs: the matrices as rows of the two drums. order: which word stands on which row of the word drum; words may stand on several rows. It belongs to the model: field drumRows, else the list of words */
-export function pegRows(m, order = m.drumRows || m.vocab.map((_, v) => v)) { const inputs = m.W1.flatMap((w, i) => [1, 2].map(k => ({ input: i, when: k === 1 ? 1 : 0, pegs: w.map(x => x === k) }))), words = order.map(v => ({ word: v, one: m.W2.map(w => w[v] === 1), zero: m.W2.map(w => w[v] === 2) })); return { inputs, words } }
+export function pegRows(m, order = m.drumRows || m.vocab.map((_, v) => v)) { const inputs = m.W1.flatMap((w, i) => [1, 2].map(k => ({ input: i, when: k === 1 ? 1 : 0, pegs: w.map(x => x === k) }))), words = m.pegs ? m.pegs.map((p, r) => ({ word: m.drumRows[r], one: p.map(x => x === 1), zero: p.map(x => x === 2) })) : order.map(v => ({ word: v, one: m.W2.map(w => w[v] === 1), zero: m.W2.map(w => w[v] === 2) })); return { inputs, words } }
 
 /** What the crank does, in degrees of the crank. One word: clear all feelers, pass every row of the input drum, then turn the word drum once */
 export const STEP = { row: 90, look: 60, up0: 41, up1: 62, down0: 68, down1: 89 }

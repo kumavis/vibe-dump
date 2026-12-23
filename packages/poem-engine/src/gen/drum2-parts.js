@@ -5,6 +5,8 @@ import * as D from './drum.js'
 import * as M from './drum2.js'
 import { heart as disc1, heartLine, gearLine, belt, camLine, pressAt, pose3, placed } from './drum-machine-parts.js'
 export { heartLine, pressAt, pose3, placed }
+/** what the machine still needs and is not drawn; the checks fail while there is something in it */
+export const OPEN = ['left handle and shaft of the search', 'pawl', 'carriage, feelers, blade and their lift', 'look-up drum, its gears and its slide', 'reset bar', 'right handle and its gears', 'interlock and catch', 'window']
 const { ex } = D, rad = Math.PI / 180, TAU = 2 * Math.PI
 const add2 = (a, b, k = 1) => [a[0] + k * b[0], a[1] + k * b[1]], ray = (r, a) => [r * Math.cos(a), r * Math.sin(a)] // a from the right, against the clock
 const circ = (p, r, n = 48) => Array.from({ length: n }, (_, i) => add2(p, ray(r, TAU * (i + .5) / n))), turn = (p, a) => p.map(([y, z]) => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]), move = (p, o) => p.map(q => add2(q, o))
@@ -44,11 +46,11 @@ const grooves = (q, g = 0) => { const h = deep(q), w = h / Math.tan(q.flank * ra
 export function sleeve(T, q, L) { const N = M.notch(q), n = N.deep, f = M.NOTCH.floor, w = N.top + Math.tan(M.NOTCH.flank * rad), cut = Array.from({ length: q.n }, (_, i) => turn([[q.lockR - n, -f], [q.lockR + 1, -w], [q.lockR + 1, w], [q.lockR - n, f]], L.lockA + i * q.step * rad)), hole = [square(q.axle, .1)]
   return T.sum([ex(T, new T.C([circ([0, 0], q.lockR, 200)]).subtract(T.C.union(cut.map(p => new T.C([p])))), ...L.lock, hole), ex(T, new T.C([circ([0, 0], q.sleeve, 144)]).subtract(T.C.union(grooves(q).map(p => new T.C([p])))), L.lock[1] - .1, L.end[0] - .5, hole)]).subtract(ex(T, dogs(q, q.snug), L.lock[0] - 1, L.lock[1] + 1)) }
 /** heart with its two sprung arms, and a collar that keeps the next part away */
-export function disc(T, q, x, to) { const cs = p => new T.C([p]), holes = heartLine(T, q).offset(-8, 'Round', 2, 48).subtract(T.C.union([circ([0, 0], 34, 90), ...Array.from({ length: 6 }, (_, i) => turn([[0, -4], [200, -4], [200, 4], [0, 4]], TAU * (i + .5) / 6))].map(cs))).offset(-2, 'Round', 2, 24).offset(2, 'Round', 2, 24), s = disc1(T, q, x).subtract(ex(T, holes, x[0] - 1, x[1] + 1)); return to - x[1] > .15 ? T.sum([s, ex(T, [circ([0, 0], 29.5, 90)], x[1] - .1, to - .05, [circ([0, 0], 26.8, 90)])]) : s }
+export function disc(T, q, x, to) { const cs = p => new T.C([p]), holes = heartLine(T, q).offset(-8, 'Round', 2, 48).subtract(T.C.union([circ([0, 0], q.sleeve + 14, 90), ...Array.from({ length: 6 }, (_, i) => turn([[0, -4], [200, -4], [200, 4], [0, 4]], TAU * (i + .5) / 6))].map(cs))).offset(-2, 'Round', 2, 24).offset(2, 'Round', 2, 24), s = disc1(T, q, x).subtract(ex(T, holes, x[0] - 1, x[1] + 1)); return to - x[1] > .15 ? T.sum([s, ex(T, [circ([0, 0], q.sleeve + 9.5, 90)], x[1] - .1, to - .05, [circ([0, 0], q.sleeve + 6.8, 90)])]) : s }
 const FLANK = 1.28
 export const bump = (q, L, row, off) => { const R = q.codeR, a = Math.PI / 2 - L.aQ + off / R - row * q.step * rad, f = 1 + q.bump * FLANK; return turn([[R - 1, -f], [R + .05, -f], [R + q.bump, -1], [R + q.bump, 1], [R + .05, f], [R - 1, f]], a) }
 export function code(T, q, L, x, [from, to], asks, stores) { const R = q.codeR, c = [], cs = p => new T.C([p]); for (let r = 0; r < q.n; r++) { if (asks(r)) c.push(cs(bump(q, L, r, 0))); if (stores(r)) c.push(cs(bump(q, L, r, q.apart))) }
-  const rim = cs(circ([0, 0], R, 200)).subtract(cs(circ([0, 0], R - 6, 160))), spokes = Array.from({ length: 4 }, (_, i) => cs(turn([[q.sleeve + 4, -3.5], [R - 4, -3.5], [R - 4, 3.5], [q.sleeve + 4, 3.5]], i * TAU / 4))), nave = cs(circ([0, 0], 30, 90)).subtract(cs(circ([0, 0], q.sleeve + .12, 144)))
+  const rim = cs(circ([0, 0], R, 200)).subtract(cs(circ([0, 0], R - 6, 160))), spokes = Array.from({ length: 4 }, (_, i) => cs(turn([[q.sleeve + 4, -3.5], [R - 4, -3.5], [R - 4, 3.5], [q.sleeve + 4, 3.5]], i * TAU / 4))), nave = cs(circ([0, 0], q.sleeve + 10, 90)).subtract(cs(circ([0, 0], q.sleeve + .12, 144)))
   const teeth = Array.from({ length: 8 }, (_, i) => { const k = Math.round(i * q.n / 8); return cs(grooves(q, -q.snug)[k]).add(cs(turn([[q.sleeve + .1, -1.6], [q.sleeve + 1, -1.6], [q.sleeve + 1, 1.6], [q.sleeve + .1, 1.6]], TAU * k / q.n))) })
   return T.sum([ex(T, T.C.union([rim, ...spokes, nave, ...teeth, ...c]), ...x), ex(T, T.C.union([nave, ...teeth]), x[0], to - .05)]) }
 
@@ -89,7 +91,7 @@ export function lockLever(T, q, L) { const a = L.lockA, R = L.lockR, t = [-Math.
 // ---------------------------------------------------------------- cams and their shaft
 const anyWord = q => ({ w: 0, v: 0, b: 0, ask: 0, store: 1, j: q.starts - 1, from: 0, way: 1, next: 1 }), none = q => ({ A: 0, B: 0, disc: Array(q.discs + 1).fill(0) })
 /** the levers at programme angle g, whatever the word is */
-export const program = (q, L, g) => { const o = M.pose2(q, anyWord(q), M.tOf(q, Math.min(359.99, g)), none(q)); return { ...o, lockT: o.free * lockOff(L, q) } }
+export const program = (q, L, g) => { const o = M.pose2(q, anyWord(q), M.tOf(q, Math.min(359.999, g)), none(q)); return { ...o, lockT: o.free * lockOff(L, q) } }
 export function cams(T, q, L) { const at = Array.from({ length: 481 }, (_, i) => program(q, L, i * .75)), of = f => g => f(at[Math.round(g / .75)]); return { A: camLine(T, q, L, of(o => o.A), q.store), B: camLine(T, q, L, of(o => o.B), q.store), M: camLine(T, q, L, of(o => o.M), q.barOff), R: camLine(T, q, L, of(o => o.R), q.off), lock: camLine(T, q, L, of(o => o.lockT), 0, L.FK, L.K) } }
 export const camSolid = (T, line, x, from, to) => { const h = progLine(T, .1), nave = cs(T, circ([0, 0], 14, 60)).subtract(h); return T.sum([ex(T, line.subtract(h), from, x[1] - .1), ex(T, nave, from, to)]) }
 const SLOT = { w: 4, t: 4 } // slot for a wedge: width along x, thickness
@@ -123,7 +125,7 @@ export function machine(T, q, m) { const L = layout(q), O = L.O, Q = L.Q, parts 
   add('bar R, left arm', armR(T, q, L, L.RL, c0, false, heavy), about(Q, fR)); add('bar R, right arm', armR(T, q, L, L.RR, L.MR[0], true, heavy), about(Q, fR)); add('bar R', barR(T, q, L), about(Q, fR)); roll('cam R', L.RL, fol(q.off), fR, Q, Rc, 3)
   add('lock lever', lockLever(T, q, L), about(L.K, o => o.lockT)); roll('lock', L.lock, L.FK, o => o.lockT, L.K, Rc, 3); add('cap, lock lever', cap(T, L.lock[0] - 1.4, S.end, 9.5, -1).translate([0, ...L.K]))
   const C = cams(T, q, L); for (const [n, line, x, from, to] of [['lock', C.lock, L.lock, L.lock[0] - .2, L.right[0] - .15], ['A', C.A, L.A, L.right[1] + .1, L.B[0] - .05], ['B', C.B, L.B, L.B[0] + .05, L.ML[0] - .05], ['M, left', C.M, L.ML, L.ML[0] + .05, L.RL[0] - .05], ['R', C.R, L.RL, L.RL[0] + .05, L.MR[0] - .05], ['M, right', C.M, L.MR, L.MR[0] + .05, L.end[0] - .15]]) add(`cam ${n}`, camSolid(T, line, x, from, to), prog)
-  add('programme shaft', progShaft(T, q, L), prog); add('knob', T.sum([ex(T, [circ([0, 0], 34, 90)], L.knob[0], L.knob[0] + 3), ex(T, [circ([0, 0], 14, 60)], L.knob[0], L.knob[1]), ex(T, [circ([26, 0], 5, 30)], L.knob[0] + 2.9, L.knob[0] + 24)]).subtract(ex(T, progLine(T, .1), L.knob[0] - 1, L.knob[1] + 1)), prog)
+  add('programme shaft', progShaft(T, q, L), prog); add('knob', T.sum([ex(T, [circ([0, 0], q.sleeve + 14, 90)], L.knob[0], L.knob[0] + 3), ex(T, [circ([0, 0], 14, 60)], L.knob[0], L.knob[1]), ex(T, [circ([26, 0], 5, 30)], L.knob[0] + 2.9, L.knob[0] + 24)]).subtract(ex(T, progLine(T, .1), L.knob[0] - 1, L.knob[1] + 1)), prog)
   const key = (x, dir) => wedge(T, [0, 0], x, dir); add('wedge, shaft left', key(L.lock[0] - .3, -1), prog); add('wedge, shaft right', key(L.knob[1], 1), prog)
   const ties = [['lever axle', L.TQ[0], 'right', 'end', S.end, S.lever], ['tie below the drum, right', L.TL[0], 'right', 'end', S.tie, S.tieBody], ['tie below the cams, right', L.TR[0], 'right', 'end', S.tie, S.tieBody], ['tie at the top, left', L.TQ[1], 'left', 'right', S.tie, S.tieBody], ['tie below the drum, left', L.TL[1], 'left', 'right', S.tie, S.tieBody], ['tie below the cams, left', L.TR[1], 'left', 'right', S.tie, S.tieBody]]
   for (const [n, c, a, b, e, body] of ties) { add(n, tie(T, c, L[a], L[b], e, body)); add(`wedge 1, ${n}`, wedge(T, c, L[a][0], -1, n === 'tie below the cams, right' ? -1 : 1)); add(`wedge 2, ${n}`, wedge(T, c, L[b][1], 1)) }
@@ -131,7 +133,7 @@ export function machine(T, q, m) { const L = layout(q), O = L.O, Q = L.Q, parts 
 
 /** the stand as it moves */
 export class Motion { constructor(q, L, m) { Object.assign(this, { q, L, m, M: new M.DrumMachine(q, m) }); this.begin(0) }
-  begin(j) { this.mark = structuredClone(this.M.mark); this.p = this.M.plan(j) }
+  begin(j) { const { q } = this; this.rows ||= M.wordRows2(q, this.m); this.mark = structuredClone(this.M.mark); const last = this.p; this.p = this.M.plan(j); this.p.levelAt = (row, old) => { const y = old ? last?.y : this.p.y, r = this.rows[(row % q.n + q.n) % q.n]; return y ? M.levelOf(q, r, y) : q.d.levels[0] }; this.T = q.T + Math.min(q.n - 1, M.stepsOf(this.p) ?? q.n - 1) }
   state(t) { const { q, L, p, m } = this, w = q.step * rad, o = M.pose2(q, p, t, this.mark), look = m.look; o.prog = -o.g * rad; o.lockT = o.free * lockOff(L, q); o.ax = o.axle * w
     if (this.hand) { const { k, th } = this.hand; o.mem[k] = th; o.mark.disc[k] = pressAt(q, o.axle, o.mark.disc[k], th); o.M = Math.min(o.M, th + .2) }
     const Lc = local(q, L), piv = Lc(LATCH.s, LATCH.h), pts = [[-1, 1.4], [-.6, .1], [0, .1], [.6, .1], [1, 1.4], [-1.8, 5.2], [-8, 5.2], [-16, 7], [-24, 9.2], [-29, 10.4]].map(p => Lc(...p)); this.bumps ||= Array.from({ length: q.discs + 1 }, (_, i) => { const b = []; for (let r = 0; r < q.n; r++) { const word = r < q.R ? m.drumRows[r] : null; if (i ? word != null && look.asks[word] === i : word == null || !look.asks[word]) b.push(-r * w); if (i && word != null && look.stores[word] === i) b.push(q.apart / q.codeR - r * w) } return b })
