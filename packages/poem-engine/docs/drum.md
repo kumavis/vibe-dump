@@ -1,4 +1,4 @@
-# The reading station of the drum machine
+# The drum machine
 
 Question: can a feeler on a pegged drum hold its bit with a margin of 1.5, and what would the whole machine be?
 
@@ -11,7 +11,7 @@ How sure each thing is:
 | drawn as solids and checked | the reading station: two drums, four feelers, stop, gate, reset, index of the input drum |
 | simulated from numbers, no solids | sloppy stations, starts anywhere, 28 rows and 35 rows |
 | computed on paper | margins, friction, sizes of drums |
-| **sketch only** | the rest of the machine: crank and cams, slipping coupling, three-row first layer, memory, chance wheel, base. Its part counts and outer sizes are estimates |
+| the whole machine | drawn as well since then, see [below](#the-whole-machine) for what is checked and what is not. The first part of this page is about the station alone |
 
 ## How it works
 
@@ -129,39 +129,104 @@ What limits the speed is the falling foot: 28 ms, so at most 5.9 rows a second, 
 
 Each row more costs 5.5 mm of diameter and a quarter turn. More than about 42 rows do not fit a bed of 256 mm in one piece.
 
-## The whole machine (sketch)
+## The whole machine
 
-**The first layer in three rows.** The drawn station reads 2 rows per input, gated one by one: 42 rows for 21 inputs. The machine does not need them. For each earlier word, all its blocks can stand in *one* row: the newest word, the one before, the looked-up one. Three rows in a turn, no gates, no codes. This gives the same hidden units in all 24,389 situations of locks.json and of attention.json.
+`src/gen/drum-machine.js` holds sizes, timing, margins and a simulation; `src/gen/drum-machine-parts.js` the solids. Every count is a parameter.
 
-**So the feedback is almost free, but not as a code on the row.** The newest word *is* the angle at which the word drum stopped. A second pegged drum turns with it and carries that word's blocks.
+**What is drawn and checked, and what is not:**
 
-- With words on two rows, the first-layer drum simply repeats the row.
-- Two more such drums serve the word before and the looked-up word. The three sit on a turret and are pressed on the feelers in turn.
-- The word before: its drum is turned until it meets a pin set by the newest word, before the next sweep.
-- **Memory per key** (locks.json, 4 keys): one small disc per key, turned to the last word of that key. The word drum carries a cam that says which key a word is stored under and which it asks for. Look up first, then store.
-- **attention.json does not fit this.** It has 18 different questions, over up to three lines. It would need a cell per question or a reader of the last lines. Not solved.
-- **Chance:** a wheel with 9 places or more, flicked by the crank and stopped by a roller. The word drum is turned to its pin, then sweeps. Kicking the word drum itself is doubtful, because its coupling drags.
-- The word shows in a window where the drum stops.
+| | |
+| --- | --- |
+| drawn as solids, moved through whole words, no unwanted contact | the small machine: 27 rows for 14 words, 10 hidden units, 4 memory discs. All drums, discs, levers, cams, gears, chance drive, search drive, frame, word ring and window |
+| checked against the model | which word follows, in both sizes and both kinds of look-up |
+| computed or simulated from numbers only | margins, sloppy machines, forces, all sizes above 28 places |
+| drawn, but **not** checked | how the parts go on in order; what holds the tops of the sheets apart; the slipping clutch and sprung arms as they bend; whether the chance wheel falls evenly |
+| not drawn | a catch that stops the crank at the end of a poem (there is only a needle); code plates in halves for the large machine |
 
-Order for one word: look up, reset, press three rows, shift the memory, chance start, sweep.
+### Moving a word from drum to drum
 
-| estimates | 14 words, 10 hidden, 14 rows | 28 words, 20 hidden, 35 rows |
+**Nothing is copied.** Copying an angle from drum to drum adds up errors, so I gave that up. Instead a word *is* a place of one axle, and everything that belongs to a word sits on that axle or turns with it: the word drum, the memory discs, and, through parallel cranks, the three first-layer drums.
+
+- **A memory disc is a heart,** as in the reset of a stopwatch. It sits on a grooved sleeve and clicks, one groove for each row.
+- **Write: the axle is locked, a roller is pressed on the heart.** The disc clicks round until its hollow is at the roller. It now remembers this row.
+- **Read: the axle is free, the same roller is pressed on the same heart.** Disc and axle turn together until the hollow is there. The axle stands at the remembered row, and a wedge pulls it exactly into place.
+- Disc A holds the newest word, disc B the one before, discs 1 to K the memory. Disc 0 is never written after the start: it answers "asks for nothing".
+- **Which memory disc is used** is written on code plates beside the discs: a bump under a small latch lets a bar take that lever along. One bump for "asks", one for "stores".
+
+So picked to newest, newest to before and newest to memory are the same act: a write from the locked axle. Memory to looked-up is a read.
+
+### One word
+
+The programme shaft makes one turn in 6.75 turns of the crank, then rests while the drum searches.
+
+1. Disc A is written with the word just picked.
+2. The asked memory disc is read. The turret presses the looked-up drum on the feelers.
+3. Disc B is read, the drum for the word before is pressed.
+4. Disc A is read, the drum for the newest word is pressed.
+5. Disc B is written; the memory disc of this word is written.
+6. The chance arm has fallen on the step wheel. Lifted again, it turns the axle by that many places.
+7. The carriage comes down, the crank turns the drum, the foot falls in the first allowed row. A clutch slips from then on.
+
+Resetting the feelers happens while the turret goes from the third drum to the first.
+
+### Margins
+
+Room divided by the plain worst sum, `check-drum.mjs copy`:
+
+| place | 28 places | 36 | 44 |
+| --- | --- | --- | --- |
+| write: the disc clicks into the groove of this row | 1.69 | 1.79 | 1.89 |
+| read: the axle stops within reach of the right notch | 1.52 | 1.53 | 1.52 |
+| the wedge finds the right notch of a first-layer drum | 1.51 | 1.53 | 1.52 |
+| the next row of a first-layer drum misses the feelers | 2.23 | 3.73 | 4.87 |
+| the right row meets them | 4.18 | 4.18 | 4.18 |
+| a bump brings its latch in front of the bar | 1.50 | 1.50 | 1.50 |
+| a latch takes no wrong bump | 1.50 | 1.50 | 1.50 |
+
+They sit near 1.5 because the sizes are computed from that target.
+
+@SLOPPY@
+
+### Forces
+
+Estimates: weights from the solids, sprung arms worked out as straight strips.
+
+| friction | 0.3 | 0.6 |
 | --- | --- | --- |
-| footprint | about 130 x 260 mm | about 180 x 260 mm |
-| height | about 290 mm | about 410 mm |
-| printed parts | about 80 | about 125 |
-| plates | about 8 | about 14 |
-| crank turns per word | about 6 (4 sweep, 2 the rest) | about 11 (9 sweep, 2 the rest) |
+| a disc clicks at | 49 Nmm | 87 Nmm |
+| the free axle needs | 23 Nmm | 47 Nmm |
+| most at the crank handle (70 mm) | 7 N | 20 N |
+| gear teeth, one tooth carrying all | 30 N/mm² | **80 N/mm²** |
 
-`size.md` guessed 160 x 150 x 90 and 250 x 190 x 105 mm for two drums. The footprint is similar, the height is three to four times as much. Its word drum had no room for sloped pegs, for errors along the row at 1.5, or for a foot that falls while the drum turns.
+- PLA breaks at about 50 N/mm². **So the hearts, rollers and gears must be greased.** At a friction of 0.6 the wheel that drives the programme may lose a tooth.
+- **No cam binds below a friction of 1.1.** In the reading station the weakest place, the sloped front of a peg, went from 0.65 to 0.72 by a slope of 37 instead of 40 degrees. It costs 3 mm of drum diameter in the small machine, 5 mm in the large one. 34 degrees would give 0.80, but then the margin of a neighbouring row falls to 1.43.
 
-**What I expect to fail first:** the blade sticking in its slots (file it), then a peg front that grips instead of lifting, then the coupling dragging too hard on the stop. Shaking while the feelers are loose is not simulated: only 0.045 Nmm of weight holds each one then.
+### Chance, end, window, start
+
+- **Chance.** A wheel with 11 steps, pushed by two thin fingers on the crank and with a knob to flick by hand. Its step sets the starting row, always half a row before a notch. How evenly it falls is unknown; the fingers follow the crank, so somebody who cranks evenly may see a pattern. Flicking by hand is the safe way.
+- **End.** If no row is allowed the foot never falls. A needle on the carriage then stands behind a slot marked with a full stop when the pointer shows the end of the word. Nothing stops the crank. A picked "." ends a poem in the ordinary way.
+- **Window.** The words stand on a ring on the axle, 5.6 mm tall, behind a window at the left end.
+- **Start.** Stop when the pointer shows the end of a word. Lift the carriage by its handle, turn the word ring to START, let go. A quarter turn of the crank locks the axle. Push the lever of disc B and of each memory disc in once with a finger. Go on cranking. Checked for the memory levers, from three different places of the discs; for B it is the same lever, without a check.
+
+### Sizes
+
+@SIZES@
+
+### Putting it together
+
+Not tried, not even on the screen. In about 30 steps: lay the left sheet flat, stand the axles in it, stack the parts on them from left to right, sheet by sheet; then the floor tiles, and last the coupling and the word ring outside the left sheet. Washers and tubes keep the distances.
+
+### What went wrong on the way
+
+@WRONG@
+
+### What I expect to fail first
+
+**In the reading station:** the blade sticking in its slots (file it), then a peg front that grips instead of lifting, then the coupling dragging too hard on the stop. Shaking while the feelers are loose is not simulated: only 0.045 Nmm of weight holds each one then.
 
 ## Not done
 
 - Nothing printed. Friction, blobs and the fall of the foot are assumed.
-- Coupling, crank, cams, turret, memory, chance wheel and base have no drawing and no margins.
-- Pegs of the 28-word drum were sized and simulated, not drawn and checked as solids.
 - Word segments for 20 feelers would stand about 100 mm tall; probably two halves.
 
 ## Run it

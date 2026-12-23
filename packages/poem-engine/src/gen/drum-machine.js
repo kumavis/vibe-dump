@@ -10,14 +10,14 @@ const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Ma
 export const GROUP = n => [5, 4, 3, 2, 1].find(k => n % k === 0 && (k - 1) * 180 / n <= 21)
 
 /** chosen sizes. starts: places of the chance wheel; perTurn: rows that pass in one turn of the crank; setTurns: turns of the crank for all but the search */
-export const MPICK = { starts: 11, perTurn: 4.4, setTurns: 6.25, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.7, apart: 7.9, hang: 53, codeR: 74, sleeve: 20, groove: 1, park: 2, clear: 7.9, camPin: 3, letGo: 14, gearR: 24, flank: 35, valley: 26, vee: 5, muHeart: .6, eOut: 40, cc: 5, gapL: 26, gapR: 17, armT: 2.6, armLong: 95, play0: .15, sheet: 5, tight: .1, bailOut: 3.5 }
+export const MPICK = { starts: 11, perTurn: 4.4, setTurns: 6.75, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.7, apart: 7.9, hang: 53, codeR: 74, sleeve: 20, groove: 1, park: 2, clear: 7.9, camPin: 3, letGo: 14, front: 37, gearR: 24, flank: 35, valley: 26, vee: 5, muHeart: .6, eOut: 40, cc: 5, gapL: 26, gapR: 17, armT: 2.6, armLong: 95, play0: .15, sheet: 5, tight: .1, bailOut: 3.5 }
 /** what the crank does, in degrees of the programme shaft (one turn a word). The shaft makes this turn in setTurns turns of the crank and then waits while the word drum searches.
  *  Four numbers: starts to go in, is in, starts to go out, is out. M: the bar that pushes the memory levers; R: the bar that holds them off the code (0), at the bumps for "asks" (1) or for "stores" (2) */
-const RAW = { A: [[7, 35, 36, 48], [210, 250, 258, 271]], B: [[130, 170, 178, 191], [260, 290, 291, 303]], ask: [40, 88, 95, 112], store: { own: [264, 305, 306, 323], after: [184, 194, 262, 298, 307, 320] },
-  R: { own: [[24, 38, 58, 64, 1], [251, 263, 288, 297, 2]], after: [[24, 38, 58, 64, 1], [177, 183, 197, 203, 2]] },
-  free: [[47, 57, 86, 97], [127, 136, 168, 178], [207, 216, 248, 258], [319, 329, 374, 375]], lift: [[0, 28, 31, 49], [86, 118, 121, 137], [170, 198, 201, 217], [251, 279, 282, 298]],
-  turret: [[49, 95.75], [133.5, 180.25], [214.5, 261.25], [296, 342.75]], arm: [263, 318], kick: [329, 366], drop: [366, 374] }
-const scaled = (x, first = true) => typeof x === 'number' ? x * 360 / 374 : Array.isArray(x) ? x.map((v, i) => i === 4 && x.length === 5 ? v : scaled(v)) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, scaled(v)]))
+const RAW = { A: [[7, 35, 36, 48], [210, 250, 258, 271]], B: [[130, 170, 178, 191], [260, 290, 291, 303]], ask: [40, 88, 95, 112], store: { own: [296, 337, 338, 355], after: [184, 194, 294, 330, 339, 352] },
+  R: { own: [[24, 38, 58, 64, 1], [283, 295, 320, 329, 2]], after: [[24, 38, 58, 64, 1], [177, 183, 197, 203, 2]] },
+  free: [[47, 57, 86, 97], [127, 136, 168, 178], [207, 216, 248, 258], [351, 361, 406, 407]], lift: [[0, 28, 31, 49], [86, 118, 121, 137], [170, 198, 201, 217], [251, 279, 282, 298]],
+  turret: [[49, 95.75], [133.5, 180.25], [214.5, 261.25], [296, 342.75]], arm: [263, 318], kick: [361, 398], drop: [398, 406] }
+const scaled = (x, first = true) => typeof x === 'number' ? x * 360 / 406 : Array.isArray(x) ? x.map((v, i) => i === 4 && x.length === 5 ? v : scaled(v)) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, scaled(v)]))
 export const PLAN = scaled(RAW)
 export const ease = t => { t = Math.max(0, Math.min(1, t)); const e = .22, v = 1 / (1 - e); return t < e ? v * t * t / 2 / e : t > 1 - e ? 1 - v * (1 - t) ** 2 / 2 / e : v * (t - e / 2) } // even speed with soft ends
 const hill = (p, [a, b, c, d, h = 1]) => h * (ease((p - a) / (b - a)) - ease((p - c) / (d - c)))
@@ -37,10 +37,10 @@ function sized({ R = 27, H = 10, discs = 6, kind = 'own', P = PRINTER, o = {} } 
   const tip = polar(q, th(q.rho1)); q.tilt = tip.a; const w = 2 * Math.PI / q.n, i = Math.floor((Math.PI + tip.a) / w - .5 + .5) + .5, near = [i - 1, i, i + 1].sort((a, b) => Math.abs(a * w - Math.PI - tip.a) - Math.abs(b * w - Math.PI - tip.a))[0]; q.skew = near * w - Math.PI - tip.a // the tip of the heart stands between two rows
   q.st = copyStack(q, P)
   // first-layer drums: a star on each drum is centred by a wedge on the carriage, so only what lies between star and nub counts
-  const probe = D.stationFor({ rows: q.n, ins: q.n, H, P, o: { R1: 29 } }); q.R1 = Math.max(27, q.minR1 || 0, up(probe.uf - probe.uc + (probe.pegZ + 1.5 * total(q.st.nub)) / Math.sin(TAU / q.n)))
-  q.d = D.stationFor({ rows: q.n, ins: q.n, H, P, o: { R1: q.R1 } }); const d = q.d; q.eIn = q.R1 - 7
+  const probe = D.stationFor({ rows: q.n, ins: q.n, H, P, o: { R1: 29, front: q.front } }); q.R1 = Math.max(27, q.minR1 || 0, up(probe.uf - probe.uc + (probe.pegZ + 1.5 * total(q.st.nub)) / Math.sin(TAU / q.n)))
+  q.d = D.stationFor({ rows: q.n, ins: q.n, H, P, o: { R1: q.R1, front: q.front } }); const d = q.d; q.eIn = q.R1 - 7
   q.starR = q.R1 - 2; q.c = up((2 * q.R1 + 2.5) / Math.SQRT2); q.turret = [d.yIn + q.c / Math.SQRT2, d.Zi + q.c / Math.SQRT2]
-  q.T = Math.ceil(q.setTurns + (q.n + 1) / q.perTurn); q.searchTurns = q.T - q.setTurns; q.teeth = { drum: Math.floor(12 * q.n * q.searchTurns / (q.n + 1)), crank: 12, count: 3 * q.T, pinion: 15, word: 60, sector: 8 * q.T, plan: 8 * q.setTurns }; q.perTurnReal = q.n * 12 / q.teeth.drum
+  q.T = Math.ceil(q.setTurns + (q.n + 1) / q.perTurn); q.searchTurns = q.T - q.setTurns; q.teeth = { drum: Math.floor(12 * q.n * q.searchTurns / (q.n + 1)), crank: 12, count: 4 * q.T, pinion: 20, word: 60, sector: 8 * q.T, plan: 8 * q.setTurns }; q.perTurnReal = q.n * 12 / q.teeth.drum
   const up1 = D.carriage(d, d.uf), nub = a => D.nubAt(d, up1, a, -1); d.bailAt = [q.turret[0] + 32, q.turret[1] - .82 * (q.c + 2 * q.R1 - 15)]; q.press = [d.yIn, d.Zi]; q.starA = 245 * rad; q.noseR = q.c + 15; [q.bailY, q.bailZ] = nub(d.th + d.reset * rad); q.bailZ += .1; q.bailWay = nub(-(d.uf - d.uc - d.half) / d.pressArm)[1] - q.bailZ + 4
   return q }
 
