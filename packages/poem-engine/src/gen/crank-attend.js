@@ -23,9 +23,9 @@ export function attendPlan(m, o = {}) {
   const ask = [], place = []; m.open.forEach((name, k) => (m.writes[k] < 0 ? ask : place).push({ comb: 'T', kind: 'open', k, name, ask: m.writes[k] < 0 }))
   const tie = k => ({ comb: 'T', kind: 'tie', side: k }), fork = bit => ({ comb: 'T', kind: 'fork', bit }), feel = bit => ({ comb: 'V', bit })
   const rows = [tie(0), tie(1), fork(1), ask[0], feel(0), feel(1), feel(2), fork(2), ...ask.slice(1), ...place], n = { T: 0, V: 0 }
-  rows.forEach((r, k) => { r.n = k; r.y = (k + .5) * L.row; r.i = n[r.comb]++ })
+  rows.forEach((r, k) => { r.n = k; r.y = (k + .5) * L.row; r.i = n[r.comb]++; r.x = k === 3 ? -.4 : 6 }) // x: where the teeth of this row stand on a sled, clear of the pegs
   const T = rows.filter(r => r.comb === 'T'), V = rows.filter(r => r.comb === 'V'), fork1 = T.find(r => r.bit === 1), fork2 = T.find(r => r.bit === 2)
-  return { L, O, C, S, rows, T, V, forks: [null, fork1, fork2], R: rows.length, X: C * L.col + L.middle, Y: rows.length * L.row, colX, sledX, lane: [4.6, -4.6, 4.6], toothLane: 2.5, hole: (k, t) => { const d = m.drum[k]; return t.kind === 'fork' ? !!d.bits[t.bit - 1] : t.kind === 'open' ? !!d.open[t.k] : d.side === t.side } }
+  return { L, O, C, S, rows, T, V, forks: [null, fork1, fork2], R: rows.length, X: C * L.col + L.middle, Y: rows.length * L.row, colX, sledX, lane: [4.6, -4.6, 4.6], hole: (k, t) => { const d = m.drum[k]; return t.kind === 'fork' ? !!d.bits[t.bit - 1] : t.kind === 'open' ? !!d.open[t.k] : d.side === t.side } }
 }
 
 // ---------------------------------------------------------------- the rule, as arithmetic
@@ -42,11 +42,11 @@ export class AttendPoet {
 }
 
 // ---------------------------------------------------------------- the two cam wheels. Every spine goes out once and home once in a turn
-export const WINDOWS = { V: [[270, 312, 1], [0, 36, 0]], S: [[198, 274, 1], [32, 108, 0]], T: [[142, 174, 1], [96, 126, 0]], C: [[312, 342, 1], [172, 200, 0]] }, PAUSE = 134
+export const WINDOWS = { V: [[284, 312, 1], [0, 24, 0]], S: [[206, 286, 1], [20, 100, 0]], T: [[142, 184, 1], [84, 126, 0]], C: [[312, 342, 1], [180, 208, 0]] }, PAUSE = 134
 /** what a turn does, for a caption: [from, to, sentence] in degrees of the crank */
-export const STEPS = [[0, 36, 'The reading bars let go of the pegs.'], [36, 108, 'The sled goes home. Its pegs keep the creature it was given.'], [108, 126, 'The old opening words go home.'], [126, 142, 'Spin the drum: this is the only chance in the line.'],
-  [142, 174, 'The drum and the last creature leave one place or question free. It slides out.'], [174, 200, 'The last creature goes home.'], [200, 274, 'Its walls stop every sled with the wrong key. The one that fits runs out: half way for a question, all the way for a place, where two forks set its pegs.'],
-  [274, 312, 'Three bars feel for the pegs.'], [312, 342, 'Eight creatures try to move. The pegs let one through.'], [342, 360, 'The line can be read.']]
+export const STEPS = [[0, 24, 'The reading bars let go of the pegs.'], [24, 90, 'The sled goes home. Its pegs keep the creature it was given.'], [90, 126, 'The old opening words go home.'], [126, 142, 'Spin the drum: this is the only chance in the line.'],
+  [142, 184, 'The drum and the last creature leave one place or question free. It slides out.'], [184, 208, 'The last creature goes home.'], [208, 286, 'Its walls stop every sled with the wrong key. The one that fits runs out: half way for a question, all the way for a place, where two forks set its pegs.'],
+  [286, 312, 'Three bars feel for the pegs.'], [312, 342, 'Eight creatures try to move. The pegs let one through.'], [342, 360, 'The line can be read.']]
 const ease = t => { const a = .2, v = 1 / (1 - a); return t <= 0 ? 0 : t >= 1 ? 1 : t < a ? v * t * t / (2 * a) : t > 1 - a ? 1 - v * (1 - t) * (1 - t) / (2 * a) : v * (t - a / 2) }
 /** where a groove wants its spine at crank angle a. It asks for a bit more than needed at both ends, so that a loose drive still goes all the way */
 export function camAt(L, k, a) { a = ((a % 360) + 360) % 360; const lo = -L.over - L.loose, hi = L.pull[k] + L.loose; let last = -1, y = lo
@@ -56,16 +56,16 @@ export function camAt(L, k, a) { a = ((a % 360) + 360) % 360; const lo = -L.over
 export function shapes(m, o = {}) {
   const P = attendPlan(m, o), { L } = P, t = L.tooth / 2, S = {}
   // teeth on the sleds and walls under comb T
-  S.sledTooth = r => j => { const x = P.sledX(j) + P.toothLane; return [x - t, x + t, r.y - 3.6, r.y - 2] }
-  S.rowWall = r => j => { const fits = r.kind === 'tie' ? m.split[j] === r.side : m.fits[r.k][j]; if (fits && !r.ask) return null; const x = P.sledX(j) + P.toothLane - L.midT - t; return [x - 3.4, x, r.y - 2 + (fits ? L.d1 : L.wall), r.y + 3.6] }
+  S.sledTooth = r => j => { const x = P.sledX(j) + r.x; return [x - t, x + t, r.y - 3.6, r.y - 2] }
+  S.rowWall = r => j => { const fits = r.kind === 'tie' ? m.split[j] === r.side : m.fits[r.k][j]; if (fits && !r.ask) return null; const x = P.sledX(j) + r.x - L.midT - t; return [x - 3.4, x, r.y - 2 + (fits ? L.d1 : L.wall), r.y + 3.6] }
   // heads of the pegs (bit 0: a fixed tooth) and the walls under comb V that feel for them
   S.head = b => j => { const x = P.sledX(j) + P.lane[b] - L.q / 2, y = P.V[b].y - (b === 2 ? .3 : .6), f = b ? 0 : m.fixed[j] * L.q; return [x - 1 + f, x + 1 + f, y - 10.3, y] }
   S.feeler = b => j => { const x = P.sledX(j) + P.lane[b] - L.q / 2 - 1 - L.open; return [x - 2.2, x, P.V[b].y + (b === 2 ? 1.1 : .8), P.V[b].y + 3.6] }
   // the nose of a peg and the fork that steers it: mouth from y0 to y1, then a straight channel, all measured from the middle of the peg at 0 while the bar stands `near` from its rest
   S.fork = b => { const y = P.forks[b].y, x = P.lane[b] - L.q / 2 - L.near; return { x, y0: y - 3.6, y1: y + .4, y2: y + 3.6, wide: L.q + 1, slim: 1 + L.fit + .1 } }
   S.nose = b => ({ y: P.forks[b].y - (b === 2 ? 9.3 : 8.8), half: 1, tip: .4, taper: 1.1 }) // front end at rest
-  S.keel = b => { const y0 = P.V[b].y - (b === 2 ? 9.5 : 20); return { y0, y1: y0 + 6.6, half: .8 } } // under the peg, at rest
-  S.track = b => ({ from: S.keel(b).y0 - 1, to: S.keel(b).y0 + 5.4 }) // the strip on the floor between the two places of the keel. The keel leaves it after 5.4 mm, when the nose is in the mouth of the fork
+  S.keel = b => ({ y0: b === 2 ? P.V[2].y - 10.6 : P.forks[1].y - 13.8, half: 1 }) // the back end of the peg, at rest
+  S.track = b => ({ from: S.keel(b).y0 - .1, to: S.keel(b).y0 + 5.4 }) // the strip on the floor between the two places of the keel. The keel leaves it after 5.4 mm, when the nose is in the mouth of the fork
   // teeth on combs T and V, walls under comb C (in the frame of the bar; a wall beside the lane)
   S.upTooth = r => v => { const x = P.colX(v) - (r.comb === 'V' ? L.midV : 2.4); return [x - t, x + t, r.y - t, r.y + t] }
   S.wordWall = r => v => { const x = P.colX(v), y1 = r.y - t - L.open, y0 = r.y - 3.9 - L.tooth, e = 3.7 // the tooth meets the wall after `open`
@@ -94,7 +94,7 @@ export class AttendSim {
   pairs(k, i) { const { S, P, pos, side, L } = this, f = (this.o.fat || 0) / 2, out = [], put = (mine, other) => { if (mine && other) out.push([mine, other]) }
     const at = (r, x, y) => r && [r[0] + x - f, r[1] + x + f, r[2] + y - f, r[3] + y + f], sled = j => [side.S[j], pos.S[j]], row = r => [pos[r.comb][r.i], side[r.comb][r.i]], col = v => [side.C[v], pos.C[v]]
     const heads = (b, j) => { const [x, y] = sled(j); return at(S.head(b)(j), x + (b ? this.pegs[j][b - 1] : 0), y) }
-    if (k === 'S') { const [x, y] = sled(i); for (const r of P.rows) { if (r.kind === 'open' || r.kind === 'tie') put(at(S.sledTooth(r)(i), x, y), at(S.rowWall(r)(i), ...row(r))); if (r.comb === 'V') put(heads(r.bit, i), at(S.feeler(r.bit)(i), ...row(r))) } }
+    if (k === 'S') { const [x, y] = sled(i); for (const r of P.rows) { if (r.kind === 'open' || r.kind === 'tie') { const w = at(S.rowWall(r)(i), ...row(r)), q = P.rows[r.n - 1]; put(at(S.sledTooth(r)(i), x, y), w); if (q && q.x === r.x && (q.kind === 'open' || q.kind === 'tie')) put(at(S.sledTooth(q)(i), x, y), w) } if (r.comb === 'V') put(heads(r.bit, i), at(S.feeler(r.bit)(i), ...row(r))) } }
     if (k === 'T' || k === 'V') { const r = k === 'T' ? P.T[i] : P.V[i]; for (let j = 0; j < P.S; j++) { if (k === 'V') put(at(S.feeler(i)(j), ...row(r)), heads(i, j)); else if (r.kind !== 'fork') put(at(S.rowWall(r)(j), ...row(r)), at(S.sledTooth(r)(j), ...sled(j))) }
       for (let v = 0; v < P.C; v++) put(at(S.upTooth(r)(v), ...row(r)), at(S.wordWall(r)(v), ...col(v))) }
     if (k === 'C') for (const r of P.rows) put(at(S.wordWall(r)(i), ...col(i)), at(S.upTooth(r)(i), ...row(r)))
@@ -137,3 +137,160 @@ export class AttendSim {
   /** the poem so far */
   text() { return this.lines.map(l => `${l.open.map(o => this.m.open[o]).join('/') || '…'} ${l.creatures.map(v => this.m.creatures[v]).join('/') || '…'}`) }
 }
+
+// ---------------------------------------------------------------- the parts. Everything is built where it stands in the machine; `lay` in partsList puts it on the bed
+/** the sizes, all worked out from the model and the pitches */
+export function attendDims(m, o = {}) {
+  const S = shapes(m, o), { P } = S, { L, X, Y } = P, D = { L, P, S, m }
+  D.zA = L.floor + .2; D.zB = D.zA + L.h + L.gap; D.zC = D.zB + L.h + L.gap; D.zP = D.zC + L.h + 1 // zP: underside of the wheels
+  D.ground = 1.4; D.half = L.col - 1.2; D.word = L.col / 2 - 1.15 // height of the strips that hold a peg; half width of a sled and of a word bar
+  D.xs = X + 25.5; D.pinV = X + 28.5; D.pinT = X + 42; D.xR = X + 62; D.yR = P.V[1].y; D.ysC = Y + 22; D.ysS = Y + 36.5; D.pinC = Y + 25; D.pinS = Y + 39.5; D.xT = X / 2; D.yT = D.pinS + 24.3
+  const teeth = D.teeth = 50, mod = D.mod = 1.875, rg = D.rg = teeth * mod / 2, dx = D.xT - D.xR, dy = D.yT - D.yR, d = Math.hypot(dx, dy), k = Math.sqrt(4 * rg * rg - d * d / 4); D.xW = (D.xT + D.xR) / 2 + dy / d * k; D.yW = (D.yT + D.yR) / 2 - dx / d * k // the crank wheel meshes with both cam wheels
+  D.dr = 14; D.xD = -17.5; D.zD = D.zB + L.h + .9 + D.dr; D.drum = [-9.5, Y + 15]; D.post = D.xD - D.dr - L.near - 4.6; D.left = D.post - 21.5; D.align = Y + L.row / 2
+  D.box = [D.left - 2, X + 80, -10, D.yT + 11]
+  return D
+}
+const REST = { S: [], T: [], V: [], C: [], pegs: [], spine: { S: 0, T: 0, V: 0, C: 0 } }, at0 = (S, k, i) => S[k]?.[i] || 0
+/** the state of a simulation, for the part builders */
+export const stateOf = sim => ({ ...Object.fromEntries('STVC'.split('').map(k => [k, Array.from(sim.pos[k])])), pegs: sim.pegs.map(p => [...p]), spine: { ...sim.spine } })
+const turnY = ps => ps.map(p => p.map(([u, w]) => [w, u])), shift = (ps, x, y) => ps.map(p => p.map(([a, b]) => [a + x, b + y])), grow = (r, a, b = a) => [r[0] - a, r[1] + a, r[2] - b, r[3] + b]
+/** zigzag leaf spring along +u, from u = 0 to len + d, printed at d = 0 */
+function zigzag(T, len, w, n, t, d) { const { rect } = T, pitch = (len - 1.4) / n, q = pitch + d / n, hw = w / 2, turn = t + .4, o = [rect(-.3, .9, -1.6, 1.6)]; let u = .7
+  for (let i = 0; i <= n; i++) { const top = i % 2 ? -hw : hw, a = i === 0 ? 0 : -top, b = i === n ? 0 : top, u1 = u + (q - pitch); o.push([[u - t / 2, a], [u + t / 2, a], [u1 + t / 2, b], [u1 - t / 2, b]])
+    if (i < n) o.push(rect(u1 - t / 2, u1 + pitch + t / 2, Math.min(b, b - Math.sign(b) * turn), Math.max(b, b - Math.sign(b) * turn))); u = u1 + (i < n ? pitch : 0) }
+  o.push(rect(u - .3, len + d + .3, -1.6, 1.6)); return o }
+export const SPRING = { T: { n: 13, w: 7.6 }, V: { n: 13, w: 7.6 }, C: { n: 11, w: 8.4 }, S: { n: 13, w: 17.6, leaf: .8 } }
+const spring = (T, D, k, len, d) => { const q = SPRING[k]; return zigzag(T, len, q.w, q.n, q.leaf || D.L.leaf, d) }
+const tower = (T, D, x, y, z, a, b) => T.box(x - a, x + a, y - b, y + b, 0, D.zP - .3 - z).add(T.M.cylinder(D.zP + 2.4 - z, 2, 2, 28).translate([x, y, 0])) // with the pin that runs in a cam wheel
+
+/** a peg: a blade that shows its place to comb V and is set by the fork, with one or two feet so that it cannot tip. It is printed in its sled */
+export function pegAt(T, D, j, b, S = REST) { const { L, P } = D, x = P.sledX(j) + P.lane[b] - L.q / 2, H = D.S.head(b)(j), K = D.S.keel(b), N = D.S.nose(b), z1 = L.h, z2 = L.h + L.toothH, front = b === 2 ? N.y : H[3], a = []
+  a.push(T.box(x - 1, x + 1, K.y0, front, 0, z1)); const tip = (y0, y1) => T.flat([[[x - 1, y0], [x + 1, y0], [x + 1, y1 - 1.1], [x + .4, y1], [x - .4, y1], [x - 1, y1 - 1.1]]], z2 - z1 + .1, z1 - .1)
+  if (b === 2) a.push(tip(H[2], N.y)); else a.push(T.box(x - 1, x + 1, H[2], H[3], z1 - .1, z2), tip(K.y0, N.y))
+  for (const [f0, f1, y0, y1] of D.feet[b]) a.push(T.M.hull([T.box(x + f0, x + f1, y0, y1, 0, z1), T.box(x + f0, x + f1, y0 - 1, y1 + 1, z1 / 2 - .1, z1 / 2 + .1)]))
+  return T.sum(a).translate([D.pegOf(S, j, b), at0(S, 'S', j), D.zA]) }
+const equip = D => { const { L, P, S } = D, deg = 180 / Math.PI, p = 360 / D.teeth, a = Math.atan2(D.yR - D.yW, D.xR - D.xW) * deg, b = Math.atan2(D.yT - D.yW, D.xT - D.xW) * deg
+  D.toothTurn = { crank: a, side: a + 180 + p / 2, top: b + 180 - (a - b) + p / 2 } // so that the three wheels mesh
+  D.stakes = [9, 12].map(k => k * L.row) // gaps between bars where stakes come up between the word bars
+  D.feet = [null, [[-1, 3.7, S.keel(1).y0 + 7.4, S.keel(1).y0 + 11.6], [-1, 3.7, P.V[1].y - 12.4, P.V[1].y - 8.6]], [[-5, 1, P.V[2].y - 3.9, P.V[2].y - 1.4]]]; D.pegOf = (S, j, b) => S.pegs?.[j]?.[b - 1] ?? D.m.code[new AttendPoet(D.m).memory[j]][b] * L.q; return D }
+export const dimsOf = (m, o) => equip(attendDims(m, o))
+
+/** comb S: four sleds and their eight pegs, one print. only: 'sleds' leaves the pegs out */
+export function partS(T, D, S = REST, only = null) { const { L, P } = D, { rect, box } = T, a = [], cut = [], up = [], z = [], g = L.fit + .05, sp = S.spine.S, y1 = P.Y + 1.5, h = D.half
+  for (let j = 0; j < P.S; j++) { const x = P.sledX(j), d = at0(S, 'S', j); a.push(rect(x - h, x + h, d, y1 + d)); z.push(...shift(turnY(spring(T, D, 'S', D.ysS - y1, sp - d)), x, y1 + d))
+    for (const r of P.rows) if (r.kind === 'open' || r.kind === 'tie') { const [x0, x1, u0, u1] = D.S.sledTooth(r)(j); up.push(box(x0, x1, u0 + d, u1 + d, L.h - .1, L.h + L.toothH)) }
+    { const [x0, x1, u0, u1] = D.S.head(0)(j); up.push(box(x0, x1, u0 + d, u1 + d, L.h - .1, L.h + L.toothH)) }
+    for (const b of [1, 2]) { const c = x + P.lane[b], y0 = D.S.keel(b).y0 - g, yb = (b === 2 ? D.S.nose(2).y : D.S.head(1)(j)[3]) + g, q = L.q / 2; cut.push(box(c - q - 1 - g, c + q + 1 + g, y0 + d, yb + d, -1, 9))
+      cut.push(box(c - 1.1, c + 1.1, y0 - L.d2 - 1 + d, y0 + d + .1, -1, D.ground + .6)) // the sled runs over the strip that holds the peg
+      for (const [f0, f1, u0, u1] of D.feet[b]) { const e = [c - q + Math.min(f0, -1) - g, c + q + Math.max(f1, 1) + g]; cut.push(T.M.hull([box(...e, u0 - g + d, u1 + g + d, -.1, L.h + .1), box(...e, u0 - g - 1 + d, u1 + g + 1 + d, L.h / 2 - .1, L.h / 2 + .1)])) } }
+    for (const y of D.stakes) cut.push(box(x - 1.3, x + 1.3, y - .6 - g - L.d2 - .4 + d, y + .6 + g + d, -1, 9)) }
+  a.push(rect(1, P.X - 1, D.ysS + sp, D.ysS + 5.4 + sp)); let q = T.sheet(a, [], L.h).add(T.flat(z, L.springH)).add(T.sum(up)).subtract(T.sum(cut)).add(tower(T, D, D.xT, D.pinS + sp, D.zA, 3, 2.5))
+  q = q.translate([0, 0, D.zA]); if (only === 'sleds') return q; return q.add(T.sum(P.lane.slice(1).flatMap((_, b) => Array.from({ length: P.S }, (_, j) => pegAt(T, D, j, b + 1, S))))) }
+
+/** what has to be carved out of the underside of a bar of level B so that the sleds can pass, and what stays as a wall */
+function carve(T, D, r) { const { L, P } = D, { C } = T, cut = [], keep = [], reach = 6.3, g = .45, y0 = r.y - L.row / 2, y1 = r.y + L.row / 2
+  const pass = ([x0, x1, u0, u1], run = L.d2) => { if (u1 + run + .4 > y0 && u0 - .4 < y1) cut.push(T.rect(x0 - reach - g, x1 + g, Math.max(y0 - 1, u0 - .5), Math.min(y1 + 1, u1 + run + .5))) }
+  for (let j = 0; j < P.S; j++) { for (const q of P.rows) if (q.kind === 'open' || q.kind === 'tie') pass(D.S.sledTooth(q)(j))
+    for (const b of [0, 1, 2]) { const H = [...D.S.head(b)(j)]; if (b) { H[0] -= .35; H[1] += L.q + .35 } pass(H); if (b) { const N = D.S.nose(b), x = P.sledX(j) + P.lane[b] - L.q / 2; if (!(r.kind === 'fork' && r.bit === b)) pass([x - 1.35, x + L.q + 1.35, b === 2 ? H[2] : D.S.keel(1).y0, N.y]) } }
+    if (r.kind === 'open' || r.kind === 'tie') { const w = D.S.rowWall(r)(j); if (w) keep.push(T.rect(...w)) }
+    if (r.comb === 'V') keep.push(T.rect(...D.S.feeler(r.bit)(j)))
+    if (r.kind === 'fork') { const F = D.S.fork(r.bit), x = P.sledX(j) + F.x, w = F.wide + .5, s = F.slim; cut.push([[x - w, y0 - 1], [x + w, y0 - 1], [x + w, F.y0], [x + s, F.y1], [x + s, y1 + 1], [x - s, y1 + 1], [x - s, F.y1], [x - w, F.y0]]) } }
+  let c = C.union(cut.map(p => new C([p]))); if (keep.length) c = c.subtract(C.union(keep.map(p => new C([p])))); return c }
+/** one bar of comb T or V, without spring, at rest, on the bed */
+export function rowBar(T, D, r) { const { L, P } = D, { box } = T, w = L.bar / 2, x0 = r.comb === 'V' ? -4 : D.left, up = [], c = carve(T, D, r)
+  for (let v = 0; v < P.C; v++) if (D.S.wordWall(r)(v)) { const [a, b, y0, y1] = D.S.upTooth(r)(v); up.push(box(a, b, y0, y1, L.h - .1, L.h + L.toothH)) }
+  if (r.kind === 'open' && !r.ask) { const [a, b, y0, y1] = D.S.latchTooth(r); up.push(box(a, b, y0, y1, L.h - .1, L.h + L.toothH)) }
+  if (r.comb === 'T') up.push(nose(T, D, r.y))
+  let q = box(x0, P.X + 2, r.y - w, r.y + w, 0, L.h).subtract(c.extrude(L.pocket + 1).translate([0, 0, -1])).add(T.sum(up))
+  if (r.kind === 'open') { const px = .47, t = r.name.split(' '), k = Math.ceil(t.length / 2 + .01), two = t.length > 2 ? [t.slice(0, 2).join(' '), t.slice(2).join(' ')] : t; q = q.subtract(T.flat(two.flatMap((s, i) => shift(textPolys(s, px), D.left + 1, r.y + (i ? -3.35 : .15))), 1, L.h - .5)) }
+  return q }
+/** the post at the left of a bar, with the nose that feels the drum. early: the wedge, which goes in first and turns the drum straight */
+function nose(T, D, y, early = 0) { const { L } = D, z = D.zD - D.zB, x = D.post - (early ? 2.2 : 0), tip = D.xD - D.dr - L.near + early, w = 1.5
+  return T.sum([T.box(x - 3.4, x, y - 3.4, y + 3.4, L.h - .1, z + 1.6), T.alongY(early ? [[x - .1, z + 1.6], [x - .1, z - 3.2], [tip, z - .35], [tip, z + .35]] : [[x - .1, z + 1.1], [x - .1, z - 3.2], [tip, z - .9], [tip, z + .8], [tip - .4, z + 1.1]], y - w, y + w)]) }
+export function partT(T, D, S = REST) { const { L, P } = D, { rect, box } = T, sp = S.spine.T, x1 = P.X + 2, a = [], z = [], w = L.bar / 2, xs = D.xs + sp, bars = P.T.map(r => { const d = at0(S, 'T', r.i); z.push(...shift(spring(T, D, 'T', D.xs - x1, sp - d), x1 + d, r.y)); return rowBar(T, D, r).translate([d, 0, 0]) })
+  const V0 = P.V[0].y, V2 = P.V[2].y, y0 = P.T[0].y - w, y1 = D.align + w; a.push(rect(xs, xs + 6, y0, V0 - 5.4), rect(xs, xs + 6, V2 + 5.4, y1), rect(xs + 13.5, xs + 19.5, V0 - 12.6, V2 + 12.6), rect(xs, xs + 19.5, V0 - 12.6, V0 - 5.4), rect(xs, xs + 19.5, V2 + 5.4, V2 + 12.6), rect(D.left + 1.5 + sp, xs + 1, D.align - w, D.align + w))
+  let q = T.sheet(a, [], L.h).subtract(carve(T, D, { y: D.align }).extrude(L.pocket + 1).translate([sp, 0, -1])).add(nose(T, D, D.align, .5).translate([sp, 0, 0]))
+  return T.sum([q, T.flat(z, L.springH), ...bars, tower(T, D, D.pinT + sp, D.yR, D.zB, 3, 5)]).translate([0, 0, D.zB]) }
+export function partV(T, D, S = REST) { const { L, P } = D, { rect, box } = T, sp = S.spine.V, x1 = P.X + 2, z = [], xs = D.xs + sp, w = L.bar / 2, bars = P.V.map(r => { const d = at0(S, 'V', r.i); z.push(...shift(spring(T, D, 'V', D.xs - x1, sp - d), x1 + d, r.y)); return rowBar(T, D, r).translate([d, 0, 0]) })
+  return T.sum([T.sheet([rect(xs, xs + 6, P.V[0].y - w, P.V[2].y + w)], [], L.h), T.flat(z, L.springH), ...bars, tower(T, D, D.pinV + sp, D.yR, D.zB, 2.6, 5)]).translate([0, 0, D.zB]) }
+/** one word bar, at rest, on the bed */
+export function wordBar(T, D, v) { const { L, P } = D, { rect, C } = T, x = P.colX(v), h = D.word, cut = [], keep = [], px = .68
+  for (const r of P.rows) { const w = D.S.wordWall(r)(v); if (w) { cut.push(rect(x - 3.5, x + 3.5, r.y - L.s - 1.4, r.y + 2)); keep.push(rect(Math.max(w[0], x - 3.6), Math.min(w[1], x + 3.6), w[2], w[3])) } }
+  const c = C.union(cut.map(p => new C([p]))).subtract(C.union(keep.map(p => new C([p])))), txt = textPolys(D.m.creatures[v], px).map(q => q.map(([u, t]) => [x + 3.5 * px - t, 2 + u]))
+  return T.box(x - h, x + h, -4, P.Y + 1.5, 0, L.h).subtract(c.extrude(L.pocket + 1).translate([0, 0, -1])).subtract(T.flat(txt, 1, L.h - .5)) }
+export function partC(T, D, S = REST) { const { L, P } = D, { rect, box, C } = T, sp = S.spine.C, y1 = P.Y + 1.5, z = [], bars = D.m.creatures.map((_, v) => { const d = at0(S, 'C', v); z.push(...shift(turnY(spring(T, D, 'C', D.ysC - y1, sp - d)), P.colX(v), y1 + d)); return wordBar(T, D, v).translate([0, d, 0]) })
+  const place = P.T.filter(r => r.kind === 'open' && !r.ask), y0 = place[0].y - 11, xm = P.X / 2, keep = place.map(r => { const [a, b, u0, u1] = D.S.latchWall(r), e = L.wedge; return [[a, u0 + 1.3], [a + e, u0], [b, u0], [b, u1], [a, u1]] })
+  const hollow = new C([rect(xm - 3.2, xm + 3.2, y0 + 1.2, P.Y + 1)]).subtract(C.union(keep.map(p => new C([p])))) // the latch: a stiff finger in the middle
+  const latch = box(xm - 3.75, xm + 3.75, y0, D.ysC + 1, 0, L.h).subtract(hollow.extrude(L.pocket + 1).translate([0, 0, -1])).translate([0, sp, 0])
+  return T.sum([T.sheet([rect(-7, P.X + 7, D.ysC + sp, D.ysC + 6 + sp)], [], L.h), T.flat(z, L.springH), ...bars, latch, T.M.cylinder(D.zP + 2.4 - D.zC, 2, 2, 28).translate([xm, D.pinC + sp, 0])]).translate([0, 0, D.zC]) }
+
+/** a gear outline with a little play between the teeth */
+function gear(T, D) { const { teeth: n, mod } = D, rp = D.rg, rb = rp * Math.cos(Math.PI / 9), ra = rp + mod * .95, rf = rp - mod * 1.2, inv = a => Math.tan(a) - a, half = Math.PI / (2 * n) - .16 / rp + inv(Math.PI / 9), pts = []
+  for (let i = 0; i < n; i++) { const c = 2 * Math.PI * i / n, f = r => half - inv(Math.acos(Math.min(1, rb / r))), rs = [Math.max(rb, rf), rp - .8, rp, rp + .9, ra]; for (const [r, s] of [[rf, -1], ...rs.map(r => [r, -1]), ...[...rs].reverse().map(r => [r, 1]), [rf, 1]]) { const a = c + s * f(Math.max(r, rb)); pts.push([r * Math.cos(a), r * Math.sin(a)]) } }
+  return new T.C([pts]) }
+const LUG = [[0, 50], [180, 30]], DROP = 206 // two ears of different width on every axle; a wheel goes over them only at crank angle DROP, and is held down at all others
+const wedge = (T, r, a, w) => new T.C([[[0, 0], ...Array.from({ length: 13 }, (_, i) => { const t = (a + w * (i / 12 - .5)) * Math.PI / 180; return [r * Math.cos(t), r * Math.sin(t)] })]])
+const bore = (T, D, a) => T.sum([T.M.cylinder(20, 4.5 + D.L.fit, 4.5 + D.L.fit, 40).translate([0, 0, -5]), ...LUG.map(([c, w]) => wedge(T, 7.4, c + a, w + 8).extrude(20).translate([0, 0, -5]))])
+/** middle line of a groove, seen from the wheel. where: direction of the pin from the axle, r0: its distance when the spine is at 0; pulling brings it nearer */
+export const groove = (D, k, r0, where) => Array.from({ length: 720 }, (_, i) => { const a = i / 2, r = r0 - camAt(D.L, k, a), t = (where - a) * Math.PI / 180; return [r * Math.cos(t), r * Math.sin(t)] })
+/** a cam wheel, at crank angle a, at the origin with its underside at 0. which: 'side' drives T and V, 'top' drives S and C */
+export function camWheel(T, D, which, a = 0) { const { M, C } = T, side = which === 'side', tracks = side ? [['V', D.xR - D.pinV, 180], ['T', D.xR - D.pinT, 180]] : [['C', D.yT - D.pinC, 270], ['S', D.yT - D.pinS, 270]], cuts = []
+  for (const [k, r0, w] of tracks) { const q = groove(D, k, r0, w), n = q.length, off = d => q.map((_, i) => { const [a, b] = q[(i + n - 1) % n], [x, y] = q[(i + 1) % n], l = Math.hypot(x - a, y - b); return [q[i][0] + d * (y - b) / l, q[i][1] - d * (x - a) / l] }); const [big, small] = [new C([off(2.2)]), new C([off(-2.2)])].sort((a, b) => b.area() - a.area()); cuts.push(big.subtract(small).extrude(3.1).translate([0, 0, -.1])) }
+  return gear(T, D).extrude(6).rotate([0, 0, D.toothTurn[which]]).subtract(T.sum([...cuts, bore(T, D, -DROP)])).rotate([0, 0, a]) }
+export function crankWheel(T, D, a = 0) { return gear(T, D).extrude(6).rotate([0, 0, D.toothTurn.crank]).subtract(bore(T, D, DROP)).add(T.M.cylinder(30, 6, 5, 40).translate([D.rg - 11, 0, 5.9])).rotate([0, 0, -a]) }
+/** the chance drum at position k: at every place of the wheel a hole for each bar that may move */
+export function drum(T, D, k = 0) { const { L, P } = D, { M } = T, n = D.m.drum.length, cuts = [], r = D.dr, e = .3, hole = (pts, y, w, i) => T.alongY(pts, y - w, y + w).rotate([0, -i * 360 / n, 0])
+  for (let i = 0; i < n; i++) { for (const q of P.T) if (P.hole(i, q)) cuts.push(hole([[-r - 1, 1.1 + 2 * e], [-r + .6, 1.1 + e], [-r + L.sT - L.near + .1, 1.1 + e], [-r + L.sT - L.near + .1, -.9 - e], [-r - 1, -3.6]], q.y, 1.9, i))
+    cuts.push(hole([[-r - 1, 2.2], [-r + 6.2, .35 + .1], [-r + 6.2, -.35 - .1], [-r - 1, -3.9]], D.align, 1.8, i)) }
+  const [y0, y1] = D.drum; return M.cylinder(y1 - y0, r, r, 96).rotate([-90, 0, 0]).translate([0, y0, 0]).subtract(T.cylY(0, y0 - 1, 0, 4, y1 - y0 + 2)).subtract(T.sum(cuts)).rotate([0, k * 360 / n, 0]) }
+
+export function board(T, D) { const { L, P } = D, { box, sum, M } = T, f = L.floor, { X, Y } = P, [x0, x1, y0, y1] = D.box, zb = D.zB - .15, zc = D.zC - .15, g = L.fit, a = [box(x0, x1, y0, y1, 0, f)], w = L.row / 2 - L.bar / 2 - g, edge = D.half + g
+  const gaps = Array.from({ length: P.R }, (_, i) => i * L.row), gate = (x, h, top, ys) => { for (const y of ys) a.push(box(x - h, x + h, y - w, y + w, f - .1, top)) }, wall = (u, v, s0 = -4, s1 = Y + 1) => { if (v - u > .8) a.push(box(u, v, s0, s1, f - .1, zb)) }
+  // walls beside the sleds, with a post in every gap between the bars of level B
+  const mid = [], C = j => P.sledX(j); for (let j = 0; j <= P.S; j++) { const u = j ? C(j - 1) + edge : C(0) - edge - 1.6, v = j < P.S ? C(j) - edge : C(P.S - 1) + edge + 1.6; wall(u, v); mid.push([(u + v) / 2, Math.min((v - u) / 2, .85)]) }
+  for (const [x, h] of mid) gate(x, h, D.zB + L.h, gaps); for (const x of [D.left + 24.5]) gate(x, 1.2, D.zB + L.h, [...gaps.filter(y => !P.V.some(r => Math.abs(r.y - y) < 6) || y === P.V[0].y - L.row / 2 || y === P.V[2].y + L.row / 2), Y + L.row])
+  gate(mid.at(-1)[0], mid.at(-1)[1], D.zB + L.h, [Y + L.row])
+  for (const [u, v] of [[D.left + 3, D.left + 5], [D.post - 2, D.post], [-9, -7]]) wall(u, v, -.5, Y + L.row); wall(X + 3, X + 5, -.5, Y + L.row); for (const u of [D.xs + 1, D.xs + 15.5]) wall(u, u + 3, 0, Y + L.row); wall(D.xs + 22, D.xs + 24, D.yR - 24, D.yR + 24) // what the bars and spines of level B lie on
+  // strips that hold the pegs; stakes between the word bars, through a slit in each sled; the comb at the foot of the word bars
+  for (let j = 0; j < P.S; j++) { for (const b of [1, 2]) { const q = D.S.track(b), x = C(j) + P.lane[b], h = L.q / 2 - 1 - g; a.push(T.flat([[[x - h, q.from], [x + h, q.from], [x + h, q.to - .8], [x + .1, q.to], [x - .1, q.to], [x - h, q.to - .8]]], D.ground + .1, f - .1)) } for (const y of D.stakes) a.push(box(C(j) - .95, C(j) + .95, y - w, y + w, f - .1, D.zC + L.h - .6)) }
+  a.push(box(-1, X + 1, -6.2, -4.3, f - .1, D.zC + L.h), box(-1, X + 1, -4.4, -.35, f - .1, zc)); const cut = v => P.colX(v) + (L.col / 2); for (let v = -1; v < P.C; v++) { const l = v < 0 ? -9 : P.colX(v) + D.word + g, r = v + 1 < P.C ? P.colX(v + 1) - D.word - g : l + 2; a.push(box(v < 0 ? r - 2 : l, r, -4.4, -.35, zc - .1, D.zC + L.h - .6)) }
+  for (const [x, h] of mid.slice(0, 5)) if (x < 1 || x > X - 1 || Math.abs(x - X / 2) > 9) gate(x, h, D.zC + L.h - .6, D.stakes)
+  a.push(box(D.left - 2, D.left - .35, -.5, Y + L.row, f - .1, D.zB + L.h), box(-6.4, -4.35, P.V[0].y - 4, P.V[2].y + 4, f - .1, D.zB + L.h)) // walls behind level B
+  a.push(box(-9, -2.6, D.ysC - 2, D.ysC + 15, f - .1, zc), box(X + 2.6, X + 9, D.ysC - 2, D.ysC + 15, f - .1, zc), box(-9, -7 - g, D.ysC - 2, D.ysC + 15, f - .1, D.zC + L.h), box(X + 7 + g, X + 9, D.ysC - 2, D.ysC + 15, f - .1, D.zC + L.h)) // rails of comb C
+  a.push(box(-1, 1 - g, D.ysS - 4, D.ysS + 22, f - .1, D.zA + L.h), box(X - 1 + g, X + 1, D.ysS - 4, D.ysS + 22, f - .1, D.zA + L.h)) // rails of comb S
+  for (const [y, s] of [[D.drum[0] + 2.5, 2], [D.drum[1] - 2.5, 2]]) a.push(box(D.xD - D.dr - 3, D.xD + D.dr + 2.6, y - s, y + s, f - .1, D.zD + 1).subtract(T.cylY(D.xD, y - 9, D.zD, D.dr + g, 18)).subtract(box(D.xD - D.dr - g, D.xD + D.dr + g, y - 9, y + 9, D.zD, 99))) // cradles of the drum
+  for (const [x, y, turn] of [[D.xR, D.yR, 0], [D.xT, D.yT, 0], [D.xW, D.yW, 0]]) a.push(M.cylinder(D.zP - f, 6.4, 6.4, 48).translate([x, y, f - .1]), M.cylinder(12, 4.5, 4.5, 40).translate([x, y, D.zP - .2]), T.sum(LUG.map(([c, w]) => M.cylinder(2.4, 4.4, 7, 40).add(M.cylinder(1.2, 7, 7, 40).translate([0, 0, 2.3])).intersect(wedge(T, 12, c, w).extrude(9)))).translate([x, y, D.zP + 6.4]))
+  for (const [x, y] of [[D.xR, D.yR - 40], [D.xR, D.yR + 40], [D.xT - 45, D.yT], [D.xT + 45, D.yT], [D.xW + 38, D.yW], [D.xW, D.yW + 38], [D.xW + 19, D.yW - 33]]) a.push(M.cylinder(D.zP - .2 - f, 6, 4, 32).translate([x, y, f - .1])) // rests under the rims: a hand leans on the crank
+  return sum(a) }
+
+// ---------------------------------------------------------------- lists for the app and for print files
+/** the nine prints. `solid` lies at its own height 0, `at` puts it in the machine, `lay` turns it for the bed, `plate`: which of the three */
+export function attendParts(T, m, o = {}) { const D = dimsOf(m, o), low = (q, z) => q.translate([0, 0, -z]), add = (id, name, group, plate, solid, at, o = {}) => ({ id, name, group, plate, qty: 1, solid, at, ...o })
+  return [add('base', 'Base board', 'frame', 1, board(T, D), [0, 0, 0]), add('S', 'Comb S: four sleds, the memory', 'moving', 2, low(partS(T, D), D.zA), [0, 0, D.zA], { comb: 'S' }), add('T', 'Comb T: places and questions', 'weights', 2, low(partT(T, D), D.zB), [0, 0, D.zB], { comb: 'T' }),
+    add('V', 'Comb V: reads the pegs', 'moving', 2, low(partV(T, D), D.zB), [0, 0, D.zB], { comb: 'V' }), add('C', 'Comb C: creatures', 'register', 3, low(partC(T, D), D.zC), [0, 0, D.zC], { comb: 'C' }), add('cam side', 'Cam wheel for T and V', 'frame', 3, camWheel(T, D, 'side'), [D.xR, D.yR, D.zP], { lay: '-z' }),
+    add('cam top', 'Cam wheel for S and C', 'frame', 3, camWheel(T, D, 'top'), [D.xT, D.yT, D.zP], { lay: '-z' }), add('crank', 'Crank wheel', 'keys', 3, crankWheel(T, D), [D.xW, D.yW, D.zP]), add('drum', 'Chance drum', 'keys', 3, drum(T, D), [D.xD, 0, D.zD], { lay: '-y' })] }
+/** the same machine cut into pieces that move as one, for a moving picture: every bar, spine, peg, spring and wheel on its own. Springs have `axis` and `len`: they stretch from their first end */
+export function attendPieces(T, m, o = {}) { const D = dimsOf(m, o), { L, P } = D, out = [], low = (q, z) => q.translate([0, 0, -z]), add = (id, solid, at, group, more = {}) => out.push({ id, solid, at, group, ...more }), all = attendParts(T, m, o)
+  for (const p of all) if (!p.comb) add(p.id, p.solid, p.at, p.group)
+  const z = { S: D.zA, T: D.zB, V: D.zB, C: D.zC }, only = (k, whole, bars, wide) => { const y1 = P.Y + 1.5, x1 = P.X + 2, tall = k === 'S' || k === 'C', cut = tall ? T.box(-99, 299, (k === 'S' ? D.ysS : D.ysC), 299, -9, 99) : T.box(D.xs, 299, -99, 299, -9, 99); return whole.intersect(cut) }
+  const S0 = low(partS(T, D, REST, 'sleds'), D.zA), T0 = low(partT(T, D), D.zB), V0 = low(partV(T, D), D.zB), C0 = low(partC(T, D), D.zC), w = L.row / 2
+  add('S spine', only('S', S0), [0, 0, z.S], 'moving'); add('V spine', only('V', V0), [0, 0, z.V], 'moving'); const fine = T.box(-99, 299, D.align - w, D.align + w, -9, 99); add('T spine', T.sum([only('T', T0), T0.intersect(fine)]), [0, 0, z.T], 'weights')
+  const finger = T.box(P.X / 2 - 4, P.X / 2 + 4, 0, D.ysC + 1, -9, 99); add('C spine', T.sum([only('C', C0), C0.intersect(finger)]), [0, 0, z.C], 'register')
+  for (let j = 0; j < P.S; j++) { add('S' + j, S0.intersect(T.box(P.sledX(j) - L.col, P.sledX(j) + L.col, -9, P.Y + 1.5, -9, 99)), [0, 0, z.S], 'moving'); for (const b of [1, 2]) add(`peg ${j} ${b}`, low(pegAt(T, D, j, b, { ...REST, pegs: Array(P.S).fill([0, 0]) }), D.zA), [0, 0, z.S], 'keys') }
+  for (const r of P.rows) add(r.comb + r.i, rowBar(T, D, r), [0, 0, z[r.comb]], r.comb === 'T' ? 'weights' : 'moving', { word: r.name }); m.creatures.forEach((c, v) => add('C' + v, wordBar(T, D, v), [0, 0, z.C], 'register', { word: c }))
+  const wire = (k, i, len, at, axis) => { const f = spring(T, D, k, len, 0); add(`${k}${i} spring`, T.flat(axis === 'x' ? f : turnY(f), L.springH), at, 'spring', { axis, len }) }
+  for (const r of P.rows) wire(r.comb, r.i, D.xs - P.X - 2, [P.X + 2, r.y, z[r.comb]], 'x'); for (let j = 0; j < P.S; j++) wire('S', j, D.ysS - P.Y - 1.5, [P.sledX(j), P.Y + 1.5, z.S], 'y'); m.creatures.forEach((_, v) => wire('C', v, D.ysC - P.Y - 1.5, [P.colX(v), P.Y + 1.5, z.C], 'y')); return out }
+/** where a piece (or a whole part) stands now: [x, y, z, turn about x, turn about y, turn about z, stretch], mm and degrees: first stretch along `axis` (1 for all but springs), then turn about the origin of the solid, then move to x, y, z.
+ *  It works for the ids of attendPieces and of attendParts; a whole comb goes with its spine */
+export function place(part, sim) { const [x, y, z] = part.at, [k, i, b] = part.id.split(' '), a = ((sim.angle % 360) + 360) % 360, still = [x, y, z, 0, 0, 0, 1], along = (c, d) => c === 'S' || c === 'C' ? [x, y + d, z, 0, 0, 0, 1] : [x + d, y, z, 0, 0, 0, 1]
+  if (k === 'base') return still; if (k === 'cam') return [x, y, z, 0, 0, a, 1]; if (k === 'crank') return [x, y, z, 0, 0, -a, 1]; if (k === 'drum') return [x, y, z, 0, sim.drum * 360 / sim.m.drum.length, 0, 1]
+  if (k === 'peg') return [x + sim.pegs[i][b - 1], y + sim.pos.S[i], z, 0, 0, 0, 1]; const c = k[0], n = k.slice(1); if (!'STVC'.includes(c)) return still
+  if (!n) return along(c, sim.spine[c]); const d = sim.pos[c][+n], q = along(c, d); if (i === 'spring') q[6] = (part.len + sim.spine[c] - d) / part.len; return q }
+/** The gauge: print it first, with the settings meant for the machine. Six pairs of slots, .15 to .4 mm wide on each side, and one bar with a tooth to try in them; beside them six feet like those of the pegs, printed in place.
+ *  The right `fit` is the smallest number at which the bar falls through by its own weight in the upper slot and the foot can be pushed over with a fingertip. */
+export const FITS = [.15, .2, .25, .3, .35, .4]
+export function gaugeParts(T, o = {}) { const L = { ...AT, ...o }, { box, sum } = T, w = L.bar / 2, a = [box(0, 96, 0, 44, 0, 1.6)], cut = [], feet = [], txt = []
+  FITS.forEach((g, i) => { const x = 8 + i * 16, h = w + g; a.push(box(x - h - 1.6, x - h, 0, 25, 1.5, 1.6 + L.h), box(x + h, x + h + 1.6, 0, 25, 1.5, 1.6 + L.h), box(x - 7, x + 7, 27, 44, 1.5, 1.6 + L.h)); const y0 = 34, y1 = 38
+    const foot = (e, x0, x1) => T.M.hull([box(x0, x1, y0 - e, y1 + e, 1.6, 1.7 + L.h), box(x0, x1, y0 - 1 - e, y1 + 1 + e, 1.6 + L.h / 2 - .1, 1.6 + L.h / 2 + .1)]); cut.push(foot(g + .05, x - 5.2, x + 5.2), box(x - 5.2, x + 5.2, y0 - 1.6, y1 + 1.6, .4, 1.61)); feet.push(foot(0, x - 4.7, x - .3).translate([0, 0, -.0])); txt.push(...shift(textPolys(String(Math.round(g * 100)), .5), x - 2.4, 28)) })
+  const plate = sum(a).subtract(sum(cut)).subtract(T.flat(txt, 1, 1.6 + L.h - .5)), bar = box(0, 40, -w, w, 0, L.h).add(box(18, 22, -L.tooth / 2, L.tooth / 2, L.h - .1, L.h + L.toothH))
+  return [{ id: 'gauge', name: 'Gauge: slots and feet', group: 'frame', qty: 1, solid: plate.add(sum(feet)), at: [0, 0, 0] }, { id: 'gauge bar', name: 'Gauge: bar', group: 'weights', qty: 1, solid: bar, at: [28, -8, 0] }] }
