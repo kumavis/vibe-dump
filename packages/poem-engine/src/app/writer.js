@@ -2,9 +2,9 @@
 // The arithmetic is src/drumpoet.js; this file only keeps the account that the page and the 3D view show.
 import { DrumPoet } from '../drumpoet.js'
 
-/** where the handles stand (in turns) when a stage is over. The right handle makes five turns, 72 degrees of the programme each (PLAN2 in src/gen/drum2.js); from 5 on it is the left handle, one turn a row */
-export const RIGHT = 5
-export const STAGES = [['remember', 44 / 72], ['ask', 127 / 72], ['before', 188 / 72], ['newest', 250 / 72], ['store', 325 / 72], ['spin', 345 / 72], ['search', RIGHT]]
+/** where the handles stand (in turns) when a stage is over. The right handle makes ten turns, 36 degrees of the programme each (PLAN2 in src/gen/drum2.js); from 10 on it is the left handle, one turn a row */
+export const RIGHT = 10
+export const STAGES = [['remember', 46 / 36], ['ask', 146 / 36], ['before', 218 / 36], ['newest', 293 / 36], ['store', 338 / 36], ['spin', 351 / 36], ['search', RIGHT]]
 
 export class Writer {
   constructor(model) { this.m = model; this.poet = new DrumPoet(model); this.V = model.vocab.length; this.R = model.drumRows.length; this.n = model.places; this.restart() }

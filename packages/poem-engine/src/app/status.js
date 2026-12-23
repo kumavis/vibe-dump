@@ -2,34 +2,35 @@
 // Labels: sliced (a slicer worked it out), simulated, computed, estimated.
 
 export const STATUS = {
-  head: 'Proposed, drawn whole, not yet through review: do not print.',
+  head: 'Proposed, drawn whole, reworked after its second review. A second reading is under way: do not print yet.',
   lines: [
     'Nothing here has been printed.',
-    'Two drawings of the whole machine exist. Each passed its designer’s checks and then failed an independent review.',
-    'The logic, the pegs and the margins of the geometry held both times: 0 of about 20,000 words differ between the solids and the model.',
+    'Two drawings of the whole machine passed their designer’s checks and then failed an independent review. The second has now been reworked against that review.',
+    'The logic, the pegs and the margins of the geometry held every time: 0 of about 60,000 words differ between the solids and the model.',
   ],
-  ask: 'Why the second drawing would not write correct words',
+  ask: 'What the review found, and what the rework does about it',
   why: [
-    'The pawl of the search stops the axle from turning back. About 9 words in 10 need that to read a memory disc. The disc then slips and the memory is lost without a sign.',
-    'The axle is too heavy for the clicks that drag it, unless the right handle is turned only once in 5 to 12 seconds (simulated from estimated forces).',
-    'Gears, code plates and staves carry no marks, so they are easily put on wrong. Many fits have only 0.05 mm a side, and in about half the machines a ring would not go on (computed).',
+    'The pawl of the search stopped the axle from turning back, which 9 words in 10 need to read a memory disc. A bank now holds the pawl clear while the left handle rests.',
+    'The axle was too heavy for the clicks that dragged it. Four keys now join the discs to the axle by shape while a disc is read, and the gear is lower: ten turns of the right handle a word instead of five. Simulated up to 1.5 turns a second without a slip.',
+    'Gears, code plates and staves carried no marks, and many fits had only 0.05 mm a side. Now every wrong position but one refuses to go together, and the fits are loose and then tightened by wedges and tongues.',
+    'The designer’s checks did not ask what moves each part. A new check pushes each of 72 moving parts at about 2,400 moments and names what stops it; the five faults the reviewer planted now all fail it.',
   ],
-  next: 'A third round is curing these.',
+  next: 'The reviewer is reading the reworked drawing. Until that is done this is the designer’s word alone.',
 }
 /** said wherever the drawn machine or its numbers are shown */
-export const DRAWING = 'Second drawing, will change'
-export const PICTURE = 'This is the second drawing, which failed its review. The picture shows every part where the plan wants it, not the faults the review found.'
+export const DRAWING = 'Second drawing, reworked; under review'
+export const PICTURE = 'This is the second drawing as reworked after its review. The picture shows every part where the plan wants it; whether each part is truly driven there is what the review asks.'
 
 /** [what, value, label, note] */
 export const FACTS = [
-  ['Size', '457 × 465 × 391 mm', 'from the solids', 'along the axles, deep, high'],
-  ['Parts', '165, all printed', 'counted', 'nothing to buy'],
-  ['Plates', '41', 'sliced', 'on a 256 mm bed; the slicer warns on 13, and three parts need a little support'],
-  ['Plastic', '3.0 kg', 'sliced', '15 % fill, 0.2 mm layers'],
-  ['Printing', '263 hours', 'sliced', 'at ordinary speeds'],
-  ['Right handle', '5 turns a word', 'by design', 'it looks up the words and sets the feelers'],
-  ['Left handle', '7.0 turns a word on average', 'simulated', 'tales with refrains; 4.4 for small tales, 2.0 for rhymes; 27 at most'],
-  ['Force, right handle', '7 to 12 N, or 27 to 42 N', 'estimated', 'at a friction of 0.3 and of 0.6: it needs grease'],
+  ['Size', '519 × 562 × 381 mm', 'from the solids', 'along the axles, deep, high'],
+  ['Parts', '190, all printed', 'counted', 'nothing to buy'],
+  ['Plates', '48', 'sliced', 'on a 256 mm bed; the slicer warns on 16, and four parts need a little support'],
+  ['Plastic', '3.6 kg', 'sliced', '15 % fill, 0.2 mm layers; about 5.5 kg if the 82 parts that carry load are printed solid (estimated)'],
+  ['Printing', '325 hours', 'sliced', 'at ordinary speeds; about 420 with those parts solid (estimated)'],
+  ['Right handle', '10 turns a word', 'by design', 'it looks up the words and sets the feelers'],
+  ['Left handle', '7.5 turns a word on average', 'simulated', 'tales with refrains; 4.3 for small tales, 2.0 for rhymes; 27 at most'],
+  ['Force, right handle', '3 to 5 N, or 13 to 20 N', 'estimated', 'at a friction of 0.3 and of 0.6; about 10 N for a moment when turned fast'],
   ['Force, left handle', 'about 1 N', 'estimated', ''],
 ]
 
@@ -37,27 +38,30 @@ export const FRAMES = {
   title: 'The same machine for other models',
   head: ['Hidden units / discs', 'Length', 'Parts', 'Plates', 'Plastic'],
   rows: [
-    ['7 / 1', '426 mm', '156', '35', '2.8 kg', 'estimated'],
-    ['8 / 2, as drawn', '457 mm', '165', '41', '3.0 kg', 'sliced'],
-    ['10 / 2, 30 places', '503 mm', '168', '44', '3.3 kg', 'estimated'],
+    ['7 / 1', '488 mm', '181', '42', '3.4 kg', 'estimated'],
+    ['8 / 2, as drawn', '519 mm', '190', '48', '3.6 kg', 'sliced'],
+    ['10 / 2, 30 places', '565 mm', '193', '51', '3.9 kg', 'estimated'],
   ],
-  note: 'Each hidden unit costs about 22 mm of length. The three sets of drums above all fit the 8 / 2 frame: only the rings, staves and code plates change.',
+  note: 'The other two rows are the figures from before the rework with its 62 mm, 25 parts, 7 plates and 0.6 kg added; they were not drawn again. Each hidden unit costs about 22 mm of length. The three sets of drums above all fit the 8 / 2 frame: only the rings, staves and code plates change.',
 }
 
 /** [what was checked, result, label] */
 export const CHECKS = [
   ['The pegs say what the model says', '0 of about 20,000 words differ', 'solids, simulated'],
-  ['Parts running into each other, through 8 words', 'no unwanted contact. This check does not ask what pushes a part to its place, so it missed the faults', 'solids'],
-  ['200 machines with print errors, 30 words each', 'none writes a wrong word at the assumed errors. At 1.5 times 0 to 1 do, at 2 times 25 to 46 (the reviewer’s count; the designer had 0 or 1). The faults above are left out', 'simulated'],
+  ['Parts running into each other, through 6 words', 'no unwanted contact', 'solids'],
+  ['What holds each moving part', '72 parts pushed a little at about 2,400 moments of a word: each is stopped by the part the plan names. Eleven planted faults are caught', 'solids'],
+  ['200 machines with print errors, 30 words each', 'none writes a wrong word at the assumed errors or at 1.5 times them. At 2 times 5 to 7 do, by the reviewer’s stricter count (before the rework: 25 to 46)', 'simulated'],
+  ['A read at speed', 'no slip up to 1.5 turns of the right handle a second, at frictions of 0.15 to 0.6. Without the keys the disc slips 14 rows', 'simulated, from estimated stiffness'],
 ]
 
 export const OPEN = [
   'The printer errors are assumed. A test piece of 15 minutes and 2 g would measure them.',
-  'The memory rests on a click whose force is an estimate.',
-  'Chance depends on the hand: a weak spin, or discs out of balance, favour some rows.',
+  'Friction and the stiffness of printed arms are estimates. The returns that fall by their own weight have ten times the friction against them only if friction is 0.3; at 0.6 some have 5.5 times.',
+  'Chance depends on the hand. A brake evens it out: the likeliest side of the drum comes 1.07 to 1.37 times as often as the mean (simulated). The discs are still out of balance.',
+  'Nothing notices a forgotten spin, or a new poem begun without setting the discs back.',
+  'The look-up drum can be put on half a turn round; only marks show it.',
   'Two handles and a spin are not yet one crank.',
-  'An uneven spin makes the tales longer, not wrong. With one side of the drum 2.1 times as likely as the mean, 77 % of the tales with refrains still end within 60 words, and 97 % of the small tales (simulated).',
-  'The ring where the word should be read is still blank in the drawing.',
+  'An uneven spin makes the tales longer, not wrong. With one side of the drum 1.4 times as likely as the mean, 95.5 % of the tales with refrains still keep their form; at 2.1 times 77 %, and 97 % of the small tales (simulated).',
 ]
 
 /** the three sets of drums. key: the model file src/models/drum-<key>.json */

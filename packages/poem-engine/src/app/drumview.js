@@ -6,9 +6,9 @@ export const GROUPS = [
   ['feelers', 'Feelers', '#C9483B', /^(feeler|carriage|knife|blade)/, 'hidden units'],
   ['rings', 'Word drum', '#E0752D', /^(ring \d|hub$|ratchet with|cap, ratchet|pointer|cap, pointer|stub axle|axle)/, 'output layer'],
   ['look', 'Look-up drum', '#1F7A8C', /^(hub of the look|stave|flange of the look|cap, look)/, 'embeddings'],
-  ['discs', 'Memory discs', '#F0C24B', /^(disc|code|sleeve)/, 'attention'],
-  ['levers', 'Levers and cams', '#8FA7A6', /^(lever|bar |latch|roller|lock lever|left arm|right arm|lift lever|cam |cam,|cap, (lever|cam|last|lock|lift|reset)|ring on the rod|programme shaft|wedge, shaft|barrel|catch|post of|cap, post)/, 'order of the steps'],
-  ['drive', 'Handles and gears', '#5B6770', /^(wheel|pinion|right handle|wedge, right|shaft|left handle|crank|cap, (crank|left|gear)|finger|gear|pawl|ring beside)/, ''],
+  ['discs', 'Memory discs', '#F0C24B', /^(disc [AB\d]|code|sleeve|key \d|comb of|gib|ring that keeps)/, 'attention'],
+  ['levers', 'Levers and cams', '#8FA7A6', /^(lever|bar |latch|roller|lock lever|left arm|right arm|lift lever|cam |cam,|cap, (lever|cam|last|lock|lift|reset)|ring on the rod|programme shaft|wedge, shaft|wedge \d+, lever axle|barrel|catch|post of|cap, post|cheek|rocker|bolt of|wedge, bolt|bearing beside|tube beside|guard of|disc of the guard)/, 'order of the steps'],
+  ['drive', 'Handles and gears', '#5B6770', /^(wheel|pinion|right handle|wedge, right|shaft|left handle|crank|cap, (crank|left|gear)|finger|gear|pawl|ring beside|bank of|cap, bank)/, ''],
   ['frame', 'Frame', '#D5D1C3', /./, ''],
 ]
 export const groupOf = name => GROUPS.find(g => g[3].test(name))[0]
@@ -30,7 +30,7 @@ export class DrumView {
   /** the machine from its other end, where the other handle is */
   flip() { const d = this.cam.position.clone().sub(this.ctl.target); this.cam.position.set(this.ctl.target.x - d.x, this.ctl.target.y + d.y, this.cam.position.z); this.frame() }
   zoom(f) { this.near = Math.max(.4, Math.min(1.3, this.near * f)); this.frame() }
-  /** whole machine in the picture: 457 x 465 x 391 mm */
+  /** whole machine in the picture: 519 x 562 x 381 mm */
   frame() { const box = new THREE.Box3(new THREE.Vector3(-65, -205, -270), new THREE.Vector3(400, 270, 130)); if (this.parts.length > 160 && this.at) { box.makeEmpty(); for (const o of this.parts) if (o) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix)) } } const c = box.getCenter(new THREE.Vector3()), z = this.held ? this.cam.position.clone().sub(this.ctl.target).normalize() : new THREE.Vector3(...this.turn).normalize(), x = new THREE.Vector3(0, 0, 1).cross(z).normalize(), y = z.clone().cross(x), t = Math.tan(this.cam.fov * Math.PI / 360) * .94; let far = 0
     for (let i = 0; i < 8; i++) { const v = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c), q = v.dot(z); far = Math.max(far, q + Math.abs(v.dot(x)) / (t * this.cam.aspect), q + Math.abs(v.dot(y)) / t) }
     this.held = true; this.ctl.target.copy(c); this.cam.position.copy(c).addScaledVector(z, far * this.near); this.ctl.update(); this.dirty = true }

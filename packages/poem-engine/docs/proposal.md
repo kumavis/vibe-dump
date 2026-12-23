@@ -29,15 +29,15 @@ The weights are fixed pegs on drums. One row of feelers reads them a row at a ti
 
 **A word is a place of one axle.** The word drum, the memory discs and the look-up drum all turn with that axle. Nothing copies an angle from one part to another, so errors do not add up from word to word.
 
-**A memory disc is a heart-shaped cam,** as in the reset of a stopwatch, clicking on a grooved sleeve of the axle. With the axle locked, a roller pressed on the heart turns the disc to this row: that is a write. With the axle free, the same roller turns disc and axle to the remembered row: that is a read.
+**A memory disc is a heart-shaped cam,** as in the reset of a stopwatch, clicking on a grooved sleeve of the axle. With the axle locked, a roller pressed on the heart turns the disc to this row: that is a write. With the axle free, the same roller turns disc and axle to the remembered row: that is a read. During a read four keys join the discs to the axle by shape, so the heavy axle is carried and not dragged by the click.
 
-**One word: five turns of the right handle, a spin, then the left handle.**
+**One word: ten turns of the right handle, a spin, then the left handle.**
 
 1. **Remember** the word just picked on the disc for the newest word.
 2. **Look up.** Every word asks for one memory disc (or none). That disc is read, and the look-up drum presents that word's row of pegs to the feelers. Each feeler is one hidden unit: it hangs on an edge, leans one way or the other, and a fixed blade in one of two slots holds it there. No springs.
 3. **The word before** is read from its disc and presents its row, then the **newest word**. The look-up drum carries three sets of pegs side by side, one per role, and slides 7.4 mm along its axle to change set. A hidden unit lives unless one of the three rows blocks it.
 4. **Store.** The newest word becomes the word before, and is stored on the memory disc it belongs to.
-5. **Chance.** Near the end of the fifth turn the axle is free and nothing touches the discs. The word drum is spun by hand, and the lock drops into the nearest of its 28 notches. There is no chance wheel.
+5. **Chance.** Near the end of the tenth turn the axle is free and nothing touches the discs. The word drum is spun by hand, and the lock drops into the nearest of its 28 notches. There is no chance wheel.
 6. **Search, at rest.** Each turn of the left handle steps the axle one row, drops the lock and lets the feelers down on that row of the word drum. At the first row where no peg meets a living feeler the carriage falls below a line and the left handle stops. That row's word shows in a window. At a row of the full stop both handles are blocked: the poem has ended. (The files ending in `-stop` have such a row; the earlier tales files do not.)
 
 (In the first drawing the three first drums sat on a turret and the word drum turned steadily under a falling foot. Both were given up: see below.)
@@ -57,69 +57,77 @@ What it is not: sums and weights with many levels. A hidden unit is an AND, and 
 
 ## Where it stands
 
-**No drawing of the whole machine has passed an independent review yet.** Two have been drawn; each passed its designer's checks and then failed a reader who had not designed it. The logic, the pegs and the margins of the geometry have held both times. What failed is the mechanics around them. Detail is in [drum.md](drum.md), [drum-review.md](drum-review.md) and [drum-review2.md](drum-review2.md).
+**No drawing of the whole machine has passed an independent review yet.** Two were drawn; each passed its designer's checks and then failed a reader who had not designed it. The second has now been reworked against its review, and the same reviewer is reading it again. Until that reading is in, what follows about the rework is the designer's word, run again by the lead. The logic, the pegs and the margins of the geometry have held every time. Detail is in [drum.md](drum.md), [drum-review.md](drum-review.md) and [drum-review2.md](drum-review2.md).
 
-**The second drawing (165 parts) would not write correct words as drawn** ([drum-review2.md](drum-review2.md)). A third round is curing these:
+**What the second review found, and what the rework does about it:**
 
-| | what the review found | how sure |
-| --- | --- | --- |
-| stops it | the pawl of the search holds the axle from turning back, and about 9 words in 10 need a read that turns back. The disc then clicks round and the memory is lost without a sign | solids; run again by the lead |
-| stops it | the axle with its drums is heavy, and a read drags it by a click: a disc slips as soon as the right handle goes faster than about one turn in 5 to 12 seconds | simulated from estimated click forces |
-| stops it | gears, code plates and staves go on in 80, 28 and 7 ways and nothing is marked; one tooth off gives 193 of 200 wrong machines | solids |
-| stops it | fits of 0.05 mm a side without bevels: in about half the machines a ring does not go on | computed |
-| may stop it | cam followers on a web 1.3 mm thin; latches that fall with a thousandth of a newton; a cam 70 mm beyond its bearing; twist of the programme shaft | computed from estimated forces |
-| unpleasant | the tales models have no row for the full stop, so the left handle never stops at the end; uneven spins favour some rows 1.4 to 2.1 times; mistakes of the hand that spoil the memory unseen | counted, simulated |
-| holds | 0 of about 20,000 words differ between the solids and the model; margins of the geometry at 1 and 1.5 times the assumed errors | solids, simulated |
+| | what the review found | the rework | how sure |
+| --- | --- | --- | --- |
+| stopped it | the pawl of the search held the axle from turning back, and about 9 words in 10 need a read that turns back; the memory was then lost without a sign | a bank holds the pawl 3.4 mm clear while the left handle rests; the axle turns back a full row | solids |
+| stopped it | the heavy axle was dragged through a read by a click and slipped above one turn of the handle in 5 to 12 seconds | four keys join discs and axle by shape during a read, and the gear is lower (ten turns a word, was five). No slip at 0.5, 1 and 1.5 turns a second, friction 0.15 to 0.6; without the keys it slips 14 rows | simulated from estimated stiffness |
+| stopped it | gears, code plates and staves went on in 80, 28 and 7 ways, unmarked | keys of unequal width: every wrong position refuses to go together, except the look-up drum half a turn round, which only marks show | solids |
+| stopped it | fits of 0.05 mm a side without bevels | 0.15 mm a side, then tightened by tongues, wedges and gibs; bevels on the first layer | computed |
+| might stop it | thin webs, latches falling by a thousandth of a newton, a cam far from its bearing, twist of the programme shaft | webs are forks of 2.6 mm (16 N/mm² at most); a bar presses the latches down; a bearing beside the cam; a solid shaft of 18 mm | computed from estimated forces |
+| unpleasant | no row for the full stop; uneven spins; mistakes of the hand | models with a full-stop row; a brake on the spin (likeliest side 1.07 to 1.37 times the mean); a guard that stops the wrong handle and turning back | simulated, solids |
 
-Of 200 simulated machines (geometry only, the faults above left out) the reviewer finds 0 wrong at the assumed errors, 0 to 1 at 1.5 times and 25 to 46 at 2 times, where the designer had 0 or 1 at 2 times. Most of the gap is a step the designer's throw left out: feelers being pushed over and reset.
+**Still open in the rework, by the designer's own account:**
 
-**Why the designer's checks did not see it:** they put each part where the plan says it is and ask whether parts collide. They do not ask what pushes a part there. With the hook of the pawl cut off, or a gear touching no tooth, they still pass. The third round has to change that, and the same reviewer reads the result.
+- At 2 times the assumed errors the reviewer's count gives 5 to 7 wrong machines of 200 (it was 25 to 46). Some of them stop at a forbidden word. At 1 and 1.5 times: none.
+- Parts that return by their own weight have ten times the friction against them only at a friction of 0.3. At 0.6 it is 5.5 to 39 times.
+- Nothing notices a forgotten spin, or a new poem begun without setting the discs back.
+- Five limits in the checks were loosened, with reasons in [drum.md](drum.md). The reviewer is asked to judge them.
+- Four of the reviewer's own tests still describe the old parts and have to be brought up to the new ones by the reviewer.
 
-**The designer's own results for the second drawing follow.** They are right as far as they go.
+**Why the designer's checks did not see the faults:** they put each part where the plan says it is and asked whether parts collide. They did not ask what pushes a part there. A new check does: it pushes each of 72 moving parts a little, at about 2,400 moments of a word, and names what stops it. It found five more real faults, now cured, and the five faults the reviewer had planted (hook cut off, a gear touching no tooth, and so on) now all fail the suite.
+
+**The designer's own results for the reworked drawing follow.** They are right as far as they go.
 
 **The first drawing (264 parts) fails.** Its checks left out the play of parts on their square axles. With that play counted, 191 of 200 simulated machines write a wrong word at the assumed errors ([drum-review.md](drum-review.md)). Do not print it.
 
-**The second drawing is the whole machine: 165 parts** for 28 words on 28 places, with 8 feelers and 2 memory discs, carrying the model `drum-tales-refrain`. As drawn it fails, see above. Parts that must keep an angle are one piece or held by dogs far from the middle; every part is stopped along its axle; the frame is tied by rods with shoulders; the word is searched at rest.
+**The second drawing, reworked, is the whole machine: 190 parts** for 28 words on 28 places, with 8 feelers and 2 memory discs, carrying the model `drum-tales-refrain-stop`. Parts that must keep an angle are one piece or held by dogs far from the middle; every part is stopped along its axle; the frame is tied by rods with shoulders; the word is searched at rest.
 
 | | result | how |
 | --- | --- | --- |
 | margins | 1.5 or more with every play counted, with one exception. Most are set by the program, which enlarges a part until 1.5 is reached, so they cannot fail; the lowest that could have failed is 1.51 | computed from the error budget |
 | the exception | a feeler swinging down between pegs has 1.04 times the worst sum. A touch there rubs but does not change the row read | computed |
-| 200 machines, 30 words, search included | 0 wrong at 1, 1.5 and 2 times the assumed errors, 46 at 2.5 times, 177 at 3 times. Errors are thrown per part and per cause. **The reviewer's throw gives 25 to 46 at 2 times** | simulated, geometry only |
+| 200 machines, 30 words, search included | 0 wrong at 1, 1.5 and 2 times the assumed errors, 43 at 2.5 times, 178 at 3 times. Errors are thrown per part and per cause. **The reviewer's throw gives 5 to 7 at 2 times** and 65 to 90 at 2.5 times | simulated, geometry only |
 | the same, a tip's errors thrown as one number | 0 at 1.5 times, all 200 at 2 times. How errors are grouped decides the result at 2 times | simulated |
-| it writes what the model writes | 0 words wrong in 5,011, against a second reading of the model; the two smaller models likewise | simulated |
+| it writes what the model writes | 0 words wrong in 5,005, against a second reading of the model; the two smaller models likewise | simulated |
 | solids against the model | a bump, peg or hollow wherever the model wants one, 1,204 places; five altered copies are all noticed | solids |
 | reading as solids | every feeler leans as the model says (672 looked at); 2,000 searched words end at the right row | solids |
-| the parts do not run into each other | 165 solids through 8 words, 1,404 positions: no unwanted contact | solids |
+| the parts do not run into each other | 190 solids through 6 words, 1,402 positions: no unwanted contact | solids |
+| what holds each moving part | 72 parts at about 2,400 moments: each is stopped by the part the plan names; eleven planted faults are all noticed | solids |
+| a read at speed | no slip up to 1.5 turns of the right handle a second; the disc ends at most 0.20 of a row beside its place and the lock takes 0.57. Parts of the read then carry up to 24 N/mm², so 1.5 is a limit and not a pace | simulated from estimated stiffness |
 | assembly | every part comes off along its axle, one at a time; none can move more than 1.5 mm | solids |
-| a memory disc holds against the drag of the axle | 3.2 times at a friction of 0.6 | estimated; the sprung arm is worked out as a curved beam |
-| right handle, 120 mm | 7 to 12 N at friction 0.3, **27 to 42 N at 0.6** | estimated |
+| right handle, 120 mm | 3 to 5 N at friction 0.3, 13 to 20 N at 0.6; about 10 N for a moment at speed | estimated |
 | left handle | about 1 N | estimated |
-| gear teeth | 21 N/mm² at friction 0.6 (PLA breaks near 50) | computed |
-| turns for a word | 5 of the right handle; of the left one 7.0 on average with refrains, 4.4 for the tales without, 2.0 for the rhymes; 27 at most | simulated over 5,000 words each |
-| printing | 41 plates, 3.0 kg, 263 hours; the slicer warns on 13 plates, and three parts need a little support | sliced |
+| gear teeth | 10 N/mm² at 1.5 turns a second (PLA breaks near 50) | computed |
+| turns for a word | 10 of the right handle; of the left one 7.5 on average with refrains, 4.3 for the tales without, 2.0 for the rhymes; 27 at most | simulated over 5,000 words each |
+| printing | 48 plates, 3.6 kg, 325 hours at 15 % fill; the slicer warns on 16 plates, and four parts need a little support. With the 82 parts that carry load printed solid: about 5.5 kg and 420 hours (estimated) | sliced |
 
 ## Size
 
-**457 x 465 x 391 mm, 165 parts.** One frame takes any model with up to 8 hidden units, 2 memory discs and 27 rows on 28 places: change the rings of the word drum, the staves of the look-up drum and the code plates. A smaller model leaves a feeler without pegs and a disc without bumps.
+**519 x 562 x 381 mm, 190 parts** (before the rework: 457 x 465 x 391 mm, 165 parts). One frame takes any model with up to 8 hidden units, 2 memory discs and 27 rows on 28 places: change the rings of the word drum, the staves of the look-up drum and the code plates. A smaller model leaves a feeler without pegs and a disc without bumps.
 
 | hidden units / discs | length along the axles | parts | plates | kg |
 | --- | --- | --- | --- | --- |
-| 7 / 1 | 426 mm | 156 | 35 | 2.8 (estimated) |
-| **8 / 2, as drawn** | 457 mm | 165 | 41 | 3.0 (sliced) |
-| 10 / 2, 30 places | 503 mm | 168 | 44 | 3.3 (estimated) |
+| 7 / 1 | 488 mm | 181 | 42 | 3.4 (estimated) |
+| **8 / 2, as drawn** | 519 mm | 190 | 48 | 3.6 (sliced) |
+| 10 / 2, 30 places | 565 mm | 193 | 51 | 3.9 (estimated) |
+
+The two other rows were not drawn again: they are the figures from before the rework with its 62 mm, 25 parts, 7 plates and 0.6 kg added.
 
 Each hidden unit costs about 22 mm of length, because the look-up drum carries three sets of pegs side by side. Ten is the most with drums in one piece on a 256 mm bed.
 
 ## Open
 
-- **The third round:** the cures for what the second review found, checks that ask what moves each part, and a second reading by the reviewer. Until then nothing here should be printed as a whole.
+- **The second reading by the reviewer** of the reworked drawing. Until then nothing here should be printed as a whole.
 - **Chance depends on the hand.** If a person's spins vary by 0.2 of a turn, one row can be 91 % too likely; at 0.5 of a turn 1.4 % (computed). About one spin in six stops on a ridge between two notches and needs a nudge.
 - **Two handles and a spin are not one crank.** Nothing stops a person from turning the left handle between words. One crank that does all three is a later step.
-- **The memory rests on a click** whose force is an estimate. No memory that holds by shape and can be written from a turning axle was found. One disc, its sleeve, one lever and its roller are the print that would settle it.
-- **Hard to turn** without grease: up to 42 N at the right handle at a friction of 0.6.
+- **Friction and the stiffness of printed arms are estimates.** The click now only keeps a disc in its row while the axle is locked; the keys carry the axle through a read. One disc, the sleeve, the keys with their comb and the rocker are the print that would settle it.
+- **Twice as many turns:** ten of the right handle a word, for a lighter handle (up to 20 N at a friction of 0.6, was 42).
 - **Storing a word under the word before it** (`after`) passed as solids only on a larger drawing, before the last changes.
-- **Tall prints:** the two drum hubs stand 195 and 204 mm high, 17 and 19 hours each.
+- **Tall prints:** the two drum hubs stand 198 and 206 mm high, 21 and 17 hours each.
 - **The memory discs are a simpler look-up than the learned one of [attention.md](attention.md):** a disc knows only the newest word stored on it. See the next section for what that costs.
 - **Shaking** while the feelers are loose, wear, warp and dust are not modelled.
 

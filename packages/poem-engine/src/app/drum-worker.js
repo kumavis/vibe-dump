@@ -3,9 +3,7 @@ import { library } from './solids.js'
 import * as M from '../gen/drum2.js'
 import * as B from '../gen/drum2-parts.js'
 import { toolkit } from '../gen/parts.js'
-// same as FRAME and fit() in tools/make-drum2.mjs, which cannot be imported here because that file reads the command line
-const FRAME = { H: 8, discs: 2, places: 28 }
-const fit = m => { const { H, discs } = FRAME, fill = a => [...a, ...Array(H - m.H).fill(0)]; return { ...m, H, pegs: m.pegs.map(fill), tables: Object.fromEntries(Object.entries(m.tables).map(([k, t]) => [k, t.map(fill)])), look: { ...m.look, discs } } }
+const { fit } = M
 /** the parts that carry the weights; all others are the same for every set of drums */
 const WEIGHTS = /^(ring|stave|code) \d/
 let build = 0, now = null, motion = null, done = []
