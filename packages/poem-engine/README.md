@@ -8,12 +8,12 @@ Inspired by Ethan Mollick's simulated [Answering Machine](https://www.oneusefult
 
 ## Where this stands
 
-An audit found that none of the machines below meets the whole goal: the ones that learned from text are worked by hand, the ones with a crank run on a grammar written by hand, and none has margin for a real printer. Their print times were about half the truth. **The current proposal is one new machine, with the weights as pegs on drums: [docs/proposal.md](docs/proposal.md).** Its reading station is drawn and checked; the rest is a sketch.
+An audit found that none of the machines below meets the whole goal: the ones that learned from text are worked by hand, the ones with a crank run on a grammar written by hand, and none has margin for a real printer. Their print times were about half the truth. **The current proposal is one new machine, with the weights as pegs on drums: [docs/proposal.md](docs/proposal.md).** The small one (14 words) is drawn whole and passes its checks on paper and in simulation: 264 parts, 2.7 kg, 14 turns of the crank for a word. Nothing is printed, and it is not yet easy to build.
 
 | | |
 | --- | --- |
 | [docs/proposal.md](docs/proposal.md) | the one machine, what is checked and what is open |
-| [docs/drum.md](docs/drum.md) | the reading station of the drum machine |
+| [docs/drum.md](docs/drum.md) | the drum machine: reading station, the whole machine, every check and what is not checked |
 | [docs/margins.md](docs/margins.md), [docs/size.md](docs/size.md) | the printer error budget, a bar cell with margin, and what it costs in size |
 | [docs/coupon.md](docs/coupon.md) | a 15-minute print that measures what the budget assumes |
 | [docs/pick.md](docs/pick.md) | picking one of several offered words |
