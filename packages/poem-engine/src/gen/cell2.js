@@ -6,7 +6,7 @@
 //   - bar B is a ladder cut right through, bar C is printed upside down with its pockets open: no bridge anywhere
 //   - no tooth and no pocket where nothing is to be blocked
 //   - a bar is guided at two places outside the grid; walls between them only keep strays out
-//   - one tile of the board holds the whole grid. More words: a second module with its own copy of A and B, not longer bars
+//   - the teeth on a bar of B lie on one tile of the board; bars of A and C cross one seam, which is in the budget. More words: a second module with its own copy of A and B, not longer bars
 import { PRINTER, stacks, total, springOf } from './budget.js'
 import { textPolys, textWidth } from './font.js'
 
