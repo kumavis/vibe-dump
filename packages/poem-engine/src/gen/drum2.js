@@ -10,7 +10,7 @@ export { DrumMachine, startAt, polar, rho, angleAt, pressed, ease, hills }
 export const codeLift = (q, x) => 1.07 * Math.max(0, Math.min(q.bump, q.bump - (Math.abs(x) - 1.6) / q.steep))
 const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Math.PI
 
-export const PICK2 = { perG: 36, roller: 10, rollerPin: 2.2, heart: 7.6, disc: 4.6, rest: 23, code: 3, bump: 4.3, steep: 1.14, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 36, far: 1.5, reset: 4.5, over: 8.5, arm: 150 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 2.7, armUp: 1.35, armLong: 95, play0: .15, sheet: 5,
+export const PICK2 = { perG: 36, roller: 12, rollerPin: 2.6, heart: 7.6, disc: 4.6, rest: 23, code: 3, bump: 4.3, steep: 1.14, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 36, far: 1.5, reset: 4.5, over: 8.5, arm: 142 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 2.7, armUp: 1.35, armLong: 95, play0: .15, sheet: 5,
   lockR: 80, gearR: 72, side: 54, pegW: 7, snug: .05, wheel: { teeth: 140, m: 1.5, wide: 16 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 5.7, line: .55, slack: 0, wary: .8, wideX: 8, plateLow: 14, tail: 37, bore: .1, journal: 3.5, sleeveDog: 47, axle: 18,
   hingeZ: -6, beat: [87, 63.1], pin: 12, ratR: 70, lugY: 87, idler: 40 } // beat: the shaft of the search, from the axle of the drum; pin: throw of its crank, which pulls the pawl; ratR: ratchet; lugY: where cams and lever lift the carriage
 
@@ -80,7 +80,7 @@ export function margins2(q) { const S = q.st, d = q.d, half = Math.PI / q.n, row
  *  shift: the look-up drum is slid to looked up (-1), before (0), newest (1) */
 export const PLAN2 = { A: [[8, 38, 46, 60], [212, 260, 266, 279]], B: [[140, 188, 194, 207], [280, 304, 312, 324]], ask: [48, 108, 115, 142], store: { own: [280, 304, 312, 338], after: [202, 211, 280, 304, 312, 324] },
   R: { own: [[14, 38, 56, 66, 1], [250, 279, 300, 314, 2]], after: [[14, 38, 56, 66, 1], [195, 202, 212, 222, 2]] }, away: [212, 222, 256, 268, .06],
-  free: [[45, 53, 107, 115], [137, 145, 187, 195], [210, 218, 258, 266], [312, 320, 343, 351], [354.5, 359.5, 360, 368]], keys: [[2, 10, 38, 46], [268, 276, 304, 312]], brake: [[47, 55, 257, 265], [324, 332, 344, 351]], climb: [1, 28], bail: [28, 43, 46, 92], bailReady: [292, 330], sink: [46, 53], lift: [[96, 131, 133, 146], [179, 204, 205, 218], [252, 277, 280, 293]],
+  free: [[45, 53, 107, 115], [137, 145, 187, 195], [210, 218, 258, 266], [312, 320, 343, 351], [354.5, 359.5, 360, 368]], keys: [[2, 10, 38, 46], [268, 276, 304, 312]], brake: [[47, 55, 257, 265], [324, 332, 344, 351, .6]], climb: [1, 28], bail: [28, 43, 46, 92], bailReady: [292, 330], sink: [46, 53], lift: [[96, 131, 133, 146], [179, 204, 205, 218], [252, 277, 280, 293]],
   ready: [[1, 14], [236, 250]], shift: [[293, 333], [146, 172], [218, 241]], start: 11, spin: [333, 343], cliff: [351, 354] }
 /** how a roller goes in while the axle is read: fast at first, where it only comes near, and slow where the heart is about to stop the axle */
 const LAW = (() => { const n = 400, c = [0]; for (let i = 0; i < n; i++) { const u = (i + .5) / n; c.push(c[i] + u ** .3 * (1 - u) ** .5) } return c.map(v => v / c[n]) })()
