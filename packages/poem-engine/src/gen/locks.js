@@ -2,6 +2,7 @@
 // Comb A (inputs, along y) lies in the base board, comb B (hidden units, along x) on top of it, comb C (words, along y) on top of that.
 // All springs are printed into the combs. The weight of a crossing is the shape of a pocket: open, blocked at 1, or blocked at 0.
 import { textPolys, textWidth } from './font.js'
+import { attDims, askCard, strip, rack, windows } from './attend.js'
 
 export const LOCK = { pitch: 7.3, bar: 5.9, h: 3.6, gap: .3, stroke: 2.8, pull: 3.6, tooth: 1.3, slack: .25, play: .25, over: .1, back: .45, toothH: 1.8, pocket: 2.2, leaf: .5, springH: 2, legs: 12, legPitch: 1.7, floor: 2, bevel: .4, home: .25, bed: 256 }
 export function lockDims(m, o = {}) {
@@ -110,6 +111,10 @@ export function buildLock(T, m) { // m.teeth: comb B has these teeth instead of 
     { id: 'combA', name: 'Comb A: inputs', group: 'moving', qty: 1, solid: combA(T, D), place: [mv(0, 0, D.zA)] },
     { id: 'combB', name: 'Comb B: hidden units', group: 'weights', qty: 1, solid: combB(T, D, m.W1, m.teeth || m.W2), place: [mv(0, 0, D.zB)], trained: true },
     { id: 'combC', name: `Comb C: words${m.voice ? `, voice "${m.voice}"` : ''}`, group: 'register', qty: 1, solid: m.voice ? combC(T, D, m.W2, m.vocab).subtract(lockLabel(T, D, 'C', m.voice.toUpperCase())) : combC(T, D, m.W2, m.vocab), place: [mv(0, 0, D.zC)], trained: true }]
+  if (m.attend) { const a = attDims(m, D.card), { cards, strips } = m.attend; parts[0].solid = parts[0].solid.subtract(windows(T, D, a, seat)); parts.push({ id: 'rack', name: 'Rack for the poem', group: 'keys', qty: 1, solid: rack(T, a), place: [] })
+    for (let v = 0; v <= V; v++) parts.push({ id: `card-${name(v)}`.replace(/\.$/, 'stop'), name: `Word card "${name(v)}"`, group: 'keys', qty: cards[v], solid: askCard(T, D, a, m, v), lay: '-z', place: [], trained: true, key: v })
+    for (let v = 0; v < V; v++) if (strips[v]) parts.push({ id: `strip-${name(v)}`, name: `Strip "${name(v)}"`, group: 'keys', qty: strips[v], solid: strip(T, a, m, v), place: [], trained: true, strip: v })
+    return { D, parts, seat, model: m, a } }
   for (let v = 0; v <= V; v++) parts.push({ id: `card-${name(v)}`.replace('—', 'dash').replace(/\.$/, 'stop').replace(',', 'comma'), name: `Word card "${name(v)}"`, group: 'keys', qty: v === V ? 3 : 2, solid: lockCard(T, D, m.E[v], name(v), v === V ? 'OR NOTHING' : (m.Q[v] < m.C ? `ASKS ${m.Q[v] + 1}  ` : '') + `KIND ${m.K[v] + 1}`), place: [], trained: true, key: v })
   return { D, parts, seat, model: m }
 }

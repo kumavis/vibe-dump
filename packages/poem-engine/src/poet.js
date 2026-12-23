@@ -24,11 +24,17 @@ export class Poet {
 
 /** The three-comb machine: no numbers at all. A hidden bar slides if none of its crossings blocks it; the word bars that can slide are the words allowed next. */
 export class LockPoet extends Poet {
-  bits(ctx) { const at = this.recall(ctx), rec = at < 0 ? this.V : ctx[at], cur = ctx.at(-1), prev = ctx.length > 1 ? ctx.at(-2) : this.V; return { at, rec, cur, prev, x: [...this.m.E[cur], ...this.m.E[prev], ...this.m.E[rec]] } }
-  step(ctx, { rng = Math.random } = {}) {
-    const { m } = this, b = this.bits(ctx), stops = (w, on) => w === 1 ? on : w === 2 ? !on : false
+  /** learned attention: the card of the newest word is tried on every earlier line of the poem. Where every pin finds a hole it lies flat; one of those lines is picked by chance. No pins: nothing is looked up */
+  answers(w, u) { const { K, Q } = this.m.attend; return Q[w].every((f, r) => f.every((q, k) => q === 0 || u[r] != null && u[r] !== this.V && K[u[r]][k] === q - 1)) }
+  flat(ctx) { const w = ctx.at(-1), o = []; if (this.m.attend.Q[w]?.flat().some(Boolean)) for (let i = 1; i < ctx.length - 1; i++) if (this.answers(w, [ctx[i - 1], ctx[i], ctx[i + 1]])) o.push(i); return o }
+  /** the writer's rule when the rack is nearly full: take a word that leads to an end, if one is offered */
+  closing(ctx, tie) { const w = this.m.attend && ctx.length > this.m.attend.lines - 7 ? ['.', 'who', 'still'].map(x => this.m.vocab.indexOf(x)).find(v => tie.includes(v)) : null; return w == null ? tie : [w] }
+  recall(ctx, rng = Math.random) { if (!this.m.attend) return super.recall(ctx); const f = this.flat(ctx); return f.length ? f[Math.floor(rng() * f.length)] : -1 }
+  bits(ctx, rng, at = this.recall(ctx, rng)) { const rec = at < 0 ? this.V : ctx[at], cur = ctx.at(-1), prev = ctx.length > 1 ? ctx.at(-2) : this.V; return { at, rec, cur, prev, x: [...this.m.E[cur], ...this.m.E[prev], ...this.m.E[rec]] } }
+  step(ctx, { rng = Math.random, at } = {}) {
+    const { m } = this, b = this.bits(ctx, rng, at), stops = (w, on) => w === 1 ? on : w === 2 ? !on : false
     const y = Array.from({ length: m.H }, (_, h) => b.x.some((x, i) => stops(m.W1[i][h], x)) ? 0 : 1), free = m.vocab.map((_, v) => y.some((q, h) => stops(m.W2[h][v], q)) ? 0 : 1), tie = free.flatMap((f, v) => f ? [v] : [])
-    return { ...b, y, free, tie, word: tie.length ? tie[Math.floor(rng() * tie.length)] : this.stop }
+    return { ...b, y, free, tie, ...m.attend && { words: ctx.slice(1), flat: this.flat(ctx), asks: !!m.attend.Q[b.cur]?.flat().some(Boolean) }, word: tie.length ? tie[Math.floor(rng() * tie.length)] : this.stop }
   }
 }
 

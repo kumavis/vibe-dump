@@ -17,13 +17,14 @@ Inspired by Ethan Mollick's simulated [Answering Machine](https://www.oneusefult
 
 It writes lines such as *the lost crow calls — no wind fades — the crow dreams of wind.* It carries the crow and the wind across the poem.
 
-The comb machine has six poets, chosen in the app under "Who is writing?":
+The comb machine has seven poets, chosen in the app under "Who is writing?":
 
+- **Looks back** (`attention.json`): a one-block transformer. It learned from poems what to look for in the words so far, and recalls who did what. The look-up is a card with pins on a rack of word strips, with no moving parts. How it works, results and how to write with it: [docs/attention.md](docs/attention.md).
 - **Lost fox** (`locks.json`): 10 hidden bars, the smallest board. It offers every word its little grammar allows in 123 situations, and no wrong one.
 - **Gloomy, silly, haiku, lullaby** (`voice-*.json`): four voices on one machine. Board, combs A and B and all cards stay; only comb C is swapped (one part, about 108 g). How: `tools/train/voices/`.
 - **Real poems** (`real.json`): trained on lines from public-domain books and tested on books it never saw. It beats a printed look-up table of the same size by about 8 %, and drifts after three or four words. Details: [tools/train/real/README.md](tools/train/real/README.md).
 
-The first five compress grammars that I wrote by hand: they saw every situation in training. On situations held back from it, a network of the lost fox kind offered 78 % legal words.
+Lost fox and the four voices compress grammars that I wrote by hand: they saw every situation in training. On situations held back from it, a network of the lost fox kind offered 78 % legal words.
 
 ## The machines
 

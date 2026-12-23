@@ -15,6 +15,6 @@ export function sloppy(poet, ctx, pick, play, rng) {
 /** share of words that a fault-free machine with memory could have written too, and share of poems without a single slip */
 export function reliability(m, pick, play, n = 160) {
   const poet = poetOf(m), rng = rngOf(21); let words = 0, right = 0, clean = 0; const seen = new Set()
-  for (let i = 0; i < n; i++) { const ctx = [poet.V]; let ok = true; while (ctx.length < 26) { const s = sloppy(poet, ctx, pick, play, rng), t = poet.step(ctx, { rng: () => 0 }).tie; words++; if (t.includes(s.word)) right++; else ok = false; ctx.push(s.word); if (s.word === poet.stop) break } if (ok) { clean++; seen.add(ctx.join()) } }
+  for (let i = 0; i < n; i++) { const ctx = [poet.V]; let ok = true; while (ctx.length < 26) { const s = sloppy(poet, ctx, pick, play, rng), t = poet.step(ctx, { rng: () => 0, at: poet.m.attend && s.at }).tie; words++; if (t.includes(s.word)) right++; else ok = false; ctx.push(s.word); if (s.word === poet.stop) break } if (ok) { clean++; seen.add(ctx.join()) } }
   return { words: right / words, poems: clean / n, distinct: seen.size / n }
 }

@@ -2,8 +2,8 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 export const TINT = { frame: '#DAD7CC', moving: '#1F7A8C', weights: '#E0752D', register: '#F0C24B', keys: '#C9483B', pull: '#7C8A91' }
-const CELL = ['#DAD7CC', '#1F7A8C', '#E0752D', '#8E979C', '#BFD9DF', '#3E8EDE'], ON = new THREE.Color('#E0752D'), WIN = new THREE.Color('#FFE14D')
-export const POSE = { key: 1, shoe: 0, push1: 0, add1: 0, push2: 0, add2: 0, pick: 0 }
+const PAPER = '#F4EBD3', CELL = ['#DAD7CC', '#1F7A8C', '#E0752D', '#8E979C', '#BFD9DF', '#3E8EDE'], ON = new THREE.Color('#E0752D'), WIN = new THREE.Color('#FFE14D')
+export const POSE = { look: 1, key: 1, shoe: 0, push1: 0, add1: 0, push2: 0, add2: 0, pick: 0 }
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ease = u => { u = clamp(u); return u * u * (3 - 2 * u) }, mix = (a, b, u) => a + (b - a) * u
 const M4 = a => new THREE.Matrix4().fromArray(a)
 
@@ -78,17 +78,28 @@ export class View {
   lockParts(m, color) {
     const { D } = m, p = D.L.pitch; this.combs = {}
     for (const q of m.parts) { if (q.key != null) { for (let i = 0; i < 3; i++) { const o = this.mesh(this.geo({ p: q.mesh.p, t: q.mesh.t }), color(q)); o.visible = false; this.items.push({ p: q, o, slot: i, color: o.material.color.clone() }) } continue }
+      if (q.strip != null) { const g = this.geo(q.mesh); for (let i = 0; i < q.qty; i++) { const o = this.mesh(g, this.mat(PAPER)); o.visible = false; this.items.push({ p: q, o, nth: i }) } continue }
+      if (q.id === 'rack') { this.rackAt = [D.x0 - m.att.W - 26, D.Y - (m.att.lines + 1) * m.att.line, 0]; const o = this.mesh(this.geo(q.mesh), this.mat(TINT.frame)); this.items.push({ p: q, o, base: new THREE.Matrix4().makeTranslation(...this.rackAt) }); continue }
       const g = this.geo(q.mesh), mat = color(q), o = this.mesh(g, mat); this.items.push({ p: q, o, base: M4(q.place[0]), color: mat.color.clone() }); if (q.id === 'base') continue
       const k = q.id.at(-1), alongX = k === 'B', n = q.mesh.p.length / 3, idx = new Int16Array(n), w = new Float32Array(n), start = (alongX ? D.X : D.Y) + 3, count = k === 'A' ? D.R : k === 'B' ? D.H : D.V
       for (let i = 0; i < n; i++) { const x = q.mesh.p[i * 3], y = q.mesh.p[i * 3 + 1], u = alongX ? x : y, c = alongX ? y : x; idx[i] = clamp(Math.floor(c / p), 0, count - 1); w[i] = clamp((u - start) / (D.spring - .2)) }
       const col = new Float32Array(n * 3).fill(1); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); mat.vertexColors = true; const tone = mat.color.clone(); mat.color.set('#fff'); this.combs[k] = { rest: q.mesh.p.slice(), g, idx, w, axis: alongX ? 0 : 1, n, tone } }
   }
   lockPose() { const { m, pose, step, explode: E } = this, { D } = m, L = D.L, s = L.stroke, a = ease(pose.push1), b = ease(pose.add1) * L.pull, c = ease(pose.pick) * L.pull
-    const lift = { base: 0, combA: 1, combB: 2, combC: 3 }; for (const q of this.items) { if (q.p.key != null) { const w = step && [step.cur, step.prev, step.rec][q.slot]; q.o.visible = !!step && w === q.p.key; if (q.o.visible) q.o.matrix.copy(M4(m.seats[q.slot])).premultiply(new THREE.Matrix4().makeTranslation(0, -7 * (1 - a) - 30 * (1 - ease(pose.key)), 16 * (1 - ease(pose.key)) + 2 * (a > 0 && a < 1 ? 1 : 0) + E * 60)); continue } q.o.matrix.copy(q.base).premultiply(new THREE.Matrix4().makeTranslation(0, 0, E * 46 * lift[q.p.id])) }
+    const lift = { base: 0, combA: 1, combB: 2, combC: 3 }; for (const q of this.items) { if (q.p.strip != null || q.p.id === 'rack') { q.o.matrix.copy(q.base || q.o.matrix); continue } if (q.p.key != null) { const w = step && [step.cur, step.prev, step.rec][q.slot]; q.o.visible = !!step && w === q.p.key; if (q.o.visible) q.o.matrix.copy(M4(m.seats[q.slot])).premultiply(new THREE.Matrix4().makeTranslation(0, -7 * (1 - a) - 30 * (1 - ease(pose.key)), 16 * (1 - ease(pose.key)) + 2 * (a > 0 && a < 1 ? 1 : 0) + E * 60)); continue } q.o.matrix.copy(q.base).premultiply(new THREE.Matrix4().makeTranslation(0, 0, E * 46 * lift[q.p.id])) }
+    if (m.att) this.rackPose()
     if (!this.combs.A) return; const set = (...a) => this.slide(...a)
     const x = step ? step.x : new Array(D.R).fill(0), y = step ? step.y : new Array(D.H).fill(0), f = step ? step.free : new Array(D.V).fill(0), blocked = .3
     set('A', x.map(v => v ? s * a : 0), 0, i => x[i] ? a : 0, ON); set('B', y.map(v => v ? Math.min(b, s) : Math.min(b, blocked)), b, i => y[i] && b > s ? .55 : 0, new THREE.Color('#fff')); set('C', f.map(v => v ? Math.min(c, s) : Math.min(c, blocked)), c, i => f[i] && c > s ? 1 : 0, new THREE.Color('#fff'))
   }
+
+  /** learned attention: the poem on its rack, and the newest card tried on every earlier line. It lies flat where all its pins find holes, and stands on its pins elsewhere */
+  rackPose() { const { m, pose, step } = this, { att: a } = m, [X, Y, Z] = this.rackAt, W = step ? step.words : [], used = {}, y = i => Y + (a.lines - i) * a.line + a.rib / 2 + .2, T = (...v) => new THREE.Matrix4().makeTranslation(...v)
+    const K = W.length - 1, walk = step?.asks && K > 0, u = clamp(pose.look) * K, j = Math.min(K - 1, Math.floor(u)), f = u - j, flat = i => step.flat.includes(i), told = i => walk && (pose.look >= 1 || K - i <= j)
+    for (const q of this.items) if (q.p.strip != null) { let n = -1, k = 0; W.forEach((w, i) => { if (w === q.p.strip && k++ === q.nth) n = i + 1 }); q.o.visible = n > 0 && n <= a.lines; if (q.o.visible) { q.o.matrix.copy(T(X, y(n), Z + a.floor)); q.o.material.color.set(told(n) && flat(n) ? pose.look >= 1 && step.at === n ? '#E0752D' : '#FFE14D' : PAPER) } }
+    if (!walk) return; const c = this.items.find(q => q.slot === 0 && q.p.key === step.cur); if (!c) return
+    const rest = i => a.floor + a.thick + (flat(i) ? 0 : a.pinH), at = pose.look >= 1 ? step.at > 0 ? step.at : 1 : null, i0 = at ?? K - j, i1 = Math.max(1, i0 - 1), g = at ? 0 : ease((f - .55) / .45), yy = mix(y(i0), y(i1), g) + a.strip / 2 - a.mid, z = mix(rest(i0), rest(i1), g) + Math.sin(g * Math.PI) * 5, h = ease(pose.key)
+    const S = M4(m.seats[0]).elements, out = h * 1, arc = Math.sin(h * Math.PI) * 45; if (h < 1 || pose.push1 <= 0) c.o.matrix.copy(T(mix(X + a.x, S[12], out), mix(yy, S[13] - 7, out), mix(Z + z, S[14], out) + arc)) }
 
   /** one comb: where every bar is, where its spine is, and what lights up */
   slide(k, slide, spine, tone, hot, red) { const { rest, g, idx, w, axis, n, tone: base } = this.combs[k], pos = g.attributes.position.array, col = g.attributes.color.array, C = new THREE.Color(), cs = slide.map((_, i) => { const v = tone(i); return v === 2 ? red.toArray() : v > 0 ? C.copy(base).lerp(hot, v).toArray() : base.toArray() }), bt = base.toArray()
