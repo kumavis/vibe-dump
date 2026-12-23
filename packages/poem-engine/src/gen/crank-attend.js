@@ -13,7 +13,7 @@ import { textPolys } from './font.js'
 
 /** All lengths in mm. `fit` is the one number to tune to a printer: the gap on each side of everything that slides past something else. Print the gauge first (partGauge).
  *  s, sT: how far a chosen creature and a chosen opening piece go; near: gap in front of the drum; pocket, pocketB: how deep the undersides of level C and B are carved, for teeth of toothH (level B spans more, so it may sag more); midT: where a bar of comb T starts to block a sled; midV, grip: a creature wants a reading bar at least grip short of or past the middle, and holds it there; lockT: how far an opening piece gets that must not follow the creature that is out; latch, wedge: where the latch (a stiff finger on the spine of comb C) puts the opening pieces that were not chosen, and how much its slanted tip gathers up; latchAt: how far that spine must be out before it lets go; q: how far a peg moves; d1, d2: how far a sled runs to be read and to be written */
-export const AT = { fit: .3, row: 9, col: 11.4, bar: 7.2, h: 4.8, gap: .4, floor: 2.4, tooth: 1.6, toothH: 2.2, pocket: 2.7, pocketB: 3.1, s: 4.2, sT: 4.8, near: .9, q: 3.9, d1: 4.2, d2: 11.2, wall: .6, open: .5,
+export const AT = { fit: .2, row: 9, col: 11.4, bar: 7.2, h: 4.8, gap: .4, floor: 2.4, tooth: 1.6, toothH: 2.2, pocket: 2.7, pocketB: 3.1, s: 4.2, sT: 4.8, near: .9, q: 3.9, d1: 4.2, d2: 11.2, wall: .6, open: .5,
   midT: 2.8, midV: 2.45, grip: .55, lockT: 2, latch: 1, latchW: 2.2, latchAt: 5.3, wedge: 1.6, middle: 6, leaf: .5, springH: 2.4, over: .5, loose: .4, pull: { T: 5.8, V: 5.4, C: 6.4, S: 14.3 }, bed: 256 }
 
 /** which bar is where, from the bottom up: two tie bars, the fork of peg 1, a question, the three reading bars, the fork of peg 2, then the other questions and the places.
@@ -111,6 +111,7 @@ export class AttendSim {
     if (K.y0 + y < Q.to) { const g = L.q / 2 - K.half - L.fit; if (now < L.q / 2) hi = Math.min(hi, L.q / 2 - g / 1 - K.half - f + 1e-9); else lo = Math.max(lo, L.q / 2 + g + K.half + f - 1e-9) }
     const fork = this.P.forks[b], x = pos.T[fork.i] - L.near, front = N.y + y, sway = side.S[j] + this.pegSide[j][b - 1]
     for (const [back, half] of [[0, N.tip], [N.taper, N.half]]) { const p = front - back; if (p <= F.y0) continue; const w = p >= F.y1 ? F.slim : F.wide + .5 - (F.wide + .5 - F.slim) * (p - F.y0) / (F.y1 - F.y0), room = w - half - f; lo = Math.max(lo, x - room - sway); hi = Math.min(hi, x + room - sway) }
+    if (front > F.y1 && front - N.taper < F.y1) { const room = F.slim - N.tip - (N.half - N.tip) * (front - F.y1) / N.taper - f; lo = Math.max(lo, x - room - sway); hi = Math.min(hi, x + room - sway) } // the corner of the fork against the sloping side of the nose
     return [lo, hi] }
   slide(j, to) { const p = this.pos.S, step = .1; let y = p[j]; const dir = Math.sign(to - y) // a sled carries its pegs along; a sloping wall pushes them aside
     while (Math.abs(to - y) > 1e-9) { const n = Math.abs(to - y) < step ? to : y + dir * step, next = [1, 2].map(b => this.pegRange(j, b, n)); const bad = next.findIndex(([lo, hi]) => lo > hi + 1e-6); if (bad >= 0) { if (Math.abs(this.spine.S - y) > 1) this.jam(`sled ${j}: peg ${bad + 1} finds no way`); break }
@@ -263,7 +264,7 @@ export function board(T, D) { const { L, P } = D, { box, sum, M } = T, f = L.flo
   a.push(box(D.left - 2, D.left - .35, -.5, Y + L.row, f - .1, D.zB + L.h), box(-6.4, -4.35, P.V[0].y - 4, P.V[2].y + 4, f - .1, D.zB + L.h)) // walls behind level B
   a.push(box(-9, -2.6, D.ysC - 2, D.ysC + 15, f - .1, zc), box(X + 2.6, X + 9, D.ysC - 2, D.ysC + 15, f - .1, zc), box(-9, -7 - g, D.ysC - 2, D.ysC + 15, f - .1, D.zC + L.h), box(X + 7 + g, X + 9, D.ysC - 2, D.ysC + 15, f - .1, D.zC + L.h)) // rails of comb C
   a.push(box(-1, 1 - g, D.ysS - 4, D.ysS + 22, f - .1, D.zA + L.h), box(X - 1 + g, X + 1, D.ysS - 4, D.ysS + 22, f - .1, D.zA + L.h)) // rails of comb S
-  for (const [y, s] of [[D.drum[0] + 2.5, 2], [D.drum[1] - 2.5, 2]]) a.push(box(D.xD - D.dr - 3, D.xD + D.dr + 2.6, y - s, y + s, f - .1, D.zD + 1).subtract(T.cylY(D.xD, y - 9, D.zD, D.dr + g, 18)).subtract(box(D.xD - D.dr - g, D.xD + D.dr + g, y - 9, y + 9, D.zD, 99))) // cradles of the drum
+  for (const [y, s] of [[D.drum[0] + 2.5, 2], [D.drum[1] - 2.5, 2]]) a.push(box(D.xD - D.dr - 3, D.xD + D.dr + 2.6, y - s, y + s, f - .1, D.zD + 1).subtract(T.cylY(D.xD, y - 9, D.zD, (D.dr + g) * 1.012, 18)).subtract(box(D.xD - D.dr - g, D.xD + D.dr + g, y - 9, y + 9, D.zD, 99))) // cradles of the drum
   for (const [x, y, turn] of [[D.xR, D.yR, 0], [D.xT, D.yT, 0], [D.xW, D.yW, 0]]) a.push(M.cylinder(D.zP - f, 6.4, 6.4, 48).translate([x, y, f - .1]), M.cylinder(12, 4.5, 4.5, 40).translate([x, y, D.zP - .2]), T.sum(LUG.map(([c, w]) => M.cylinder(2.4, 4.4, 7, 40).add(M.cylinder(1.2, 7, 7, 40).translate([0, 0, 2.3])).intersect(wedge(T, 12, c, w).extrude(9)))).translate([x, y, D.zP + 6.4]))
   for (const [x, y] of [[D.xR, D.yR - 40], [D.xR, D.yR + 40], [D.xT - 45, D.yT], [D.xT + 45, D.yT], [D.xW + 27, D.yW + 27], [D.xW, D.yW + 38], [D.xW + 19, D.yW - 33]]) a.push(M.cylinder(D.zP - .2 - f, 6, 4, 32).translate([x, y, f - .1])) // rests under the rims: a hand leans on the crank
   return sum(a) }
@@ -291,8 +292,8 @@ export function place(part, sim) { const [x, y, z] = part.at, [k, i, b] = part.i
   if (k === 'base') return still; if (k === 'cam') return [x, y, z, 0, 0, a, 1]; if (k === 'crank') return [x, y, z, 0, 0, -a, 1]; if (k === 'drum') return [x, y, z, 0, sim.drum * 360 / sim.m.drum.length, 0, 1]
   if (k === 'peg') return [x + sim.pegs[i][b - 1], y + sim.pos.S[i], z, 0, 0, 0, 1]; const c = k[0], n = k.slice(1); if (!'STVC'.includes(c)) return still
   if (!n) return along(c, sim.spine[c]); const d = sim.pos[c][+n], q = along(c, d); if (i === 'spring') q[6] = (part.len + sim.spine[c] - d) / part.len; return q }
-/** The gauge: print it first, with the settings meant for the machine. Six pairs of slots, .15 to .4 mm wide on each side, and one bar with a tooth to try in them; beside them six feet like those of the pegs, printed in place.
- *  The right `fit` is the smallest number at which the bar falls through by its own weight in the upper slot and the foot can be pushed over with a fingertip. */
+/** The gauge: print it first, with the settings meant for the machine. Six pairs of slots, with .15 to .4 mm of air on each side of the bar, and one bar with a tooth to try in them; beside them six feet like those of the pegs, printed in place.
+ *  The right `fit` is the smallest number at which the bar falls through by its own weight in the upper slot and the foot can be pushed over with a fingertip. Above .3 the simulated machine starts to go wrong: then the printer should be set up better instead. */
 export const FITS = [.15, .2, .25, .3, .35, .4]
 export function gaugeParts(T, o = {}) { const L = { ...AT, ...o }, { box, sum } = T, w = L.bar / 2, a = [box(0, 96, 0, 44, 0, 1.6)], cut = [], feet = [], txt = []
   FITS.forEach((g, i) => { const x = 8 + i * 16, h = w + g; a.push(box(x - h - 1.6, x - h, 0, 25, 1.5, 1.6 + L.h), box(x + h, x + h + 1.6, 0, 25, 1.5, 1.6 + L.h), box(x - 7, x + 7, 27, 44, 1.5, 1.6 + L.h)); const y0 = 34, y1 = 38
