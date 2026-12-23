@@ -1,0 +1,83 @@
+{
+"vocab": [
+"london",
+"bridge",
+"is",
+"broken",
+"down",
+"dance",
+"over",
+"my",
+"lady",
+"lee",
+"with",
+"a",
+"gay",
+"build",
+"it",
+"up",
+"wood",
+"and",
+"clay",
+"iron",
+"steel",
+"silver",
+"gold",
+"."
+],
+"real": {
+"train": [
+"london bridge is broken down dance over my lady lee london bridge is broken down with a gay lady .",
+"build it up with wood and clay dance over my lady lee build it up with wood and clay with a gay lady .",
+"build it up with iron and steel dance over my lady lee build it up with iron and steel with a gay lady .",
+"build it up with silver and gold dance over my lady lee build it up with silver and gold with a gay lady ."
+],
+"dev": [
+"london bridge is broken down dance over my lady lee london bridge is broken down with a gay lady .",
+"build it up with wood and clay dance over my lady lee build it up with wood and clay with a gay lady .",
+"build it up with iron and steel dance over my lady lee build it up with iron and steel with a gay lady .",
+"build it up with silver and gold dance over my lady lee build it up with silver and gold with a gay lady ."
+],
+"test": [
+"london bridge is broken down dance over my lady lee london bridge is broken down with a gay lady .",
+"build it up with wood and clay dance over my lady lee build it up with wood and clay with a gay lady .",
+"build it up with iron and steel dance over my lady lee build it up with iron and steel with a gay lady .",
+"build it up with silver and gold dance over my lady lee build it up with silver and gold with a gay lady ."
+]
+},
+"written": {
+"dev": [
+"build it up with clay and steel dance over my lady lee build it up with clay and steel with a gay lady .",
+"build it up with gold and iron dance over my lady lee build it up with gold and iron with a gay lady .",
+"build it up with silver and steel dance over my lady lee build it up with silver and steel with a gay lady ."
+],
+"test": [
+"build it up with gold and clay dance over my lady lee build it up with gold and clay with a gay lady .",
+"build it up with wood and steel dance over my lady lee build it up with wood and steel with a gay lady .",
+"build it up with clay and iron dance over my lady lee build it up with clay and iron with a gay lady ."
+],
+"train": [
+"build it up with iron and gold dance over my lady lee build it up with iron and gold with a gay lady .",
+"build it up with iron and clay dance over my lady lee build it up with iron and clay with a gay lady .",
+"build it up with iron and wood dance over my lady lee build it up with iron and wood with a gay lady .",
+"build it up with steel and clay dance over my lady lee build it up with steel and clay with a gay lady .",
+"build it up with gold and silver dance over my lady lee build it up with gold and silver with a gay lady .",
+"build it up with gold and wood dance over my lady lee build it up with gold and wood with a gay lady .",
+"build it up with steel and wood dance over my lady lee build it up with steel and wood with a gay lady .",
+"build it up with wood and gold dance over my lady lee build it up with wood and gold with a gay lady .",
+"build it up with steel and silver dance over my lady lee build it up with steel and silver with a gay lady .",
+"build it up with clay and gold dance over my lady lee build it up with clay and gold with a gay lady .",
+"build it up with silver and iron dance over my lady lee build it up with silver and iron with a gay lady .",
+"build it up with wood and iron dance over my lady lee build it up with wood and iron with a gay lady .",
+"build it up with wood and silver dance over my lady lee build it up with wood and silver with a gay lady .",
+"build it up with gold and steel dance over my lady lee build it up with gold and steel with a gay lady .",
+"build it up with steel and iron dance over my lady lee build it up with steel and iron with a gay lady .",
+"build it up with silver and clay dance over my lady lee build it up with silver and clay with a gay lady .",
+"build it up with iron and silver dance over my lady lee build it up with iron and silver with a gay lady .",
+"build it up with clay and wood dance over my lady lee build it up with clay and wood with a gay lady .",
+"build it up with steel and gold dance over my lady lee build it up with steel and gold with a gay lady .",
+"build it up with silver and wood dance over my lady lee build it up with silver and wood with a gay lady .",
+"build it up with clay and silver dance over my lady lee build it up with clay and silver with a gay lady ."
+]
+}
+}

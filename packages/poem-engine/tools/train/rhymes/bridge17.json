@@ -1,0 +1,53 @@
+{
+"vocab": [
+"build",
+"it",
+"up",
+"with",
+"wood",
+"and",
+"clay",
+"dance",
+"over",
+"my",
+"lady",
+"lee",
+"a",
+"gay",
+"iron",
+"steel",
+"."
+],
+"real": {
+"train": [
+"build it up with wood and clay dance over my lady lee build it up with wood and clay with a gay lady .",
+"build it up with iron and steel dance over my lady lee build it up with iron and steel with a gay lady ."
+],
+"dev": [
+"build it up with wood and clay dance over my lady lee build it up with wood and clay with a gay lady .",
+"build it up with iron and steel dance over my lady lee build it up with iron and steel with a gay lady ."
+],
+"test": [
+"build it up with wood and clay dance over my lady lee build it up with wood and clay with a gay lady .",
+"build it up with iron and steel dance over my lady lee build it up with iron and steel with a gay lady ."
+]
+},
+"written": {
+"dev": [
+"build it up with wood and steel dance over my lady lee build it up with wood and steel with a gay lady ."
+],
+"test": [
+"build it up with iron and wood dance over my lady lee build it up with iron and wood with a gay lady ."
+],
+"train": [
+"build it up with iron and clay dance over my lady lee build it up with iron and clay with a gay lady .",
+"build it up with wood and iron dance over my lady lee build it up with wood and iron with a gay lady .",
+"build it up with steel and iron dance over my lady lee build it up with steel and iron with a gay lady .",
+"build it up with clay and steel dance over my lady lee build it up with clay and steel with a gay lady .",
+"build it up with steel and wood dance over my lady lee build it up with steel and wood with a gay lady .",
+"build it up with clay and wood dance over my lady lee build it up with clay and wood with a gay lady .",
+"build it up with steel and clay dance over my lady lee build it up with steel and clay with a gay lady .",
+"build it up with clay and iron dance over my lady lee build it up with clay and iron with a gay lady ."
+]
+}
+}
