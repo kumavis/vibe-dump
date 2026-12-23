@@ -10,13 +10,13 @@ const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Ma
 export const GROUP = n => [5, 4, 3, 2, 1].find(k => n % k === 0 && (k - 1) * 180 / n <= 21)
 
 /** chosen sizes. starts: places of the chance wheel; perTurn: rows that pass in one turn of the crank; setTurns: turns of the crank for all but the search */
-export const MPICK = { starts: 11, perTurn: 4.4, setTurns: 6.25, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.7, apart: 7.9, hang: 53, codeR: 74, sleeve: 20, groove: 1, park: 2, clear: 7.9, camPin: 3, gearR: 24, flank: 35, valley: 26, vee: 5, muHeart: .6, eOut: 40, cc: 5, gapL: 26, gapR: 17, armT: 3.3, armLong: 95, play0: .15, sheet: 5, tight: .1, bailOut: 3.5 }
+export const MPICK = { starts: 11, perTurn: 4.4, setTurns: 6.25, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.7, apart: 7.9, hang: 53, codeR: 74, sleeve: 20, groove: 1, park: 2, clear: 7.9, camPin: 3, letGo: 14, gearR: 24, flank: 35, valley: 26, vee: 5, muHeart: .6, eOut: 40, cc: 5, gapL: 26, gapR: 17, armT: 2.6, armLong: 95, play0: .15, sheet: 5, tight: .1, bailOut: 3.5 }
 /** what the crank does, in degrees of the programme shaft (one turn a word). The shaft makes this turn in setTurns turns of the crank and then waits while the word drum searches.
  *  Four numbers: starts to go in, is in, starts to go out, is out. M: the bar that pushes the memory levers; R: the bar that holds them off the code (0), at the bumps for "asks" (1) or for "stores" (2) */
 const RAW = { A: [[7, 35, 36, 48], [210, 250, 258, 271]], B: [[130, 170, 178, 191], [260, 290, 291, 303]], ask: [40, 88, 95, 112], store: { own: [264, 305, 306, 323], after: [184, 194, 262, 298, 307, 320] },
   R: { own: [[24, 38, 58, 64, 1], [251, 263, 288, 297, 2]], after: [[24, 38, 58, 64, 1], [177, 183, 197, 203, 2]] },
   free: [[47, 57, 86, 97], [127, 136, 168, 178], [207, 216, 248, 258], [319, 329, 374, 375]], lift: [[0, 28, 31, 49], [86, 118, 121, 137], [170, 198, 201, 217], [251, 279, 282, 298]],
-  turret: [[49, 95.75], [133.5, 180.25], [214.5, 261.25], [296, 342.75]], arm: [150, 220], kick: [329, 366], drop: [366, 374] }
+  turret: [[49, 95.75], [133.5, 180.25], [214.5, 261.25], [296, 342.75]], arm: [263, 318], kick: [329, 366], drop: [366, 374] }
 const scaled = (x, first = true) => typeof x === 'number' ? x * 360 / 374 : Array.isArray(x) ? x.map((v, i) => i === 4 && x.length === 5 ? v : scaled(v)) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, scaled(v)]))
 export const PLAN = scaled(RAW)
 export const ease = t => { t = Math.max(0, Math.min(1, t)); const e = .22, v = 1 / (1 - e); return t < e ? v * t * t / 2 / e : t > 1 - e ? 1 - v * (1 - t) ** 2 / 2 / e : v * (t - e / 2) } // even speed with soft ends
@@ -78,6 +78,11 @@ export function copyMargins(q) { const S = q.st, d = q.d, half = Math.PI / q.n, 
       return [joint('ask, store: a bump brings the latch in front of the bar', k => codeLift(q, b * k) - 2 >= h * k), joint('ask and store do not take each other\'s bumps', apart(q.apart)), joint('a latch at rest takes no bump', apart(q.clear)), joint('ask, store: nor those of the next row', apart(pitch - q.apart - q.clear))] })(),
     row('lever stays on its own disc', (q.heart + .5 - 0) / 2 - 0, S.beside.slice(0, 1).concat(S.beside.slice(2))) ] }
 
+/** where the drum begins to search: the ratchet of the chance drive has one place for each row and leaves the drum half a row before the next one */
+export const startAt = (q, w, j) => w + Math.floor(j * q.n / q.starts) + .5
+/** how high the arm of the chance drive stands on step j, as a part of its way: enough for the turn, for the place where the pawls let go, and half a row for the ratchet */
+export const armOn = (q, j) => 1 - (Math.floor(j * q.n / q.starts) + 1) / q.n - q.letGo / 360
+
 /** the machine as whole numbers and moves. m: model with drumRows, pegs, tables, look, H, vocab */
 export class DrumMachine { constructor(q, m) { Object.assign(this, { q, m }); this.V = m.vocab.length; this.R = m.drumRows.length; if (this.R !== q.R || m.H !== q.H || m.look.discs > q.discs) throw new Error(`machine for ${q.R} rows, ${q.H} hidden, ${q.discs} discs; model has ${this.R}, ${m.H}, ${m.look.discs}`)
     this.full = m.vocab.indexOf('.'); this.reset() }
@@ -88,7 +93,7 @@ export class DrumMachine { constructor(q, m) { Object.assign(this, { q, m }); th
   free(row, y) { return row < this.R && this.m.pegs[row].every((p, h) => p === 0 || p === 1 && !y[h] || p === 2 && y[h]) }
   /** what will happen in the next word if the chance wheel shows place j */
   plan(j) { const { m, mark, q } = this, look = m.look, w = this.row, W = this.wordAt(w), b = mark.B, ask = look.asks?.[W] || 0, v = mark.disc[ask], key = look.kind === 'after' ? this.wordAt(b) : W, store = W < this.V && key < this.V && look.stores?.[key] || 0
-    const y = this.bitsOf(W, this.wordAt(b), this.wordAt(v)), from = w + j * q.n / q.starts; let next = null, way = q.n + 1; for (let r = Math.ceil(from - 1e-9), i = 0; i < q.n; i++, r++) if (this.free(r % q.n, y)) { next = r % q.n; way = r - from; break }
+    const y = this.bitsOf(W, this.wordAt(b), this.wordAt(v)), from = startAt(q, w, j); let next = null, way = q.n + 1; for (let r = Math.ceil(from - 1e-9), i = 0; i < q.n; i++, r++) if (this.free(r % q.n, y)) { next = r % q.n; way = r - from; break }
     return { w, W, b, v, ask, store, y, j, from, next, way, word: next == null ? this.full : this.wordAt(next) } }
   /** one word */
   word(j) { const p = this.plan(j); this.mark.A = p.w; this.mark.B = p.w; if (p.store) this.mark.disc[p.store] = p.w; this.turns += this.q.T; if (p.next == null) this.done = true; else this.row = p.next; return p } }
@@ -106,7 +111,7 @@ export function pose(q, p, t, mark) { const { n } = q, g = Math.min(1, t / q.set
   let at = p.w; const pull = (to, th) => { at = to + pressed(q, (at - to) * w, th) / w }, last = (h, th) => g >= h[1] ? q.in : th
   if (g > PLAN.free[0][0]) for (let i = 0; i < 1; i++) pull(p.v, last(PLAN.ask, Math.min(o.R, o.M))); if (g > PLAN.free[1][0]) pull(p.b, last(PLAN.B[0], o.B)); if (g > PLAN.free[2][0]) pull(p.w, last(PLAN.A[1], o.A)); at = at - n * Math.round((at - p.w) / n)
   // chance: the arm falls on a step of the chance wheel while a ratchet lets it, then it is lifted and takes the axle along
-  const low = 1 - (p.j + .35) / q.starts; o.arm = g < PLAN.kick[0] ? Math.max(low, 1 - ease((g - PLAN.arm[0]) / (PLAN.arm[1] - PLAN.arm[0]))) : Math.max(low, ease((g - PLAN.kick[0]) / (PLAN.kick[1] - PLAN.kick[0]))); if (g > PLAN.kick[0]) at = p.w + Math.min(p.from - p.w, (o.arm - low) * n)
+  const low = armOn(q, p.j); o.arm = g < PLAN.kick[0] ? Math.max(low, 1 - ease((g - PLAN.arm[0]) / (PLAN.arm[1] - PLAN.arm[0]))) : Math.max(low, ease((g - PLAN.kick[0]) / (PLAN.kick[1] - PLAN.kick[0]))); if (g > PLAN.kick[0]) at = Math.min(p.from, Math.max(p.w, p.from - (1 - o.arm - q.letGo / 360) * n))
   if (g >= PLAN.kick[1]) at = p.from; if (search > 0) at = p.from + Math.min(p.way, search * q.perTurnReal); o.axle = at; o.found = search > 0 && p.next != null && search * q.perTurnReal >= p.way - 1e-9
   // the discs, as places on the axle: they go with it, or click while it is locked
   const write = (m0, th, h) => g >= h ? p.w : at - pressed(q, (at - m0) * w, th) / w
