@@ -4,7 +4,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { DrumPoet, rngOf } from '../../../src/drumpoet.js'
-const m = JSON.parse(fs.readFileSync(process.argv[2])), M = await import(process.argv[3] ? pathToFileURL(path.resolve(process.argv[3])) : '../../../src/gen/drum-machine.js'), q = M.machineFor({ R: m.drumRows.length, H: m.H, discs: Math.max(1, m.look.discs), kind: m.look.kind === 'after' ? 'after' : 'own' })
+const m = JSON.parse(fs.readFileSync(process.argv[2])), M = await import(process.argv[3] ? pathToFileURL(path.resolve(process.argv[3])) : '../../../src/gen/drum-machine.js'), size = o => M.machineFor({ o, R: m.drumRows.length, H: m.H, discs: Math.max(1, m.look.discs), kind: m.look.kind === 'after' ? 'after' : 'own' }), drawn = size({}), q = drawn.starts === m.starts ? drawn : size({ starts: m.starts })
+if (q !== drawn) console.log(`the drawn chance wheel has ${drawn.starts} places, this model wants ${m.starts}; compared with such a wheel, which nobody has drawn or checked`)
 console.log(`machine: ${q.n} places, chance wheel ${q.starts}, ${q.discs} discs | model: ${m.places} places, ${m.starts} starts`); let bad = q.n !== m.places || q.starts !== m.starts, words = 0, found = 0, turns = 0; if (bad) console.log('the model was trained for another start')
 const p = new DrumPoet(m), X = new M.DrumMachine(q, m), rng = rngOf(8)
 for (let poem = 0; poem < 2000; poem++) { X.reset(); const ctx = [p.V]; let row = p.R; for (let i = 0; i < 40; i++) { const j = Math.floor(rng() * q.starts), a = X.word(j), b = p.step(ctx, { row, rng: () => (j + .5) / q.starts }); words++; found += b.found < p.V; turns += q.setTurns + a.way / q.perTurn
