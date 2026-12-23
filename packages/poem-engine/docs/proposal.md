@@ -75,6 +75,16 @@ At twice the assumed errors 6 to 8 of 200 simulated machines write a wrong word 
 
 **The round under way** cures A to D, repairs the check, and exports five sets of test pieces ([What to print first](#what-to-print-first)).
 
+**The drums are the hardest parts to print as drawn** ([drum-print.md](drum-print.md), a study made after the owner said so). They are built from parts, but two of those are hubs about 200 mm tall, 17 and 21 hours each, and the seven staves of the look-up drum carry free-standing pegs: up to 33 loose pieces in a layer and about 8,000 retractions a stave. Rings, sleeve and discs are easy. In resin the drums are the wrong parts: only the keys are worth making there.
+
+| | parts | tallest | hours, kg | least margin at the pegs |
+| --- | --- | --- | --- | --- |
+| both drums as drawn | 22 | 206 mm | 94, 1.09 | 1.50 |
+| **recommended: hubs in two short halves, rings as now, 28 peg strips printed lying** | 57 | 116 mm | 102, 1.19 | 1.40, with joint terms that are guesses; three small changes are named to bring it back to 1.5 |
+| flat cage of 84 strips on discs and square bars | 108 | 44 mm | 138, 1.45 | 1.09 |
+
+Sliced and computed; no support needed in the recommended set. The designer is asked to draw it, on the condition that 1.5 is kept; otherwise the word-drum hub stays one tube and only the strips are taken. Two finds apply in any case: a slope drawn upside down is the only reason the hub needs support, and the stacked height of eight rings is missing from the sums.
+
 **What the review before had found, and what the rework did about it:**
 
 | | what the review found | the rework | how sure |

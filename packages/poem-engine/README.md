@@ -17,6 +17,7 @@ An audit found that none of the machines below meets the whole goal: the ones th
 | [docs/drum-review.md](docs/drum-review.md) | an independent review of the drum machine: what would stop it working as drawn |
 | [docs/drum-review2.md](docs/drum-review2.md) | the review of the second drawing: what stops it, what may, and what held |
 | [docs/drum-review3.md](docs/drum-review3.md) | the second reading, of the reworked drawing: nothing stops it at up to one turn a second; what to cure and what to print first |
+| [docs/drum-print.md](docs/drum-print.md) | how hard the drums are to print in filament and resin, other constructions drawn and sliced, and the one recommended |
 | [docs/margins.md](docs/margins.md), [docs/size.md](docs/size.md) | the printer error budget, a bar cell with margin, and what it costs in size |
 | [docs/coupon.md](docs/coupon.md) | a 15-minute print that measures what the budget assumes |
 | [docs/pick.md](docs/pick.md) | picking one of several offered words |
