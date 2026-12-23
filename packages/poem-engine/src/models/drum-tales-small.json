@@ -128,5 +128,5 @@
 "starts": 28,
 "places": 28,
 "from": "fixed",
-"made": {"size":"plain","look":"/tmp/claude-0/s/068309279874/scratchpad/next/drumtrain/look1.json","keep":null,"discs":6,"rows":27,"hidden":7,"seed":9,"code":0,"even":0,"starts":28,"combs":0,"copier":0,"places":28,"fixed":1,"freestop":0,"nets":4,"seconds":45.0,"look_seconds":20,"eps":0.02,"own":0.3,"heat":3.0,"cold":0.015,"tooth":2e-06,"cut":0.02,"leak":8.0,"decay":1e-05,"who":0.5}
+"made": {"size":"plain","look":"set by hand","keep":null,"discs":6,"rows":27,"hidden":7,"seed":9,"code":0,"even":0,"starts":28,"combs":0,"copier":0,"places":28,"fixed":1,"freestop":0,"nets":4,"seconds":45.0,"look_seconds":20,"eps":0.02,"own":0.3,"heat":3.0,"cold":0.015,"tooth":2e-06,"cut":0.02,"leak":8.0,"decay":1e-05,"who":0.5}
 }
