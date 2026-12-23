@@ -73,8 +73,8 @@ export function margins2(q) { const S = q.st, d = q.d, half = Math.PI / q.n, row
 /** What the programme shaft does, in degrees of its own turn. It makes one turn for five of the right handle and then rests while the word is searched with the left one. Four numbers: starts to go in, is in, starts to go out, is out.
  *  spin: while it stands here the axle is free and nothing touches the discs: the drum is spun by hand. cliff: the carriage is let down on the row that the spin gave: the first test.
  *  shift: the look-up drum is slid to looked up (-1), before (0), newest (1) */
-export const PLAN2 = { A: [[9, 43, 44, 57], [182, 216, 222, 236]], B: [[122, 158, 164, 178], [238, 274, 275, 289]], ask: [40, 88, 97, 112], store: { own: [272, 310, 311, 325], after: [186, 196, 272, 310, 311, 325] },
-  R: { own: [[20, 34, 50, 56, 1], [256, 268, 294, 304, 2]], after: [[20, 34, 50, 56, 1], [178, 185, 200, 206, 2]] },
+export const PLAN2 = { A: [[9, 43, 44, 57], [182, 216, 222, 236]], B: [[122, 158, 164, 178], [238, 274, 275, 289]], ask: [40, 88, 97, 112], store: { own: [272, 310, 311, 325], after: [173, 182, 272, 310, 311, 325] },
+  R: { own: [[20, 34, 50, 56, 1], [256, 268, 294, 304, 2]], after: [[20, 34, 50, 56, 1], [166, 173, 183, 192, 2]] }, away: [183, 192, 226, 238, .06],
   free: [[44, 52, 87, 96], [119, 127, 157, 166], [180, 188, 215, 224], [313, 325, 343, 351], [354.5, 359.5, 360, 368]], climb: [1, 28], bail: [28, 43, 46, 92], bailReady: [280, 330], sink: [46, 53], lift: [[76, 111, 113, 126], [149, 174, 175, 188], [209, 234, 237, 250]],
   shift: [[256, 320], [126, 150], [188, 210]], spin: [325, 343], cliff: [351, 354] }
 const hill = (p, [a, b, c, d, h = 1]) => h * (ease((p - a) / (b - a)) - ease((p - c) / (d - c))), mix = (a, b, x) => a + (b - a) * x
@@ -101,8 +101,8 @@ export const stepsOf = p => p.next == null ? null : Math.round(p.way - .5)
 
 /** where everything stands; same names as pose() in drum-machine.js */
 export function pose2(q, p, t, mark) { const { n } = q, w = TAU / n, { g, s } = clock(q, t), kind = q.kind === 'after' ? 'after' : 'own', P = PLAN2, o = { t, g, s }, lever = x => mix(q.store, q.in, x)
-  o.A = lever(hills(g, P.A)); o.B = lever(hills(g, P.B)); const hook = (q.barOff - q.store + 2 / q.rT) / (q.barOff - q.in), S = P.store, m = hill(g, P.ask) + (kind === 'own' ? hill(g, S.own) : hook * ease((g - S.after[0]) / 10) + (1 - hook) * ease((g - S.after[2]) / 38) - ease((g - S.after[4]) / 14))
-  o.M = mix(q.barOff, q.in, m); const h = hills(g, P.R[kind]); o.R = h < 1 ? mix(q.off, q.ask, h) : mix(q.ask, q.store, h - 1)
+  o.A = lever(hills(g, P.A)); o.B = lever(hills(g, P.B)); const hook = (q.barOff - q.store + 2 / q.rT) / (q.barOff - q.in), S = P.store, m = hill(g, P.ask) + (kind === 'own' ? hill(g, S.own) : hook * ease((g - S.after[0]) / (S.after[1] - S.after[0])) + (1 - hook) * ease((g - S.after[2]) / 38) - ease((g - S.after[4]) / 14))
+  o.M = mix(q.barOff, q.in, m); const h = hills(g, P.R[kind]); o.R = (h < 1 ? mix(q.off, q.ask, h) : mix(q.ask, q.store, h - 1)) + (kind === 'after' ? hill(g, P.away) : 0) /* stored under the word before: one lever hangs in the bar while the axle turns, so the others stand further back, where a bump that passes cannot lift their latches against the bar */
   const asking = g > P.ask[0] && g < P.ask[3], storing = p.store && g > (kind === 'own' ? S.own[0] : S.after[0]) && g < (kind === 'own' ? S.own[3] : S.after[5])
   o.mem = mark.disc.map((_, k) => asking && k === p.ask || storing && k === p.store ? Math.min(o.R, o.M) : o.R); o.caught = mark.disc.map((_, k) => asking && k === p.ask || storing && k === p.store)
   let at = p.w; const pull = (to, th) => { at = to + pressed(q, (at - to) * w, th) / w }, last = (h, th) => g >= h[1] ? q.in : th
