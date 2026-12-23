@@ -58,7 +58,9 @@ export function margins(d) { const S = d.stacks, row = (name, room, stack) => ({
     row('gate in: block under the lug', d.end - d.land, S.gate), row('gate out: block beside the lug', d.gateStep - d.end, S.gate), row('gate out: the lifter does not reach the carriage', d.gate - lugAt(d, d.uf), S.idle) ] }
 
 /** one feeler, carriage and frame move like this. u: height of the knife edge above level 0 */
-export function carriage(d, u) { const zC = d.uf / 2, r = Math.hypot(d.arm, zC), a0 = Math.atan2(-zC, d.arm), a = Math.asin((u - zC) / r); return { zC, turn: a - a0, y: -d.arm + r * Math.cos(a), z: u } }
+/** height of the hinge. The edge moves on an arc round it: a little sideways, least where the hinge is as high as the edge. Second drawing: chosen by hinge() so that it is right down among the pegs, where the tips need it */
+export const hingeZ = d => d.hingeZ ?? d.uf / 2
+export function carriage(d, u) { const zC = hingeZ(d), r = Math.hypot(d.arm, zC), a0 = Math.atan2(-zC, d.arm), a = Math.asin((u - zC) / r); return { zC, turn: a - a0, y: -d.arm + r * Math.cos(a), z: u } }
 /** where a point of the carriage is when the knife edge stands at u */
 export const onCarriage = (d, u, y, z) => { const c = carriage(d, u), s = Math.sin(c.turn), k = Math.cos(c.turn), a = y + d.arm, b = z - c.zC; return [-d.arm + a * k - b * s, c.zC + a * s + b * k] }
 /** the lifter pushes from below at the inner edge of the lug, which rises more than the knife edge */
@@ -123,13 +125,17 @@ export const X = (d, h) => (h + .5) * d.pitch
 const HINGE = 3, LUG = [46, 52], CHEEK = [13, 5]
 
 /** the feeler: a flat cross. Same left and right, so it cannot be put in the wrong way */
+/** width of a feeler over its tip, second drawing: slimmer, because it falls down beside the pegs */
+export const SHANK = 2
 export function feeler(T, d, h = 0) { const q = d.slotW / 2, c = Math.cos(d.th), s = Math.sin(d.th), P = (r, a) => [r * s + a * c, r * c - a * s], both = f => [...f.map(p => p), ...[...f].reverse().map(([y, z]) => [-y, z])]
   const wall = r => r * Math.sin(d.stop - d.th) + d.baseW / 2 + .1, r1 = d.rTip, r2 = d.rTip + d.toothH
   const win = both([[0, r1], P(r2, -q), P(d.rRoot, -q), P(d.rRoot, q), P(r2 + d.enter, q), P(r1, wall(r1)), P(d.web, wall(d.web) + .3)]), tooth = [[0, r1], P(r2, -q), P(d.rRoot + 1, -q)]
-  const window = new T.C([win]), ring = window.offset(3, 'Miter', 2).add(new T.C([[...tooth, ...[...tooth].reverse().slice(0, 2).map(([y, z]) => [-y, z])]]))
+  if (d.sway) for (const i of win.keys()) if (win[i][0] > d.baseW / 2 && win[i][1] < r1 + 1) win[i] = [win[i][0] + d.sway, win[i][1]] // the edge swings to the left when the carriage is up, so the blade needs room on the right
+  const window = new T.C([win]), ring = window.offset(d.rest ? 2.2 : 3, 'Miter', 2).add(new T.C([[...tooth, ...[...tooth].reverse().slice(0, 2).map(([y, z]) => [-y, z])]]))
   const slim = d.rest ? 3.2 : 6.4, n = d.pressArm, w = d.pegZ / 2, half = [[0, 0], [-1.8, -.9], [-3.4, -1.75], [-3.4, -5], [0, -5]], hole = [...half.slice(1, 4), ...half.slice(1, 4).reverse().map(([y, z]) => [-y, z]), [0, 0]]
-  const body = [[-n - w, d.zn], [-n + w, d.zn], [-n + w + .4, -.6], [-9, .8], [-9, 8], [9, 8], [9, .8], [n - w - .4, -.6], [n - w, d.zn], [n + w, d.zn], [n + w, -4], [n - 4, -6], [9, -6], [slim, -8.4], [d.tip / 2, -d.tail + 5], [d.tip / 2, -d.tail], [-d.tip / 2, -d.tail], [-d.tip / 2, -d.tail + 5], [-slim, -8.4], [-9, -6], [-n + 4, -6], [-n - w, -4]]
-  return ex(T, new T.C([body]).add(ring).subtract(window).subtract(new T.C([hole])), X(d, h) - d.thick / 2, X(d, h) + d.thick / 2) }
+  const body = [[-n - w, d.zn], [-n + w, d.zn], [-n + w + .4, -.6], [-9, .8], [-9, 8], [9, 8], [9, .8], [n - w - .4, -.6], [n - w, d.zn], [n + w, d.zn], [n + w, -4], [n - 4, -6], [9, -6], [slim, -8.4], ...d.rest ? [[SHANK / 2, -d.tail + d.df + 1], [SHANK / 2, -d.tail + 2.5], [d.tip / 2, -d.tail + 1.8]] : [[d.tip / 2, -d.tail + 5]], [d.tip / 2, -d.tail], [-d.tip / 2, -d.tail], ...d.rest ? [[-d.tip / 2, -d.tail + 1.8], [-SHANK / 2, -d.tail + 2.5], [-SHANK / 2, -d.tail + d.df + 1]] : [[-d.tip / 2, -d.tail + 5]], [-slim, -8.4], [-9, -6], [-n + 4, -6], [-n - w, -4]]
+  const head = d.rest ? ring.intersect(new T.C([T.circle(0, 0, d.rRoot + 2.2, 120)])) : ring // second drawing: round on top, so that it clears the pegs of the look-up drum
+  return ex(T, new T.C([body]).add(head).subtract(window).subtract(new T.C([hole])), X(d, h) - d.thick / 2, X(d, h) + d.thick / 2) }
 /** the rod with the knife edge all feelers hang on */
 export const edge = (T, d) => ex(T, [[[0, 0], [2, -2], [2, -4.5], [-2, -4.5], [-2, -2]]], -6.9, d.W + 6.9)
 /** the blade that holds the bits */
