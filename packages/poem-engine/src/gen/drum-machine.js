@@ -79,7 +79,8 @@ export function copyMargins(q) { const S = q.st, d = q.d, half = Math.PI / q.n, 
     row('lever stays on its own disc', (q.heart + .5 - 0) / 2 - 0, S.beside.slice(0, 1).concat(S.beside.slice(2))) ] }
 
 /** where the drum begins to search: the ratchet of the chance drive has one place for each row and leaves the drum half a row before the next one */
-export const startAt = (q, w, j) => w + Math.floor(j * q.n / q.starts) + .5
+/** fixed: the places are counted from the first empty place of the drum (row q.R) and not from the row of the newest word. The way from the newest word to there is 1 to n rows */
+export const startAt = (q, w, j, fixed) => { const k = Math.floor(j * q.n / q.starts); return w + (fixed ? ((q.R + k - w) % q.n + q.n) % q.n : k) + .5 }
 /** how high the arm of the chance drive stands on step j, as a part of its way: enough for the turn, for the place where the pawls let go, and half a row for the ratchet */
 export const armOn = (q, j) => 1 - (Math.floor(j * q.n / q.starts) + 1) / q.n - q.letGo / 360
 
@@ -93,7 +94,7 @@ export class DrumMachine { constructor(q, m) { Object.assign(this, { q, m }); th
   free(row, y) { return row < this.R && this.m.pegs[row].every((p, h) => p === 0 || p === 1 && !y[h] || p === 2 && y[h]) }
   /** what will happen in the next word if the chance wheel shows place j */
   plan(j) { const { m, mark, q } = this, look = m.look, w = this.row, W = this.wordAt(w), b = mark.B, ask = look.asks?.[W] || 0, v = mark.disc[ask], key = look.kind === 'after' ? this.wordAt(b) : W, store = W < this.V && key < this.V && look.stores?.[key] || 0
-    const y = this.bitsOf(W, this.wordAt(b), this.wordAt(v)), from = startAt(q, w, j); let next = null, way = q.n + 1; for (let r = Math.ceil(from - 1e-9), i = 0; i < q.n; i++, r++) if (this.free(r % q.n, y)) { next = r % q.n; way = r - from; break }
+    const y = this.bitsOf(W, this.wordAt(b), this.wordAt(v)), from = startAt(q, w, j, m.from === 'fixed'); let next = null, way = q.n + 1; for (let r = Math.ceil(from - 1e-9), i = 0; i < q.n; i++, r++) if (this.free(r % q.n, y)) { next = r % q.n; way = r - from; break }
     return { w, W, b, v, ask, store, y, j, from, next, way, word: next == null ? this.full : this.wordAt(next) } }
   /** one word */
   word(j) { const p = this.plan(j); this.mark.A = p.w; this.mark.B = p.w; if (p.store) this.mark.disc[p.store] = p.w; this.turns += this.q.T; if (p.next == null) this.done = true; else this.row = p.next; return p } }

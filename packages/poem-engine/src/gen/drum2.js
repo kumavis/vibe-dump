@@ -109,7 +109,7 @@ export function pose2(q, p, t, mark) { const { n } = q, w = TAU / n, { g, s } = 
   if (g > P.free[0][0]) pull(p.v, last(P.ask, Math.min(o.R, o.M))); if (g > P.free[1][0]) pull(p.b, last(P.B[0], o.B)); if (g > P.free[2][0]) pull(p.w, last(P.A[1], o.A)); at -= n * Math.round((at - p.w) / n)
   if (g > P.free[2][3]) at = p.w
   // chance: the hand spins the drum; it comes to rest anywhere, the lock sets it on a row
-  const rows = Math.floor(p.j * n / q.starts) + 1; at += rows * ease((g - P.spin[0]) / (P.spin[1] - P.spin[0]))
+  const rows = Math.round(p.from + .5 - p.w); at += rows * ease((g - P.spin[0]) / (P.spin[1] - P.spin[0]))
   // search: a step is made in the pushing part of a beat unless the last test let the carriage drop
   const steps = stepsOf(p) ?? 999, k = Math.floor(s + 1e-9), f = Math.max(0, s - k), b = beatAt(q, f), done = b.push
   if (g >= 360) at += k < steps ? k + done : steps; o.f = f; o.tests = g < P.cliff[1] ? -1 : k + (f >= BEAT.down[1] ? 1 : 0); o.found = o.tests >= steps; o.axle = at;

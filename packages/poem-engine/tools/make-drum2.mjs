@@ -1,4 +1,4 @@
-// Plates of the word axle with its memory, second drawing (docs/drum.md).   node tools/make-drum2.mjs <folder> [model, else drum-tales]
+// Plates of the word axle with its memory, second drawing (docs/drum.md).   node tools/make-drum2.mjs <folder> [model, else drum-tales-refrain]
 import fs from 'node:fs'
 import Module from 'manifold-3d'
 import * as M from '../src/gen/drum2.js'
@@ -9,7 +9,11 @@ import { hanging, load } from './make-drum.mjs'
 export { load }
 const BED = 256, GAP = 7, FREE = 246 // FREE: what a part may measure and still have its brim
 export const machineOf = m => M.machineFor({ R: m.drumRows.length, H: m.H, discs: m.look.discs, kind: m.look.kind, places: m.places })
-export async function stand(model = 'drum-tales', o) { const K = await Module(); K.setup(); const T = toolkit(K), m = typeof model === 'string' ? load(model) : model, q = M.machineFor({ R: m.drumRows.length, H: m.H, discs: m.look.discs, kind: m.look.kind, places: m.places, o }); return { K, T, m, q, ...B.machine(T, q, m) } }
+/** the machine that is drawn, and the frame that other models share */
+export const DRAWN = 'drum-tales-refrain', FRAME = { H: 8, discs: 2, places: 28 }
+/** a smaller model on the same frame: a feeler that has no pegs on either drum and a disc whose code plate has no bumps. The feeler then lets every row pass, the disc is never caught by the bar */
+export function fit(m) { const { H, discs, places } = FRAME, fill = a => [...a, ...Array(H - m.H).fill(0)]; if (m.H > H || m.look.discs > discs || (m.places || places) !== places || m.drumRows.length >= places) return m; return { ...m, H, places, pegs: m.pegs.map(fill), tables: Object.fromEntries(Object.entries(m.tables).map(([k, t]) => [k, t.map(fill)])), look: { ...m.look, discs } } }
+export async function stand(model = DRAWN, o) { const K = await Module(); K.setup(); const T = toolkit(K), m = fit(typeof model === 'string' ? load(model) : model), q = M.machineFor({ R: m.drumRows.length, H: m.H, discs: m.look.discs, kind: m.look.kind, places: m.places, o }); return { K, T, m, q, ...B.machine(T, q, m) } }
 /** how a part lies on the bed: the side with the least in the air, then turned until it fits. Sides that may never be used: standing bars, which would bend across their layers */
 export function lay(name, s) { const drop = q => { const b = q.boundingBox(); return q.translate(b.min.map(x => -x)) }, long = /^(axle|bar [A-Z]|programme shaft|shaft of|knife|blade|bar that|carriage|lever of the|post of the|lever axle|tie[ ,]|pin |stub)/.test(name) && !/ arm$/.test(name), sides = [[0, -90, 0], [0, 90, 0], [90, 0, 0], [-90, 0, 0], [0, 0, 0], [180, 0, 0]].slice(long ? 2 : 0, long ? 6 : /^wedge/.test(name) ? 6 : 2)
   const best = sides.map(a => { const q = drop(s.rotate(a)); return { s: q, ...hanging(q) } }).sort((a, b) => a.wide - b.wide || b.base - a.base)[0]; const g = best.s.getMesh(), pts = []; for (let i = 0; i < g.vertProperties.length; i += g.numProp) pts.push([g.vertProperties[i], g.vertProperties[i + 1]])

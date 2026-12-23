@@ -8,7 +8,7 @@ import * as B1 from '../src/gen/drum-machine-parts.js'
 import * as B2 from '../src/gen/drum2-parts.js'
 import { stand } from './make-drum2.mjs'
 const second = process.argv[2] === 'stand', B = second ? B2 : B1; let bad = 0; const fail = s => { bad++; console.log(`  PROBLEM: ${s}`) }
-const px = +process.argv[3] || .4, { q, m, L, parts } = second ? await stand('drum-tales') : await whole(process.argv[2] || 'drum14'), mo = new B.Motion(q, L, m), o = second ? (() => { for (let j = 0; ; j++) { mo.begin(j); if (mo.T > q.T + 1) return mo.state(q.T + .5); mo.M.reset() } })() : mo.state(0) // second drawing: half a turn of the left handle, so that its finger stands clear of the levers
+const px = +process.argv[3] || .4, { q, m, L, parts } = second ? await stand() : await whole(process.argv[2] || 'drum14'), mo = new B.Motion(q, L, m), o = second ? (() => { for (let j = 0; ; j++) { mo.begin(j); if (mo.T > q.T + 1) return mo.state(q.T + .5); mo.M.reset() } })() : mo.state(0) // second drawing: half a turn of the left handle, so that its finger stands clear of the levers
 /** least and greatest x of a solid over a grid in y, z */
 function depth(s) { const g = s.getMesh(), P = g.vertProperties, k = g.numProp, T = g.triVerts, b = s.boundingBox(), y0 = Math.floor(b.min[1] / px), z0 = Math.floor(b.min[2] / px), w = Math.ceil(b.max[1] / px) - y0 + 1, h = Math.ceil(b.max[2] / px) - z0 + 1, lo = new Float32Array(w * h).fill(1e9), hi = new Float32Array(w * h).fill(-1e9)
   for (let t = 0; t < T.length; t += 3) { const [a, c, e] = [0, 1, 2].map(i => { const v = T[t + i] * k; return [P[v], P[v + 1] / px - y0, P[v + 2] / px - z0] }), area = (c[1] - a[1]) * (e[2] - a[2]) - (c[2] - a[2]) * (e[1] - a[1]); if (Math.abs(area) < 1e-9) continue
