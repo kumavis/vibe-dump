@@ -6,23 +6,74 @@ Question: can a machine of pegged drums write with a margin of 1.5 against print
 
 | | |
 | --- | --- |
-| **second drawing, the whole machine** (165 parts) | **drawn and passes every check as solids.** 28 words, 28 places, 8 hidden units, 2 memory discs: the model `drum-tales-refrain`. The tales and the rhymes with 7 hidden units and 1 disc run on the same frame |
+| **second drawing, the whole machine** (185 parts) | **drawn a second time after a review found that it would not have worked, and passes every check as solids.** 28 words, 28 places, 8 hidden units, 2 memory discs: the model `drum-tales-refrain-stop`. The tales and the rhymes with 7 hidden units and 1 disc run on the same frame |
 | first drawing, the whole machine (264 parts) | **fails. Do not print it.** The play on its square axles was in no sum; 191 of 200 machines write a wrong word at the assumed errors |
 
 After the second drawing come the reading station and the first drawing as they were; what is wrong in them is marked.
 
 ## The second drawing
 
-`src/gen/drum2.js` holds sizes, order of moves, margins and simulation; `src/gen/drum2-parts.js` the word axle, memory and cams; `src/gen/drum2-drive.js` the frame, carriage, search, look-up drum, slide and handles.
+`src/gen/drum2.js` holds sizes, order of moves, margins and simulation; `src/gen/drum2-parts.js` the word axle, memory, keys and cams; `src/gen/drum2-drive.js` the frame, carriage, search, look-up drum, slide, guard and handles.
 
 ### How it is used
 
-1. **Turn the right handle five times.** The machine remembers the newest word, looks up the three words that count and pushes the feelers. Near the end of the fifth turn a groove on the wheel comes to a dot on the end sheet.
+1. **Turn the right handle ten times,** not faster than one turn a second. The machine remembers the newest word, looks up the three words that count and pushes the feelers. Near the end of the tenth turn a groove on the wheel comes to a dot on the end sheet.
 2. **Spin the word drum by hand.** That is the chance. Then finish the turn.
-3. **Turn the left handle** until it stops. Each turn tries one row. The word is in the window.
+3. **Turn the left handle** until it stops. Each turn tries one row. The word stands beside the pointer on the ratchet, where all words are cut in.
 4. Go on with 1. When neither handle turns, the poem has ended. Push the catch away and set the discs by hand for a new one.
 
-A word takes 5 turns of the right handle and on average 7.0 of the left one with refrains, 4.4 without, 2.0 for the rhymes; 27 at most (counted over 5,000 words each).
+A word takes 10 turns of the right handle and on average 7.5 of the left one with refrains, 4.3 without, 2.0 for the rhymes; 27 at most (counted over 5,000 words each).
+
+### After the second review
+
+[drum-review2.md](drum-review2.md) showed that the drawing before this one would not have written correct words, though it passed every check. What was changed, item by item:
+
+| | fault | now | what would notice it |
+| --- | --- | --- | --- |
+| 1 | the pawl let the axle turn back only .01 to .94 of a row at rest | a fixed bank lifts the hook 3.4 mm off the ratchet; it falls in before the pull begins | `pawl`: a whole row back and more; without the bank .05 |
+| 2 | the axle slips in its click when a disc is read | **keys: disc and axle are coupled by shape during a read**, and the programme is twice as long | `speed`, and its control without the keys |
+| 3 | parts that go on in many ways | one wide key, dog or tongue, uneven slots, stave pins at different places, one fat tooth on the gears, letters and dots | `marks` |
+| 4 | fits of .05 mm | every square bore .15 mm a side; turning play is taken away by tongues, wedges and ribs that are driven home. Every part has a bevel for its first layer, .35 mm | `solids`, `marks`; what is left is in the sums |
+| 5 | webs of 1.3 mm | forks with a cheek on each side; the web is 2.6 mm | `speed`: 16 N/mm2 along, 5 across at 1.5 turns a second; .25 mm: 167 |
+| 6 | latches and catch fall by 1 to 2 mN | a second edge on bar M presses every latch down once a word; levers, bars, catch and guard have counterweights | `holds` |
+| 7 | the lift cam hung 70 mm beyond its bearing | a bearing beside it. .25 mm of play is in the sums | margins |
+| 8 | thin programme shaft | 18 mm square instead of 14, printed solid | `forces`: 20 N/mm2 at friction .6 |
+| 9 | no row for the full stop | cured in the models (`...-stop`): the left handle always stops, at the end both handles block | `whole` |
+| 10 | uneven spin, 1.4 to 2.1 times | the rocker of the keys brakes the axle during the spin: **1.19** at friction .3, 1.37 at .15 with soft plastic | `spin`; without the brake 7.7 |
+| 11 | mistakes of the hand | a guard between the two handles | `guard` |
+| 12 | staves standing | they are printed lying | `parts.txt` |
+
+**Which route for the read.** The three that were asked for, with their numbers:
+
+| route | result |
+| --- | --- |
+| longer read, lower gear | 10 instead of 5 turns a word. Alone it is not enough: at one turn a second the axle still slips up to 13.9 rows with the lighter click |
+| less inertia | the axle with both drums has 4.5 g m2. A quarter less, had I found it, changes the forces by a quarter and no more. Not followed |
+| **coupling by shape** (chosen, with the first) | four keys lie in slots of the sleeve. A comb pushes them along a slope into notches of all discs at once. A rocker and a grooved barrel on the programme shaft move the comb both ways. **10 parts and 13 mm of length.** No slip at 1.5 turns a second for friction .15 to .6 and for soft and stiff plastic; the disc ends at most .20 of a row beside its place, the lock takes .57 |
+
+While the keys are in, the rocker presses the comb a little too far, which brakes the axle so that it does not run ahead of its roller. The click now only keeps a disc in its row while its keys are drawn in and the axle is locked. It is therefore softer (59 to 151 Nmm at friction .6) and nothing hangs on its strength any more.
+
+**What still goes on in a wrong way:** the look-up drum half a turn round on its gears. The gear between has 40 teeth and the drums 80, so its wide gap comes round twice. **Only the holes beside the teeth tell:** one hole to one hole, two to two.
+
+**What the hand can still do wrong:**
+
+| mistake | now |
+| --- | --- |
+| right handle too fast | no slip up to 1.5 turns a second. Faster was not looked at |
+| left handle turned while the right one is under way | stops after at most 24 degrees, before its pawl or its cam does anything |
+| right handle turned during the search, or the left one not brought home | stops after at most 7 degrees of the programme |
+| right handle turned back | stops after at most 21 degrees of the programme |
+| **spin forgotten** | **not noticed.** The search then starts beside the last word: a dull poem, no wrong word |
+| **new poem without setting the discs** | **not noticed.** It goes on from the old poem |
+
+### What holds each part
+
+The old checks put every part where the plan has it and looked for collisions. They could not see a drive that is missing. `check-drum2.mjs holds` asks the other question: **at 2,400 moments of a word each of 72 moving parts is pushed a little to one side and to the other, while everything else stays.** Whatever stops it is written down. A side that is open is allowed only if the weight of the part pushes it to the closed side, 5 times stronger than friction .6 can hold it (10 times at .3). Anything else is a fault.
+
+- Weakest returns by weight, in multiples of friction .6: memory levers 5.5, lock 6.0, guard 6.3, levers A and B 6.5, bar M 8.7, catch 9.5, reset bar 10.8, carriage 39. **That is the rule of ten at friction .3, not at .6.** If the lock does not open the axle stands still, which shows; it is shut by its cams.
+- **Faults it found in this drawing while I made it,** all cured: the lift lever slid off its lug in the last fifth of the lift; the guard fell the wrong way and stopped nothing; the pawl's plan was .4 mm beside the real contact; the ratchet had 3 degrees of play; nothing pushed bar R for a moment.
+- **Copies drawn wrong on purpose, all ten noticed:** the reviewer's dogs of the hub cut off, gear between without teeth, hook of the pawl cut off, look-up drum one tooth off (the fifth, the web of .25 mm, is in `speed`); and no rollers, no keys, no barrel, no weight on the catch, a ring without tongues, bar M without its second edge.
+- **Limits.** One word, single positions, one part at a time, no speed. Friction is guessed.
 
 ### What the parts of the second half do
 
@@ -30,11 +81,11 @@ A word takes 5 turns of the right handle and on average 7.0 of the left one with
 | --- | --- | --- | --- | --- |
 | search shaft: two cams under the carriage, cam for the lock, finger, pin for the pawl | square shaft, pressed parts | shoulder and caps | carriage of 190 g. Shaft printed lying: bending goes along the layers | two sheets; no force from the discs reaches it |
 | lock lever | **two cams, one of each handle; either can push it shut, its weight opens it** | between sleeve and sheet | flat, in the plane of its layers | rod of the levers |
-| pawl and ratchet | pin of the left handle; the lock, not the pawl, sets the axle right | cap on its pin | drag of the axle, 46 Nmm at friction 0.6 | none on the drum but that pull |
+| pawl and ratchet | pin of the left handle; the lock, not the pawl, sets the axle right | cap on its pin | drag of the axle, 49 Nmm at friction 0.6; a fixed bank holds it off while the handle rests | none on the drum but that pull |
 | carriage with feelers | rod at the hinge; stands on two cams, on the lift lever or on a peg | rod shoulder and right sheet, .15 mm play each way | printed flat, two lugs stand up | rod of 12 mm |
 | lift lever, reset bar | roller on a cam each, on the programme shaft | rings between them | flat arms, joined by a hexagon and by pockets | the same rod as the lock lever |
 | look-up drum | gears 80 : 32 : 80 from the word axle | **a lever with a fork, its peg in a groove of a barrel on the programme shaft** | pegs stand on staves printed lying: a push goes along the layers | fixed rod of 10 mm |
-| catch of the right handle | its tooth lies on a disc of the programme shaft | between two sheets | 185 N if somebody pushes the handle with 20 N: 10 N/mm2 of shear in the tooth | the rod of the levers |
+| catch of the right handle | its tooth lies on a disc of the programme shaft, pulled in by a weight | between two sheets | 185 N if somebody pushes the handle with 20 N: 10 N/mm2 of shear in the tooth | the rod of the levers |
 | finger of the left handle | square shaft | cap | 46 N at 20 N on the handle: 11 N/mm2 at its root | the shaft it stops |
 
 **The two stops hang on the height of the carriage alone.** Held row: the left handle turns. Full stop: both are blocked. Any other word: only the right one turns.
@@ -44,16 +95,16 @@ A word takes 5 turns of the right handle and on average 7.0 of the left one with
 **The start is even over all places, counted from a fixed place** (`from: "fixed"`). The search begins at row (R + 1 + j) mod n, j from 0 to n - 1, R the number of rows with words. `DrumMachine.plan` now does that; models without the field count from the newest word as before.
 
 - There is **no chance wheel.** While the axle is free nothing touches the discs, so the word drum itself is spun. For an even throw it does not matter where counting begins, so no part is needed for the fixed place.
-- **How even it is depends on the hand.** If the spins of a person vary by .2 turns (standard deviation), one row can be 91 % too likely, at .4 turns 8.5 %, at .5 turns 1.4 % (computed for normally spread spins). **Push several times or spin fast.** The pawl lets the drum turn one way only.
+- **How even it is depends on the hand and on the weight of the hearts.** If the spins of a person vary by .2 turns (standard deviation), one row can be 91 % too likely, at .4 turns 8.5 %, at .5 turns 1.4 % (computed for normally spread spins, weights left out). The hearts are heavy on one side: 20 Nmm if all stand alike. The brake evens that out: with it the likeliest side of the drum comes 1.07 to 1.37 times as often as the mean (friction .6 to .15; simulated, 24,000 spins), without it 7.7 times. The hearts themselves are not balanced.
 - **Stop of the drum:** half a place is 6.43 degrees. The wedge of the lock slides into its notch from 5.4 degrees beside it (measured on the solids). In the last degree on either side, about one spin in six, it meets the top of a ridge: the right handle stops until the drum is nudged. No wrong row comes from that, but it is a nuisance, and a nudge is a choice.
 
 ### What the solids showed that the sums had not
 
 Each was cured in the drawing:
 
-- **The staves of the look-up drum could slide .5 mm along their hub, and the lever that slides the drum had .4 mm in the sum where its joints give about 1.** With honest terms the margin along the axle was below 1. Plays were made smaller and the sets of pegs moved from 7.2 to 7.4 mm apart: 1.51.
+- **The staves of the look-up drum could slide .5 mm along their hub, and the lever that slides the drum had .4 mm in the sum where its joints give about 1.** With honest terms the margin along the axle was below 1. Plays were made smaller and the sets of pegs moved apart: 1.51.
 - **Pegs of the turning look-up drum hit the nubs of feelers that had just been pushed back.** The carriage now sinks before the axle turns.
-- **Feelers swing a little when the carriage falls,** towards the pegs beside them. The hinge was moved to where they swing least and their shanks made thinner. **What is left is 1.04 times the worst sum, not 1.5.** A touch there only rubs; it does not change which row is read. The check asks for 1.0 there and says so.
+- **Feelers swing a little when the carriage falls,** towards the pegs beside them. The hinge was moved to where they swing least and their shanks made thinner. **What is left is 1.03 times the worst sum, not 1.5.** A touch there only rubs; it does not change which row is read. The check asks for 1.0 there and says so.
 - Heads of leaning feelers met pegs of the look-up drum (now 3 mm clear); a wedge stood in the way of a disc at some angles (`start` now turns every disc all the way round).
 - **The bar that lifts and the bar that resets rubbed on their cams without rollers** and bound at friction 0.1 and 0.4. Now they have rollers, a slower lift, and bind at 1.1 and 1.0.
 - Stored under the word before (`after`): a latch lifted by a passing bump met the bar. The other levers now stand further back meanwhile and the bar is hollow behind its lip. Checked with `drum14-rhymes` (10 hidden, 4 discs) in four words, on the larger drawing only.
@@ -101,21 +152,35 @@ Set aside by 30 degrees to clear them it needs 126 mm (28 places) or 160 mm (36)
 
 `check-drum2.mjs margins`. Room divided by the plain worst sum. All are 1.5 or more but the one named above.
 
-**Most of them prove little.** Sizes are enlarged by the program until 1.5 is reached. These cannot fail; the tool marks them "set". Results that follow from other choices, and could have failed:
+**Most of them prove little.** Sizes are enlarged by the program until 1.5 is reached. These cannot fail; the tool marks them "set". Results that follow from other choices, and could have failed (28 rows, 8 hidden):
 
-| place | 28 rows, 10 hidden | 35 rows |
-| --- | --- | --- |
-| an allowed row falls below the line of the search | 1.51 | 1.51 |
-| ask and store do not take each other's bumps | 1.59 | 1.59 |
-| a full stop is told from another word | 1.68 | 1.68 |
-| the right row of the look-up drum meets the feelers | 1.77 | 1.57 |
-| a held row stays above the line | 1.84 | 1.84 |
+| place | margin |
+| --- | --- |
+| down between the pegs a feeler stays clear of them (a touch only rubs) | **1.03** |
+| a held row stays above the line of the search, an allowed one falls below it; the same for the full stop | 1.50 |
+| ask and store do not take each other's bumps | 1.56 |
+| a peg of the word drum stands under its feeler | 1.65 |
+| the right row of the look-up drum meets the feelers | 1.67 |
+| a latch at rest stays below bar M | 1.74 |
 
-The line of the search is set low on purpose: a wrong word is harder to get (1.84) than a missed one (1.51). As the solids have them, the stops of the two handles keep 1.56 to 1.79 times the worst sum.
+As the solids have them, the stops of the two handles keep 1.50 to 1.52 times the worst sum.
 
 ### 200 machines with random errors
 
-`check-drum2.mjs sloppy`, 30 words each, search and all plays included, geometry only. Machines that write a wrong word:
+`check-drum2.mjs sloppy`, 30 words each, search, pushing of the feelers and all plays included, geometry only. The sums now hold what the review missed: play of the hub on its square axles, the half laps that carry the hinge, a tall hub out of square, shrinkage between carriage and rings, play of the lift cam, the leaning web. Machines that write a wrong word:
+
+| errors x | refrains, 8 hidden | tales, 7 | rhymes, 7 | rhymes, 10 | test table, 35 rows | refrains, thrown by the reviewer's tool | the same with its extra terms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 and 1.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **2** | **0** | **2** | **0** | **0** | **1** | **5** | **7** |
+| 2.5 | 43 | 41 | 48 | 57 | 57 | 65 | 90 |
+| 3 | 178 | 169 | 162 | 182 | 186 | 163 | 167 |
+
+The last two columns are `review2-errors.mjs`, unchanged. The last one adds terms that are in our sums as well by now, so they count twice there. **Before this round the two gave 27 and 46 at 2 x.**
+
+What raised it: wider pegs and longer feelers, three heights 6.1 instead of 5.7 mm apart, feelers pushed further, the look-up drum turned a little further away. The table below is from before, for the reasons.
+
+*Before the second review:*
 
 | errors x | refrains, 8 hidden | tales, 7 | rhymes, 7 | tales, 10 | test table, 35 rows |
 | --- | --- | --- | --- | --- | --- |
@@ -145,40 +210,47 @@ The line of the search is set low on purpose: a wrong word is harder to get (1.8
 
 | check | result |
 | --- | --- |
-| `turn 8 .05`: 165 parts through eight words, 1,404 places | nothing touches that should not |
-| `solids`: is there a bump, a peg, a hollow where the model wants one? | 0 missing, 0 too many. Spoiled copies are noticed |
+| `holds` | nothing stands where nothing holds it; ten spoiled copies noticed |
+| `pawl`, `guard`, `marks` | see above |
+| `turn 2 .05`: 185 parts through two words, 501 places | nothing touches that should not |
+| `solids`: is there a bump, a peg, a hollow where the model wants one? Is enough left of each part on the bed? | 0 missing, 0 too many. Spoiled copies are noticed |
 | `station`: 672 feelers at the look-up drum, 448 over the word drum; 2,000 words searched on the heights of the solids | every feeler leans as the model says, 0 words wrong. Copies without pegs, with the drum one row off, or with a short finger are noticed |
-| `lock`: does the axle turn while its lock is shut? 40 words | no, not with a wedge .7 degrees late either. 4 degrees late is noticed |
+| `lock`: does the axle turn while its lock is shut? 40 words | no, not with a wedge .7 degrees late either. 12 degrees late is noticed |
 | `start`: each memory lever pushed by hand; each disc turned all the way round | right row every time, nothing in the way |
-| `assembly` | all parts come off one at a time; none has more than 1.5 mm of way along its axle. The wedges of three rods sit by their taper alone |
+| `assembly` | all parts come off; none has more than 1.5 mm of way along its axle. Wedges and gibs sit by their taper alone |
 
-**An open fault now ends the tool with an error.** `OPEN` in `drum2-parts.js` lists what is not drawn; it is empty.
+**Checks that were changed in this round, and why:**
 
-**Checks that were changed, and why.** The weight of a part is 45 % of solid instead of 60: the slicer gives 43. Bar R was charged with the push on a heart; it only holds levers against their weight. The hub of the look-up drum may now be held by its cap. A part may stand 253 mm high, not 250 (only the 10-feeler drum needs it). The stops of the handles must keep 1.5 times the worst sum; before, anything within 1.5 mm passed.
+- `forces` no longer asks for a click of 3 times the drag. The click does not carry the axle any more; `speed` asks for the keys instead.
+- Parts that press on each other on purpose are listed with the volume they may share: rocker and barrel 75 mm3 (the brake: the groove bends the rocker), ring on hub 6, code plate on sleeve 3, disc and key 3 (the sprung nose is drawn as it lies in its groove), peg and nub .8 (that is the push).
+- `assembly`: an arm that hangs loose may be swung out of the way by hand (2 degrees); gibs count as wedges.
+- The control "feelers pushed less far" was seen only from 3.5 mm on, not at 2.5.
+- The control for a late lock is 12 degrees of the programme now, 4 before. Between lock and axle there is more time than there was.
+- An axle spun by hand was braked by 50 to 160 Nmm in the first version of `spin`. **Those were numbers of mine, not of the drawing.** Worked out from the sections of the solid rocker it was less than half. The brake was then made stronger, not the number.
 
-**Not prevented by any part:** turning the left handle while the right one is between two words. The lock keeps the axle in place, but a step can be lost.
+**Modes of `review2.mjs` on this drawing:** `read` and `weight` run as before. Four cannot see what was changed, because they carry numbers or parts of the old drawing: `pawl` looks at pawl and ratchet only and not at the bank, so it still prints .01 to .94; `speed` has the old programme and no keys; `strength` has the old web and shaft; `fit` calls every overlap "does not fit", so sprung noses and tongues find no place at all, not even the right one. `pawl`, `speed`, `holds` and `marks` of `check-drum2.mjs` ask the same questions of the parts as they are.
 
 ### Forces
 
-`check-drum2.mjs forces`. **An estimate:** plastic of 1,900 to 3,000 N/mm2, friction guessed.
+`check-drum2.mjs forces` and `speed`. **An estimate:** plastic of 1,900 to 3,000 N/mm2, friction guessed.
 
-| friction | a disc clicks at | the free axle needs | weakest click / drag |
-| --- | --- | --- | --- |
-| 0.45 | 112 to 260 Nmm | 32 | 3.5 |
-| 0.6 | 150 to 347 | 46 | **3.2** |
-
-- The look-up drum weighs on the axle that the discs must turn. With its true weight the first run gave 1.8 at friction 0.6. A hollow hub, a thinner rod and thicker arms cured it.
-- **The memory still depends on a click.** I found none that holds by shape and can be written from a turning axle. The root of the sprung arm gives a little and is not in the sum. **Only a printed disc can tell.**
-- **Right handle, 120 mm long: 7 to 12 N at friction 0.3, 27 to 42 N at 0.6.** Left handle about 1 N. Teeth of the big wheel: 21 N/mm2, one tooth carrying all.
-
-What would lower the 27 to 42 N (computed by proportion, not drawn):
-
-| | force at 0.6 | price |
+| | friction .3 | friction .6 |
 | --- | --- | --- |
-| grease on hearts, cams and pins (friction 0.3) | 7 to 12 N | none; **do this first** |
-| 7 instead of 5 turns a word | 19 to 30 N | wheel of 84 teeth, 210 mm: does not fit beside the drum as drawn |
-| arms 10 % thinner | 20 to 31 N | click / drag falls to 2.3 |
-| programme spread out: one push at a time over 25 % more angle | about 21 to 34 N | the programme is full; needs a sixth turn |
+| right handle, 120 mm long, turned slowly | 3 to 5 N | 13 to 20 N |
+| programme shaft, most | | 20.6 Nm, 20 N/mm2 |
+| teeth of its wheel, one carrying all | | 19 N/mm2 |
+| left handle | .8 N | 1.0 N |
+
+At speed the weight of the drums counts. Worst of 28 places of the heart, soft and stiff plastic, friction .15 to .6:
+
+| turns of the right handle a second | push on a heart | torque on the axle | disc ends beside its place | slips |
+| --- | --- | --- | --- | --- |
+| .5 | 43 N | 1.4 Nm | .01 row | 0 |
+| **1** | 86 N | 4.6 Nm | .03 | **0** |
+| **1.5** | 155 N | 7.1 Nm | .20 | **0** |
+| 1, keys left out | | | | **13.9 rows** |
+
+At 1.5 turns a second the parts of the read carry 5 to 24 N/mm2 (a key alone: 24). PLA breaks near 50, across its layers earlier. **So 1.5 is the limit, not a pace.** The simulation takes the frame as stiff.
 
 ### Sizes and plates
 
