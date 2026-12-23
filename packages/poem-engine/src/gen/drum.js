@@ -28,7 +28,7 @@ export function drumStacks(d, P = PRINTER) { const r2 = 2 * P.rnd, wide = d.H * 
 export function stationFor({ rows = 12, ins = 14, H = 4, P = PRINTER, o = {} } = {}) { const d = { ...PICK, rows, ins, H, ...o }, M = d.M; d.pitch = 5; d.hb = 28; d.plateBottom = d.tail - d.plateLow; let S; const e = n => M * total(S[n])
   for (let k = 0; k < 200; k++) { S = drumStacks(d, P); const was = JSON.stringify([d.pitch, d.hb, d.s, d.uf, (d.rTip || 0).toFixed(3)])
     d.pegX = Math.max(d.thick, up(2 * (e('aside') + d.land) - d.thick)); d.pitch = up(Math.max(d.thick / 2 + d.pegX / 2 + e('aside'), d.thick + 2 * d.play + d.wall)); if (d.rest) { d.sub = d.pitch; d.pitch = up(3 * d.sub) }
-    d.pegY = up(2 * (e('along') + d.land) + d.slack - d.tip)                      // a peg covers the tip while the foot may fall
+    d.pegY = up(2 * (e('along') + d.land + (d.rest ? d.rest.wary : 0)) + d.slack - d.tip)                      // a peg covers the tip while the foot may fall
     d.lost = .3; d.chamfer = up(d.lost + e('hang')); d.run = d.chamfer / Math.tan(d.front * rad) // sloping front of a peg: it lifts tips that hang low beside a held one
     d.s = up((d.tip + d.pegY) / 2 + d.slack / 2 + d.run + e('along')); d.th = Math.asin(d.s / 2 / d.tail); d.row = 2 * d.s // way of a tip; a row holds both places
     d.Rp = up(d.rows * d.row / 2 / Math.PI); d.dr = up(e('clear')) // lost: a feeler rises this much on its edge before the carriage feels it
