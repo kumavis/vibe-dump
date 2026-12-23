@@ -4,12 +4,14 @@
 //   - The word is searched at rest: the axle is stepped row by row, the feelers are let down on every row. While a row is allowed they drop deep and hold the pawl off, so the axle stays where it is.
 import { PRINTER, total } from './budget.js'
 import * as D from './drum.js'
-import { GROUP, DrumMachine, startAt, polar, rho, angleAt, pressed, codeLift, ease, hills } from './drum-machine.js'
-export { DrumMachine, startAt, polar, rho, angleAt, pressed, codeLift, ease, hills }
+import { GROUP, DrumMachine, startAt, polar, rho, angleAt, pressed, ease, hills } from './drum-machine.js'
+export { DrumMachine, startAt, polar, rho, angleAt, pressed, ease, hills }
+/** how far a bump lifts a latch that stands x mm beside it; steep: how much longer than high its slopes are */
+export const codeLift = (q, x) => 1.07 * Math.max(0, Math.min(q.bump, q.bump - (Math.abs(x) - 1.6) / q.steep))
 const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Math.PI
 
-export const PICK2 = { perG: 72, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.9, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 44 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 3.88, armLong: 95, play0: .15, sheet: 5,
-  lockR: 80, gearR: 72, side: 41, pegW: 7, snug: .05, wheel: { teeth: 60, m: 2.5, wide: 16 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 5.7, line: .55, slack: 0, wary: .8, wideX: 8, plateLow: 14, tail: 39, bore: .1, journal: 3.5, sleeveDog: 47, axle: 18,
+export const PICK2 = { perG: 36, roller: 12, rollerPin: 2.6, heart: 7.6, disc: 4.6, rest: 23, code: 3, bump: 4.3, steep: 1.14, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 36, far: .6, reset: 4.5, over: 8.5, arm: 142 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 2.5, armUp: 1.35, armLong: 95, play0: .15, sheet: 5,
+  lockR: 80, gearR: 72, side: 61, pegW: 7, snug: 0, wheel: { teeth: 140, m: 1.5, wide: 20 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 6.1, line: .5, slack: .5, wary: .3, wideX: 8.3, plateLow: 14, tail: 37, bore: .1, journal: 3.5, sleeveDog: 47, axle: 18,
   hingeZ: -6, beat: [87, 63.1], pin: 12, ratR: 70, lugY: 87, idler: 40 } // beat: the shaft of the search, from the axle of the drum; pin: throw of its crank, which pulls the pawl; ratR: ratchet; lugY: where cams and lever lift the carriage
 
 /** sizes. R rows with words, H hidden units, discs of the model */
@@ -23,7 +25,8 @@ function sized({ R = 27, H = 10, discs = 6, kind = 'own', places, P = PRINTER, o
   q.mue = q.muHeart * q.rollerPin / q.roller; q.rho0 = q.valley + q.roller; const v = q.vee * rad, r1 = q.rho0 * (1 + v), e = Math.exp(q.mue * (Math.PI - v)); q.xx = q.cc / q.mue; q.rise = (r1 + q.xx) * (e - 1); q.rho1 = r1 + q.rise
   q.heartR = q.rho1 - q.roller; q.codeR = Math.max(q.codeR, q.heartR + 7)
   const hang = q.rho1 + 1.5 + (q.apart + q.clear) * 1.6 + 3; q.Q = [hang, q.codeR + q.hang]; q.L = Math.hypot(hang - q.rho0, q.Q[1]); q.rT = Math.hypot(...q.Q) - q.codeR; const th = y => Math.asin((y - hang) / q.L)
-  q.in = th(q.rho0); q.store = th(q.rho1 + 1.5); q.ask = q.store + q.apart / q.rT; q.off = q.store + (q.apart + q.clear) / q.rT; q.barOff = q.off + 2 / q.rT
+  q.rest = Math.max(q.rest, Math.sqrt(2 * (1.07 * q.bump - .25) / (1 / q.rT + 1 / q.codeR))); // so far from the drum that the highest bump leaves a latch below the edge of bar M
+  q.in = th(q.rho0); q.store = th(q.rho1 + 1.5); q.ask = q.store + q.apart / q.rT; q.off = q.store + (q.apart + q.rest) / q.rT; q.barOff = q.off + 2 / q.rT; q.wipe = 13; q.barOut = q.off + q.wipe / q.rT /* at rest bar M stands so far out that its second edge has pressed every latch down again */
   const tip = polar(q, th(q.rho1)); q.tilt = tip.a; const w = TAU / q.n, i = Math.floor((Math.PI + tip.a) / w) + .5, near = [i - 1, i, i + 1].sort((a, b) => Math.abs(a * w - Math.PI - tip.a) - Math.abs(b * w - Math.PI - tip.a))[0]; q.skew = near * w - Math.PI - tip.a
   // the station: feelers, blade and carriage as in drum.js, but read at rest: no sloping pegs, three levels
   q.d = D.stationFor({ rows: q.n, ins: q.n, H, P, o: { front: 89.999, least: o.least, slack: q.slack, plateLow: q.plateLow, tail: q.tail, ...q.st0, rest: { step: q.step2, lockR: q.lockR, snug: q.snug, wary: q.wary, dog: q.sleeveDog } } }); const d = q.d
@@ -42,13 +45,13 @@ export const notch = q => { const top = Math.PI * q.lockR / q.n - NOTCH.ridge; r
 export function stacks2(q, P = PRINTER) { const r2 = 2 * P.rnd, b = q.bore
   const lock = [['lock lever on its axle, sideways', (.1 + r2) / q.lockR], ['wedge and notch', (r2 + P.corner) / q.lockR], ['a crumb', P.blob / q.lockR]] // angle of the lock wheel
   const sleeve = [['hub of the drum on the flange of the sleeve: dogs, play and walls', (q.snug + r2) / q.sleeveDog]]
-  const heart = [['lever on its axle: play and walls', .1 + r2], ['roller on its pin: play and walls', .1 + r2], ['lever axle and drum axle in their plate', P.rnd + .1], ['walls of the heart', P.rnd + P.corner], ['drum axle in its bearing, play', .15 + r2], ['disc on its sleeve, play', .1 + r2], ['roller not quite in the hollow: cam, lever, crumb', 2 * P.rnd + P.blob + .15], ['play of a bent bar, lever and axle under load', .4]]
+  const heart = [['lever on its axle: play and walls', .1 + r2], ['roller on its pin: play and walls', .1 + r2], ['lever axle and drum axle in their plate', P.rnd + .1], ['walls of the heart', P.rnd + P.corner], ['drum axle in its bearing, play', .15 + r2], ['disc on its sleeve, play', .1 + r2], ['roller not quite in the hollow: cam, lever, crumb', 2 * P.rnd + P.blob + .15], ['play of a bent bar, lever and axle under load', .4], ['fork of the cam roller stands askew', .15]]
   const gears = [['teeth of the drum and the gear between, play', .16 + P.rnd * 2], ['teeth of the gear between and the look-up drum, play', .16 + P.rnd * 2], ['bearings of both, play', .15 + r2]] // mm at the pitch circle
     const line = [...q.d.stacks.blocked, ['ledge that holds the pawl: its height, axle of the pawl', .1 + r2]]
     return { lock, sleeve, heart, gears, line, click: [['tooth and nose', r2 + P.corner], ['a crumb', P.blob]],
-    nub: [['nub, pegs', r2 + 2 * P.corner], ['fat', 2 * P.sys], ['ring on its hub, play', q.snug + r2], ['look-up drum on its axle, play', .1 + r2], ['axle of the look-up drum beside its place, seam', P.seam + .1], ['feelers on their edge, hinge play', r2 + q.d.hingePlay / 2]],
+    nub: [['nub, pegs', r2 + 2 * P.corner], ['fat', 2 * P.sys], ['ring on its hub: tongues in their V', q.snug + r2], ['hub on its square axles, play', .15], ['look-up drum on its axle, play', .1 + r2], ['axle of the look-up drum beside its place, seam', P.seam + .1], ['feelers on their edge, hinge play', r2 + q.d.hingePlay / 2]],
     code: [['tail and rim', r2 + P.corner], ['hinge of the latch, play', .1 + r2], ['lever stands askew', .25], ['code plate on the axle', .15 + r2], ['bar', .1 + r2], ['a crumb', P.blob]],
-    side: [['tail: width and place', P.rnd + 2 * P.corner], ['lever and latch', .2 + 2 * r2], ['code plate turned on its sleeve', q.snug + r2], ['axle locked', .15], ['bar R: cam, axle', .35]] } }
+    side: [['tail: width and place', P.rnd + 2 * P.corner], ['lever and latch', .2 + 2 * r2], ['code plate turned on its sleeve: noses in their grooves', P.rnd * q.codeR / q.sleeve], ['axle locked', .15], ['bar R: cam, axle', .35]] } }
 
 /** outline of one peg of the look-up drum, as it stands in the frame when it is k rows beside the feelers (against the clock seen from the right end). Its end is level when it is over the nub */
 export function lookPeg(q, k = 0, w = q.pegW / 2) { const a = q.side * rad, tall = q.d.peg1, R = q.R1, u = [Math.sin(a), -Math.cos(a)], back = [-u[0], -u[1]], p = [[-w, 0], [w, 0]].map(([y]) => [R * u[0] + y, R * u[1]]), long = p.map((c, i) => [c[0] + back[0] * (tall + 1), c[1] + back[1] * (tall + 1)]), pts = [p[0], p[1], long[1], long[0]], t = k * q.sub, c = Math.cos(t), s = Math.sin(t); return pts.map(([y, z]) => [y * c - z * s, y * s + z * c]) }
@@ -69,20 +72,27 @@ export function margins2(q) { const S = q.st, d = q.d, half = Math.PI / q.n, row
   return [row('write: the disc clicks into the groove of this row', half * q.valley, [...S.heart, ...x(S.lock, q.valley)]), row('read: the axle stops within reach of the right notch', notch(q).room * q.valley, [...S.heart, ...x(S.click, q.valley / q.sleeve)]),
     row('heart: with the hollow opposite, the roller still finds a side', tipOff - reach, S.heart), row('look-up: the next row misses the feelers', lookRoom(q) - q.nubSwing, toLook), row('look-up: the right row meets the feelers', (d.pegZ + q.pegW) / 2 - d.land - q.nubSwing, toLook),
     ...(() => { const h = total(S.code), b = total(S.side), pitch = TAU * q.codeR / q.n, joint = (name, ok) => { let k = 0; while (k < 9 && ok(k + .01)) k += .01; return { name, room: k * (h + b), stack: [...S.code, ...S.side], need: h + b, ratio: k } }, apart = way => k => 2 - codeLift(q, way - b * k) >= h * k
-      return [joint('ask, store: a bump brings the latch in front of the bar', k => codeLift(q, b * k) - 2 >= h * k), joint('ask and store do not take each other\'s bumps', apart(q.apart)), joint('a latch at rest takes no bump', apart(q.clear)), joint('ask, store: nor those of the next row', apart(pitch - q.apart - q.clear))] })(),
+      return [joint('ask, store: a bump brings the latch in front of the bar', k => codeLift(q, b * k) - 2 >= h * k), joint('ask and store do not take each other\'s bumps', apart(q.apart)), row('a latch at rest stays below the edge of bar M, whatever stands under it', 2 - 1.07 * q.bump + q.rest ** 2 / 2 * (1 / q.rT + 1 / q.codeR), S.code), joint('ask, store: nor those of the next row', apart(pitch - q.apart))] })(),
     row('search: a peg of the word drum stands under its feeler', (d.thick + q.wideX) / 2 - d.land, [...d.stacks.aside, ['hub along its axle, more play than the feelers', .8]]), row('search: a held row stays above the line that holds the pawl', -d.at1 + d.levels[0], S.line), row('search: an allowed row falls below it', -d.levels[1] + d.at1, S.line), row('look-up: pegs pass over the nubs of feelers that were pushed back', passRoom(q), d.stacks.early), row('search: down between the pegs a feeler stays clear of them (a touch only rubs: 1.0 is asked)', deepRoom(q), d.stacks.along), row('end: a full stop stays above the line that frees the crank', -d.at2 + d.levels[1], S.line), row('end: any other word falls below it', d.at2 + d.df, S.line), ...stationRows] }
 
 /** What the programme shaft does, in degrees of its own turn. It makes one turn for five of the right handle and then rests while the word is searched with the left one. Four numbers: starts to go in, is in, starts to go out, is out.
  *  spin: while it stands here the axle is free and nothing touches the discs: the drum is spun by hand. cliff: the carriage is let down on the row that the spin gave: the first test.
  *  shift: the look-up drum is slid to looked up (-1), before (0), newest (1) */
-export const PLAN2 = { A: [[9, 43, 44, 57], [182, 216, 222, 236]], B: [[122, 158, 164, 178], [238, 274, 275, 289]], ask: [40, 88, 97, 112], store: { own: [272, 310, 311, 325], after: [173, 182, 272, 310, 311, 325] },
-  R: { own: [[20, 34, 50, 56, 1], [256, 268, 294, 304, 2]], after: [[20, 34, 50, 56, 1], [166, 173, 183, 192, 2]] }, away: [183, 192, 226, 238, .06],
-  free: [[44, 52, 87, 96], [119, 127, 157, 166], [180, 188, 215, 224], [313, 325, 343, 351], [354.5, 359.5, 360, 368]], climb: [1, 28], bail: [28, 43, 46, 92], bailReady: [280, 330], sink: [46, 53], lift: [[76, 111, 113, 126], [149, 174, 175, 188], [209, 234, 237, 250]],
-  shift: [[256, 320], [126, 150], [188, 210]], spin: [325, 343], cliff: [351, 354] }
+export const PLAN2 = { A: [[8, 38, 46, 60], [212, 260, 266, 279]], B: [[140, 188, 194, 207], [280, 304, 312, 324]], ask: [48, 108, 115, 142], store: { own: [280, 304, 312, 338], after: [202, 211, 280, 304, 312, 324] },
+  R: { own: [[14, 38, 48, 66, 1], [250, 279, 300, 314, 2]], after: [[14, 38, 56, 66, 1], [195, 202, 212, 222, 2]] }, away: [212, 222, 256, 268, .06],
+  free: [[45, 53, 107, 115], [137, 145, 187, 195], [210, 218, 258, 266], [312, 320, 343, 351], [354.5, 359.5, 360, 368]], keys: [[2, 10, 38, 46], [268, 276, 304, 312]], brake: [[47, 55, 257, 265], [324, 332, 344, 351, 2.5]], climb: [1, 28], bail: [28, 43, 46, 92], bailReady: [292, 330], sink: [46, 53], lift: [[96, 131, 133, 146], [179, 204, 205, 218], [252, 277, 280, 293]],
+  ready: [[1, 14], [236, 250]], shift: [[293, 333], [146, 172], [218, 241]], start: 11, spin: [333, 343], cliff: [351, 354] }
+/** how a roller goes in while the axle is read: fast at first, where it only comes near, and slow where the heart is about to stop the axle */
+const LAW = (() => { const n = 400, c = [0]; for (let i = 0; i < n; i++) { const u = (i + .5) / n; c.push(c[i] + u ** .3 * (1 - u) ** .5) } return c.map(v => v / c[n]) })()
+export const readLaw = x => { x = Math.max(0, Math.min(1, x)) * 400; const i = Math.min(399, Math.floor(x)); return LAW[i] + (LAW[i + 1] - LAW[i]) * (x - i) }
+const readHill = (p, [a, b, c, d]) => p < c ? readLaw((p - a) / (b - a)) : 1 - ease((p - c) / (d - c))
 const hill = (p, [a, b, c, d, h = 1]) => h * (ease((p - a) / (b - a)) - ease((p - c) / (d - c))), mix = (a, b, x) => a + (b - a) * x
-export const levels = { up: 1, park: 3 }
+export const levels = { up: 1, park: 2 }
 /** how far the programme shaft has the lock out of its notch, 0 to 1. At rest it is out: then the lock belongs to the search */
 export const freeAt = g => Math.max(hills(g, PLAN2.free), hills(g + 360, PLAN2.free))
+/** the keys that hold the discs to the axle by shape. 1: they stand in the discs, and disc and axle turn as one; 0: they are drawn in, and a disc can be turned on the axle that is locked. A little over 1: the comb is pressed on and rubs, so that the axle does not run ahead of its roller while it is read */
+export const PRESSED = .4
+export const keysAt = g => 1 - hills(g, PLAN2.keys) + PRESSED * hills(g, PLAN2.brake)
 /** height that the cam of the programme shaft gives the carriage */
 /** for the lift: even speed with short soft ends, so that its cam is nowhere steeper than it must be */
 const even = x => { x = Math.max(0, Math.min(1, x)); const e = .15, v = 1 / (1 - e); return x < e ? v * x * x / 2 / e : x > 1 - e ? 1 - v * (1 - x) ** 2 / 2 / e : v * (x - e / 2) }, rise = (g, [a, b, c, d]) => g < c ? even((g - a) / (b - a)) : 1 - ease((g - c) / (d - c))
@@ -92,7 +102,7 @@ export function liftAt(q, g) { const P = PLAN2, l = levels, d = q.d, low = -d.df
  *  up: the carriage leaves the pegs. push (free numbers of the crank): the pawl pulls the drum one row on. in: the lock shuts and sets the axle right. down: the feelers are let down, not quite as deep as they may go. out: the lock opens. drop: the rest of the way, which opens the right handle */
 export const BEAT = { up: [.03, .33], bdc: .12, in: [.63, .71], down: [.7, .885], out: [.89, .95], drop: [.95, .995] }
 /** the pawl hangs on a pin of the left handle and hooks into the ratchet. Where its hook stands (angle round the drum, against the clock from the right) */
-export function hookAt(q, f) { const a0 = q.hook.a0 + TAU * (f - BEAT.bdc) * q.hook.dir, p = [q.beat[0] + q.pin * Math.cos(a0), q.beat[1] + q.pin * Math.sin(a0)], l = Math.hypot(...p), r = q.ratR - q.ratDeep; return { pin: p, at: Math.atan2(p[1], p[0]) - Math.acos((l * l + r * r - q.hook.L ** 2) / 2 / l / r) } }
+export function hookAt(q, f) { const a0 = q.hook.a0 + TAU * (f - BEAT.bdc) * q.hook.dir, p = [q.beat[0] + q.pin * Math.cos(a0), q.beat[1] + q.pin * Math.sin(a0)], l = Math.hypot(...p), reach = r => Math.atan2(p[1], p[0]) - Math.acos((l * l + r * r - q.hook.L ** 2) / 2 / l / r); return { pin: p, at: Math.max(reach(q.ratR - q.ratDeep), reach(q.ratR - .1)) } } // the hook touches the foot of the tooth or its tip, whichever comes first
 function hookOf(q) { const l = Math.hypot(...q.beat), r = q.ratR - q.ratDeep, L = Math.sqrt(l * l - r * r), at = Math.atan2(q.beat[1], q.beat[0]) - Math.acos(r / l), n = [r * Math.cos(at), r * Math.sin(at)]; q.hook = { L, dir: -1, a0: Math.atan2(n[1] - q.beat[1], n[0] - q.beat[0]) }; let lo = [9, 0], hi = [-9, 0]; for (let f = 0; f < 1; f += .002) { const a = hookAt(q, f).at; if (a < lo[0]) lo = [a, f]; if (a > hi[0]) hi = [a, f] } Object.assign(q.hook, { low: lo[0], high: hi[0], lowF: lo[1], highF: hi[1], idle: hi[0] - lo[0] - TAU / q.n }); return q.hook }
 export function beatAt(q, f) { const B = BEAT, u = ([a, b]) => ease((f - a) / (b - a)), low = -q.d.df - 1, wait = (q.d.at1 + q.d.at2) / 2 - 1; const h = hookAt(q, f).at - q.hook.low - q.hook.idle; return { push: f > .2 && f < q.hook.highF + .001 ? Math.max(0, Math.min(1, h / (TAU / q.n))) : f >= q.hook.highF ? 1 : 0, level: f < .5 ? mix(low, levels.up, u(B.up)) : mix(mix(levels.up, wait, u(B.down)), low, u(B.drop)), free: 1 - u(B.in) + u(B.out) } }
 /** t: turns of the handles since the beginning of the word, first the right one (g: angle of the programme shaft), then the left one (s: beats) */
@@ -103,8 +113,12 @@ export const stepsOf = p => p.next == null ? null : Math.round(p.way - .5)
 
 /** where everything stands; same names as pose() in drum-machine.js */
 export function pose2(q, p, t, mark) { const { n } = q, w = TAU / n, { g, s } = clock(q, t), kind = q.kind === 'after' ? 'after' : 'own', P = PLAN2, o = { t, g, s }, lever = x => mix(q.store, q.in, x)
-  o.A = lever(hills(g, P.A)); o.B = lever(hills(g, P.B)); const hook = (q.barOff - q.store + 2 / q.rT) / (q.barOff - q.in), S = P.store, m = hill(g, P.ask) + (kind === 'own' ? hill(g, S.own) : hook * ease((g - S.after[0]) / (S.after[1] - S.after[0])) + (1 - hook) * ease((g - S.after[2]) / 38) - ease((g - S.after[4]) / 14))
-  o.M = mix(q.barOff, q.in, m); const h = hills(g, P.R[kind]); o.R = (h < 1 ? mix(q.off, q.ask, h) : mix(q.ask, q.store, h - 1)) + (kind === 'after' ? hill(g, P.away) : 0) /* stored under the word before: one lever hangs in the bar while the axle turns, so the others stand further back, where a bump that passes cannot lift their latches against the bar */
+  o.A = lever(Math.max(hill(g, P.A[0]), readHill(g, P.A[1]))); o.B = lever(Math.max(readHill(g, P.B[0]), hill(g, P.B[1]))); const out = kind === 'own' ? q.barOut : q.barOff, hook = (q.barOff - q.store + 2 / q.rT) / (q.barOff - q.in), S = P.store;
+  const h = hills(g, P.R[kind]), far = P.R[kind].find(r => g < r[3] + .01)?.[4] ?? 1, R = mix(q.off, far === 1 ? q.ask : q.store, h / far), wait = 2 / q.rT
+  // bar M stands 2 mm behind the levers while bar R lets them down to the drum, whatever their way; then it pushes, and goes back far enough to press the latches down
+  const push = (th, w, [a, b, c, d], law = ease) => g < w[0] ? out : g < a ? R + wait + (out - q.barOff) * (1 - ease((g - w[0]) / (w[1] - w[0]))) : g < c ? mix(th + wait, q.in, law((g - a) / (b - a))) : mix(q.in, out, ease((g - c) / (d - c)))
+  o.M = g < P.ready[1][0] || kind !== 'own' ? push(q.ask, P.ready[0], P.ask, readLaw) : push(q.store, P.ready[1], S.own); if (kind !== 'own') o.M -= (out - q.in) * (hook * ease((g - S.after[0]) / (S.after[1] - S.after[0])) + (1 - hook) * ease((g - S.after[2]) / 38) - ease((g - S.after[4]) / 14))
+  o.R = R + (kind === 'after' ? hill(g, P.away) : 0) /* stored under the word before: one lever hangs in the bar while the axle turns, so the others stand further back, where a bump that passes cannot lift their latches against the bar */
   const asking = g > P.ask[0] && g < P.ask[3], storing = p.store && g > (kind === 'own' ? S.own[0] : S.after[0]) && g < (kind === 'own' ? S.own[3] : S.after[5])
   o.mem = mark.disc.map((_, k) => asking && k === p.ask || storing && k === p.store ? Math.min(o.R, o.M) : o.R); o.caught = mark.disc.map((_, k) => asking && k === p.ask || storing && k === p.store)
   let at = p.w; const pull = (to, th) => { at = to + pressed(q, (at - to) * w, th) / w }, last = (h, th) => g >= h[1] ? q.in : th
@@ -120,7 +134,7 @@ export function pose2(q, p, t, mark) { const { n } = q, w = TAU / n, { g, s } = 
   o.deep = p.levelAt ? p.levelAt(g < P.climb[1] ? p.w : Math.round(at), g < P.climb[1]) : -q.d.df; o.level = Math.max(o.level, o.deep)
   const write = (m0, th, h) => g >= h ? p.w : at - pressed(q, (at - m0) * w, th) / w
   o.mark = { A: g > P.A[0][0] ? write(mark.A, o.A, P.A[0][1]) : mark.A, B: g > P.B[1][0] ? write(mark.B, o.B, P.B[1][1]) : mark.B, disc: mark.disc.map((m0, k) => { const h = kind === 'own' ? S.own : S.after.slice(2); return k && k === p.store && g > h[0] ? write(m0, o.mem[k], h[1]) : m0 }) }
-  o.shift = shiftAt(g); o.bail = bailIn(g); return o }
+  o.shift = shiftAt(g); o.bail = bailIn(g); o.keys = keysAt(g); return o }
 /** the look-up drum along its axle: -1 looked up, 0 before, 1 newest */
 export const shiftAt = g => { const P = PLAN2.shift, k = ([a, b]) => ease((g - a) / (b - a)); return -1 + k(P[1]) + k(P[2]) - 2 * k(P[0]) }
 export const bailIn = g => hill(g, PLAN2.bail)
@@ -137,11 +151,13 @@ export const CAUSE = [[/^feeler between its walls: play|^feeler leans between/, 
 /** throws one sum for every hidden unit: a call gives a function (h, peg) -> error, with one new value of everything that falls anew */
 function thrower(list, k, u, H) { const items = list.flatMap(([n, v]) => { const o = ownersOf(n), cause = CAUSE.find(([re]) => re.test(n))?.[1]; return o.map(who => ({ v: v * k / o.length, who, cause: cause && who !== 'peg' ? cause + who : null, anew: anew.test(n) })) }), u0 = u, one = ({ v, who, cause }, i, all, seen = all.seen ||= {}) => { const had = cause && seen[cause], keep = cause && !had ? seen[cause] = [] : null; let at = 0; const u = had ? () => had[at++] ?? u0() : keep ? () => { const x = u0(); keep.push(x); return x } : u0; if (who === 'all') { const e = v * u(); return () => e } if (who === 'long') { const a = Math.PI * u(), b = Math.PI * u(); return h => v * Math.sin(a + b * (H > 1 ? h / (H - 1) - .5 : 0)) } if (who === 'peg') { const m = new Map(); return (h, key) => { if (key == null) return 0; if (!m.has(key)) m.set(key, v * u()); return m.get(key) } } const e = Array.from({ length: H }, () => v * u()); return h => e[h] }
   const fixed = items.filter(i => !i.anew).map(one), fresh = items.filter(i => i.anew); return () => { fresh.seen = null; const f = fresh.map(one); return (h, key) => fixed.reduce((s, g) => s + g(h, key), 0) + f.reduce((s, g) => s + g(h, key), 0) } }
+/** what decides the bits themselves: is a feeler pushed past the middle, does it stay there, is it pushed back? */
+const BITS = /pushed feeler|left alone|^reset|clears the input/
 /** One machine printed with errors k times those of budget.js, every term of every sum thrown on its own, writes until `words` words are done. Returns the first thing that goes wrong or null.
  *  harsh: the errors of a tip along the row are thrown as one number over the whole worst sum, as in the simulations of the first drawing. That is far more than the terms give together */
 export function sloppy2(q, m, rng, { k = 1, words = 30, search = true, harsh = false, count } = {}) { const S = q.st, d = q.d, u = () => 2 * rng() - 1, T = l => terms(l, k, u), half = Math.PI / q.n, M = new DrumMachine(q, m), H = q.H
   const levers = Array.from({ length: q.discs + 3 }, () => T(S.heart)), clicks = levers.map(() => T(S.click)), lock = T(S.lock), sleeve = T(S.sleeve), gears = T(S.gears), nub = thrower(S.nub, k, u, H), code = levers.map(() => [T(S.code), T(S.code), T(S.side), T(S.side)]), lookFree = lookRoom(q)
-  const along = thrower(d.stacks.along, k, u, H), asideE = thrower([...d.stacks.aside, ['hub along its axle, more play', .8]], k, u, H), lookAside = thrower(d.stacks.aside, k, u, H), lineE = thrower(S.line, k, u, H), rows = wordRows2(q, m), all = total(d.stacks.along), wide = (d.tip + d.pegY) / 2 - d.slack / 2
+  const along = thrower(d.stacks.along, k, u, H), asideE = thrower([...d.stacks.aside, ['hub along its axle, more play', .8], ['carriage printed lying shrinks, rings printed standing do not', .18]], k, u, H), lookAside = thrower(d.stacks.aside, k, u, H), lineE = thrower(S.line, k, u, H), bits = margins2(q).filter(r => BITS.test(r.name)).map(r => ({ room: r.room, err: thrower(r.stack, k, u, H) })), rows = wordRows2(q, m), all = total(d.stacks.along), wide = (d.tip + d.pegY) / 2 - d.slack / 2
   const test = (row, y) => { let level = -d.df; const e = along(), side = asideE(), up = lineE(), lump = harsh && y.map(() => u() * all * k) // the word drum has room for wide pegs: only the pegs of the look-up drum stand close beside each other
     for (let h = 0; h < H; h++) for (let r = row - 1; r <= row + 1; r++) { const at = (r + q.n) % q.n, w = rows[at][h]; for (const b of [0, 1]) { if (!w[b]) continue; const key = at * 1000 + h * 2 + b, gap = Math.abs((r - row) * d.row + (b - y[h]) * d.s - (harsh ? lump[h] : e(h, key))) - wide; if (r === row && b === y[h] ? gap < -d.land && Math.abs(side(h, key)) < (d.thick + q.wideX) / 2 - d.land : gap < 0) level = Math.max(level, d.levels[w[b] === 2 ? 0 : 1] + up(h, key)) } }
     return level === -d.df ? level + up(0) : level }
@@ -149,6 +165,7 @@ export function sloppy2(q, m, rng, { k = 1, words = 30, search = true, harsh = f
     const copy = (i, write) => Math.abs(levers[i]() / q.valley + (write ? lock() : clicks[i]() / q.sleeve)) > (write ? half : notch(q).room)
     if (copy(0, true) || copy(1, true) || p.store && copy(2 + p.store, true)) return bad('a disc clicks into the wrong groove'); if (copy(2 + p.ask, false) || copy(1, false) || copy(0, false)) return bad('the axle is read one row off')
     for (let i = 0; i <= q.discs; i++) for (const [a, b] of [[0, 2], [1, 3]]) { const h = code[2 + i][a](), s = Math.abs(code[2 + i][b]()), no = x => codeLift(q, x - s) + h > 2; if (codeLift(q, s) - 2 + h < 0 || no(q.apart) || no(q.clear) || no(TAU * q.codeR / q.n - q.apart - q.clear)) return bad('a latch takes the wrong disc') }
+    for (const b of bits) { const e = b.err(); for (let h = 0; h < H; h++) if (e(h, null) > b.room) return bad('a feeler is not pushed over or not pushed back') }
     for (let r = 0; r < 3; r++) { const shared = (lock() + sleeve()) * q.R1 + gears() * q.R1 / q.gearR, own = nub(), side = lookAside(); for (let h = 0; h < H; h++) { const key = (p.w + r) * 100 + h, e = Math.abs(shared + own(h, key)), a = Math.abs(side(h, key)); if (e > lookFree) return bad('the next row of the look-up drum touches a nub'); if (e > (d.pegZ + q.pegW) / 2 - d.land || a > (d.thick + d.pegX) / 2 - d.land) return bad('a peg of the look-up drum misses its nub'); if (a > d.sub - (d.thick + d.pegX) / 2) return bad('a peg of the look-up drum meets the set beside') } }
     if (search) { let got = null, stop = false; for (let i = 0; i < q.n; i++) { const r = (Math.ceil(p.from - 1e-9) + i) % q.n, l = test(r, p.y); if (count) count.rows++; if (l < d.at1) { got = r; stop = l > d.at2; break } }
       if (got != null && !M.free(got, p.y)) return bad('it stops at a forbidden word'); if (got !== (p.next ?? null)) return bad(got == null ? 'no word found though one is allowed' : 'it passes an allowed word'); if (got != null && stop !== (M.wordAt(got) === M.full)) return bad(stop ? 'a word is taken for a full stop' : 'a full stop is not seen') }
@@ -157,3 +174,10 @@ export function sloppy2(q, m, rng, { k = 1, words = 30, search = true, harsh = f
 /** what stands on the word drum: for each row and hidden unit [peg for 0, peg for 1], 2: high, 1: low. The row of a full stop has low pegs on both sides, so the feelers go down half as far */
 export const levelOf = (q, row, y) => { const h = Math.max(...row.map((w, i) => w[y[i]])); return h === 2 ? q.d.levels[0] : h === 1 ? q.d.levels[1] : -q.d.df }
 export const wordRows2 = (q, m) => { const full = m.vocab.indexOf('.'); return Array.from({ length: q.n }, (_, r) => Array.from({ length: q.H }, (_, h) => { const p = m.pegs[r]; if (!p) return [2, 2]; const low = m.drumRows[r] === full ? 1 : 0; return [p[h] === 2 ? 2 : low, p[h] === 1 ? 2 : low] })) }
+
+// ---------------------------------------------------------------- which machine is drawn. In here and not with the tools, so that a page can use it too
+export const machineOf = m => machineFor({ R: m.drumRows.length, H: m.H, discs: m.look.discs, kind: m.look.kind, places: m.places })
+/** the machine that is drawn, and the frame that other models share */
+export const DRAWN = 'drum-tales-refrain-stop', FRAME = { H: 8, discs: 2, places: 28 }
+/** a smaller model on the same frame: a feeler that has no pegs on either drum and a disc whose code plate has no bumps. The feeler then lets every row pass, the disc is never caught by the bar */
+export function fit(m) { const { H, discs, places } = FRAME, fill = a => [...a, ...Array(H - m.H).fill(0)]; if (m.H > H || m.look.discs > discs || (m.places || places) !== places || m.drumRows.length >= places) return m; return { ...m, H, places, pegs: m.pegs.map(fill), tables: Object.fromEntries(Object.entries(m.tables).map(([k, t]) => [k, t.map(fill)])), look: { ...m.look, discs } } }
