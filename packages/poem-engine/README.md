@@ -20,6 +20,7 @@ An audit found that none of the machines below meets the whole goal: the ones th
 | [docs/pick.md](docs/pick.md) | picking one of several offered words |
 | [docs/precedent.md](docs/precedent.md) | who did this before |
 | `tools/train/rhymes/README.md` | real rhymes, scored against counting tables |
+| `tools/train/drum/README.md` | models in the drum's form, scored the same way |
 | [docs/crank-attention.md](docs/crank-attention.md) | a small crank that looks back, kept as a study |
 
 The app still shows the earlier machines.

@@ -50,7 +50,7 @@ The weights are fixed pegs on drums. One row of feelers reads them a row at a ti
 | attention | memory discs: every word is stored on one disc and asks for one, both learned |
 | hidden units | feelers |
 | output layer | rows of the word drum |
-| probabilities | a word may own several rows, and a row's chance is the gap before it |
+| probabilities | a word may own several rows, and a row's chance is the share of starting places from which it is the first allowed row |
 | sampling | the chance wheel and the search |
 
 What it is not: sums and weights with many levels. A hidden unit is an AND, and a word's chance comes from how many of its rows are allowed and where they stand.
@@ -95,9 +95,28 @@ What it is not: sums and weights with many levels. A hidden unit is an AND, and 
 - **The memory rests on a click** whose force is an estimate. No memory that holds by shape and can be written from a turning axle was found. One disc, its sleeve, one lever and its roller are the print that would settle it.
 - **Hard to turn** without grease: up to 34 N at the handle at a friction of 0.6.
 - **Bed:** many parts are 253 to 256 mm long and leave no room for a brim.
-- **The model in this form is not trained yet.** Whether rows with graded chance beat bigram counts on real rhymes is not known, nor how few hidden units will do.
-- **The learned look-up of [attention.md](attention.md) does not fit.** It asks 18 different questions over up to three lines. Memory discs are a simpler look-up; what they cost in poems is not measured.
+- **The memory discs are a simpler look-up than the learned one of [attention.md](attention.md):** a disc knows only the newest word stored on it. See the next section for what that costs.
 - **Shaking** while the feelers are loose, wear, warp and dust are not modelled.
+
+## The model in this form
+
+Trained and scored in `tools/train/drum/README.md`. Bits per word on real rhymes that were held out (lower is better), means of several runs:
+
+| | 14 words | 28 words |
+| --- | --- | --- |
+| bigram counts | 2.65 | 3.34 |
+| the earlier comb models, best | 2.86 | 3.61 |
+| drum, 42 rows, chance start even over all places, 6 discs | **2.59** | **3.28** |
+| drum within the first drawing's limits (27 rows, 10 hidden, 4 discs; 35, 20, 6), chance wheel of 11 steps | 2.81 | 3.56 |
+| the same with a start that reaches every row | 2.67 | 3.33 |
+
+- **The drum form draws level with bigram counts,** where the combs lost. The lead of 0.06 is as large as the spread between runs, so it is "level", not "better". What made the difference is that a word can own several rows.
+- **The chance start matters:** a wheel of 11 steps costs 0.13 to 0.23 bits at 28 words.
+- **Few hidden units are enough:** 6 do as well as 10 at 14 words, 10 as well as 20 at 28. So the machine needs at most 10 feelers.
+- **On real rhymes the memory discs bring almost nothing,** and the poems are still loose words: "o my love / come to me ." at best.
+- **On the made-up tales they are everything.** With 28 words, 28 rows, 10 hidden units and 2 discs, every one of 20,000 poems is well formed and recalls the right animal ("small fox sings but lost fox burns who burns fox ."); without discs 13 %. But this is a cut of the tales to those a disc can handle: 590 of 1,500, with half the variety of the comb model. Trained on all the tales, the best run writes 29 % good poems, where the learned look-up of the combs wrote 95.8 %.
+
+**The machine now being finished is sized for the tales model:** 28 words, about 30 places, 10 feelers, 2 memory discs. A rhymes model for the same frame is another set of drums.
 
 ## What to print first
 
