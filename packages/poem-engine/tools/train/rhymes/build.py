@@ -1,4 +1,4 @@
-"""Real rhymes with something to look back at, from old books.   python3 -I build.py <folder with NNN.txt from Project Gutenberg, one per id in books.txt> <pg_catalog.csv>  ->  real.json.gz
+"""Real rhymes with something to look back at, from old books.   PYTHONPATH=. python3 build.py <folder with NNN.txt from Project Gutenberg; the ids are listed in real.json.gz under books> <pg_catalog.csv>  ->  real.json.gz
 1. Verse: blocks of short lines that begin with capitals. A block is a stanza; stanzas under one heading are one rhyme. Case, punctuation, hyphens and stanza numbers go; a few old spellings are made one (SPELL).
 2. Twins: stanzas that share any seven words in a row (three of them different), and all stanzas of a rhyme of up to 20, belong together. The whole group goes to train, dev or test; the largest group (the best known rhymes, chained through each other) goes to train.
    In longer or headless pieces a stanza less than four away from one on another side is left out.

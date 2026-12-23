@@ -4,7 +4,7 @@ learned: 1. a one-block transformer (softmax attention, free numbers) learns the
 Then, the same for all: a free network of (newest, before, found), and combs.c searches the combs whose offers match its odds. Everything is chosen on the dev texts; the test texts are only scored by score.mjs."""
 import argparse, collections, json, math, os, random, subprocess, tempfile, time, torch, torch.nn as nn, torch.nn.functional as F
 from texts import load, numbers, places, here
-A = argparse.ArgumentParser(); A.add_argument('size'); A.add_argument('out'); A.add_argument('--look', default='learned'); A.add_argument('--tooth', type=float, default=.00001); A.add_argument('--written', type=float, default=1, help='weight of all written texts together, real ones being 1'); A.add_argument('--more', type=float, default=.3); A.add_argument('--eps', type=float, default=.02); A.add_argument('--own', type=float, default=1, help='weight of the situations the network reaches when it writes'); A.add_argument('--drop', type=float, default=.1); A.add_argument('--cover', type=float, default=.97, help='rare situations are left out of the search'); A.add_argument('--heat', type=float, default=1, help='how hot the search for the combs starts'); A.add_argument('--copier', type=int, default=0, help='1: that search starts with bars that offer the word found again'); A.add_argument('--start', default='chance', help='copy: the search for keys starts from the memory picked by hand'); A.add_argument('--rename', type=int, default=0, help='while learning where to look, so many extra copies of every text with its words swapped about, the same way throughout a text: what repeats still repeats'); A.add_argument('--keys-only', action='store_true')
+A = argparse.ArgumentParser(); A.add_argument('size'); A.add_argument('out'); A.add_argument('--look', default='learned', help='learned, none, copy, soft or a file with keys'); A.add_argument('--tooth', type=float, default=.00001); A.add_argument('--written', type=float, default=1, help='weight of all written texts together, real ones being 1'); A.add_argument('--more', type=float, default=.3); A.add_argument('--eps', type=float, default=.02); A.add_argument('--own', type=float, default=1, help='weight of the situations the network reaches when it writes'); A.add_argument('--drop', type=float, default=.1); A.add_argument('--decay', type=float, default=1e-5); A.add_argument('--cover', type=float, default=.97, help='rare situations are left out of the search'); A.add_argument('--heat', type=float, default=1, help='how hot the search for the combs starts'); A.add_argument('--copier', type=int, default=0, help='1: that search starts with bars that offer the word found again'); A.add_argument('--start', default='chance', help='copy: the search for keys starts from the memory picked by hand'); A.add_argument('--rename', type=int, default=0, help='while learning where to look, so many extra copies of every text with its words swapped about, the same way throughout a text: what repeats still repeats'); A.add_argument('--keys-only', action='store_true')
 for n, d in (('bits', 5), ('hidden', 20), ('code', 7), ('seconds', 60), ('seed', 1), ('steps', 1500), ('turns', 4), ('key-seconds', 20)): A.add_argument('--' + n, type=int, default=d)
 A = A.parse_args(); torch.manual_seed(A.seed); torch.set_num_threads(1); vocab, real, mine = load(A.size); V = len(vocab); L = 32
 def pack(ts, w=1.):
@@ -26,7 +26,7 @@ class Block(nn.Module):
 def loss(M, S, f, drop=0, split=False): # f: how likely each word is to be found, at each place
     X, W = S; ok = W > 0; y = X[:, 1:][ok]; w = W[ok]; P = M.odds(X[:, :-1][ok], before(X)[:, :-1][ok], drop)[torch.arange(len(y)), :, y]; l = -torch.logsumexp(f[:, :-1][ok].clamp_min(1e-9).log() + P, 1); return (l * w).sum() / w.sum()
 def fit(M, S, f, steps, lr=.008): # f None: its own attention
-    opt = torch.optim.Adam(M.parameters(), lr=lr, weight_decay=1e-5); m = S[1].sum(1); 
+    opt = torch.optim.Adam(M.parameters(), lr=lr, weight_decay=A.decay); m = S[1].sum(1); 
     for i in range(steps):
         for g in opt.param_groups: g['lr'] = lr * (1 if i < .6 * steps else .3 if i < .85 * steps else .1)
         j = torch.multinomial(m, 64, replacement=True); x = S[0][j], (S[1][j] > 0) * (S[1][j] / m[j, None]); l = loss(M, x, M.look(x[0]) if f is None else f[j], A.drop); opt.zero_grad(); l.backward(); opt.step()
@@ -65,7 +65,15 @@ if A.look == 'learned':
         if best is None or mean(d) < best[0]: best = mean(d), K, Q
     _, K, Q = best; train = full_train
 elif A.look == 'copy': A.bits = max(1, math.ceil(math.log2(V))); K = list(range(V)); Q = [[((1 << A.bits) - 1, w), (0, 0), (0, 0)] for w in range(V)]
-elif A.look != 'none': m = json.load(open(A.look))['look']; A.bits = m['d']; num = lambda b: sum(x << i for i, x in enumerate(b)); K = [num(k) for k in m['K']]; Q = [[(num([x > 0 for x in q]), num([x == 2 for x in q])) for q in w] for w in m['Q']]
+elif A.look not in ('none', 'soft'): m = json.load(open(A.look))['look']; A.bits = m['d']; num = lambda b: sum(x << i for i, x in enumerate(b)); K = [num(k) for k in m['K']]; Q = [[(num([x > 0 for x in q]), num([x == 2 for x in q])) for q in w] for w in m['Q']]
+if A.look == 'soft': # no machine: the same network with ordinary attention, and without looking back, on dev and test
+    test = {k: pack(v['test']) for k, v in (('real', real), ('written', mine))}; both = lambda M, look: {f'{n} {k}': float(loss(M, S, look(S[0]))) for n, d in (('dev', dev), ('test', test)) for k, S in d.items()}
+    X = R[0]; many = [train]
+    for _ in range(max(1, A.rename)):
+        for x0, w0 in (R, M_): x1 = torch.stack([torch.cat([torch.randperm(V - 2), torch.tensor([V - 2, V - 1, V])])[x] for x in x0]); many.append((x1, w0))
+    fit(M, join(*many), None, A.steps); fit(M, train, None, 1200, .004); N = Block(); fit(N, train, nothing(train[0]), 1200)
+    with torch.no_grad(): show('soft attention', both(M, M.look)); show('without looking back', both(N, nothing))
+    raise SystemExit
 if K: Q[vocab.index('.')] = [(0, 0)] * 3
 look = (lambda X: found(X, K, Q)) if K else nothing; M = Block(); fit(M, train, look(train[0]), 1200); free = judge(M, look); show('free network, dev', free)
 if K: # a look-up is work: a word whose question gains less than .01 per use on the dev texts loses its pins
@@ -103,7 +111,7 @@ for x, q in C.most_common(12000):
     ks.append(x); have += q
 P = torch.stack([lp[x] for x in ks]); P[P < .01] = 0; P = P / P.sum(1, keepdim=True)
 with tempfile.TemporaryDirectory() as t:
-    t = os.environ.get('KEEP', t)
+
     subprocess.check_call(['cc', '-O3', '-march=native', '-ffast-math', '-o', t + '/combs', here + '/combs.c', '-lm']); open(t + '/in', 'w').write(f'{len(ks)} {V} {A.hidden} {A.code} {A.eps}\n' + '\n'.join(' '.join(map(str, x)) + ' ' + ' '.join(f'{C[x] * float(q):.5g}' for q in p) for x, p in zip(ks, P)))
     first = []
     if A.copier and K: # a card has the number of its word and one more bit, 0 only when nothing is found; two bars per bit block every word that differs from the word found
