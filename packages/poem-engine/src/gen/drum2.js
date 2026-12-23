@@ -8,7 +8,7 @@ import { GROUP, DrumMachine, startAt, polar, rho, angleAt, pressed, codeLift, ea
 export { DrumMachine, startAt, polar, rho, angleAt, pressed, codeLift, ease, hills }
 const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Math.PI
 
-export const PICK2 = { perG: 72, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.9, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 44 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 4.04, armLong: 95, play0: .15, sheet: 5,
+export const PICK2 = { perG: 72, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.9, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 44 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 3.88, armLong: 95, play0: .15, sheet: 5,
   lockR: 80, gearR: 72, side: 41, pegW: 7, snug: .05, wheel: { teeth: 60, m: 2.5, wide: 16 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 5.7, line: .55, slack: 0, wary: .8, wideX: 8, plateLow: 14, tail: 39, bore: .1, journal: 3.5, sleeveDog: 47, axle: 18,
   hingeZ: -6, beat: [87, 63.1], pin: 12, ratR: 70, lugY: 87, idler: 40 } // beat: the shaft of the search, from the axle of the drum; pin: throw of its crank, which pulls the pawl; ratR: ratchet; lugY: where cams and lever lift the carriage
 
