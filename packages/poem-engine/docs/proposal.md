@@ -14,7 +14,7 @@ An audit of the earlier machines found that none met the whole goal.
 | crank with two million poems ([crank.md](crank.md)) | no, grammar written by hand | two fixed memories | yes | no: fails at the play its own drawing allows |
 | small crank that looks back ([crank-attention.md](crank-attention.md)) | yes, 14 pieces of text | yes | yes, no picker | thin |
 
-Their print times were also wrong. They came from a volume formula. A slicer gives about 680 g and 46 hours for the hand-worked attention machine, where the old text said 860 g and 21 hours.
+Their print times were also wrong. They came from a volume formula. A slicer gives about 680 g and 46 hours at fast speeds (82 hours at the ordinary speeds used for the drum machine) for the hand-worked attention machine, where the old text said 860 g and 21 hours.
 
 Four pieces of work led to the machine below.
 
@@ -38,7 +38,7 @@ The weights are fixed pegs on drums. One row of feelers reads them a row at a ti
 3. **The word before** is read from its disc and presents its row, then the **newest word**. The look-up drum carries three sets of pegs side by side, one per role, and slides 7.4 mm along its axle to change set. A hidden unit lives unless one of the three rows blocks it.
 4. **Store.** The newest word becomes the word before, and is stored on the memory disc it belongs to.
 5. **Chance.** Near the end of the fifth turn the axle is free and nothing touches the discs. The word drum is spun by hand, and the lock drops into the nearest of its 28 notches. There is no chance wheel.
-6. **Search, at rest.** Each turn of the left handle steps the axle one row, drops the lock and lets the feelers down on that row of the word drum. At the first row where no peg meets a living feeler the carriage falls below a line and the left handle stops. That row's word shows in a window. At a full stop both handles are blocked: the poem has ended.
+6. **Search, at rest.** Each turn of the left handle steps the axle one row, drops the lock and lets the feelers down on that row of the word drum. At the first row where no peg meets a living feeler the carriage falls below a line and the left handle stops. That row's word shows in a window. At a row of the full stop both handles are blocked: the poem has ended. (The tales models have no such row yet, so with them the left handle turns on; models with one are being trained.)
 
 (In the first drawing the three first drums sat on a turret and the word drum turned steadily under a falling foot. Both were given up: see below.)
 
@@ -47,7 +47,7 @@ The weights are fixed pegs on drums. One row of feelers reads them a row at a ti
 | part of a model | in the machine |
 | --- | --- |
 | embedding of a word, one table per position | a row of pegs on each of the three first drums |
-| attention | memory discs: every word is stored on one disc and asks for one, both learned |
+| attention | memory discs: every word is stored on one disc and asks for one. For the rhymes both were learned; for the tales they were set by hand (creatures are stored, verbs ask) and only the pegs were learned |
 | hidden units | feelers |
 | output layer | rows of the word drum |
 | probabilities | a word may own several rows, and a row's chance is the share of starting places from which it is the first allowed row |

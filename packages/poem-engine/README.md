@@ -24,7 +24,7 @@ An audit found that none of the machines below meets the whole goal: the ones th
 | `tools/train/drum/README.md` | models in the drum's form, scored the same way |
 | [docs/crank-attention.md](docs/crank-attention.md) | a small crank that looks back, kept as a study |
 
-The app still shows the earlier machines.
+The app opens on the drum machine and its model, with the review's verdict at the top; the earlier machines are under "Earlier studies".
 
 ## The model
 

@@ -19,7 +19,7 @@
   },
   "gallery": {
     "title": "Poem Engine",
-    "description": "Pick a mechanism for every calculation, from star wheels to siphons, and assemble a 3D-printable machine that writes small poems. Exports the parts straight from trained weights.",
+    "description": "A small language model as a hand-cranked machine: its weights are pegs on drums, like a musical box. Turn the handle and watch it look back, set its hidden units and pick the next word of a poem.",
     "tags": [
       "tool",
       "simulation"
