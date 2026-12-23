@@ -1,0 +1,585 @@
+First five texts, not selected, of the run of every group that is best on dev (score.mjs --texts 5 --n 2000 --side dev). [32 words]: no end after 32 words.
+14-code42-after-1: 10 feelers, 42 rows, 195 pegs on the word drum, 155 on the first drums (350); reads 6.4 word rows a word on average (most 42) + 3; 22.1 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.3 words a text, 1705 different, 0.0 % are training texts
+   o i .
+   o come my love / i come to me / my love away to the day / and o / and the sea the / and the day / and the the [32 words]
+   and the day / i i / o come to my love / to my love to come to the sea / and o o / o the sea .
+   the day / and i my love / and away to me / my sea / the sea / and i / and to the day / and to the / and [32 words]
+   o i .
+14-comb-after-2: 10 feelers, 14 rows, 76 pegs on the word drum, 194 on the first drums (270); reads 14.0 word rows a word on average (most 14) + 3; 17.8 % of 2000 texts have no end after 32 words, 0.1 % of the words had no allowed row, 14.3 words a text, 1216 different, 0.0 % are training texts
+   i love and i love to me / o i love my love the sea the day / come o the sea .
+   the sea / and i love the day / and i love and i love my love to me .
+   the day .
+   and i / the day the sea / and i .
+   and i love and i love my love the day .
+14-comb-none-1: 10 feelers, 14 rows, 71 pegs on the word drum, 163 on the first drums (234); reads 14.0 word rows a word on average (most 14) + 3; 5.9 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 11.8 words a text, 1186 different, 0.0 % are training texts
+   i love the day / my love to me / o my love and i love / and i / and the day / and the sea .
+   the sea .
+   and the day / i come my love / my love to the sea .
+   and i / the day / i love the sea .
+   and i come to me / my love and my love and my love / come to my love / my love / my love and i come to me / the [32 words]
+14-drum14-after-2: 10 feelers, 14 rows, 59 pegs on the word drum, 174 on the first drums (233); reads 3.1 word rows a word on average (most 14) + 3; 14.3 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 15.0 words a text, 1565 different, 0.0 % are training texts
+   the day / and i love the sea / i the day the day .
+   i come away the sea / o my love / o my day / o my love i come / i come to the sea .
+   my love / and the sea the day / to the sea / i love my love to me .
+   the sea the sea / the day / to me the day / and my love and to the sea / i love / i the sea / i come my love [32 words]
+   o i to the sea the sea the day and i .
+14-drum14-none-2: 10 feelers, 14 rows, 45 pegs on the word drum, 125 on the first drums (170); reads 2.9 word rows a word on average (most 14) + 3; 15.5 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 15.2 words a text, 1621 different, 0.0 % are training texts
+   come / i come away and away and away to the sea / o love i my love / the day .
+   the day / o love o i love the day / o i love me my love my day the sea o / and i / and i .
+   i love my love away my love .
+   o i / i come away away / and i .
+   o / o i come my love and i / and i love and i love / o i love the sea / o i .
+14-drum21-after-1: 10 feelers, 21 rows, 78 pegs on the word drum, 148 on the first drums (226); reads 4.1 word rows a word on average (most 21) + 3; 17.9 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 16.4 words a text, 1693 different, 0.0 % are training texts
+   i come to me / and i love to the sea .
+   i the and the sea / i the the sea o / the day / come to me my love love me / and the sea .
+   my love i .
+   o i .
+   the sea and me to the sea my love / my love come and the sea / away and the sea / to the sea .
+14-drum21-none-1: 10 feelers, 21 rows, 79 pegs on the word drum, 116 on the first drums (195); reads 3.8 word rows a word on average (most 21) + 3; 34.0 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 20.2 words a text, 1771 different, 0.0 % are training texts
+   the day .
+   and i love / and i .
+   o i love the sea o away my love / my day / to my love and i .
+   i love my love love .
+   come to the sea / and i love the day / my love and i love my love away .
+14-drum28-after-2: 10 feelers, 28 rows, 115 pegs on the word drum, 154 on the first drums (269); reads 5.2 word rows a word on average (most 28) + 3; 14.5 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 16.6 words a text, 1731 different, 0.0 % are training texts
+   and i / my love and i / o i .
+   and i the day / o i away .
+   i o away / i come my love / to the sea / come away / to the sea .
+   i come / my love and i .
+   my love .
+14-drum28-none-1: 10 feelers, 28 rows, 91 pegs on the word drum, 116 on the first drums (207); reads 4.6 word rows a word on average (most 27) + 3; 24.6 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.2 words a text, 1745 different, 0.0 % are training texts
+   and the sea / to my love / my love and my love o love / my love and my love o .
+   i love to me the sea to the sea / the sea / i love the sea / and come to my love / and my love my love i .
+   i come to me the day / and i / to to the sea / my love and my love / and the day my day / come away / come away [32 words]
+   and i to my love / o to my love i / and to the sea / come away / the sea .
+   i love the day / o the sea / to the sea / and i love the day / and the day / the sea / i come to my love and [32 words]
+14-drum42-after-2: 10 feelers, 42 rows, 177 pegs on the word drum, 154 on the first drums (331); reads 7.1 word rows a word on average (most 42) + 3; 21.6 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.4 words a text, 1737 different, 0.0 % are training texts
+   i love / and love me / i love / i love my love away / away / i love / come away / to my love the day / i love [32 words]
+   o the day my love and away and away and away my love and away and away come .
+   o / i love / i love the sea / i love the love my love / o the love / the day / the sea / the sea / my / [32 words]
+   and my love and my love away and i o the sea the sea / and the sea .
+   and the day my love to the sea .
+14-drum42-copy-3: 10 feelers, 42 rows, 190 pegs on the word drum, 165 on the first drums (355); reads 7.1 word rows a word on average (most 42) + 3; 25.6 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.6 words a text, 1762 different, 0.0 % are training texts
+   o i love my love o i love and the day / and the sea / my love / and the day / my day / i love the day o i [32 words]
+   i come to day / my love my love / and the sea i come my love / to my love my day / o the sea / come my sea / [32 words]
+   and the day .
+   the day / and come to me o o i love my love and come i love the day / and come my love / and come come to me / and [32 words]
+   o to me / come to me .
+14-drum42-none-1: 10 feelers, 42 rows, 151 pegs on the word drum, 126 on the first drums (277); reads 5.3 word rows a word on average (most 22) + 3; 24.9 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.3 words a text, 1726 different, 0.0 % are training texts
+   i the sea .
+   o / and the day / the sea .
+   o to / away to the sea / o the sea / i love my love / o my love / i love my love and come to the sea / and [32 words]
+   i love the sea / come my love come away / o i love my love .
+   and the / o the sea / come away .
+14-drum42-own-1: 10 feelers, 42 rows, 187 pegs on the word drum, 144 on the first drums (331); reads 7.5 word rows a word on average (most 42) + 3; 16.5 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.1 words a text, 1732 different, 0.0 % are training texts
+   i come my love and me / o the sea / and i / o love and love me .
+   my love / my love away to the sea / and to the sea .
+   o my love / and i .
+   i love the sea .
+   and i / and the day the day / and come away / o away to me the day / come come away / i away come to the sea / and [32 words]
+14-even14-after-2: 10 feelers, 14 rows, 58 pegs on the word drum, 158 on the first drums (216); reads 14.0 word rows a word on average (most 14) + 3; 5.1 % of 2000 texts have no end after 32 words, 0.1 % of the words had no allowed row, 11.0 words a text, 1256 different, 0.0 % are training texts
+   i love my love / i love the sea my love the sea / come and the day .
+   i come o the day / o the sea / o the day the sea my love / to i .
+   i love .
+   o i sea my love away / to me the sea / / the sea .
+   o come the day the day / the sea / to my love to my love .
+14-even42-after-4: 10 feelers, 42 rows, 187 pegs on the word drum, 155 on the first drums (342); reads 42.0 word rows a word on average (most 42) + 3; 24.5 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.6 words a text, 1751 different, 0.0 % are training texts
+   and i / the day / and i / my love and i .
+   o i / o my love my love .
+   my love and the sea .
+   come and o my love my love / i love the sea / and me / i love / i love the sea to the sea my love my love / my [32 words]
+   and o the day / and the day .
+14-h20x42-after-1: 20 feelers, 42 rows, 321 pegs on the word drum, 368 on the first drums (689); reads 6.8 word rows a word on average (most 42) + 3; 16.1 % of 2000 texts have no end after 32 words, 0.2 % of the words had no allowed row, 16.5 words a text, 1731 different, 0.0 % are training texts
+   the day / and away .
+   the sea / i the sea the day .
+   o i / the day / i love my love / and i love my love to me / i love my love / i love to the day the day the [32 words]
+   the sea / and to me / i love to me / i love the sea / o love the sea / and i love / i love to me .
+   i the sea / o the day / the day / o love the sea / o love me / the sea the sea and i love my love o love my [32 words]
+14-longm27k4-after-12: 10 feelers, 27 rows, 112 pegs on the word drum, 153 on the first drums (265); reads 4.8 word rows a word on average (most 28) + 3; 25.9 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.7 words a text, 1760 different, 0.0 % are training texts
+   and the sea / and the day .
+   my love to me .
+   i love to me / o i love my love / o the sea my love my love to me / my love and the day / and the day / to [32 words]
+   and i / and i love to the sea to the sea come to the sea .
+   o come to the sea / my love my love o / and away / to the sea / and i love / o i day / my love / i day [32 words]
+14-m14k4-after-2: 10 feelers, 14 rows, 54 pegs on the word drum, 147 on the first drums (201); reads 3.5 word rows a word on average (most 16) + 3; 8.0 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 12.9 words a text, 1513 different, 0.0 % are training texts
+   my love .
+   o my sea / and i / i love / my love .
+   the sea / i love the love .
+   and i the the day / o the sea / the sea my love / o come / i come to me / i come away away to the sea my love [32 words]
+   the sea / my love / the day / my love to my love away / o the sea / o come my love away .
+14-m18k4-after-2: 10 feelers, 18 rows, 73 pegs on the word drum, 162 on the first drums (235); reads 4.1 word rows a word on average (most 20) + 3; 13.3 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 15.0 words a text, 1572 different, 0.0 % are training texts
+   o my day my sea .
+   o the sea / to come .
+   i love my love / o come to the sea / i the / / i the the day / and the day .
+   and to my love love to the sea .
+   the sea .
+14-m27-none-3: 10 feelers, 27 rows, 103 pegs on the word drum, 135 on the first drums (238); reads 4.3 word rows a word on average (most 28) + 3; 21.1 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.7 words a text, 1749 different, 0.0 % are training texts
+   come i come / the sea / i love the sea / my day / my love / and i come to me / i come / and i love my love [32 words]
+   i love the day / come away / and i love my love / and the day and my love i .
+   the day .
+   i love my love to the sea / the sea / and i love / and love the sea o love .
+   come away my love come to the sea / the day .
+14-m27k2-after-2: 10 feelers, 27 rows, 114 pegs on the word drum, 146 on the first drums (260); reads 5.1 word rows a word on average (most 28) + 3; 22.4 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.6 words a text, 1690 different, 0.0 % are training texts
+   o away / i love my love / o my love away to the sea / o my sea and i love to love the sea / o my love love me [32 words]
+   i love the sea / o i love my love come to me / i the to the sea / i love the sea .
+   i love / and the sea and the day / i the / the day / i love i .
+   o the day / and the sea / and the day my love / to the sea / o me / my love away away .
+   my love and i love / and the sea and the sea my love my love and the sea and the sea .
+14-m27k4-after-4: 10 feelers, 27 rows, 115 pegs on the word drum, 146 on the first drums (261); reads 5.1 word rows a word on average (most 28) + 3; 13.3 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 15.2 words a text, 1600 different, 0.0 % are training texts
+   i love the day / o i love to me / the day .
+   and o .
+   come away to day / the sea .
+   o i love the sea / i love my love o the sea .
+   the sea / o come to the sea / o come / i come away / and i the the sea the love i sea / and me to day / and [32 words]
+14-m27k4-own-3: 10 feelers, 27 rows, 111 pegs on the word drum, 158 on the first drums (269); reads 5.2 word rows a word on average (most 28) + 3; 15.6 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 16.9 words a text, 1738 different, 0.0 % are training texts
+   i love my love i love the day the sea o / come my love my day o me .
+   o sea / the sea / and i / away away to my love and i / my love love / and i / i love my love .
+   o / come come and the day the sea / o i love my love i come and me .
+   my love come to the sea to the day my love / the / o o / the day / and i love / the / and my love love me / [32 words]
+   my love come / and i / away to the sea o my love to me .
+14-m27k4all-after-1: 10 feelers, 27 rows, 113 pegs on the word drum, 162 on the first drums (275); reads 5.6 word rows a word on average (most 28) + 3; 16.8 % of 2000 texts have no end after 32 words, 0.1 % of the words had no allowed row, 15.6 words a text, 1618 different, 0.0 % are training texts
+   i love i love / come the sea to the sea .
+   i the sea / and the day / come .
+   i come to away i come to away to the sea / come my love .
+   i love the sea my love and me .
+   i love the sea / the sea / i love the sea / the sea / my love to the sea / and i love the sea / i love love love [32 words]
+14-m27k4h14-after-2: 14 feelers, 27 rows, 142 pegs on the word drum, 224 on the first drums (366); reads 5.2 word rows a word on average (most 28) + 3; 17.3 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 16.5 words a text, 1664 different, 0.0 % are training texts
+   o i love me / i love the sea my love / my love my love come to the sea my love / o i love my love and my love and [32 words]
+   come away to me my love / away and the day .
+   i love and love me / and love me / o the day / and i love / the day the sea / and i love the day .
+   the day / i love the day / come to me / the day .
+   and i / my love love me / the day the sea / come away / the sea / and come away and i .
+14-m27k4h6-after-1: 6 feelers, 27 rows, 74 pegs on the word drum, 71 on the first drums (145); reads 4.4 word rows a word on average (most 24) + 3; 21.4 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.7 words a text, 1728 different, 0.0 % are training texts
+   i love my love / and the day / o / to the sea .
+   o the sea / come / my love i love the day / o the sea my love to / the sea / come away / to the sea the / and [32 words]
+   i the sea / and i love my love come / i / and my love away and i love love i / my love to my love come away my love [32 words]
+   i love the sea .
+   and i love the sea my love away / o away away / come away come away away my love my love / the day / to come come to the sea [32 words]
+14-m27k6-after-1: 10 feelers, 27 rows, 108 pegs on the word drum, 161 on the first drums (269); reads 5.4 word rows a word on average (most 28) + 3; 20.9 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.1 words a text, 1782 different, 0.0 % are training texts
+   i love / o i love to me / my love my love away / to my day to / my love my love / and the day / and the sea [32 words]
+   o i and away / i .
+   come away come and my love and i / o i come my day .
+   the day the sea and i love my day my love away come away / / and the sea the sea / i love the day / and the sea .
+   the day / and the day my love / come my day my love / i love .
+14-m35k4-after-2: 10 feelers, 35 rows, 153 pegs on the word drum, 167 on the first drums (320); reads 5.5 word rows a word on average (most 36) + 3; 17.6 % of 2000 texts have no end after 32 words, 0.1 % of the words had no allowed row, 16.8 words a text, 1701 different, 0.0 % are training texts
+   come to / i come away my day / o my love o come to me and i love the sea / the love the sea .
+   and i come to my love / o come i come away .
+   the sea / to me .
+   o .
+   the sea / and the sea my love .
+14-wheel42-after-2: 10 feelers, 42 rows, 172 pegs on the word drum, 146 on the first drums (318); reads 6.0 word rows a word on average (most 42) + 3; 17.1 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.2 words a text, 1774 different, 0.0 % are training texts
+   o love my love away .
+   o i / i love the day / and my love .
+   the day .
+   i love my day away to come i love the sea my love .
+   and i / o / and the day .
+28-code42-after-1: 20 feelers, 42 rows, 366 pegs on the word drum, 942 on the first drums (1308); reads 4.8 word rows a word on average (most 42) + 3; 26.6 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 19.3 words a text, 1892 different, 0.0 % are training texts
+   o my love / will come come and away the day my day / and / and he is come the night / the night .
+   and i will he / / for i will come the old tree / a day / the old tree is my little / and he is away the king / i [32 words]
+   i will come my love / will he come / the lady i will away / a tree / o i will come to / a king the day the night is [32 words]
+   little little sea .
+   i will / to my love my love was the sea away i will sing / my love / all .
+28-comb-after-1: 20 feelers, 28 rows, 324 pegs on the word drum, 855 on the first drums (1179); reads 28.0 word rows a word on average (most 28) + 3; 7.3 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 13.3 words a text, 1650 different, 0.0 % are training texts
+   o he is away and a tree / for i will sing for the king / for the old lady was the little day my sea / for i will / i [32 words]
+   i will my love i will sing / come away away and a lady was a tree / for the a little day / he is a little a little a little [32 words]
+   the sea .
+   i will .
+   the little old o come for he will .
+28-comb-none-2: 20 feelers, 28 rows, 272 pegs on the word drum, 658 on the first drums (930); reads 28.0 word rows a word on average (most 28) + 3; 6.2 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 12.4 words a text, 1617 different, 0.0 % are training texts
+   a little sea .
+   the night / my old love / a little and i will .
+   i will sing and the little sea / and a / i will / to my king is my love .
+   he will away .
+   a day .
+28-discs3x42-after-2: 20 feelers, 42 rows, 306 pegs on the word drum, 742 on the first drums (1048); reads 5.0 word rows a word on average (most 42) + 3; 34.6 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 21.1 words a text, 1924 different, 0.0 % are training texts
+   o sing a love the lady / he love me / and the little king / come to come / to the old / a little king o i will come to [32 words]
+   he is a king / o day / and a day / and my / and the tree / for i / to my sea / i will he and i was [32 words]
+   the tree / and a little tree / i will to the sea my little the lady / a little my love and the tree / o the king / a the [32 words]
+   i the day / and i love the king is away .
+   i will sing the old / and he is the sea .
+28-drum28-after-3: 20 feelers, 28 rows, 200 pegs on the word drum, 746 on the first drums (946); reads 3.8 word rows a word on average (most 28) + 3; 32.5 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 20.3 words a text, 1883 different, 0.0 % are training texts
+   he will sing a king away / away / away me / i will my lady / and will he .
+   for a day and to my king and come / and the king and the day / he was a little night and i love and a little / o sing the [32 words]
+   o and the little tree / for the little lady i will come / i will / for he was the old love me / o he is to the old tree [32 words]
+   and a king come .
+   a little lady come and all the night / come me / i will .
+28-drum28-none-1: 20 feelers, 28 rows, 159 pegs on the word drum, 562 on the first drums (721); reads 3.2 word rows a word on average (most 22) + 3; 28.1 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 19.2 words a text, 1876 different, 0.0 % are training texts
+   my love to the little was and i will to me .
+   come away o will a lady .
+   and to the day / to the sea / for i will sing / i will sing for a king and sea .
+   come to the king / and the old night will sing and for he is to the old / and all my little i love the lady is old king is to [32 words]
+   the day and the night my love is lady was he / and he is all .
+28-drum42-after-1: 20 feelers, 42 rows, 347 pegs on the word drum, 763 on the first drums (1110); reads 4.4 word rows a word on average (most 42) + 3; 18.0 % of 2000 texts have no end after 32 words, 0.1 % of the words had no allowed row, 16.9 words a text, 1872 different, 0.0 % are training texts
+   o o come away and .
+   o little a / o is away / i love my love my love / and a little love / little tree / and will / to the king the sea / [32 words]
+   o my old day is i will .
+   the day he was my little / my little all my little tree / / is the lady will and all i love / / is my love i love my love [32 words]
+   and all i come to me / i will come to the day / to the king / the day is i will sing he was the little / to the little [32 words]
+28-drum42-copy-3: 20 feelers, 42 rows, 321 pegs on the word drum, 701 on the first drums (1022); reads 5.4 word rows a word on average (most 42) + 3; 36.9 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 21.1 words a text, 1924 different, 0.0 % are training texts
+   o / he is the little lady and i will come to me .
+   and a tree / o o he / o he o he / i will the day is the king o i will the lady / and a lady will come to [32 words]
+   is he is he is the sea / he is the sea .
+   the sea / is come / the lady for a king / o i will to day / for a lady for a lady for a lady / my love is come [32 words]
+   o i will away to the lady / the day was to the sea / the night was away to the day o all the sea / the sea / he will [32 words]
+28-drum42-none-1: 20 feelers, 42 rows, 264 pegs on the word drum, 570 on the first drums (834); reads 4.3 word rows a word on average (most 34) + 3; 33.2 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 20.4 words a text, 1896 different, 0.0 % are training texts
+   he the king is the old tree .
+   o for to the little lady .
+   i love / will he / o come o i will love / and the day / i will come / and all the love .
+   come away the little old night the little lady was come / a king my day / o the night will come away to the day .
+   little lady / he is a little day / and the little old / and a / and the king / i come away / the night / i will the king [32 words]
+28-drum42-own-2: 20 feelers, 42 rows, 278 pegs on the word drum, 759 on the first drums (1037); reads 4.9 word rows a word on average (most 42) + 3; 35.9 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 20.9 words a text, 1889 different, 0.0 % are training texts
+   he is a king .
+   o come to the sea / come my love and to the little come come to the lady love my love and i will .
+   o all / i will sing a lady he will / o will .
+   o me / o away i will sing for the sea the lady / and i will come all will .
+   the night and my day and he / my love / o me .
+28-drum56-after-2: 20 feelers, 56 rows, 413 pegs on the word drum, 736 on the first drums (1149); reads 5.7 word rows a word on average (most 56) + 3; 24.6 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.6 words a text, 1883 different, 0.0 % are training texts
+   for my love and i will come away / to my day / come away to my love my come the king / the sea / and i will sing sing the [32 words]
+   he is the sea / o come / and all come to the little love was / come to love is little sea / all the king / to my love away [32 words]
+   the lady away .
+   i will sing away come to the tree / and i will sing a little old night / he is a / all the sea / the king i come my love [32 words]
+   o come and a little he is away / the day the day the day / the day the day / the day the day the day .
+28-drum56-none-3: 20 feelers, 56 rows, 409 pegs on the word drum, 601 on the first drums (1010); reads 5.7 word rows a word on average (most 45) + 3; 33.4 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 20.5 words a text, 1922 different, 0.0 % are training texts
+   and the king / o i will away all my little a little come to the lady / and the king i will my old day me / the day will come [32 words]
+   come / the lady my little sea / for the sea .
+   i will come and my love love me the little king o and all / i will sing to the day .
+   and for all / o sing / the day will the sea / and i will come / o the little .
+   o the little / come away to me the sea .
+28-even28-after-1: 20 feelers, 28 rows, 243 pegs on the word drum, 763 on the first drums (1006); reads 28.0 word rows a word on average (most 28) + 3; 8.4 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 13.6 words a text, 1743 different, 0.0 % are training texts
+   the king he was for the king .
+   and all the king .
+   for a tree / he is a tree / to come away / my love will come and my my little sea my old love .
+   i love me the day is my old is a day and sea / i will he and sea .
+   for my little sea .
+28-even42-after-3: 20 feelers, 42 rows, 331 pegs on the word drum, 684 on the first drums (1015); reads 42.0 word rows a word on average (most 42) + 3; 30.2 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 20.3 words a text, 1944 different, 0.0 % are training texts
+   he will i will the tree / the night / he will sing my love the sea .
+   to me / the sea was and my little night / my love the little night / and my love will sing a .
+   a lady / all i will love my love and the night / for to the sea / the sea / a lady for he will the love my love / the [32 words]
+   the sea / and i will away my old love was away / and the little is he tree / i will i will to the king i will my little king [32 words]
+   the little / the king / to the old .
+28-h10x42-after-1: 10 feelers, 42 rows, 166 pegs on the word drum, 304 on the first drums (470); reads 4.5 word rows a word on average (most 42) + 3; 25.1 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.5 words a text, 1865 different, 0.0 % are training texts
+   he will sing away to all is / and for he will away to the old love / and he is the sea / i will / the little day .
+   o i / i will sing me .
+   and i will away to me / o will away to the tree / and i will love / the day the sea / away to a lady come .
+   the day is the old king .
+   and all .
+28-h14x42-after-2: 14 feelers, 42 rows, 247 pegs on the word drum, 514 on the first drums (761); reads 4.6 word rows a word on average (most 42) + 3; 25.6 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.9 words a text, 1909 different, 0.0 % are training texts
+   and a little the day / and the old / and a lady was away come .
+   come and a little / and i will / a little / i will little sea / for my little he / he / and a little the king will a king [32 words]
+   the little sea / he / i will for i will little night to lady will sing / will / come to me .
+   for the old is away .
+   and the day come away / for a day / all and a sea / come .
+28-long42-after-1: 20 feelers, 42 rows, 345 pegs on the word drum, 766 on the first drums (1111); reads 4.8 word rows a word on average (most 42) + 3; 20.6 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.8 words a text, 1874 different, 0.0 % are training texts
+   i will / i will away my love / the old my a lady is the little / o my love / o love / a little lady / and he is [32 words]
+   he is the day is come my little / o away to me my little old love is a day is come to the little / and away to me the night [32 words]
+   and a little / the tree i .
+   and the sea o the sea / o the king / i will / o the king the old away to the old lady the night .
+   and he is away and he is a / and he is and he is all .
+28-longm35k6-after-12: 20 feelers, 35 rows, 264 pegs on the word drum, 709 on the first drums (973); reads 4.1 word rows a word on average (most 36) + 3; 47.5 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 23.6 words a text, 1964 different, 0.0 % are training texts
+   and my love to my love away to the old tree / i love and o / the king will come to the old / come and i was / i will [32 words]
+   my lady and come night / i will the king will / my love my love / my love / to the old and he was away was for i love the [32 words]
+   come to the little king / for i was for me my day / i will the sea o my love / i will away to the king my love / come [32 words]
+   the king was all / i will / the sea / the night is the day / the little a / my love love / for i for to the king is [32 words]
+   i / my love .
+28-m28k6-after-2: 20 feelers, 28 rows, 210 pegs on the word drum, 708 on the first drums (918); reads 4.1 word rows a word on average (most 30) + 3; 18.8 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.0 words a text, 1801 different, 0.0 % are training texts
+   o the sea .
+   i will to the king .
+   o the king the old love / come my old / he is my day .
+   the king .
+   i will the lady is my lady is to day was to night my day / a little sea the sea a little king my day .
+28-m35-none-1: 20 feelers, 35 rows, 201 pegs on the word drum, 554 on the first drums (755); reads 3.6 word rows a word on average (most 24) + 3; 26.9 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 19.1 words a text, 1864 different, 0.0 % are training texts
+   o my lady was away / i love the little love / i will sing and me / come my love to the little tree / and a little day my love [32 words]
+   my little tree / o away / and he will and all the lady / come away my little lady / and all to the little little day and i will i [32 words]
+   he will / o is come and i will to me .
+   a little little sea .
+   the little king / o / he is all the night / he is a little sea / the king and he is all my day / and he will to the [32 words]
+28-m35k2-after-1: 20 feelers, 35 rows, 236 pegs on the word drum, 735 on the first drums (971); reads 4.1 word rows a word on average (most 36) + 3; 25.9 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 19.0 words a text, 1869 different, 0.0 % are training texts
+   the sea / come away / all for me the sea is a / for he is for i will come away / i will sing / for the tree / i [32 words]
+   i is the day is come / he was come / come away / i sing to the king / he is the little love / will sing my love will / [32 words]
+   he is / for the lady / the lady and for my love and i will my love / the little day / come away to my love / come my love [32 words]
+   and the little the king and the day is all the old king the sea the sea / and a old tree / my old night and i love the king / [32 words]
+   for to me / and i / he was to me .
+28-m35k4-after-1: 20 feelers, 35 rows, 279 pegs on the word drum, 750 on the first drums (1029); reads 4.3 word rows a word on average (most 36) + 3; 24.1 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.7 words a text, 1892 different, 0.0 % are training texts
+   come my love my love my old little sea / the tree .
+   and i will / o all the day my old day .
+   the little little / for i will i love the sea / a little sea / the love for i will love .
+   o come to me .
+   i will come o i love to me the night / and all the day .
+28-m35k6-after-2: 20 feelers, 35 rows, 246 pegs on the word drum, 691 on the first drums (937); reads 4.4 word rows a word on average (most 36) + 3; 17.3 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.8 words a text, 1872 different, 0.0 % are training texts
+   he was a little a little / a little a little a little a / and i will come away / come away / my love and all come my lady / [32 words]
+   o i will to the lady love sing a little / love me .
+   o come to the lady / and i will i will sing / for all the night is my the lady was all the king .
+   a day and all the sea love o .
+   my love is the / the love is / the the love is / for and to love and he is away .
+28-m35k6-own-3: 20 feelers, 35 rows, 231 pegs on the word drum, 749 on the first drums (980); reads 3.9 word rows a word on average (most 35) + 3; 23.9 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.9 words a text, 1846 different, 0.0 % are training texts
+   and a king / i will to me / and a / the lady and to the sea / the sea / is a king for a / and i love my [32 words]
+   my will a little / he is the day / the night is come / is come to the sea and will come to the sea / i come .
+   he is away / is come to the lady to to my love was all the little king / all for a day / and i love my little love / all [32 words]
+   he is a lady for the love i / all for my love he is a / i will / for i will love o / the sea / and to the [32 words]
+   and the love for a lady is my love is / come my lady for he will / i will the day and a little / he is the sea .
+28-m35k6all-after-2: 20 feelers, 35 rows, 260 pegs on the word drum, 699 on the first drums (959); reads 4.2 word rows a word on average (most 36) + 3; 22.2 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.6 words a text, 1910 different, 0.0 % are training texts
+   o i will come to the day / i will the day .
+   the lady and the sea / my lady .
+   and to me / a tree .
+   the love a king / will he is come o come i will come to the king the day was .
+   come / and i will i love o sing / my love / will my love to the sea love / my little lady to the love me .
+28-m35k6h10-after-2: 10 feelers, 35 rows, 143 pegs on the word drum, 268 on the first drums (411); reads 4.3 word rows a word on average (most 36) + 3; 24.1 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 17.7 words a text, 1815 different, 0.0 % are training texts
+   o i come away / and the tree / the little love is he / to the lady my old night is the night / come away away / o will to [32 words]
+   for i come and i will away and the little tree / and the day the sea / a king and my love / i come o .
+   he is away my is he was for a little old / a king / i will he is come away / to me / the little .
+   my love and the lady / to the lady was come to the king / come my love i love .
+   he is he was my little / the sea .
+28-m35k6h14-after-1: 14 feelers, 35 rows, 187 pegs on the word drum, 463 on the first drums (650); reads 4.4 word rows a word on average (most 36) + 3; 23.7 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.5 words a text, 1869 different, 0.0 % are training texts
+   i will the sea / a lady / me .
+   for i will away my love away / o me .
+   o to the night / my old love i love / the day is away / o me / my old / come away and to me the day the little love [32 words]
+   i love / o come the day / i will sing to the day / he was the love .
+   the sea / me the lady / my little love love me .
+28-m35k6s18-after-1: 20 feelers, 35 rows, 248 pegs on the word drum, 720 on the first drums (968); reads 4.7 word rows a word on average (most 36) + 3; 31.1 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 20.0 words a text, 1894 different, 0.0 % are training texts
+   my love me .
+   for me .
+   the sea / he is the old tree .
+   a / he is a / he is a lady / and i was the king / o i will the sea .
+   come o / come away to the king to the old sea is all / the little lady he he / i love to the little day / to the sea / [32 words]
+28-wheel42-after-1: 20 feelers, 42 rows, 314 pegs on the word drum, 748 on the first drums (1062); reads 4.5 word rows a word on average (most 41) + 3; 24.6 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 19.2 words a text, 1897 different, 0.0 % are training texts
+   and a little tree / he / o sing for me / he / o i was i love / the love and i love i love my little love was the [32 words]
+   the night the day .
+   a / a day and he is away to the king / come my lady is a little old night is come / is sing the king / come and day the [32 words]
+   my love / my love to a sea / my love to the king / i will sing / come i / he is / the night is come and i love [32 words]
+   my love / the lady / all my old and i love i love me .
+60-drum60-after-2: 20 feelers, 60 rows, 398 pegs on the word drum, 1485 on the first drums (1883); reads 3.8 word rows a word on average (most 59) + 3; 26.8 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 18.9 words a text, 1919 different, 0.0 % are training texts
+   o what was day and my little lady / the tree / away / it is he to see a the / a sea to the lady / the night / to [32 words]
+   i / one not the tree / he will be a man of my king is away / come not .
+   he was the tree she / when i see .
+   o the night is you the old that is / she is he / my bird / good man she will have the tree and the to a little town and she [32 words]
+   we said / what have a old little man mother .
+60-drum60-none-2: 20 feelers, 60 rows, 318 pegs on the word drum, 977 on the first drums (1295); reads 3.7 word rows a word on average (most 31) + 3; 29.6 % of 2000 texts have no end after 32 words, 0.0 % of the words had no allowed row, 19.5 words a text, 1948 different, 0.0 % are training texts
+   i have my come down come away he have my little old tree / he will have you i is my day .
+   that my king he went for there was good and it is not for the old sea in the tree / with a good .
+   come to the good bird o for when the my day / and i will see / there i love my little to the the one a little john go the mother [32 words]
+   she / one a king of the king / and the tree and there he said good old old king .
+   the town / and he went and the good .
+bridge24-drum24-after-2: 16 feelers, 24 rows, 154 pegs on the word drum, 403 on the first drums (557); reads 12.2 word rows a word on average (most 24) + 3; 0.0 % of 2000 texts have no end after 32 words, 4.2 % of the words had no allowed row, 23.8 words a text, 28 different, 99.7 % are training texts (18.8 % real verses), 0.0 % verses held back from training
+   build it up with steel and wood dance over my lady lee build it up with steel and wood with a gay lady .
+   build it up with gold and wood dance over my lady lee build it up with gold and wood with a gay lady .
+   build it up with silver and gold dance over my lady lee build it up with silver and gold with a gay lady .
+   build it up with wood and clay dance over my lady lee build it up with wood and clay with a gay lady .
+   build it up with wood and iron dance over my lady lee build it up with wood and iron with a gay lady .
+bridge24-drum36-after-1: 16 feelers, 36 rows, 255 pegs on the word drum, 424 on the first drums (679); reads 17.9 word rows a word on average (most 36) + 3; 0.2 % of 2000 texts have no end after 32 words, 4.2 % of the words had no allowed row, 23.6 words a text, 51 different, 95.0 % are training texts (12.8 % real verses), 0.0 % verses held back from training
+   build it up with silver and clay dance over my lady lee build it up with silver and clay with a gay lady .
+   build it up with wood and gold dance over my lady lee build it up with wood and gold with a gay lady .
+   build it up with silver and wood dance over my lady lee build it up with silver and wood with a gay lady .
+   build it up with steel and gold dance over my lady lee build it up with steel and gold with a gay lady .
+   build it up with steel and clay dance over my lady lee build it up with steel and clay with a gay lady .
+bridge24-drum42-after-1: 16 feelers, 42 rows, 297 pegs on the word drum, 404 on the first drums (701); reads 20.8 word rows a word on average (most 42) + 3; 0.0 % of 2000 texts have no end after 32 words, 4.2 % of the words had no allowed row, 23.6 words a text, 54 different, 95.0 % are training texts (16.8 % real verses), 0.7 % verses held back from training
+   build it up with iron and silver dance over my lady lee build it up with iron and silver with a gay lady .
+   build it up with steel and gold dance over my lady lee build it up with steel and gold with a gay lady .
+   build it up with steel and gold dance over my lady lee build it up with steel and gold with steel and gold .
+   build it up with gold and clay dance over my lady lee build it up with gold and iron with a gay lady .
+   build it up with silver and wood dance over my lady lee build it up with silver and wood with a gay lady .
+bridge24-drum42-none-1: 16 feelers, 42 rows, 274 pegs on the word drum, 299 on the first drums (573); reads 18.3 word rows a word on average (most 42) + 3; 24.6 % of 2000 texts have no end after 32 words, 3.8 % of the words had no allowed row, 19.7 words a text, 877 different, 1.0 % are training texts (0.1 % real verses), 0.0 % verses held back from training
+   build it up with wood and clay with a gay lady .
+   build it up with silver and clay with a gay lady .
+   london bridge is broken down dance over my lady lee london bridge is broken down with a gay lady .
+   build it up with gold and silver dance over my lady lee build it up with iron and steel with a gay lady .
+   build it up with silver and gold with a gay lady .
+bridge24-drum42-own-1: 16 feelers, 42 rows, 282 pegs on the word drum, 407 on the first drums (689); reads 19.8 word rows a word on average (most 42) + 3; 3.2 % of 2000 texts have no end after 32 words, 4.0 % of the words had no allowed row, 24.0 words a text, 469 different, 15.3 % are training texts (4.8 % real verses), 0.0 % verses held back from training
+   build it up with wood and gold dance over my lady lee build it up with gold and steel dance .
+   build it up with clay and wood dance over my lady lee build it up with gold and silver with a gay lady .
+   london bridge is broken down dance over my lady lee london bridge is broken down with a gay lady .
+   build it up with wood and gold dance over my lady lee build it up with wood and gold with a gay lady .
+   build it up with wood and iron dance over my lady lee build it up with silver and clay with a gay lady .
+bridge24-m24-none-1: 16 feelers, 24 rows, 148 pegs on the word drum, 299 on the first drums (447); reads 11.3 word rows a word on average (most 26) + 3; 21.5 % of 2000 texts have no end after 32 words, 4.1 % of the words had no allowed row, 19.1 words a text, 777 different, 1.6 % are training texts (0.4 % real verses), 0.0 % verses held back from training
+   build it up with gold and steel with a gay lady .
+   build it up with wood and gold with a gay lady .
+   build it up with steel and iron with a gay lady .
+   build it up with silver and gold dance over my lady lee build it up with iron and silver with a gay lady .
+   london bridge is broken down dance over my lady lee build it up with silver and iron with a gay lady .
+bridge24-m24k3-after-1: 16 feelers, 24 rows, 167 pegs on the word drum, 392 on the first drums (559); reads 13.2 word rows a word on average (most 26) + 3; 0.0 % of 2000 texts have no end after 32 words, 4.3 % of the words had no allowed row, 23.3 words a text, 28 different, 97.5 % are training texts (16.4 % real verses), 0.0 % verses held back from training
+   build it up with clay and gold dance over my lady lee build it up with clay and gold with a gay lady .
+   build it up with wood and iron dance over my lady lee build it up with wood and iron with a gay lady .
+   build it up with wood and silver dance over my lady lee build it up with wood and silver with a gay lady .
+   build it up with silver and iron dance over my lady lee build it up with silver and iron with a gay lady .
+   build it up with iron and wood dance over my lady lee build it up with iron and wood with a gay lady .
+bridge24-m24k6-after-1: 16 feelers, 24 rows, 163 pegs on the word drum, 401 on the first drums (564); reads 12.8 word rows a word on average (most 26) + 3; 0.0 % of 2000 texts have no end after 32 words, 4.3 % of the words had no allowed row, 23.4 words a text, 27 different, 98.5 % are training texts (23.3 % real verses), 0.0 % verses held back from training
+   build it up with silver and iron dance over my lady lee build it up with silver and iron with a gay lady .
+   build it up with iron and steel dance over my lady lee build it up with iron and steel with a gay lady .
+   build it up with steel and gold dance over my lady lee build it up with steel and gold with a gay lady .
+   build it up with clay and gold dance over my lady lee build it up with clay and gold with a gay lady .
+   build it up with wood and clay dance over my lady lee build it up with wood and clay with a gay lady .
+bridge24-m24k6h10-after-1: 10 feelers, 24 rows, 119 pegs on the word drum, 238 on the first drums (357); reads 12.9 word rows a word on average (most 26) + 3; 1.6 % of 2000 texts have no end after 32 words, 4.2 % of the words had no allowed row, 23.4 words a text, 28 different, 96.3 % are training texts (15.6 % real verses), 0.0 % verses held back from training
+   build it up with clay and wood dance over my lady lee build it up with clay and wood with a gay lady .
+   build it up with wood and gold dance over my lady lee build it up with wood and gold with a gay lady .
+   london it .
+   build it up with wood and iron dance over my lady lee build it up with wood and iron with a gay lady .
+   build it up with iron and steel dance over my lady lee build it up with iron and steel with a gay lady .
+bridge24-m35k6-after-2: 16 feelers, 35 rows, 249 pegs on the word drum, 400 on the first drums (649); reads 17.9 word rows a word on average (most 36) + 3; 2.5 % of 2000 texts have no end after 32 words, 4.1 % of the words had no allowed row, 23.9 words a text, 39 different, 96.0 % are training texts (19.1 % real verses), 0.6 % verses held back from training
+   build it up with wood and silver dance over my lady lee build it up with wood and silver with a gay lady .
+   build it up with clay and silver dance over my lady lee build it up with clay and silver with a gay lady .
+   build it up with silver and gold dance over my lady lee build it up with silver and gold with a gay lady .
+   build it up with gold and clay dance over my lady lee build it up with gold and clay with a gay lady .
+   build it up with steel and wood dance over my lady lee build it up with steel and wood with a gay lady .
+
+Tales (tales.mjs, first five):
+tales-drum28-after-1.json: good 14.1 %, wrong recall 53.6 %, form broken 32.3 % (no end in 60 words 0.0 %) | 1872 different of 2000, 45 of 56 pairs recalled, 9.3 % of the recalls tell something older than the newest pair | 13.8 words | unseen tales 2.355 bits per word | 20 feelers, 28 rows, 6 discs (after), 207 + 792 pegs, reads 5.4 rows a word, at most 28; 3.7 % of words without an allowed row
+   pale frog drifts but lost hare sleeps while old fox sleeps and pale crow waits still the fox sleeps and small crow fades still the owl waits .
+   small owl falls still the owl falls still the owl falls who falls owl .
+   lost frog calls still the frog calls who sings moth .
+   small owl falls still the owl falls who sings owl .
+   lost frog calls still the crow fades who sings hare .
+tales-drum28-after-2.json: good 17.1 %, wrong recall 45.5 %, form broken 37.5 % (no end in 60 words 0.2 %) | 1845 different of 2000, 45 of 56 pairs recalled, 7.5 % of the recalls tell something older than the newest pair | 13.5 words | unseen tales 2.348 bits per word | 20 feelers, 28 rows, 6 discs (after), 211 + 802 pegs, reads 5.2 rows a word, at most 28; 2.0 % of words without an allowed row
+   lost fox falls while small crow calls still the crow calls .
+   lost moth waits still the frog calls .
+   old moth calls but old moth waits who fades moth .
+   old wolf drifts still the wolf drifts .
+   pale owl calls .
+tales-drum42-after-1.json: good 21.9 %, wrong recall 44.4 %, form broken 33.7 % (no end in 60 words 0.1 %) | 1883 different of 2000, 46 of 56 pairs recalled, 5.0 % of the recalls tell something older than the newest pair | 13.8 words | unseen tales 2.233 bits per word | 20 feelers, 42 rows, 6 discs (after), 330 + 774 pegs, reads 8.0 rows a word, at most 42; 3.7 % of words without an allowed row
+   old fox sleeps still the fox sleeps still the hare falls and old frog drifts who drifts frog .
+   old moth burns while pale moth calls still the moth calls while lost crow burns .
+   lost hare falls and gray crow sings still the owl waits .
+   old owl calls but lost moth falls .
+   pale fox sleeps but small moth sings .
+tales-drum42-after-2.json: good 29.1 %, wrong recall 40.9 %, form broken 29.9 % (no end in 60 words 0.1 %) | 1824 different of 2000, 45 of 56 pairs recalled, 3.6 % of the recalls tell something older than the newest pair | 13.4 words | unseen tales 2.225 bits per word | 20 feelers, 42 rows, 6 discs (after), 315 + 705 pegs, reads 8.2 rows a word, at most 42; 3.0 % of words without an allowed row
+   small frog sings while lost crow drifts who sleeps crow .
+   gray owl falls who falls owl .
+   gray frog sings still the frog sings .
+   quiet fox sings and gray owl calls still the frog sings but gray wolf calls but small moth waits still the moth waits still the owl calls but old moth drifts who waits moth .
+   gray owl waits and lost frog calls who waits frog .
+tales-drum42-none-1.json: good 4.6 %, wrong recall 74.2 %, form broken 21.3 % (no end in 60 words 0.1 %) | 1860 different of 2000, 41 of 56 pairs recalled, 9.6 % of the recalls tell something older than the newest pair | 13.1 words | unseen tales 2.403 bits per word | 20 feelers, 42 rows, 0 discs (none), 265 + 512 pegs, reads 7.0 rows a word, at most 42; 4.6 % of words without an allowed row
+   quiet frog burns still the wolf drifts who drifts hare .
+   small wolf fades who calls owl .
+   small frog burns but small hare burns while pale crow burns while small moth sings but old fox burns .
+   small owl waits .
+   quiet hare drifts still the frog drifts but lost moth sings .
+tales-drum42-none-2.json: good 3.2 %, wrong recall 76.3 %, form broken 20.5 % (no end in 60 words 0.2 %) | 1893 different of 2000, 34 of 56 pairs recalled, 17.9 % of the recalls tell something older than the newest pair | 13.2 words | unseen tales 2.404 bits per word | 20 feelers, 42 rows, 0 discs (none), 253 + 506 pegs, reads 7.0 rows a word, at most 42; 4.5 % of words without an allowed row
+   pale owl falls still the fox sleeps still the crow drifts and pale hare sings .
+   old crow drifts and lost hare drifts while quiet hare sings who drifts hare .
+   quiet moth falls .
+   quiet crow sings and old fox sleeps still the frog calls .
+   old fox falls who burns moth .
+tales-drum42-own-1.json: good 18.3 %, wrong recall 62.6 %, form broken 19.1 % (no end in 60 words 0.1 %) | 1829 different of 2000, 45 of 56 pairs recalled, 6.5 % of the recalls tell something older than the newest pair | 12.8 words | unseen tales 2.272 bits per word | 20 feelers, 42 rows, 6 discs (own), 322 + 716 pegs, reads 8.0 rows a word, at most 42; 4.9 % of words without an allowed row
+   old frog burns still the frog drifts still the fox burns still the hare sleeps and small wolf drifts still the hare sleeps who sleeps frog falls who falls moth .
+   pale crow falls and pale fox calls still the fox calls still the fox sings and small wolf falls while pale moth calls and lost owl sleeps who sleeps moth falls and old moth waits still the moth waits who drifts hare .
+   gray owl calls .
+   quiet frog sings who sings frog .
+   pale frog waits who calls frog .
+tales-drum42-own-2.json: good 16.2 %, wrong recall 72.8 %, form broken 11.1 % (no end in 60 words 0.1 %) | 1910 different of 2000, 46 of 56 pairs recalled, 9.9 % of the recalls tell something older than the newest pair | 13.3 words | unseen tales 2.268 bits per word | 20 feelers, 42 rows, 6 discs (own), 298 + 734 pegs, reads 7.7 rows a word, at most 42; 4.5 % of words without an allowed row
+   gray crow drifts but lost wolf waits who waits fox .
+   gray wolf burns who drifts hare .
+   gray crow drifts still the crow drifts still the crow drifts still the crow sings still the crow drifts while gray hare sings while gray fox waits but pale crow waits still the moth calls while quiet moth calls .
+   old frog sings .
+   pale wolf fades still the wolf drifts still the owl sleeps .
+tales-m35k6-after-1.json: good 22.8 %, wrong recall 40.6 %, form broken 36.6 % (no end in 60 words 0.5 %) | 1887 different of 2000, 45 of 56 pairs recalled, 10.0 % of the recalls tell something older than the newest pair | 14.5 words | unseen tales 2.433 bits per word | 20 feelers, 35 rows, 6 discs (after), 293 + 751 pegs, reads 7.0 rows a word, at most 36; 3.2 % of words without an allowed row
+   lost frog calls still the frog calls .
+   small wolf burns who burns wolf .
+   gray owl sleeps still the hare falls .
+   gray hare falls still the hare falls who sings hare .
+   gray fox burns who sleeps hare calls still the frog fades but pale moth waits who calls wolf drifts .
+tales-own2leak-1.json: good 22.9 %, wrong recall 58.0 %, form broken 19.1 % (no end in 60 words 0.1 %) | 1803 different of 2000, 45 of 56 pairs recalled, 4.9 % of the recalls tell something older than the newest pair | 13.5 words | unseen tales 2.338 bits per word | 20 feelers, 42 rows, 2 discs (own), 320 + 674 pegs, reads 8.1 rows a word, at most 42; 4.6 % of words without an allowed row
+   lost wolf waits still the wolf calls still the wolf drifts but lost fox falls who sleeps fox .
+   lost crow sings but pale owl waits still the owl waits and old moth drifts who drifts moth .
+   lost fox falls but lost frog calls still the frog calls while small crow sings and pale moth drifts who drifts moth .
+   lost crow falls .
+   gray wolf drifts who drifts wolf .
+newest-after6-1.json: good 78.5 %, wrong recall 0.0 %, form broken 21.4 % (no end in 60 words 0.0 %) | 1450 different of 2000, 45 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.7 words | unseen tales 2.887 bits per word | 20 feelers, 42 rows, 6 discs (after), 340 + 768 pegs, reads 12.2 rows a word, at most 42; 5.9 % of words without an allowed row
+   lost owl calls who calls owl .
+   gray wolf burns who burns wolf .
+   gray crow drifts .
+   lost owl calls still the owl calls still the owl calls still the owl calls still the owl calls still the owl calls who calls owl .
+   small crow drifts who drifts crow .
+newest-m35k2-own-1.json: good 75.8 %, wrong recall 0.0 %, form broken 24.1 % (no end in 60 words 0.0 %) | 1469 different of 2000, 46 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 11.1 words | unseen tales 2.896 bits per word | 20 feelers, 35 rows, 2 discs (own), 273 + 725 pegs, reads 9.9 rows a word, at most 36; 5.4 % of words without an allowed row
+   quiet moth calls still the moth calls still the moth calls who calls moth .
+   pale fox falls still the fox falls still the fox falls .
+   small owl sleeps still the owl sleeps who sleeps owl .
+   quiet wolf fades .
+   quiet frog drifts .
+newest-own2-1.json: good 80.0 %, wrong recall 0.0 %, form broken 20.0 % (no end in 60 words 0.0 %) | 1405 different of 2000, 46 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.5 words | unseen tales 2.812 bits per word | 20 feelers, 42 rows, 2 discs (own), 321 + 685 pegs, reads 12.2 rows a word, at most 42; 6.0 % of words without an allowed row
+   old wolf waits who waits wolf .
+   pale wolf waits .
+   gray owl calls who calls owl .
+   gray owl waits still the owl waits while pale moth fades still the moth fades still the moth fades still the moth fades .
+   old frog burns who burns frog .
+newest-own2l0-1.json: good 75.8 %, wrong recall 0.0 %, form broken 24.1 % (no end in 60 words 0.0 %) | 1405 different of 2000, 48 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.4 words | unseen tales 2.779 bits per word | 20 feelers, 42 rows, 2 discs (own), 339 + 712 pegs, reads 11.8 rows a word, at most 42; 5.7 % of words without an allowed row
+   gray frog calls still the frog calls still the frog calls still the frog calls who calls frog .
+   gray fox calls .
+   old fox burns still the fox burns .
+   lost owl calls who calls owl .
+   gray crow falls .
+newest-own2r28-1.json: good 78.4 %, wrong recall 0.0 %, form broken 21.6 % (no end in 60 words 0.1 %) | 1408 different of 2000, 45 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.4 words | unseen tales 2.810 bits per word | 20 feelers, 28 rows, 2 discs (own), 199 + 672 pegs, reads 8.4 rows a word, at most 28; 6.0 % of words without an allowed row
+   small wolf burns who burns wolf .
+   gray owl sings who sings owl .
+   pale hare calls still the hare calls and old hare waits but pale moth sings but old hare waits .
+   quiet fox sings .
+   small owl sleeps who sleeps owl .
+newest-own6-1.json: good 76.5 %, wrong recall 0.0 %, form broken 23.5 % (no end in 60 words 0.0 %) | 1407 different of 2000, 47 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.4 words | unseen tales 2.817 bits per word | 20 feelers, 42 rows, 6 discs (own), 339 + 737 pegs, reads 11.9 rows a word, at most 42; 5.8 % of words without an allowed row
+   quiet hare burns still the hare burns still the hare burns .
+   quiet fox waits who waits fox .
+   quiet owl falls .
+   gray owl calls still the owl calls .
+   lost wolf falls who falls wolf .
+who-m28k2-own-1.json: good 99.9 %, wrong recall 0.0 %, form broken 0.1 % (no end in 60 words 0.0 %) | 1080 different of 2000, 46 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.4 words | unseen tales 3.177 bits per word | 20 feelers, 28 rows, 2 discs (own), 232 + 717 pegs, reads 10.0 rows a word, at most 30; 9.7 % of words without an allowed row
+   quiet wolf sleeps while lost moth burns still the moth burns who burns moth .
+   small moth falls while gray crow calls who calls crow .
+   lost wolf sleeps who sleeps wolf .
+   pale moth falls who falls moth .
+   lost crow sings and old wolf fades still the wolf fades who fades wolf .
+who-m28k2-own-2.json: good 100.0 %, wrong recall 0.0 %, form broken 0.0 % (no end in 60 words 0.0 %) | 1047 different of 2000, 46 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.1 words | unseen tales 3.183 bits per word | 20 feelers, 28 rows, 2 discs (own), 212 + 701 pegs, reads 10.1 rows a word, at most 30; 9.9 % of words without an allowed row
+   pale fox calls who calls fox .
+   quiet fox calls and quiet moth sings who sings moth .
+   gray crow waits who waits crow .
+   small wolf waits who waits wolf .
+   quiet fox calls who calls fox .
+who-m28k2h10-own-1.json: good 100.0 %, wrong recall 0.0 %, form broken 0.0 % (no end in 60 words 0.0 %) | 1082 different of 2000, 49 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.3 words | unseen tales 2.979 bits per word | 10 feelers, 28 rows, 2 discs (own), 134 + 294 pegs, reads 9.6 rows a word, at most 30; 9.8 % of words without an allowed row
+   pale crow drifts while small wolf waits while lost fox falls who falls fox .
+   small fox sings but lost fox burns who burns fox .
+   quiet crow drifts who drifts crow .
+   gray frog sings who sings frog .
+   quiet fox calls who calls fox .
+who-m28k2h10-own-2.json: good 99.8 %, wrong recall 0.0 %, form broken 0.3 % (no end in 60 words 0.0 %) | 1173 different of 2000, 45 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 11.1 words | unseen tales 3.090 bits per word | 10 feelers, 28 rows, 2 discs (own), 140 + 284 pegs, reads 9.6 rows a word, at most 30; 9.0 % of words without an allowed row
+   lost fox falls still the fox falls still the fox falls but gray wolf falls who falls wolf .
+   lost frog calls who calls frog .
+   old fox falls who falls fox .
+   pale moth sings who sings moth .
+   old wolf calls who calls wolf .
+who-m28k2h8-own-1.json: good 92.3 %, wrong recall 7.1 %, form broken 0.5 % (no end in 60 words 0.1 %) | 1168 different of 2000, 49 of 56 pairs recalled, 0.1 % of the recalls tell something older than the newest pair | 10.4 words | unseen tales 2.976 bits per word | 8 feelers, 28 rows, 2 discs (own), 124 + 224 pegs, reads 9.3 rows a word, at most 30; 9.6 % of words without an allowed row
+   gray crow falls who falls crow .
+   quiet crow falls who falls crow .
+   quiet wolf waits who waits wolf .
+   lost wolf sings who sings wolf .
+   old frog sings who sings frog .
+who-m28k2h8-own-2.json: good 96.3 %, wrong recall 3.5 %, form broken 0.2 % (no end in 60 words 0.1 %) | 1204 different of 2000, 50 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 11.1 words | unseen tales 3.082 bits per word | 8 feelers, 28 rows, 2 discs (own), 121 + 222 pegs, reads 9.5 rows a word, at most 30; 9.0 % of words without an allowed row
+   gray owl sings while small frog sings and quiet hare calls who calls hare .
+   small fox sleeps while quiet hare burns while old wolf fades still the wolf fades who fades wolf .
+   small wolf waits who waits wolf .
+   gray hare sleeps and gray moth drifts still the moth drifts and quiet hare sleeps but gray wolf drifts and quiet owl calls while small moth sings who sings moth .
+   quiet owl waits who waits owl .
+who-m35-none-1.json: good 12.7 %, wrong recall 87.3 %, form broken 0.0 % (no end in 60 words 0.0 %) | 1649 different of 2000, 44 of 56 pairs recalled, 3.5 % of the recalls tell something older than the newest pair | 10.5 words | unseen tales 3.001 bits per word | 20 feelers, 35 rows, 0 discs (none), 212 + 618 pegs, reads 9.0 rows a word, at most 36; 9.6 % of words without an allowed row
+   old wolf waits while pale moth fades and small frog calls but quiet crow calls who calls hare .
+   old hare sleeps who sleeps owl .
+   lost wolf fades who fades moth .
+   quiet moth waits who waits owl .
+   lost owl sings but quiet fox sleeps who sleeps wolf .
+who-m35k2-own-1.json: good 99.1 %, wrong recall 0.0 %, form broken 0.9 % (no end in 60 words 0.0 %) | 1051 different of 2000, 47 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.1 words | unseen tales 3.220 bits per word | 20 feelers, 35 rows, 2 discs (own), 283 + 710 pegs, reads 11.7 rows a word, at most 36; 9.9 % of words without an allowed row
+   old wolf waits while pale moth fades still the moth fades still the moth fades who fades moth .
+   old moth fades who fades moth .
+   lost wolf waits who waits wolf .
+   quiet fox sings who sings fox .
+   lost owl calls who calls owl .
+who-m35k2-own-2.json: good 99.9 %, wrong recall 0.0 %, form broken 0.1 % (no end in 60 words 0.1 %) | 1106 different of 2000, 47 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.5 words | unseen tales 3.205 bits per word | 20 feelers, 35 rows, 2 discs (own), 285 + 727 pegs, reads 11.6 rows a word, at most 36; 9.6 % of words without an allowed row
+   pale fox falls while gray hare drifts and gray frog drifts who drifts frog .
+   gray crow fades and quiet owl sleeps while pale moth fades still the moth fades while small crow burns while pale hare sings who sings hare .
+   pale moth fades but quiet hare calls still the hare calls who calls hare .
+   gray moth waits who waits moth .
+   quiet crow sings who sings crow .
+who-m35k2h12-own-1.json: good 100.0 %, wrong recall 0.0 %, form broken 0.0 % (no end in 60 words 0.0 %) | 1045 different of 2000, 46 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.0 words | unseen tales 3.086 bits per word | 12 feelers, 35 rows, 2 discs (own), 198 + 362 pegs, reads 11.7 rows a word, at most 36; 10.0 % of words without an allowed row
+   quiet frog drifts still the frog drifts but quiet wolf fades still the wolf fades who fades wolf .
+   quiet wolf falls while gray moth calls who calls moth .
+   gray hare falls still the hare falls still the hare falls who falls hare .
+   old wolf fades who fades wolf .
+   lost hare sings and old wolf drifts who drifts wolf .
+who-m35k2h12-own-2.json: good 100.0 %, wrong recall 0.0 %, form broken 0.0 % (no end in 60 words 0.0 %) | 1024 different of 2000, 45 of 56 pairs recalled, 0.0 % of the recalls tell something older than the newest pair | 10.1 words | unseen tales 3.082 bits per word | 12 feelers, 35 rows, 2 discs (own), 201 + 384 pegs, reads 11.9 rows a word, at most 36; 9.9 % of words without an allowed row
+   pale frog fades who fades frog .
+   lost hare sings still the hare sings who sings hare .
+   quiet owl falls and pale owl falls who falls owl .
+   gray crow drifts but quiet moth calls but lost fox sleeps still the fox sleeps but quiet owl calls who calls owl .
+   small fox calls still the fox calls still the fox calls who calls fox .

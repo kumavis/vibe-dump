@@ -8,17 +8,19 @@ Inspired by Ethan Mollick's simulated [Answering Machine](https://www.oneusefult
 
 ## Where this stands
 
-An audit found that none of the machines below meets the whole goal: the ones that learned from text are worked by hand, the ones with a crank run on a grammar written by hand, and none has margin for a real printer. Their print times were about half the truth. **The current proposal is one new machine, with the weights as pegs on drums: [docs/proposal.md](docs/proposal.md).** Its reading station is drawn and checked; the rest is a sketch.
+An audit found that none of the machines below meets the whole goal: the ones that learned from text are worked by hand, the ones with a crank run on a grammar written by hand, and none has margin for a real printer. Their print times were about half the truth. **The current proposal is one new machine, with the weights as pegs on drums: [docs/proposal.md](docs/proposal.md).** There is no complete drawing of it yet that passes its checks. A first whole drawing (264 parts) failed an independent review and should not be printed. A second drawing cures what was found and is drawn and checked for the part that keeps the words (110 parts). Nothing is printed.
 
 | | |
 | --- | --- |
 | [docs/proposal.md](docs/proposal.md) | the one machine, what is checked and what is open |
-| [docs/drum.md](docs/drum.md) | the reading station of the drum machine |
+| [docs/drum.md](docs/drum.md) | the drum machine: reading station, the whole machine, every check and what is not checked |
+| [docs/drum-review.md](docs/drum-review.md) | an independent review of the drum machine: what would stop it working as drawn |
 | [docs/margins.md](docs/margins.md), [docs/size.md](docs/size.md) | the printer error budget, a bar cell with margin, and what it costs in size |
 | [docs/coupon.md](docs/coupon.md) | a 15-minute print that measures what the budget assumes |
 | [docs/pick.md](docs/pick.md) | picking one of several offered words |
 | [docs/precedent.md](docs/precedent.md) | who did this before |
 | `tools/train/rhymes/README.md` | real rhymes, scored against counting tables |
+| `tools/train/drum/README.md` | models in the drum's form, scored the same way |
 | [docs/crank-attention.md](docs/crank-attention.md) | a small crank that looks back, kept as a study |
 
 The app still shows the earlier machines.

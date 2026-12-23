@@ -2,6 +2,8 @@
 
 **Computed and simulated. Nothing here is printed, and only the crossing was tried in solid shapes.** The error model is the one of [margins.md](margins.md), still mostly judgement.
 
+**Correction: the drum sizes on this page were a guess, and far too low.** The whole drum machine has since been drawn ([drum.md](drum.md)). For 14 words it is 364 x 422 x 402 mm with 264 parts, crank, picker and memory included; for 28 words about 433 x 471 x 462 mm. So the drums are not "four to six times smaller" than the grid. They are a whole machine in about the footprint of the bare grid, and much taller. The drum figures below are left as they were written.
+
 | | as drawn, margin 2 | grid, slimmed, margin 1.5 | two drums, margin 1.5 |
 | --- | --- | --- | --- |
 | 14 words, 10 hidden | 379 x 481 mm | **295 x 303 mm** | about 160 x 150, 90 tall |
@@ -133,7 +135,7 @@ For 14 words and 10 hidden bars: 160 x 150 against 295 x 303, about 16 moving pa
 **What it gains besides size**
 
 - 20 feelers to fit by hand instead of 1400 crossings that must all be right as printed
-- a picker for free: start at a random row and take the first word that is allowed. This is not an even choice: a word behind a long forbidden stretch comes up more often. Its effect on the poems is not measured
+- a picker for free: start at a random row and take the first word that is allowed. This is not an even choice: a word behind a long forbidden stretch comes up more often. Its effect on the poems was measured later, see [pick.md](pick.md): with a searched order of rows it writes poems as good as an even choice
 - another voice is another drum
 
 **What it costs, and what may break**
