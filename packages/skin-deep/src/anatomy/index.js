@@ -105,8 +105,8 @@ function makePickProvider(ctx, caps) {
     let best = null
     for (const c of caps) {
       if (c.kind === KIND.PACINIAN && !rare) continue
-      const a = [c.a[0], c.a[1], remapDepth(c.a[2], h)]
-      const b = [c.b[0], c.b[1], remapDepth(c.b[2], h)]
+      const a = [c.a[0], c.a[1], remapDepth(c.a[2], h, c.a[0], c.a[1])]
+      const b = [c.b[0], c.b[1], remapDepth(c.b[2], h, c.b[0], c.b[1])]
       const hit = rayCapsule(o, d, a, b, Math.max(c.ra, c.rb))
       if (!hit || hit.t >= maxT || (best && hit.t >= best.t)) continue
       best = { ...hit, c }
@@ -148,13 +148,13 @@ export async function buildMacro(ctx) {
     triangles: { surface: surface.triangles, hypodermis: hyp.triangles, vessels: vessels.triangles, lymph: lymph.triangles, nerves: nerves.triangles, receptors: receptors.triangles, eccrine: eccrine.triangles },
     last: { glass: null, h: null, rare: null },
   })
+  ctx.render?.onDisplayPass?.((display) => applyDisplay(ctx, ctx.state, display))
   applyDisplay(ctx, ctx.state)
 }
 
-function applyDisplay(ctx, state) {
+function applyDisplay(ctx, state, d = ctx.display ?? {}) {
   const M = BUILT.get(ctx)
   if (!M) return
-  const d = ctx.display ?? {}
   const glass = !!d.glass
   const rare = !!ctx.settings?.showRare
   const h = state?.settings?.hypodermisMm ?? ctx.settings?.hypodermisMm ?? 3.5

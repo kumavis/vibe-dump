@@ -11,18 +11,17 @@
 //   cache of generated bricks, a 250 ms dithered fade-in on the WP4 clock (instant when frozen).
 
 import { InstancedMesh, InstancedBufferAttribute, DynamicDrawUsage } from 'three'
-import { CELL_NAMES, LAYER, LOD } from '../core/contract.js'
+import { CELL_NAMES, LAYER, LOD, WOUND_VERTS } from '../core/contract.js'
 import { sampleTissue } from '../core/zones.js'
 import { layerStackF, sat, dat } from '../core/layers.js'
-import { dejAmplitudeUm } from '../core/relief.js'
 import { tissueToWorld } from '../core/tissue.js'
 import { bandWeight } from '../core/lod.js'
-import { val } from '../data/anatomy.js'
 import { STRIDE, OFF, InstanceWriter, genContext } from './writer.js'
-import { MEL_FRAC, SS_ROW_H_MM, ROW_LATTICES, SUNBURN_SECTION_MM, rowCount, rowS } from './lattice.js'
+import { MEL_FRAC, ROW_LATTICES, SUNBURN_SECTION_MM, rowCount, rowS } from './lattice.js'
 import { tumourOf } from './pathology.js'
 import { genEpidermis, inWound } from './epidermis-cells.js'
 import { genNests } from './melanin.js'
+import { RULE } from './rules.js'
 import { genEpidermalNeutrophils, genPustule, genDermalImmune } from './immune-cells.js'
 import { genDermis, genFatGlands } from './dermis-cells.js'
 import { genLoops, genWoundCells } from './vascular-cells.js'
@@ -79,8 +78,7 @@ const q4 = (v) => Math.ceil(Math.max(0, Math.min(1, v)) * 4) / 4
 /** Levels of one fields sample (merged over the brick's 5 sample points by mergeLevels). */
 function levelsOf(f) {
   const g = Math.round(f.epi.granularLayers)
-  const A = dejAmplitudeUm(f)
-  const ssMax = Math.ceil((f.epi.viableUm + A - val('basalCellHeightUm') - 3 * g) / (SS_ROW_H_MM * 1000)) // rows over the deepest rete
+  const ssMax = rowCount(LAYER.SS, f)
   const sbPerMm = f.epi.sunburnPerMm
   return {
     scCap: Math.round(f.sc.layers) <= 16 ? 16 : 64,
@@ -132,8 +130,7 @@ export function brickLevels(state, ix, iy, slab) {
   const fs = pts.map(([x, y]) => sampleTissue(state, x, y))
   const lv = mergeLevels(fs.map(levelsOf))
   const fc = fs[0]
-  const st = layerStackF(pts[0][0], pts[0][1], fc, state)
-  lv.nSS = Math.max(1, Math.round((st.sgBot - st.sbTop) / SS_ROW_H_MM))
+  lv.nSS = rowCount(LAYER.SS, fc)
   lv.nSG = Math.max(0, Math.round(fc.epi.granularLayers))
   lv.nSC = Math.max(1, Math.round(fc.sc.layers))
   lv.melCap = Math.min(0.5, MEL_FRAC * lv.melL)
@@ -314,6 +311,33 @@ class Pool {
     for (const c of this.blocks.values()) n += c
     return n
   }
+  // Released slots have zero scale but WebGL still submits their triangles.
+  // Close gaps in draw order and move each owning brick's slot with its data.
+  compact(bricks) {
+    if (this.top === this.live) return
+    const slots = []
+    for (const b of bricks.values()) for (const slot of b.blocks) if (slot[0] === this.kind) slots.push(slot)
+    slots.sort((a, b) => a[1] - b[1])
+    const attrs = [this.mesh.instanceMatrix, ...Object.values(this.attrs)]
+    this.blocks.clear()
+    let next = 0
+    for (const slot of slots) {
+      const [, start, n] = slot
+      if (start !== next) {
+        for (const a of attrs) {
+          const w = a.itemSize
+          a.array.copyWithin(next * w, start * w, (start + n) * w)
+          a.addUpdateRange(next * w, n * w)
+          a.needsUpdate = true
+        }
+        slot[1] = next
+      }
+      this.blocks.set(next, n)
+      next += n
+    }
+    this.top = this.mesh.count = next
+    this.free = [[next, this.cap - next]]
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -363,6 +387,13 @@ export function createStreamer(ctx, { material, geometries, group }) {
       columnCache.set(k, s)
     }
     return s
+  }
+
+  function cellBudget() {
+    // The macro share covers the active grid. Reserve the wound strip separately.
+    const [across, along] = WOUND_VERTS[ctx.tier ?? 0]
+    const strip = state()?.wound && !ctx.display?.glass ? 2 * (across - 1) * (along - 1) : 0
+    return (ctx.quality?.triangleCap ?? 600e3) * CELL_TRI_SHARE - strip
   }
 
   /** Bricks wanted now: pins first, then per active viewport (L2 weight > 0) the bricks whose AABB lies within
@@ -417,6 +448,9 @@ export function createStreamer(ctx, { material, geometries, group }) {
     let glassMeso = false
     for (const vp of [ctx.viewports?.main, ctx.viewports?.magnifier]) {
       if (!vp || !vp.active || !(bandWeight(2, vp.H) > 0)) continue
+      // At organ scale the opaque epidermal brick appears as a floating
+      // cluster inside the Glass shell. Keep it for cellular inspection.
+      if (glass && vp.H > 0.55) continue
       anyL2 = true
       glassMeso = glass && vp.H > GLASS_DERMAL_MAX_H
       const T = vp.target
@@ -438,7 +472,7 @@ export function createStreamer(ctx, { material, geometries, group }) {
     const list = [...cand.values()].sort((a, b) => rank(a) - rank(b) || a.dist - b.dist)
     // cap-limited admission
     const instCap = ctx.quality?.instanceCap ?? 6000
-    const triCap = (ctx.quality?.triangleCap ?? 600e3) * CELL_TRI_SHARE
+    const triCap = cellBudget()
     let inst = 0
     let tris = 0
     const out = []
@@ -542,6 +576,9 @@ export function createStreamer(ctx, { material, geometries, group }) {
       nb.version = stateVersion
       if (b) stats.evicted--
     }
+    let submitted = 0
+    for (const pool of pools.values()) submitted += pool.top * pool.tris
+    if (submitted > cellBudget()) for (const pool of pools.values()) pool.compact(live)
     stats.queue = queue
     stats.maxGensPerFrame = Math.max(stats.maxGensPerFrame, gens)
     let fading = 0
@@ -608,6 +645,11 @@ export function createStreamer(ctx, { material, geometries, group }) {
       const x = d[o + OFF.T]
       const y = d[o + OFF.T + 1]
       const st = state()
+      const rule = d[o + OFF.D + 2]
+      if (rule >= RULE.INFILTRATE && rule < RULE.INFILTRATE + 5) {
+        const stack = layerStackF(x, y, f ?? sampleTissue(st, x, y), st)
+        return [x, y, stack.zTop - d[o + OFF.T2 + 2]]
+      }
       if (mode >= 40) {
         const A = tissueToWorld([x, y, d[o + OFF.T + 2]], mode - 40, null, st)
         const B = tissueToWorld([d[o + OFF.T2], d[o + OFF.T2 + 1], d[o + OFF.T2 + 2]], d[o + OFF.T2 + 3], null, st)
@@ -635,9 +677,9 @@ export function createStreamer(ctx, { material, geometries, group }) {
 
 /** World point of a row cell (k of the live n) — JS twin of the shader's row mode (null when hidden, k >= n). */
 export function rowWorld(layer, k, f, s, x, y) {
-  const n = rowCount(layer, f, s)
+  const n = rowCount(layer, f)
   if (k >= n) return null
-  const sv = Math.min(0.98, Math.max(0.02, rowS(layer, k, n)))
+  const sv = Math.min(0.98, Math.max(0.02, rowS(layer, k, n, x, y)))
   const span = { [LAYER.SC]: [s.zTop, s.scBot], [LAYER.SG]: [s.scBot, s.sgBot], [LAYER.SS]: [s.sgBot, s.sbTop], [LAYER.SB]: [s.sbTop, s.dej] }[layer]
   return [x, y, span[0] + (span[1] - span[0]) * sv]
 }

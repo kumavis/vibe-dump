@@ -8,18 +8,19 @@
 //   24-26 field slots v21-v23 (SPEC-ERRATA RV-2: dermal share of the elevation '@elevDermUm'; RV-9: the leaves
 //   that §5.6 / §5.7 / §6.9 say GPU shaders read per fragment or per cell but the v1.0 table left out).
 //   27 field slot v24 (LEAD RESOLUTIONS LR-1 '@elevBlisterUm', the subepidermal-blister share of the elevation;
-//   LR-2 wound.regen; two spare channels).
+//   LR-2 wound.regen; neutrophil and eosinophil fractions).
 //   The texture is therefore 28 x 6 (STATE_TEX_W); consumers never hard-code the width or the slot count.
 //   row 5: 0-7 pigment spots (cx, cy, r, kindIndex + amount * 0.5); 8 wound (ax, ay, bx, by); 9 wound (depthMm,
 //   widthMm, gapeMm, profileIndex); 10 wound (kindIndex, present, 0, 0); 11 reserved; 12 settings
 //   (hypodermisMm, paletteIndex, glass, showRare); 13 microtome (axisIndex, pos, enabled, 0);
 //   14-21 per-follicle goosebump amplitude (follicle i -> texel 14 + (i >> 2), channel i & 3; SPEC-ERRATA
-//   WP1a-2); 22-23 reserved.
-// uLayoutTex: RGBA32F, 108 x 3: row 0 follicle orifices (x, y, z, roleIndex) x 30; row 1 eccrine pores
-//   (x, y, 0, 0) x 108; row 2 follicle axes (dirx, diry, dirz, lengthMm) x 30.
+//   WP1a-2); 22 reserved, 23-27 per-zone lymphocytes, macrophages, melanophages.
+// uLayoutTex: row 0 follicle orifices, row 1 eccrine pores, row 2 follicle axes.
+// Rows 3 onward store the deep interface displacements in specimen coordinates.
 
 import { ENUMS, ZONE_MASK, ZONE_PROFILE_NAMES, WOUND_KIND_NAMES, WOUND_PROFILE_NAMES, PALETTE_NAMES, MICROTOME_AXIS_NAMES, MAX_ZONES } from './contract.js'
 import { getPath } from './fields.js'
+import { GRID, deepRelief } from './deep-relief.js'
 
 export const STATE_TEX_W = 28
 export const STATE_TEX_H = 6
@@ -29,9 +30,9 @@ export const ZONEF_FLOATS = ZONEF_SLOTS * 4
 export const MASK_TEXEL = 20
 export const META_TEXEL = 22
 export const SPOTS_MAX = 8
-export const ROW5 = Object.freeze({ SPOTS: 0, WOUND_A: 8, WOUND_B: 9, WOUND_C: 10, SETTINGS: 12, MICROTOME: 13, FOLLICLE_BUMP: 14 })
-export const LAYOUT_TEX_W = 108
-export const LAYOUT_TEX_H = 3
+export const ROW5 = Object.freeze({ SPOTS: 0, WOUND_A: 8, WOUND_B: 9, WOUND_C: 10, SETTINGS: 12, MICROTOME: 13, FOLLICLE_BUMP: 14, INFILTRATE: 23 })
+export const LAYOUT_TEX_W = GRID
+export const LAYOUT_TEX_H = 3 + GRID
 
 /** Texel index of a ZoneF slot (v0..v19 -> 0..19, v20..v24 -> 23..27). */
 export const slotTexel = (slot) => (slot < 20 ? slot : slot + 3)
@@ -65,10 +66,10 @@ export const PACK = Object.freeze([
   ['@elevDermUm', 24, 0, 'elev'], ['sc.swelling', 24, 1, 'num'], ['sc.edgeCurl', 24, 2, 'num'], ['surface.film.wet', 24, 3, 'num'],
   ['sc.layers', 25, 0, 'num'], ['sc.lipidIntegrity', 25, 1, 'num'], ['sc.nmf', 25, 2, 'num'], ['surface.reliefDepth', 25, 3, 'num'],
   ['vessels.leak', 26, 0, 'num'], ['dermis.collagenIII', 26, 1, 'num'], ['dermis.fibroCollapse', 26, 2, 'num'], ['surface.pigment.mottling', 26, 3, 'num'],
-  ['@elevBlisterUm', 27, 0, 'elev'], ['wound.regen', 27, 1, 'num'],
+  ['@elevBlisterUm', 27, 0, 'elev'], ['wound.regen', 27, 1, 'num'], ['dermis.infiltrate.neut', 27, 2, 'num'], ['dermis.infiltrate.eos', 27, 3, 'num'],
 ].map((r) => Object.freeze(r)))
-/** ZoneF channels with no PACK row (always 0): v24.z, v24.w. */
-export const ZONEF_SPARE = 2
+/** ZoneF channels with no PACK row (always 0). */
+export const ZONEF_SPARE = 0
 
 const DERIVED_PACK = {
   // §5.3.3 mix(dryUm, wetUm, wet); a sampled TissueFields carries the zone-blended value (zones.js sampleTissue)
@@ -193,6 +194,8 @@ export function packStateCore(state, out = new Float32Array(STATE_TEX_FLOATS), f
       const b = rowBase(r, slotTexel(s))
       for (let c = 0; c < 4; c++) out[b + c] = tmp[s * 4 + c]
     }
+    const inf = z.fields.dermis.infiltrate
+    out.set([inf.lymph, inf.macro, inf.melanophage], rowBase(5, ROW5.INFILTRATE + r))
     const m = packMask(z.mask)
     const mb = rowBase(r, MASK_TEXEL)
     for (let c = 0; c < 8; c++) out[mb + c] = m[c]
@@ -241,6 +244,7 @@ export function packLayout(layout, out = new Float32Array(LAYOUT_TEX_W * LAYOUT_
     out.set([f.axisDir[0], f.axisDir[1], f.axisDir[2], f.lengthMm], (2 * LAYOUT_TEX_W + i) * 4)
   })
   layout.eccrine.forEach((e, i) => out.set([e.pore[0], e.pore[1], 0, 0], (1 * LAYOUT_TEX_W + i) * 4))
+  out.set(deepRelief(layout), 3 * LAYOUT_TEX_W * 4)
   return out
 }
 

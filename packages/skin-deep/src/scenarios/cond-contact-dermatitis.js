@@ -60,24 +60,24 @@ const CHRONIC_PIH = [[0, 0], [M6, 0.3]]
 
 // ---------------------------------------------------------------------------------------------
 
-const VIEW = { target: 'face:-x:y=-3.2:d=0.3', dir: [-0.8, -0.32, 0.5], H: 6 }
+const VIEW = { target: 'face:-x:y=-3.2:d=0.12', dir: [-0.8, -0.32, 0.5], H: 1.65 }
 const MAG_DIR = [-0.97, 0, 0.24]
 const mag = (d, Hm) => ({ target: `face:-x:y=-3.2:d=${d}`, dir: MAG_DIR, H: Hm })
 
 const KF_ACUTE = fillForward([
   { sec: 0, label: '0 h', caption: 'Plant oil crosses the barrier and binds skin proteins.', view: VIEW, magnifier: mag(0.04, 0.12), highlights: ['langerhans', 'stratum-corneum'] },
-  { sec: 12 * H, label: '12 h', caption: 'Memory T cells recognise it; nothing shows yet.', highlights: ['langerhans', 't-cell'] },
-  { sec: 24 * H, label: '24 h', caption: 'A day later the streak reddens and swells.', magnifier: mag(0.12, 0.3), highlights: ['papillary-dermis', 'capillary-loop'] },
-  { sec: 48 * H, label: '48 h', caption: 'Fluid pries keratinocytes apart and pools into blisters.', magnifier: mag(0.04, 0.15), highlights: ['spongiosis', 'desmosome'] },
+  { sec: 12 * H, label: '12 h', caption: 'Memory T cells recognise it; nothing shows yet.', view: mag(0.06, 0.3), highlights: ['langerhans', 't-cell'] },
+  { sec: 24 * H, label: '24 h', caption: 'A day later the streak reddens and swells.', view: VIEW, magnifier: mag(0.12, 0.3), highlights: ['papillary-dermis', 'capillary-loop'] },
+  { sec: 48 * H, label: '48 h', caption: 'Fluid pries keratinocytes apart and pools into blisters.', view: mag(0.05, 0.36), magnifier: mag(0.04, 0.15), highlights: ['spongiosis', 'desmosome'] },
   { sec: 72 * H, label: '72 h', caption: 'Blisters form inside the epidermis, not beneath it.', magnifier: mag(0.05, 0.25), highlights: ['spongiosis', 'epidermis'] },
-  { sec: 5 * D, label: 'Day 5', caption: 'Broken blisters weep and dry into a yellow crust.', highlights: ['stratum-corneum'] },
-  { sec: 10 * D, label: 'Day 10', caption: 'Swelling clears first; scale and pink linger.', highlights: ['stratum-corneum'] },
+  { sec: 5 * D, label: 'Day 5', caption: 'Broken blisters weep and dry into a yellow crust.', view: mag(0.03, 0.7), highlights: ['stratum-corneum'] },
+  { sec: 10 * D, label: 'Day 10', caption: 'Swelling clears first; scale and pink linger.', view: VIEW, highlights: ['stratum-corneum'] },
   { sec: 21 * D, label: 'Day 21', caption: 'Three weeks after contact, only faint pigment remains.', highlights: ['melanocyte'] },
 ])
 const KF_CHRONIC = fillForward([
   { sec: 0, label: 'Month 0', caption: 'One brush heals; only repeated contact plus months of scratching thickens skin.', view: VIEW, magnifier: mag(0.06, 0.2), highlights: ['epidermis'] },
-  { sec: 3 * MONTH, label: 'Month 3', caption: 'Rubbing thickens the living layers and compacts the dead ones.', magnifier: mag(0.1, 0.35), highlights: ['spinous-cell', 'stratum-corneum'] },
-  { sec: M6, label: 'Month 6', caption: 'Months of scratching thicken the skin into leather.', magnifier: mag(0.12, 0.45), highlights: ['epidermis', 'papillary-dermis'] },
+  { sec: 3 * MONTH, label: 'Month 3', caption: 'Rubbing thickens the living layers and compacts the dead ones.', view: mag(0.1, 0.48), magnifier: mag(0.1, 0.35), highlights: ['spinous-cell', 'stratum-corneum'] },
+  { sec: M6, label: 'Month 6', caption: 'Months of scratching thicken the skin into leather.', view: mag(0.1, 0.85), magnifier: mag(0.12, 0.45), highlights: ['epidermis', 'papillary-dermis'] },
 ])
 
 let handles = null
@@ -97,13 +97,14 @@ export default {
     { key: 'branch', label: 'Course', options: [{ value: 'acute', label: 'Single contact (acute)' }, { value: 'chronic', label: 'Repeated contact + scratching (chronic)' }], default: 'acute' },
   ],
   keyframes: (v) => (v.branch === 'chronic' ? KF_CHRONIC : KF_ACUTE),
-  sources: ['bolognia', 'fitzpatrick9', 'weedon', 'palmer2006', 'totte2016'],
+  sources: ['bolognia', 'fitzpatrick9', 'weedon', 'palmer2006', 'totte2016', 'emanuel2013', 'virgens2022'],
   caveats: [
+    'Immune cells gather near superficial vessels. The model estimates cluster size and timing.',
     'Timings are typical: poison-ivy reactions can appear from 1 day to over a week after contact.',
     'A single poison-ivy contact resolves as in the acute course and never becomes chronic; lichenification needs repeated re-exposure plus months of scratching.',
     'A honey-coloured crust would mean secondary S. aureus infection (impetiginisation), which is not shown.',
     'S. aureus colonisation is a feature of atopic dermatitis, which this scenario does not model.',
-    'Immune cells are a representative subsample at true size; on darker skin redness shows less and pigment change more.',
+    'On darker skin redness shows less and pigment change more.',
   ],
 
   enter(ctx, variants) {

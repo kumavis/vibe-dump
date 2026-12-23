@@ -31,7 +31,7 @@ import { A, val, DERIVED } from '../src/data/anatomy.js'
 import { linearRgb, LIVING } from '../src/data/palette.js'
 import { createEngine } from '../src/core/engine.js'
 import { registerAll } from '../src/scenarios/index.js'
-import { buildPilo, updatePilo, piloDebug } from '../src/anatomy/pilo/index.js'
+import { buildPilo, updatePilo, onFramePilo, piloDebug } from '../src/anatomy/pilo/index.js'
 import { posePoint, THETA_MAX, ambientApm, follicleStates } from '../src/anatomy/pilo/hair-state.js'
 import { hairColours, shaftModel } from '../src/anatomy/pilo/hair-shaft.js'
 import { COL, shellRadius, clubTopT } from '../src/anatomy/pilo/follicle.js'
@@ -406,6 +406,32 @@ const withHair = (fields) => {
 }
 const dirtyAll = { zones: ['Z0'], hair: true, follicle: true, settings: true, overrides: true, any: true }
 const geoBefore = hairGeo.attributes.position.array.slice()
+// Pinned roots, quadratic tip deflection, deterministic rest and idle behaviour.
+{
+  const root = ctx.anchors.get('F01.orifice')
+  const tip = ctx.anchors.get('F01.tip')
+  const frame = { ...ctx, viewports: { main: ctx.cameraApi.getView() }, settings: { reducedMotion: false }, frozen: false }
+  let draws = 0
+  frame.loop = { invalidate: () => draws++ }
+  onFramePilo(frame, 16, 1)
+  const moved = len(sub(ctx.anchors.get('F01.tip'), tip))
+  const half = P.shafts[1].L / 2
+  const halfway = ctx.anchors.get('F01.shaft@' + half)
+  check('4 breeze pins root', len(sub(root, ctx.anchors.get('F01.orifice'))) === 0)
+  check('4 breeze bends tip by <1% of length', moved > 0 && moved < 0.01 * P.shafts[1].L)
+  onFramePilo(frame, 16, 1.016)
+  check('4 breeze redraws are capped', draws === 1)
+  frame.frozen = true
+  onFramePilo(frame, 16, 0)
+  check('4 freeze restores tip and bend', len(sub(tip, ctx.anchors.get('F01.tip'))) === 0 && near(len(sub(halfway, ctx.anchors.get('F01.shaft@' + half))), moved / 4, 1e-6))
+  frame.frozen = false
+  frame.settings.reducedMotion = true
+  onFramePilo(frame, 16, 2)
+  frame.settings.reducedMotion = false
+  frame.viewports.main.H = 0.025
+  onFramePilo(frame, 16, 3)
+  check('4 reduced motion and cell view stay idle', draws === 2 && U.uSdpBreeze.value.every((x) => x === 0))
+}
 const u0 = snap()
 updatePilo(ctx, withHair({ apm: 1 }), dirtyAll)
 const u1 = snap()
@@ -427,6 +453,12 @@ for (const m of P.models) {
   const q3 = posePoint(m.f, sm.pointAt(0.3), THETA_MAX, amp, { rigid: true })
   const ang = Math.atan2(q3[2] - q1[2], Math.hypot(q3[0] - q1[0], q3[1] - q1[1])) * DEG
   maxErr = Math.max(maxErr, Math.abs(ang - val('goosebumpAngleDeg')[1]))
+  const basePoint = m.axis(m.len)
+  const travel = len(sub(basePoint, posePoint(m.f, basePoint, THETA_MAX, amp)))
+  if (m.phase === 'anagen' || m.terminal) {
+    const limit = m.phase === 'anagen' && m.terminal ? 0.01 : 0.12
+    check(`4 ${m.id} deep end moves less than ${limit} mm`, travel < limit, fmt(travel, 5))
+  }
   const o1 = posePoint(m.f, m.o, THETA_MAX, amp, { rigid: true })
   check(`4 ${m.id} papule lifts the orifice 0.15 mm`, near(o1[2] - m.o[2], val('goosebumpPapuleMm')[1], 1e-9))
   const a = P.apms[i]
@@ -512,6 +544,12 @@ const S0 = { lensIdx: P.meshes.find((x) => x.name === 'pilo-lens').geometry.inde
   let worst = 0
   let worstAt = ''
   let maxLift = 0
+  for (const direction of ['along-arm', 'around-arm']) {
+    for (const t of [0, 0.5, 1]) {
+      const cut = eng.evaluate('cut-incision', { direction }, t)
+      check(`shallow incision ${direction} at ${t} preserves F01 below the split`, follicleStates(cut, L).present[1] === 1)
+    }
+  }
   for (const def of eng.list()) {
     for (const t of [0, 0.35, 0.65, 1]) {
       const st = eng.evaluate(def.id, {}, t)
@@ -540,13 +578,14 @@ const S0 = { lensIdx: P.meshes.find((x) => x.name === 'pilo-lens').geometry.inde
   const o1 = ctx.anchors.get('F01.orifice')
   const b1 = ctx.anchors.get('F01.bulb')
   check('folliculitis 48 h: F01 orifice raised onto the 250 um dome', o1[2] - L.follicles[1].orifice[2] > 0.2, fmt(o1[2] - L.follicles[1].orifice[2]))
-  check('folliculitis 48 h: F01 bulb (below the dermis) unmoved', Math.abs(b1[2] - P.models[1].axis(P.models[1].tBulb)[2]) < 0.005, fmt(b1[2] - P.models[1].axis(P.models[1].tBulb)[2]))
+  const [rootX, rootY, rootZ] = P.models[1].axis(P.models[1].tBulb)
+  check('folliculitis 48 h: F01 bulb (below the dermis) unmoved', Math.abs(b1[2] - remapDepth(rootZ, 3.5, rootX, rootY)) < 0.005, fmt(b1[2] - P.models[1].axis(P.models[1].tBulb)[2]))
   // hypodermis slider: a bulb in the top of the SAT keeps its fractional position in the SAT (remapDepth)
   const s2 = cloneState(base)
   s2.settings.hypodermisMm = 2
   updatePilo(ctx, finalizeState(s2), dirtyAll)
   const bz = ctx.anchors.get('F01.bulb')[2]
-  const want = remapDepth(P.models[1].axis(P.models[1].tBulb)[2], 2)
+  const want = remapDepth(rootZ, 2, rootX, rootY)
   check('hypodermis 2 mm: F01 bulb moves with the SAT (remapDepth)', Math.abs(bz - want) < 0.01, `${fmt(bz)} vs ${fmt(want)}`)
   updatePilo(ctx, base, dirtyAll)
 }

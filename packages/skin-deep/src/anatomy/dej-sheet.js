@@ -18,6 +18,8 @@ export function buildDejSheet(ctx, group) {
   const st = { main: new Vector4(0, 0, 10.4, 1), magnifier: new Vector4(0, 0, 10.4, 1) }
   const own = { uSdaDej: { value: new Vector4(0, 0, 10.4, 1) }, uSdaDejDiv: { value: VERTS - 1 } }
   const mat = new MeshStandardMaterial({ color: new Color(LIVING.papillaryDermis.hex), roughness: 0.35, transparent: true, opacity: 0.55, depthWrite: false, side: DoubleSide, clippingPlanes: ctx.clipPlanes })
+  // One two-sided sheet. Avoid drawing the whole grid once per face.
+  mat.forceSinglePass = true
   const pre = prelude({ stage: 'vertex' })
   mat.onBeforeCompile = (shader) => {
     bindUniforms(shader, ctx, own)
@@ -47,7 +49,16 @@ export function buildDejSheet(ctx, group) {
   mesh.renderOrder = 6
   mesh.visible = false
   mesh.onBeforeRender = (renderer, scene, camera) => {
-    own.uSdaDej.value.copy(ctx.viewports?.magnifier?.camera === camera ? st.magnifier : st.main)
+    const v = ctx.viewports?.magnifier?.camera === camera ? st.magnifier : st.main
+    own.uSdaDej.value.copy(v)
+    // PlaneGeometry runs from +y to -y. Skip rows clamped to zero area
+    // outside the block or wholly behind the section plane.
+    const cut = ctx.display?.microtome
+    const lo = cut?.axis === 'y' ? cut.pos : -5
+    const n = VERTS - 1
+    const start = Math.max(0, Math.floor(n * (0.5 + (v.y - 5) / v.z)))
+    const end = Math.min(n, Math.ceil(n * (0.5 + (v.y - lo) / v.z)))
+    geo.setDrawRange(start * n * 6, Math.max(0, end - start) * n * 6)
   }
   ctx.lod.register(mat, 1)
   group.add(mesh)

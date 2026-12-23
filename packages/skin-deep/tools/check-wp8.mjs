@@ -228,7 +228,7 @@ const T = {
     [0, 'A 0.35 mm cut: through capillary loops and the superficial vessel net, far above the deep plexus.'],
     [T.s8, 'Cut capillaries bead with blood within seconds.'],
     [T.m3, 'Platelets plug the capillaries; bleeding stops in minutes.'],
-    [T.m10, 'Fibrin threads knit a clot.'],
+    [T.m10, 'Fine strands of fibrin form a mesh that traps red blood cells.'],
     [T.h24, 'Edges and the cut follicle send keratinocytes under the scab.'],
     [T.h36, 'The two tongues meet: the surface is sealed in about a day and a half.'],
     [T.d5, 'Fibroblasts lay a first collagen bridge.'],
@@ -630,8 +630,8 @@ for (const dir of ['along-arm', 'around-arm']) {
   const Li = floorLayers(at('cut-incision', { direction: dir }, 0))
   ok(Li.length === 1 && Li[0] === 'RETICULAR', `cut-incision ${dir}: floor (0.35 mm) in ${Li.join('/')} below the superficial plexus (0.24 mm)`)
   const Ll = floorLayers(at('cut-laceration', { direction: dir }, 0))
-  const sfBot = DERIVED.boundaryDepthMm.sfBot
-  ok(Ll.length === 1 && Ll[0] === 'DAT' && 4.0 > sfBot, `cut-laceration ${dir}: floor (4.0 mm) in ${Ll.join('/')}, just through the superficial fascia (${sfBot} mm)`)
+  // A fixed-depth cut now meets the undulating fascia at several points.
+  ok(Ll.includes('SF') && Ll.includes('DAT') && Ll.length === 2, `cut-laceration ${dir}: 4 mm floor intersects the superficial fascia and deep fat (${Ll.join('/')})`)
 }
 ok(DERIVED.papillaTipDepthUm > 35, 'scratch depth 35 um is above the 55 um papilla tips (capillary apex 60 um)')
 ok(0.35 > 0.24, 'incision depth 0.35 mm reaches below the superficial plexus (0.24 mm) but not the deep plexus (1.25 mm)')

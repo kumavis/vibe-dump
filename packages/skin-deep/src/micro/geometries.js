@@ -70,16 +70,20 @@ function fibre() {
   return finish(P, N, I)
 }
 
-/** Biconcave disc (RBC): lathe of the classic Evans-Fung profile, axis z, radius 1, rim half-thickness ~0.28. */
+/** Biconcave disc (RBC): lathe of the classic Evans-Fung profile, axis z, radius 1, unit rim half-thickness. */
 function disc(segments, R) {
   const prof = []
   for (let i = 0; i <= R; i++) {
-    const r = i / R
+    const r = Math.sin(0.5 * Math.PI * i / R)
     const r2 = r * r
     // Evans & Fung (1972) shape, normalised: half-thickness ~ sqrt(1 - r^2) (0.207 + 2.003 r^2 - 1.123 r^4) / 2
     const h = 0.5 * Math.sqrt(Math.max(0, 1 - r2)) * (0.207 + 2.003 * r2 - 1.123 * r2 * r2)
     prof.push([Math.min(r, 0.999), Math.max(h, 0.02)])
   }
+  // The instance already supplies both the physical radius and the rim
+  // half-thickness. Applying the aspect ratio here too made discs paper-thin.
+  const peak = Math.max(...prof.map(([, h]) => h))
+  for (const row of prof) row[1] /= peak
   prof.push([1, 0])
   const P = []
   const N = []
@@ -183,7 +187,7 @@ export function createGeometries(tier) {
     sphere: sphere(d),
     plate: hexPrism(),
     fibre: fibre(),
-    disc: disc(tier >= 1 ? 10 : 6, tier >= 1 ? 6 : 3),
+    disc: disc(tier >= 1 ? 14 : 8, tier >= 1 ? 6 : 4),
     star: star(0),
   }
 }

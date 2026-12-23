@@ -14,8 +14,7 @@ const SKIN_MM = DERIVED.skinTotalMm // 1.275
 const EPI_MM = val('epidermisTotalUm') / 1000 // 0.075
 const DERMIS_MM = val('dermisTotalMm') // 1.2
 
-// baseline layer stack (h = 3.5, baseline fields), cached per call site: the mapping is the identity at baseline
-// whatever relief model core uses for the deeper interfaces (QC: core A1 decouples the DEJ / dermis from the furrows)
+// Layout positions use nominal deep depths. The epidermis follows actual surface relief.
 const BASE_STATE = finalizeState(baselineState())
 const BASE_F = defaultFields()
 const baseStack = (x, y) => layerStackF(x, y, BASE_F, BASE_STATE)
@@ -26,9 +25,9 @@ const baseStack = (x, y) => layerStackF(x, y, BASE_F, BASE_STATE)
  * 2 epidermis, a = baseline dejMid, b = baseline zTop. The live position is the same FRACTION of the live column.
  */
 export function mapMode(x, y, z) {
+  if (z <= -SKIN_MM) return [0, 0, 0]
   const st = baseStack(x, y)
-  if (z <= st.dermBot) return [0, 0, 0]
-  if (z <= st.dejMid) return [1, st.dermBot, st.dejMid]
+  if (z <= st.dejMid) return [1, -SKIN_MM, st.dejMid]
   return [2, st.dejMid, st.zTop]
 }
 
@@ -37,12 +36,15 @@ export function mapToLive(p, state, f = null) {
   const [x, y, z] = p
   const [mode, a, b] = mapMode(x, y, z)
   const h = state?.settings?.hypodermisMm ?? 3.5
-  if (mode === 0) return [x, y, remapDepth(z, h)]
+  if (mode === 0) return [x, y, remapDepth(z, h, x, y)]
   const F = f ?? sampleTissue(state, x, y)
   const st = layerStackF(x, y, F, state)
   const dejMidDerm = st.dejMid - (st.dej - st.dermTop) // the dermal column stops under a blister cleft (LR-1, QC F3)
+  if (mode === 1) {
+    const t = (remapDepth(z, h, x, y) - st.dermBot) / (b - st.dermBot)
+    return [x, y, st.dermBot + t * (dejMidDerm - st.dermBot)]
+  }
   const s = (z - a) / Math.max(1e-6, b - a)
-  if (mode === 1) return [x, y, st.dermBot + s * (dejMidDerm - st.dermBot)]
   return [x, y, st.dejMid + s * (st.zTop - st.dejMid)]
 }
 
@@ -115,7 +117,7 @@ export function createMesher({ radial = 6, radialLarge = null, largeR = 0.025 } 
    * per-point array. extend: lengthen both ends by this much (hides joints of network edges). mapFn(p) -> aMap
    * (defaults to mapMode). colors may be a per-point array.
    */
-  function tube(points, radii, { color = '#ffffff', colors = null, dil = 0, extend = 0, mapFn = null, radial: rOpt = null, close = false } = {}) {
+  function tube(points, radii, { color = '#ffffff', colors = null, dil = 0, extend = 0, mapFn = null, radial: rOpt = null, close = false, caps = false } = {}) {
     const rMax = Array.isArray(radii) ? Math.max(...radii) : radii
     const rr = rOpt ?? (radialLarge && rMax >= largeR ? radialLarge : radial)
     const pts = points.map((p) => [...p])
@@ -166,7 +168,23 @@ export function createMesher({ radial = 6, radialLarge = null, largeR = 0.025 } 
       const b = rings[(i + 1) % n]
       for (let k = 0; k < rr; k++) {
         const k1 = (k + 1) % rr
-        idx.push(a[k], b[k], b[k1], a[k], b[k1], a[k1])
+        // B = T × N, so the angular edge must come before the axial
+        // edge. The opposite order culls the near wall of every tube.
+        idx.push(a[k], a[k1], b[k1], a[k], b[k1], b[k])
+      }
+    }
+    // At bifurcations, overlap a short rounded end with the neighbouring
+    // branch. A clipped boundary is left open for its section.
+    if (caps && !close) for (const i of [0, n - 1]) {
+      const c = pts[i]
+      if (Math.max(Math.abs(c[0]), Math.abs(c[1])) >= 5 - 1e-6) continue
+      const dir = scale(T[i], i === 0 ? -1 : 1)
+      const tip = vertex(add(c, scale(dir, 0.78 * R(i))), dir, c, mapFn ? mapFn(c) : mapMode(...c), dil, rgbOf(colors ? colors[i] : color))
+      for (let k = 0; k < rr; k++) {
+        const a = rings[i][k]
+        const b = rings[i][(k + 1) % rr]
+        if (i === 0) idx.push(b, a, tip)
+        else idx.push(a, b, tip)
       }
     }
   }
@@ -266,4 +284,37 @@ export function resample(points, step) {
     for (let k = 1; k <= n; k++) out.push(add(a, scale(sub(b, a), k / n)))
   }
   return out
+}
+
+// Bend long plexus edges between the fixed anatomical nodes. The
+// companion nerve shares its vessel's horizontal course. Every sample
+// tracks local relief at the network's specified depth. Mesh and capsule
+// builders consume the same points, including the original edge ends.
+export function plexusPath(net, edge) {
+  const a = net.nodes[edge.a]
+  const b = net.nodes[edge.b]
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const length = Math.hypot(dx, dy)
+  const n = Math.min(5, Math.ceil(length / 0.21))
+  if (n < 2) return [a, b]
+  const sign = (edge.a + edge.b) & 1 ? 1 : -1
+  const bow = sign * Math.min(0.115, 0.085 / length)
+  const skew = Math.sin(edge.a * 2.38 + edge.b * 0.72)
+  const path = [a]
+  for (let i = 1; i < n; i++) {
+    const t = i / n
+    const offset = bow * Math.sin(Math.PI * t) * (0.74 + skew * (t - 0.5))
+    const x = a[0] + t * dx - offset * dy
+    const y = a[1] + t * dy + offset * dx
+    if (Math.max(Math.abs(x), Math.abs(y)) >= 5) continue
+    path.push([x, y, surfaceHeight(x, y) - net.depthMm])
+  }
+  path.push(b)
+  return path
+}
+
+/** Each bend becomes a capsule with the same radius and structure ID. */
+export function registerPath(addCap, path, props) {
+  for (let i = 1; i < path.length; i++) addCap({ a: path[i - 1], b: path[i], ...props })
 }

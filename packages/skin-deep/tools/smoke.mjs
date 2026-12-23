@@ -501,8 +501,10 @@ if (TOUCH) {
     await page.waitForTimeout(1200)
     await shot(page, `${label}-00-boot`)
     await presets(page, label, ['surface', 'layers'])
-    const cx = 195
-    const cy = 422
+    // Centre taps on the visible skin, above the mobile chapters and player.
+    const canvas = await page.locator('#canvas-host').boundingBox()
+    const cx = Math.round(canvas.x + canvas.width / 2)
+    const cy = Math.round(canvas.y + canvas.height / 2)
     // pinch zoom (two touch points spreading) via CDP
     const cdp = await context.newCDPSession(page)
     const H0 = (await ev(page, () => window.__skin.viewInfo())).H
@@ -539,7 +541,7 @@ if (TOUCH) {
     await ev(page, () => window.__skin.freeze(false))
     await page.waitForTimeout(400)
     await page.touchscreen.tap(cx, cy + 60)
-    await page.waitForTimeout(400)
+    await page.locator('#info-card[data-mode="structure"]').waitFor({ state: 'visible', timeout: 2500 }).catch(() => {})
     const pk = await ev(page, () => ({ p: window.__skin.lastPick(), card: (() => {
       const c = document.getElementById('info-card')
       return !!c && !c.hidden && c.offsetParent !== null && (c.textContent || '').trim().length > 0
@@ -547,6 +549,12 @@ if (TOUCH) {
     check(!!pk.p && Array.isArray(pk.p.point), `${label}: tap emits pick`, pk.p ? `${pk.p.layer} at ${pk.p.point.map((v) => v.toFixed(3)).join(',')}` : 'no pick')
     if (pk.labels === 0) warn(false, `${label}: tap opens an info card`, 'UI stub: no labels / info card yet')
     else check(pk.card, `${label}: tap opens an info card`)
+    // Restore the same unobstructed viewport as at boot for the matrix.
+    const sheet = page.locator('#sheet')
+    for (let i = 0; i < 2 && await sheet.getAttribute('data-state') !== 'peek'; i++) {
+      await page.locator('#sheet-grip').tap()
+    }
+    await page.evaluate(() => Promise.all(document.getElementById('sheet').getAnimations().map(a => a.finished)))
     const all = await ev(page, () => window.__skin.listScenarios())
     const one = ONLY?.[0] ?? all[0]
     await scenarioMatrix(page, label, [one])

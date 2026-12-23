@@ -3,13 +3,13 @@
 // presets (Block / Surface: ctx.cameraApi.preset; Layers / Epidermis / Cell: a section on the nearest cut face; the
 // chosen preset is lit while the view is still there), the H&E stain notice, the first-visit coach chip, the View
 // panel (Glass, microtome + axis + position,
-// Living / H&E palette, hypodermis 2-8 mm, rare structures, auto camera, magnifier, reduced motion, quality: all
-// `setting:set`; a scenario override shows as "set by scenario"), side panels collapsed by default below 1400 px
-// (the thumbnail), the mobile bottom sheet below 900 px (peek: caption strip, timeline, mode tabs; half; full; the
-// View panel is its last section) and the true-scale
-// notice (shown while any `truescale:notice` source is active).
+// Living / H&E palette, hypodermis 2-8 mm, rare structures, auto camera, reduced motion, quality: all
+// `setting:set`; a scenario override shows as "set by scenario"), side panels collapsed by default
+// (the thumbnail), the mobile bottom sheet below 900 px (peek: chapters, subtitle, timeline; half; full; the
+// View panel is its last section).
 
 import { EVENTS, PRESETS } from '../core/contract.js'
+import { tickPositions, tickTarget } from './timeline.js'
 import { resolveVariants } from '../core/engine.js'
 import { h, byId, clear, setText, setPressed, fmtNum } from './dom.js'
 import { visibleRect, offsetIntoView } from './viewrect.js'
@@ -68,7 +68,7 @@ export function nearestPreset(H) {
   return bd < Math.log(1.6) ? best : null
 }
 
-export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
+export function createShell(ctx, { labels, announce, onLayout }) {
   const app = byId('app')
   const tabs = [...byId('mode-tabs').querySelectorAll('[data-mode]')]
   const list = byId('scenario-list')
@@ -80,9 +80,7 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   const btnLeft = byId('toggle-panel-left')
   const sheet = byId('sheet')
   const grip = byId('sheet-grip')
-  const notice = byId('notice-truescale')
   const noticeHe = byId('notice-he')
-  const magHe = byId('magnifier-he')
   const narrowMq = matchMedia('(max-width: 899px)')
 
   let def = null
@@ -100,7 +98,7 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   }
   for (const b of tabs) {
     b.addEventListener('click', () => {
-      if (b.dataset.mode === mode && def?.mode === mode) return
+      if (b.dataset.mode === mode && def?.mode === mode) return revealSelection()
       setModeUi(b.dataset.mode)
       ctx.bus.emit(EVENTS.MODE_SET, { mode: b.dataset.mode })
     })
@@ -109,8 +107,8 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     const i = tabs.indexOf(document.activeElement)
     if (i < 0) return
     let j = -1
-    if (e.key === 'ArrowRight') j = (i + 1) % tabs.length
-    else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') j = (i + 1) % tabs.length
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length
     else if (e.key === 'Home') j = 0
     else if (e.key === 'End') j = tabs.length - 1
     if (j < 0) return
@@ -120,33 +118,95 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   })
 
   // ---- scenario list ----------------------------------------------------------------------------
-  function renderList() {
-    clear(list)
-    const defs = ctx.engine?.list(mode) ?? []
-    // QC UX-12: a one-item list (Anatomy: the tour) repeats the card's title; the mode tab already says where we are
-    list.closest('.panel-scenarios')?.classList.toggle('single', defs.length <= 1)
-    list.setAttribute('aria-label', `${byId('mode-tabs').querySelector(`[data-mode="${mode}"]`)?.textContent ?? ''} scenarios`)
-    for (const d of defs) {
-      const active = def?.id === d.id
-      const b = h(
-        'button',
-        {
-          class: 'scn',
-          attrs: { type: 'button', 'aria-current': active ? 'true' : null, role: 'listitem' },
-          dataset: { scenario: d.id },
-          on: {
-            click: () => {
-              if (def?.id !== d.id) ctx.bus.emit(EVENTS.SCENARIO_SET, { id: d.id, variants: {} })
-              if (narrowMq.matches) setSheet('peek')
-            },
-          },
-        },
-        h('span', { class: 'scn-title', text: d.title }),
-        d.subtitle ? h('span', { class: 'scn-sub', text: d.subtitle }) : null,
-      )
-      list.append(b)
+  // Short names fit the chapter strip. The full title stays in the info card.
+  const shortTitle = {
+    'care-wash': 'Cleansing',
+    'care-sun-unprotected': 'Sunburn and tan',
+    'care-sunscreen': 'Sunscreen dose',
+    'care-twenty-summers': 'Twenty summers',
+    'care-retinoid': 'Tretinoin',
+    'care-winter-moisturize': 'Winter dryness',
+    'cond-psoriasis': 'Psoriasis',
+    'cond-ak-scc': 'Sun damage',
+    'cond-melanoma': 'Melanoma',
+    'cond-folliculitis': 'Folliculitis',
+    'cond-tinea': 'Ringworm',
+    'cond-contact-dermatitis': 'Contact dermatitis',
+    'cut-incision': 'Incision',
+    'cut-laceration': 'Deep laceration',
+    'cut-care-compare': 'Graze care',
+    'cut-scratch': 'Scratch',
+  }
+  const back = byId('browse-back')
+  const forward = byId('browse-forward')
+  let renderedMode = null
+  let selected = null
+  let stops = []
+
+  function updateBrowse() {
+    back.disabled = list.scrollTop < 1
+    forward.disabled = list.scrollTop + list.clientHeight >= list.scrollHeight - 1
+  }
+  list.addEventListener('scroll', updateBrowse, { passive: true })
+  for (const button of [back, forward]) {
+    button.addEventListener('click', () => {
+      list.scrollBy({ top: (button === back ? -1 : 1) * list.clientHeight * 0.75 })
+    })
+  }
+  // Keep the active row visible without scrolling the surrounding sheet.
+  function revealRow(row) {
+    const box = row?.parentElement
+    if (!box?.clientHeight) return
+    const y = row.offsetTop
+    if (y < box.scrollTop || y + row.offsetHeight > box.scrollTop + box.clientHeight) {
+      box.scrollTop = y + (row.offsetHeight - box.clientHeight) / 2
     }
   }
+  function revealSelection() {
+    revealRow(tabs.find((tab) => tab.dataset.mode === mode))
+    revealRow(selected)
+    updateBrowse()
+  }
+  const listResize = new ResizeObserver(revealSelection)
+  listResize.observe(list)
+  listResize.observe(byId('mode-tabs'))
+  function markItem(item) {
+    if (selected === item) return
+    selected?.removeAttribute('aria-current')
+    selected = item
+    selected.setAttribute('aria-current', 'true')
+    revealSelection()
+  }
+  function renderList() {
+    // Retain focus and the user's scroll position when the scenario or its variants change.
+    if (renderedMode !== mode) {
+      renderedMode = mode
+      clear(list)
+      list.scrollTop = 0
+      const tour = mode === 'anatomy'
+      stops = tour ? tickPositions(def, variants) : []
+      const items = tour ? stops : ctx.engine.list(mode)
+      const chapter = tabs.find((b) => b.dataset.mode === mode).textContent
+      list.setAttribute('aria-label', chapter + (tour ? ' tour stops' : ' scenarios'))
+      for (const item of items) {
+        list.append(h('button', {
+          class: 'scn',
+          text: tour ? item.label : shortTitle[item.id] ?? item.title,
+          attrs: { type: 'button', title: tour ? null : item.title },
+          dataset: tour ? { stop: item.index } : { scenario: item.id },
+          on: { click: () => {
+            if (tour) ctx.bus.emit(EVENTS.TIME_SET, { t: tickTarget(def, variants, item) })
+            else if (def.id !== item.id) ctx.bus.emit(EVENTS.SCENARIO_SET, { id: item.id, variants: {} })
+            if (narrowMq.matches) setSheet('peek')
+          } },
+        }))
+      }
+    }
+    if (!stops.length) markItem([...list.children].find((b) => b.dataset.scenario === def.id))
+  }
+  ctx.bus.on(EVENTS.TIME_CHANGED, ({ t }) => {
+    if (stops.length) markItem(list.children[Math.min(stops.length - 1, Math.floor((t + 1e-6) * stops.length))])
+  })
 
   // ---- variants (segmented button groups; `when` false -> disabled, forced default) -------------
   function renderVariants() {
@@ -185,6 +245,7 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     renderList()
     renderVariants()
     app.dataset.activeMode = p.def.mode
+    panelRight.scrollTop = 0
     onLayout?.()
   })
 
@@ -227,7 +288,6 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   const hypValue = byId('hypodermis-value')
   const rareBtn = byId('toggle-rare')
   const camBtn = byId('toggle-autocam')
-  const magBtn = byId('toggle-magnifier')
   const motionBtn = byId('toggle-motion')
   let mtAxis = 'x'
   let mtRaf = 0
@@ -276,11 +336,6 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   motionBtn.addEventListener('click', () => set('reducedMotion', !ctx.settings?.reducedMotion))
   const qualityBtns = [...byId('quality-controls').querySelectorAll('[data-quality]')]
   for (const b of qualityBtns) b.addEventListener('click', () => set('quality', b.dataset.quality))
-  magBtn.addEventListener('click', () => {
-    if (magnifier.open) magnifier.close()
-    else magnifier.openAtTarget()
-    queueMicrotask(syncToggles)
-  })
 
   function syncToggles() {
     const s = ctx.settings ?? {}
@@ -288,16 +343,15 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     const ov = ctx.state?.overrides ?? {}
     setPressed(glassBtn, !!d.glass)
     setPressed(palBtn, d.palette === 'he')
-    // SPEC §2.11: "H&E stain colours (not living colours)" on screen (and in the inset) while the stain is shown (QC A9)
+    // SPEC §2.11: "H&E stain colours (not living colours)" on screen while the stain is shown (QC A9)
     const he = d.palette === 'he'
     if (noticeHe.hidden === he) {
       noticeHe.hidden = !he
-      magHe.hidden = !he
       onLayout?.()
     }
     const mt = d.microtome
     setPressed(mtBtn, !!mt)
-    mtControls.classList.toggle('off', !mt)
+    mtControls.hidden = !mt
     if (mt) {
       if (document.activeElement !== mtSlider) mtSlider.value = String(mt.pos)
       setText(mtValue, `${Number(mt.pos).toFixed(2)} mm`)
@@ -310,12 +364,11 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     setPressed(rareBtn, !!s.showRare)
     setPressed(camBtn, s.autoCamera !== false)
     setPressed(motionBtn, !!s.reducedMotion)
-    setPressed(magBtn, !!magnifier.open)
     for (const b of qualityBtns) setPressed(b, b.dataset.quality === (s.quality ?? 'auto'))
     for (const el of document.querySelectorAll('.override[data-for]')) el.hidden = ov[el.dataset.for] === null || ov[el.dataset.for] === undefined
   }
+  ctx.bus.on(EVENTS.PLAY, () => queueMicrotask(syncToggles))
   ctx.bus.on(EVENTS.SETTING_SET, () => queueMicrotask(syncToggles))
-  ctx.bus.on(EVENTS.MAGNIFIER_SET, () => queueMicrotask(syncToggles))
   ctx.bus.on(EVENTS.SCENARIO_CHANGED, () => queueMicrotask(syncToggles))
 
   // ---- first-visit coach chip and Play pulse (QC UX-12) ---------------------------------------------------
@@ -346,9 +399,11 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     setText(byId('coach-text'), touch ? 'Drag to turn \u00b7 pinch to zoom \u00b7 tap a label' : 'Drag to turn \u00b7 scroll to zoom \u00b7 click a label')
     ctx.bus.on(EVENTS.READY, () => {
       coach.hidden = false
+      setTimeout(dismissCoach, 6000)
       byId('play').classList.add('pulse')
       onLayout?.()
     })
+    ctx.bus.on(EVENTS.PLAY, dismissCoach)
     byId('coach-close').addEventListener('click', dismissCoach)
     byId('canvas-host').addEventListener('pointerdown', () => setTimeout(dismissCoach, 1500), { once: true })
     ctx.controls?.addEventListener?.('start', () => setTimeout(dismissCoach, 1500))
@@ -356,7 +411,7 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
     byId('play').addEventListener('animationend', () => byId('play').classList.remove('pulse'))
   }
 
-  // ---- panels: collapsed by default below 1400 px (thumbnail), toggled from the top bar ------------
+  // ---- panels: collapsed by default, toggled from the top bar ------------
   function setPanel(which, open) {
     const panel = which === 'right' ? panelRight : panelLeft
     const btn = which === 'right' ? btnRight : btnLeft
@@ -369,13 +424,48 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   }
   btnRight.addEventListener('click', () => setPanel('right', !panelRight.classList.contains('open')))
   btnLeft.addEventListener('click', () => setPanel('left', !panelLeft.classList.contains('open')))
-  const wide = window.innerWidth >= 1400
-  setPanel('right', wide)
-  setPanel('left', wide)
+  setPanel('right', false)
+  setPanel('left', false)
+
+  ctx.bus.on(EVENTS.PLAY, () => {
+    if (narrowMq.matches) {
+      setSheet('peek')
+    } else {
+      setPanel('left', false)
+      setPanel('right', false)
+    }
+  })
+
+  // A single, keyboard-accessible disclosure at a time. Close it before
+  // opening a dialog so focus can return to the visible summary.
+  const menus = [...byId('topbar').querySelectorAll('.menu')]
+  for (const menu of menus) {
+    menu.addEventListener('toggle', () => {
+      if (menu.open) for (const other of menus) if (other !== menu) other.open = false
+      onLayout?.()
+    })
+  }
+  document.addEventListener('click', (e) => {
+    for (const menu of menus) {
+      if (!menu.open || menu.querySelector('summary').contains(e.target)) continue
+      if (menu.contains(e.target)) menu.querySelector('summary').focus({ preventScroll: true })
+      menu.open = false
+    }
+  }, true)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return
+    const menu = menus.find((m) => m.open)
+    if (!menu) return
+    menu.open = false
+    menu.querySelector('summary').focus({ preventScroll: true })
+    e.stopPropagation()
+    e.preventDefault()
+  }, true)
 
   // ---- mobile bottom sheet (peek / half / full), drag on the grip, tap cycles ------------------------
   function setSheet(st) {
     sheet.dataset.state = st
+    if (st === 'peek') sheet.scrollTop = 0
     grip.setAttribute('aria-expanded', st === 'peek' ? 'false' : 'true')
     grip.setAttribute('aria-label', st === 'full' ? 'Collapse panel' : 'Expand panel')
     sheet.style.removeProperty('--drag')
@@ -413,19 +503,6 @@ export function createShell(ctx, { labels, magnifier, announce, onLayout }) {
   })
   narrowMq.addEventListener?.('change', () => {
     setSheet('peek')
-    magnifier.resetPosition()
-    onLayout?.()
-  })
-
-  // ---- true-scale notice (§1.2): shown while ANY source is active (§5.11) -----------------------------
-  const notices = new Map()
-  ctx.bus.on(EVENTS.TRUESCALE_NOTICE, ({ source, active, text }) => {
-    const key = source ?? 'default'
-    if (active) notices.set(key, text || 'Drawn at least 1 px wide; true width shown in the label')
-    else notices.delete(key)
-    const texts = [...new Set(notices.values())]
-    notice.hidden = texts.length === 0
-    setText(notice, texts.join(' \u00b7 '))
     onLayout?.()
   })
 

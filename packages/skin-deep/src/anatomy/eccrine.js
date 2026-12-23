@@ -151,7 +151,7 @@ export function registerEccrine(ctx, data, addCap) {
   ctx.inventory.set(INVENTORY.periglandularBaskets, data.length)
 }
 
-/** Glass-mode meshes: coils + ducts (L0), acrosyringia and baskets (L1); 3 x 3 tiles each (frustum culling). */
+/** Glass-mode meshes: coils + ducts (L0), acrosyringia and baskets (L1); smaller tiles keep distant coils out of close views. */
 export function buildEccrine(ctx, group, data) {
   const tier = ctx.tier ?? 0
   const T = [
@@ -159,9 +159,10 @@ export function buildEccrine(ctx, group, data) {
     { radial: 6, radialLarge: 8, every: 2, perTurn: 12, ring: 8 },
     { radial: 8, radialLarge: 12, every: 1, perTurn: 12, ring: 8 },
   ][tier]
-  const coilM = createTiledMesher({ radial: T.radial, radialLarge: T.radialLarge })
-  const acroM = createTiledMesher({ radial: tier === 0 ? 3 : 5 })
-  const basketM = createTiledMesher({ radial: tier === 0 ? 3 : 5 })
+  const tiles = tier === 0 ? 3 : 6
+  const coilM = createTiledMesher({ radial: T.radial, radialLarge: T.radialLarge }, tiles)
+  const acroM = createTiledMesher({ radial: tier === 0 ? 3 : 5 }, tiles)
+  const basketM = createTiledMesher({ radial: tier === 0 ? 3 : 5 }, tiles)
   const ductEvery = Math.max(1, Math.round(T.every / 2))
   for (const g of data) {
     const pts = g.coil.filter((_, i) => i % T.every === 0 || i === g.coil.length - 1)

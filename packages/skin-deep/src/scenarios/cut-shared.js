@@ -5,7 +5,7 @@
 
 import { kf, clamp, MIN, HOUR, DAY, WEEK } from '../core/timeline-math.js'
 import { cloneJson, setPath, getPath } from '../core/fields.js'
-import { halfWidth, woundColumn, EPITHELIUM_SHEET_MM } from '../core/wound.js'
+import { halfWidth, wallSite, woundColumn, EPITHELIUM_SHEET_MM } from '../core/wound.js'
 import { sampleTissue } from '../core/zones.js'
 import { layerStack } from '../core/layers.js'
 import { PARTICLE } from '../core/contract.js'
@@ -62,8 +62,8 @@ export function cutFaceDir(variants, lift = 0.35, skew = 0.3) {
   return isAlong(variants) ? unit([-1, -skew, lift]) : unit([-skew, -1, lift])
 }
 
-export function view(target, dir, H) {
-  return { target, dir: unit(dir), H }
+export function view(target, dir, H, minWidth) {
+  return { target, dir: unit(dir), H, ...(minWidth ? { minWidth } : {}) }
 }
 
 /** Default whole-block view (§1.5). */
@@ -258,7 +258,7 @@ export function publishCutAnchors(ctx, variants, coord) {
       const f = pathFields()
       if (!s?.wound || !f) return null
       const depth = typeof d === 'number' ? d : 0.5 * s.wound.depthMm
-      return at(-halfWidth(s.wound, f, Math.min(depth, s.wound.depthMm)), depth)
+      return at(-halfWidth(s.wound, f, Math.min(depth, s.wound.depthMm), wallSite(s.wound, ...facePoint(-1))), depth)
     }),
   )
   removers.push(
@@ -269,11 +269,11 @@ export function publishCutAnchors(ctx, variants, coord) {
       // the front stands where woundFill draws the sheet (core/wound.js epitheliumTop, INT-open a): at the surface
       // under the crust in an apposed wound (sutured laceration, incision), on the bed of an open moist wound, under
       // the desiccated layer of a dry one. Sampled just inside the front so the column is covered.
-      const hw0 = halfWidth(s.wound, f, 0)
+      const hw0 = halfWidth(s.wound, f, 0, wallSite(s.wound, ...facePoint(-1)))
       const [x, y] = facePoint(-hw0 * (1 - f.wound.reepi))
       const fl = sampleTissue(s, x, y)
       const c = woundColumn(x, y, s, fl)
-      const half = EPITHELIUM_SHEET_MM / 2
+      const half = c.inFootprint ? c.epiThickness / 2 : EPITHELIUM_SHEET_MM / 2
       const z = !c.inFootprint ? c.zTop - half : c.epiTopZ - half
       return [x, y, z]
     }),
@@ -318,7 +318,7 @@ export function cutFollicles(layout, wound) {
       if (d > wound.depthMm) break
       const t = clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1)
       const u = Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
-      const hw = halfWidth(wound, fPath, d)
+      const hw = halfWidth(wound, fPath, d, wallSite(wound, px, py))
       if (u <= hw) deepestAxis = d
       if (u <= hw + rOuter) nicked = true
     }

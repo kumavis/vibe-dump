@@ -61,7 +61,7 @@ float sda_gCavMm = 0.0;
 float sda_gClotMm = 0.0;
 bool sda_woundPresent() { return texelFetch(uStateTex, ivec2(${ROW5.WOUND_C}, 5), 0).y > 0.5; }
 // upper bound of the cavity half width at the surface (gape field <= 1, contraction >= 0)
-float sda_woundMaxHalfW(SdWound w) { return 0.5 * (w.width + w.gape) + 1e-4; }
+float sda_woundMaxHalfW(SdWound w) { return 0.536 * (w.width + w.gape) + 1e-4; }
 
 // visible top of the solid tissue at xy (mm) and its wound fill class there (SD_FILL_NONE outside a wound):
 // zTop + a non-wound crust; inside the wound footprint the bed / granulation / clot / moist epithelium, or zTop where a
@@ -74,7 +74,9 @@ float sda_surfaceZ(vec2 xy, ZoneF f, LayerStack s, out int cls) {
   vec3 cl = sd_woundClosest(xy, w);
   if (cl.z > sda_woundMaxHalfW(w)) return z; // cheap reject before sampling the path fields
   ZoneF fP = sd_sampleZones(cl.xy);
-  float dF = sd_woundFloorDepth(w, fP, cl.z);
+  float hw0 = sd_woundHalfW(w, fP, 0.0);
+  vec3 site = sd_wallSite(w, xy);
+  float dF = sd_woundFloorDepth(w, fP, sd_profileU(w, site, cl.z, hw0));
   if (dF < 0.0) return z;
   float zTop = s.zTop;
   float depth = sd_cavityDepth(w, fP);
@@ -89,7 +91,6 @@ float sda_surfaceZ(vec2 xy, ZoneF f, LayerStack s, out int cls) {
   float floorZ = zTop - dF;
   float granTopZ = zTop - (1.0 - ZF_WOUND_GRANULATION(f)) * depth;
   float bedZ = max(floorZ, min(zTop, granTopZ));
-  float hw0 = sd_woundHalfW(w, fP, 0.0);
   bool bridged = hw0 <= SD_EPI_BRIDGE_HALF_MM; // apposed: seam clot to the surface (core/wound.js, INT-open a)
   float clotTopZ = bedZ + (zTop - bedZ) * ZF_WOUND_CLOT(f) * (bridged ? 1.0 : 1.0 - 0.5 * ZF_WOUND_RETRACT(f));
   sda_gCavMm = depth;
@@ -101,7 +102,7 @@ float sda_surfaceZ(vec2 xy, ZoneF f, LayerStack s, out int cls) {
     cls = SD_FILL_CLOT;
   }
   bool dry = int(ZF_WOUND_PLANE(f) + 0.5) == 1;
-  if (sd_epithelialCover(xy, cl.z, hw0, w, f)) {
+  if (sd_epithelialCover(xy, cl.z / site.z, hw0, w, f)) {
     // apposed wound: the tongues meet at the surface across the cleft (core/wound.js epitheliumTop, INT-open a);
     // open moist wound: on the bed, where not under a higher clot
     if (!dry && bridged) {
@@ -203,7 +204,7 @@ float sda_bloodOutside(vec2 xy, float px) {
   ZoneF fP = sd_sampleZones(cl.xy);
   float bleed = ZF_WOUND_BLEED(fP);
   if (bleed <= 0.0) return 0.0;
-  float hw = sd_woundHalfW(w, fP, 0.0);
+  float hw = sd_woundHalfW(w, fP, 0.0) * sd_wallSite(w, xy).z;
   vec2 ab = w.b - w.a;
   float L = max(length(ab), 1e-6);
   float along = dot(xy - w.a, ab) / L;
@@ -227,15 +228,14 @@ float sda_bloodOutside(vec2 xy, float px) {
 // skin colour, roughness and clearcoat at a surface fragment. xy: surface point; cls: wound fill class there;
 // reliefN: 0 plateau .. 1 primary furrow; funnel: 0..1 pore / orifice funnel. Living colours only (a slide has no
 // surface; the H&E palette applies to the cut faces).
-vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, out float rough, out float coat) {
+vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, vec2 ves, float ulc, vec4 grain, float flush, out float rough, out float coat) {
   vec3 c = SDA_SKIN_ALBEDO;
-  // natural variation: faint mottling and darker furrow floors (cavity shading at the true furrow depth)
-  // (look-dev) two octaves, mean-preserving; the fine one leans warm / cool (uneven perfusion and pigment), so the
-  // plateaus do not read as one moulded colour
-  float sdaMot = sd_valueNoise2(xy / 1.3, 0xB201u);
-  float sdaMot2 = sd_valueNoise2(xy / 0.31, 0xB2F1u);
-  c *= 1.0 + ${glf(STYLE.skin.mottle[0])} * sdaMot;
-  c *= vec3(1.0) + ${glf(STYLE.skin.mottle[1])} * sdaMot2 * vec3(0.55, 1.0, 1.25);
+  // Broad warmth from the dermis, finer uneven pigmentation. Modulate the
+  // baseline before applying zone colours so opaque lesions keep their palette.
+  float mottling = sd_valueNoise2(xy / 1.3, 0xB201u);
+  c *= 1.0 + ${glf(STYLE.skin.mottle[0])} * mottling;
+  c *= 1.0 + vec3(0.07, -0.13, -0.16) * flush
+           + vec3(2.1, 3.1, 4.1) * ${glf(STYLE.skin.mottle[1])} * grain.z;
   // lichenification (surface.reliefDepth > 1, QC F17): the skin lines deepen and WIDEN into a coarse rhombic grid,
   // so the furrow shading spreads and darkens with the relief depth
   float rd = max(1.0, ZF_SURFACE_RELIEF_DEPTH(f));
@@ -297,6 +297,11 @@ vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, 
     c = mix(c, SDA_L_CLOT_FRESH, au * pap.z * (1.0 - smoothstep(0.008, 0.008 + px, d)));
   }
   rough = mix(${glf(STYLE.skin.roughnessDry)}, ${glf(STYLE.skin.roughnessGloss)}, clamp(ZF_SURFACE_GLOSS(f), 0.0, 1.0));
+  // Small oil patches catch a much narrower highlight. Fade this variation
+  // as individual corneocytes resolve, and preserve glossy scenario fields.
+  float oil = smoothstep(-0.18, 1.12, grain.w) * smoothstep(0.0006, 0.003, px)
+              * (1.0 - smoothstep(0.012, 0.065, px)) * (1.0 - reliefN);
+  rough = mix(rough, max(0.285, rough + 0.035 * grain.z + 0.08 * reliefN - 0.335 * oil), smoothstep(0.35, 0.6, rough));
   coat = 0.0;
   // scale (fine / silvery lamellar / adherent), flakes lifting at polygon edges
   float sc = ZF_SURFACE_SCALE(f);
@@ -366,10 +371,14 @@ vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, 
   if (halo > 0.0) {
     float elev = ZF_SURFACE_EXTRA_ELEV_UM(f);
     float roof = smoothstep(50.0, 75.0, elev - ZF_ELEV_DERM_UM(f) - ZF_ELEV_BLISTER_UM(f));
-    c = mix(c, SDA_L_PUS, 0.85 * roof);
+    // The translucent roof stays warm at the thin margins. The thicker
+    // centre scatters more light from the pale cellular material below.
+    float cloud = sd_valueNoise2(xy / 0.058, 0xB20Au);
+    vec3 pus = mix(SDA_L_PUS, SDA_L_STRATUM_CORNEUM, 0.24 + 0.08 * cloud);
+    c = mix(c, pus, (0.78 + 0.09 * cloud) * roof);
+    rough = mix(rough, 0.32, 0.62 * roof);
   }
   // vesicles: clear glistening domes
-  vec2 ves = sda_vesicle(xy, f);
   if (ves.y > 0.0) {
     c = mix(c, mix(c, SDA_L_SERUM, 0.35), smoothstep(0.0, 0.3, ves.y));
     rough = mix(rough, 0.18, smoothstep(0.0, 0.2, ves.y));
@@ -386,6 +395,12 @@ vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, 
     // thick middle is deeper and warmer (Beer-Lambert through the same material). Shading by the crust's own true
     // thickness, so a patch reads as a raised, dried drop and not as flat poster paint
     cc *= mix(vec3(1.07, 1.06, 1.02), vec3(0.84, 0.76, 0.62), smoothstep(12.0, 75.0, cr));
+    if (int(ZF_SURFACE_CRUST_KIND(f) + 0.5) == 1) {
+      // Thin dried serum still transmits the colour of the inflamed skin.
+      float fleck = sd_valueNoise2(xy / 0.022, 0xB20Bu);
+      cc = mix(cc, SDA_L_SERUM, 0.31 + 0.12 * fleck);
+      crA *= 0.63 + 0.26 * smoothstep(8.0, 70.0, cr) + 0.08 * fleck;
+    }
     c = mix(c, cc, crA);
     rough = mix(rough, 0.9, crA);
   }
@@ -397,10 +412,9 @@ vec3 sda_skin(vec2 xy, ZoneF f, int cls, float reliefN, float funnel, float px, 
     funnel *= 1.0 - scar;
   }
   // pores and follicle orifices: shadowed funnels
-  c *= 1.0 - 0.45 * funnel * ZF_HAIR_PRESENT(f);
+  c *= 1.0 - vec3(0.58, 0.70, 0.76) * funnel * ZF_HAIR_PRESENT(f);
   // ulcerated nodule (QC F15, tumour.ulcer, the 'b' of T3b / T4b): the epidermis is lost over the centre, so no skin
   // lines; a moist red-brown eroded base with dark haemorrhagic crust patches, glossy
-  float ulc = sda_ulcer(xy);
   if (ulc > 0.0) {
     float cn = 0.5 + 0.5 * sd_valueNoise2(xy / 0.25, 0xB30Eu) + 0.25 * sd_valueNoise2(xy / 0.07, 0xB30Fu);
     vec3 base = mix(SDA_L_GRANULATION, SDA_L_CLOT_FRESH, 0.45) * (0.85 + 0.25 * cn);

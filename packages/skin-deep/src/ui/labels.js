@@ -3,11 +3,11 @@
 // ctx.anchors; positions are projected with the viewport's camera and written with translate3d. Visibility per
 // label = zoom band (§3, faded over the outer 25 % of the range in log H) x occlusion kind (face / surface /
 // interior / free / cell) x the microtome half-space. Declutter is greedy by priority (highlighted first, then
-// priority, then distance from the screen centre); never more than the chip cap (12; 6 at tier 0 or below 900 px
+// priority, then stable order with new chips ranked by distance to centre); never more than the chip cap (12; 6 at tier 0 or below 900 px
 // width). While the camera is where the scenario put it, the lesson's labels take the chips and context labels get at
 // most 3 (none while two highlighted chips show: the default view shows exactly the tour stop-1 highlights); once the
 // user moves the camera every label in band competes. Labels without a chip keep a bare anchor dot (tap / hover ->
-// tooltip and info card) only for the 5 highest-ranked in the main view and highlighted ones in the inset (QC UX-8).
+// tooltip and info card) only for highlights and up to 5 context dots when exploring the main view (QC UX-8).
 // Interior structures are drawn on a cut face only at their own section (QC A8).
 //
 // The pure helpers (bandOpacity, chipCap, declutter, labelForPick) have no DOM access and are Node-checked.
@@ -69,50 +69,101 @@ function segHitsRect(x0, y0, x1, y1, r) {
   }
   return true
 }
-const leaderOf = (k, rect) => [k.ax, k.ay, Math.min(Math.max(k.ax, rect.x), rect.x + rect.w), Math.min(Math.max(k.ay, rect.y), rect.y + rect.h)]
+// Centre line of the stadium-shaped pill, matching the SVG endpoint
+// calculation below. Its extension inside the chip cannot meet any other
+// leader because chips already exclude those segments.
+function leaderOf(k, rect) {
+  const r = Math.min(rect.w / 2, rect.h / 2 - (k.inset ?? 0))
+  return [k.ax, k.ay, clamp(k.ax, rect.x + r, rect.x + rect.w - r), rect.y + rect.h / 2]
+}
+
+// Two segments properly cross if each straddles the line of the other.
+function straddles([x, y, a, b], [u, v, c, d]) {
+  return ((a - x) * (v - y) - (b - y) * (u - x)) * ((a - x) * (d - y) - (b - y) * (c - x)) < 0
+}
 
 /**
  * declutter(cands, { cap, bounds, obstacles, centre, gap, pad }) -> [{ id, placed, x, y, w, h, ax, ay }]
  * cands: [{ id, ax, ay, w, h, priority, highlighted, chip (may take a chip), dist? }]. Greedy: sort, then try 8
  * compass slots on 3 rings, preferring the side away from `centre`; a chip must lie inside `bounds`, off every
  * obstacle and off every chip already placed (pad px apart). At most `cap` chips; the rest are dots (placed false).
- * Deterministic for equal inputs.
+ * Optional previous = last placed rect with ax, ay and rank. Deterministic for equal inputs.
  */
 export function declutter(cands, { cap = 12, ctxCap = Infinity, bounds, obstacles = [], centre = null, gap = 22, pad = 4 } = {}) {
   const c = centre ?? { x: (bounds.x0 + bounds.x1) / 2, y: (bounds.y0 + bounds.y1) / 2 }
+  // Keep a previously labelled structure ahead of ties. Distance to the
+  // centre still determines the initial order and fills any vacated slots.
   const order = cands
     .map((k) => ({ k, d: Math.hypot(k.ax - c.x, k.ay - c.y) }))
-    .sort((p, q) => (q.k.highlighted ? 1 : 0) - (p.k.highlighted ? 1 : 0) || q.k.priority - p.k.priority || p.d - q.d || (p.k.id < q.k.id ? -1 : 1))
+    .sort((p, q) => Number(!!q.k.highlighted) - Number(!!p.k.highlighted) || q.k.priority - p.k.priority ||
+      (p.k.previous?.rank ?? Number.MAX_SAFE_INTEGER) - (q.k.previous?.rank ?? Number.MAX_SAFE_INTEGER) || p.d - q.d || (p.k.id < q.k.id ? -1 : 1))
   const placed = []
   const out = []
-  let nCtx = 0 // chips given to context labels (neither highlighted nor the scenario's own, QC UX-8)
+  let nCtx = 0
   for (const { k } of order) {
     let slot = null
     if (k.chip && placed.length < cap && (!k.context || nCtx < ctxCap)) {
-      const pref = Math.atan2(k.ay - c.y, k.ax - c.x)
-      const angles = SLOT_ANGLES.slice().sort((a, b) => angDist(a, pref) - angDist(b, pref) || a - b)
-      // (LM) first pass: also keep the chip off every placed leader and its own leader off every placed chip; the
-      // second pass is the old rule (chips and dots only), so no label loses its chip to this
-      outer: for (const strict of [true, false]) for (const ring of RINGS) {
-        const r = (k.gap ?? gap) * ring
-        for (const ang of angles) {
-          const cx = Math.cos(ang)
-          const sy = Math.sin(ang)
-          const px = k.ax + r * cx
-          const py = k.ay + r * sy
-          const x = cx > 0.3 ? px : cx < -0.3 ? px - k.w : px - k.w / 2
-          const y = sy > 0.3 ? py : sy < -0.3 ? py - k.h : py - k.h / 2
-          const rect = { x, y, w: k.w, h: k.h }
-          if (x < bounds.x0 || y < bounds.y0 || x + k.w > bounds.x1 || y + k.h > bounds.y1) continue
-          if (placed.some((p) => overlaps(rect, p, pad))) continue
-          if (obstacles.some((o) => o.id !== k.id && overlaps(rect, o, 0))) continue
-          if (strict) {
-            const own = leaderOf(k, rect)
-            if (placed.some((p) => segHitsRect(...own, p) || segHitsRect(...p.leader, rect))) continue
+      const radius = k.gap ?? gap
+      const previous = k.previous
+      // A chip follows its pin exactly, without a CSS transition lagging
+      // behind the projection. Near an obstacle slide along its edge.
+      const targetX = previous && k.ax + previous.x - previous.ax
+      const targetY = previous && k.ay + previous.y - previous.ay
+      let cost = Infinity
+      function consider(x, y) {
+        if (x < bounds.x0 || y < bounds.y0 || x + k.w > bounds.x1 || y + k.h > bounds.y1) return
+        const rect = { x, y, w: k.w, h: k.h }
+        if (placed.some((p) => overlaps(rect, p, pad))) return
+        if (obstacles.some((o) => o.id !== k.id && overlaps(rect, o, 1))) return
+        const own = leaderOf(k, rect)
+        const len = Math.hypot(k.ax - clamp(k.ax, x, x + k.w), k.ay - clamp(k.ay, y, y + k.h))
+        if (len < 0.8 * radius || len > radius * 3.5) return
+        if (placed.some((p) => segHitsRect(...own, p) || segHitsRect(...p.leader, rect) ||
+          (straddles(own, p.leader) && straddles(p.leader, own)))) return
+        const score = previous ? Math.hypot(x - targetX, y - targetY) : 0
+        if (score >= cost) return
+        cost = score
+        rect.leader = own
+        slot = rect
+      }
+      if (previous) {
+        const x = clamp(targetX, bounds.x0, bounds.x1 - k.w)
+        const y = clamp(targetY, bounds.y0, bounds.y1 - k.h)
+        consider(x, y)
+        // Clamping a diagonal label against the screen shortens its
+        // leader. Slide it along that edge before trying a new slot.
+        if (!slot && x !== targetX) {
+          consider(x, k.ay + radius)
+          consider(x, k.ay - radius - k.h)
+        }
+        if (!slot && y !== targetY) {
+          consider(k.ax + radius, y)
+          consider(k.ax - radius - k.w, y)
+        }
+        if (!slot) {
+          const desired = { x, y, w: k.w, h: k.h }
+          for (const o of [...placed, ...obstacles]) {
+            if (o.id === k.id || !overlaps(desired, o, pad)) continue
+            consider(o.x - k.w - pad, y)
+            consider(o.x + o.w + pad, y)
+            consider(x, o.y - k.h - pad)
+            consider(x, o.y + o.h + pad)
           }
-          rect.leader = leaderOf(k, rect)
-          slot = rect
-          break outer
+        }
+      }
+      if (!slot || cost > 12) {
+        const pref = Math.atan2(k.ay - c.y, k.ax - c.x)
+        const angles = SLOT_ANGLES.slice().sort((a, b) => angDist(a, pref) - angDist(b, pref) || a - b)
+        outer: for (const ring of RINGS) {
+          for (const ang of angles) {
+            const cx = Math.cos(ang)
+            const sy = Math.sin(ang)
+            const px = k.ax + radius * ring * cx
+            const py = k.ay + radius * ring * sy
+            consider(cx > 0.3 ? px : cx < -0.3 ? px - k.w : px - k.w / 2,
+              sy > 0.3 ? py : sy < -0.3 ? py - k.h : py - k.h / 2)
+            if (cost === 0) break outer
+          }
         }
       }
     }
@@ -244,7 +295,7 @@ const CELL_SC_SLACK_MM = 0.001
 const DOT_RIM = 5.5 // px: a leader starts at the rim of its anchor dot (8 px dot + 1.5 px ring), not under it
 const ALT_TESTS = 8 // nearest-instance fallback: visibility tests on the instances nearest the screen centre
 /** QC UX-8: labels that lost the chip competition keep a bare dot only up to this many in the main view (the
- * highest-priority ones); the magnifier inset shows dots of highlighted labels only. */
+ * highest-priority ones). */
 export const MAX_BARE_DOTS = 5
 /** QC UX-8: in a scenario's own view the lesson's labels (highlighted / §3.4 scenario labels) take the chips; other
  * labels get at most this many, and none while two or more highlighted chips are already on screen. */
@@ -315,16 +366,16 @@ export function createLabels(ctx) {
   let dirty = true
   let stateVersion = 0
   let shownMain = []
-  let shownAll = []
   let obstacles = []
   let obstaclesAt = -1e9
+  // Only the last frame of each viewport is retained.
+  let placements = new Map()
   let lastLayoutKey = ''
   let lastRetry = 0
   let order = 0
   const warned = new Set()
   const tmp = new Vector3()
   const camPosMain = new Vector3()
-  const camPosMag = new Vector3()
   layer.setAttribute('role', 'group')
   layer.setAttribute('aria-label', 'Structure labels')
 
@@ -533,11 +584,12 @@ export function createLabels(ctx) {
       }
       return null
     }
-    const DEPTH = { FILM: 0.004, SC: 0.009, SG: 0.02, SS: 0.04, SB: 0.068, PAPILLARY: 0.15, RETICULAR: 0.6, SAT: 2.4, DAT: 3.5 }
+    const DEPTH = { FILM: 0.004, SC: 0.009, SG: 0.02, SS: 0.04, SB: 0.068, PAPILLARY: 0.15, RETICULAR: 0.6, SAT: 2.4, DAT: 4.375 }
     const d = DEPTH[site.layers?.[0]]
     if (d === undefined) return null
-    const z = d > DERIVED.skinTotalMm ? remapDepth(-d, ctx.settings?.hypodermisMm ?? 3.5) : (ctx.solid?.zTop?.(x, -5 + 1e-4) ?? 0) - d
-    return { target: [x, -5 + 1e-4, z], dir: [0, -0.94, 0.34], H }
+    const y = -5 + 1e-4
+    const z = d > DERIVED.papillaryReticularMm ? remapDepth(-d, ctx.settings?.hypodermisMm ?? 3.5, x, y) : (ctx.solid?.zTop?.(x, y) ?? 0) - d
+    return { target: [x, y, z], dir: [0, -0.94, 0.34], H }
   }
 
   /** Outward normal of a face label's face (or of the microtome cap that replaced it), as a view direction. */
@@ -598,8 +650,8 @@ export function createLabels(ctx) {
     },
     /** ids of the chips shown after declutter in the main view (LEAD RESOLUTION LR-5) */
     visible: () => [...shownMain],
-    /** ids of all chips shown (main view + magnifier) */
-    visibleAll: () => [...shownAll],
+    /** ids of all chips shown (main view) */
+    visibleAll: () => [...shownMain],
     highlights: () => [...highlights],
   }
 
@@ -808,7 +860,8 @@ export function createLabels(ctx) {
     }
     return null
   }
-  const underObstacle = (ax, ay) => obstacles.some((o) => ax >= o.x && ax <= o.x + o.w && ay >= o.y && ay <= o.y + o.h)
+  // Clear the whole 8 px anchor and its ring, including subpixel rounding.
+  const underObstacle = (ax, ay) => obstacles.some((o) => ax >= o.x - 6 && ax <= o.x + o.w + 6 && ay >= o.y - 6 && ay <= o.y + o.h + 6)
 
   const removed = (p, mt) => !!mt && (mt.axis === 'y' ? p[1] < mt.pos - 1e-6 : p[0] < mt.pos - 1e-6)
 
@@ -829,7 +882,7 @@ export function createLabels(ctx) {
     const x = f.axis === 'x' ? pos : f.coord
     const y = f.axis === 'y' ? pos : f.coord
     let z
-    if (f.depthMm > DERIVED.skinTotalMm) z = remapDepth(-f.depthMm, ctx.settings?.hypodermisMm ?? 3.5)
+    if (f.depthMm > DERIVED.papillaryReticularMm) z = remapDepth(-f.depthMm, ctx.settings?.hypodermisMm ?? 3.5, x, y)
     else z = (ctx.solid?.zTop?.(x, y) ?? 0) - f.depthMm
     return { p: [x, y, z], n }
   }
@@ -889,7 +942,7 @@ export function createLabels(ctx) {
     } catch {
       // fall through
     }
-    return [q[0], q[1], remapDepth(q[2], ctx.settings?.hypodermisMm ?? 3.5)]
+    return [q[0], q[1], remapDepth(q[2], ctx.settings?.hypodermisMm ?? 3.5, q[0], q[1])]
   }
   /** A capsule's end points at the live tissue (cached per state version). */
   const liveCache = new WeakMap()
@@ -941,8 +994,8 @@ export function createLabels(ctx) {
       // capsules are registered at baseline (LR-3). The live tissue differs from baseline only in z per column (zone
       // elevation such as a weal or plaque moves dermal structures with the dermis; WP2's mapToLive, the inverse of
       // the section shader's sda_toBaseZ), so the crossing with a vertical plane is found at baseline and then mapped
-      const a0 = [cap.a[0], cap.a[1], remapDepth(cap.a[2], hMm)]
-      const b0 = [cap.b[0], cap.b[1], remapDepth(cap.b[2], hMm)]
+      const a0 = [cap.a[0], cap.a[1], remapDepth(cap.a[2], hMm, cap.a[0], cap.a[1])]
+      const b0 = [cap.b[0], cap.b[1], remapDepth(cap.b[2], hMm, cap.b[0], cap.b[1])]
       if (segPointDist(p, a0, b0) - Math.max(cap.ra, cap.rb ?? cap.ra) > SECTION_SEARCH_MM + 0.3) continue // another instance
       for (const pl of planes) {
         const qb = capsulePlane(cap.a, cap.b, cap.ra, cap.rb ?? cap.ra, pl.k, pl.c)
@@ -1124,14 +1177,13 @@ export function createLabels(ctx) {
   }
 
   // ---- layout obstacles (UI panels the chips must not sit under) -------------------------------
-  // 'magnifier-toggle' is listed apart from 'magnifier': in the bottom-sheet layout it hangs below the frame;
-  // 'magnifier-reopen' (the "Show magnifier" button left where a closed inset was) is a control too (FF-6)
-  const OBSTACLE_IDS = ['topbar', 'mode-tabs', 'panel-right', 'info-card', 'gauges', 'variant-controls', 'panel-left', 'timeline', 'scalebar', 'presets', 'magnifier', 'magnifier-toggle', 'magnifier-reopen', 'notice-truescale', 'notice-he', 'coach', 'sheet', 'refs-panel', 'structure-index', 'help']
+  const OBSTACLE_IDS = ['topbar', 'chapters', 'panel-right', 'info-card', 'gauges', 'variant-controls', 'panel-left', 'info-caption', 'timeline', 'scalebar', 'presets', 'notice-he', 'coach', 'sheet', 'refs-panel', 'structure-index', 'help']
   function refreshObstacles(base) {
     obstacles = []
-    for (const id of OBSTACLE_IDS) {
-      const el = byId(id)
-      if (!el || el.hidden || el.offsetParent === null) continue
+    for (const el of [...OBSTACLE_IDS.map(byId), document.querySelector('#more-menu[open] .menu-list')]) {
+      // Position-fixed panels (especially the phone sheet) have a null
+      // offsetParent even when visible. A hidden box has zero dimensions.
+      if (!el || el.hidden) continue
       const r = el.getBoundingClientRect()
       if (r.width < 2 || r.height < 2) continue
       obstacles.push({ x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height })
@@ -1165,6 +1217,10 @@ export function createLabels(ctx) {
     const offY = host.top - base.top
     const layoutKey = `${Math.round(base.width)}x${Math.round(base.height)}`
     const now = performance.now()
+    if (layoutKey !== lastLayoutKey) {
+      placements.clear()
+      for (const e of entries.values()) e.measured = false
+    }
     if (layoutKey !== lastLayoutKey || now - obstaclesAt > 500) {
       lastLayoutKey = layoutKey
       obstaclesAt = now
@@ -1174,28 +1230,27 @@ export function createLabels(ctx) {
     const state = ctx.state
     const settings = ctx.settings ?? {}
     const cap = chipCap({ tier: ctx.tier, width: base.width })
-    const vpMag = ctx.viewports.magnifier
-    const magOn = !!(vpMag?.active && vpMag.rect)
     const aspect = vpMain.rect.w / Math.max(1, vpMain.rect.h)
     const Hmain = Math.min(vpMain.H, vpMain.H * aspect) // portrait phones: the narrower visible extent (LR-11)
-    const Hmag = magOn ? Math.min(vpMag.H, vpMag.H * (vpMag.rect.w / Math.max(1, vpMag.rect.h))) : 0
     // while the camera is at the scenario's view (no user move, H within x1.6 of the keyframe's H), only highlighted
     // labels take chips; a zoom away from it (wheel, preset, __skin.view, flight) counts as exploring
-    const autoH = state?.view?.H ?? (vpMain.rect.w < vpMain.rect.h ? vpMain.H : 20)
+    // The camera fits a minimum width on portrait displays. A fitted
+    // close-up still belongs to the tour, even when it needs more height.
+    const H = state?.view?.H ?? (aspect < 1 ? vpMain.H : 20)
+    const autoH = aspect < 1 ? Math.max(H, (state?.view?.minWidth ?? 0) / aspect) : H
     const away = Math.abs(Math.log(vpMain.H / autoH)) > Math.log(1.6)
-    const scenarioView = !exploring && !away // the camera is where the scenario put it
+    const following = settings.autoCamera !== false && ctx.engine?.current?.playing
+    const scenarioView = !exploring && (!away || following)
     const viewMain = { viewport: 'main', target: vpMain.target, H: vpMain.H }
-    const viewMag = magOn ? { viewport: 'magnifier', target: vpMag.target, H: vpMag.H } : null
     const candMain = []
-    const candMag = []
+    // Leave room for a small pan when choosing between repeated structures.
+    // The tabled instance and a retained alternate can both be near clipping.
+    const r = vpMain.rect
+    const nearEdge = ({ ax, ay }) => Math.min(ax - offX - r.x, offX + r.x + r.w - ax,
+      ay - offY - r.y, offY + r.y + r.h - ay) < 22
     let pendingNull = false
     vpMain.camera.updateMatrixWorld()
     camPosMain.setFromMatrixPosition(vpMain.camera.matrixWorld)
-    if (magOn) {
-      vpMag.camera.updateMatrixWorld()
-      camPosMag.setFromMatrixPosition(vpMag.camera.matrixWorld)
-    }
-
     for (const e of entries.values()) {
       e.next = null
       const d = e.def
@@ -1207,26 +1262,37 @@ export function createLabels(ctx) {
       // scenario highlights it, so a wound at 5 h is never labelled "Scar" (INTEGRATION, SPEC-ERRATA INT-12)
       if (!hl && Object.prototype.hasOwnProperty.call(SCENARIO_LABELS, e.id)) continue
       let opMain = bandOpacity(Hmain, d.minH, d.maxH)
-      const opMag = magOn ? bandOpacity(Hmag, d.minH, d.maxH) : 0
-      let vpId = 'main'
-      if (opMain < 0.15 && opMag >= 0.15) vpId = 'magnifier'
-      else if (opMain < 0.15) {
+      const vpId = 'main'
+      if (opMain < 0.15) {
         // (FF-V2) ... in the scenario's own view; once the user explores to a zoom outside the label's band (the
         // Cell preset from stop 1) a scenario highlight no longer forces it ("Hair shaft" pinned on a 25 um field)
         if (!hl || !(scenarioView || e.manual || selected === e.id)) continue
         opMain = 1 // a highlighted label always shows in the main view (scenario asked for it)
       }
-      const vp = vpId === 'main' ? vpMain : vpMag
-      const camPos = vpId === 'main' ? camPosMain : camPosMag
-      const p0 = resolve(e, vpId, vpId === 'main' ? viewMain : viewMag)
+      const vp = vpMain
+      const camPos = camPosMain
+      const last = placements.get(e.id)
+      const prev = last?.viewport === vpId && Math.abs(Math.log(last.H / vp.H)) < 0.25 ? last : null
+      const p0 = resolve(e, vpId, viewMain)
       // a cell / loop anchor may resolve once its bricks stream in; named anchors change only with the state
       const dynRef = typeof d.anchor === 'function' || /^(brick|loop):/.test(d.anchor)
-      let pl = p0 ? placeAnchor(e, p0, vp, camPos, display, hl, offX, offY, aspect, vpId === 'main') : null
-      e.altUsed = false
+      // Reproject the same instance as long as it remains visible. Always
+      // resolve it against the current tissue and repeat occlusion checks.
+      let pl = null
+      if (prev?.altRef && d.alt) {
+        const q = resolveRef(prev.altRef)
+        if (q) {
+          const v = visibility(e, adjustAnchor(e, prev.altRef, q), null, camPos, display, hl, prev.altRef)
+          const scr = v.vis === 'show' && project(v.p, vp.camera, vp.rect, offX, offY)
+          if (scr && !underObstacle(scr.ax, scr.ay)) pl = { ...scr, ...v, ref: prev.altRef }
+        }
+      }
+      e.altUsed = !!pl
+      if (!pl && p0) pl = placeAnchor(e, p0, vp, camPos, display, hl, offX, offY, aspect, true, prev)
       // a structure with many instances (follicles, glands, vessels) whose tabled instance is not visible here is
       // labelled at its nearest visible instance (data/labels.js `alt`; e.g. F00's bulb lies outside the block)
-      if ((!pl || pl.vis !== 'show') && d.alt) {
-        const a = bestAlt(e, vp, camPos, display, hl, offX, offY, vpId === 'main')
+      if (d.alt && (!pl || pl.vis !== 'show' || nearEdge(pl))) {
+        const a = bestAlt(e, vp, camPos, display, hl, offX, offY, true)
         if (a && (!pl || a.vis === 'show')) {
           pl = a
           e.altUsed = true
@@ -1234,7 +1300,7 @@ export function createLabels(ctx) {
       }
       // a cell label whose nearest instance is buried moves to the nearest exposed live instance of that kind
       if ((!pl || pl.vis !== 'show') && d.kind === 'cell' && typeof d.anchor === 'string' && d.anchor.startsWith('brick:')) {
-        const a = bestCell(e, vp, vpId === 'main' ? viewMain : viewMag, camPos, display, hl, offX, offY, vpId === 'main')
+        const a = bestCell(e, vp, viewMain, camPos, display, hl, offX, offY, true)
         if (a) pl = a
       }
       if (!pl) {
@@ -1246,12 +1312,12 @@ export function createLabels(ctx) {
       if (d.nudgeUm && pl.vis === 'show') {
         const q = nudged(pl.p, d.nudgeUm, vp.camera)
         const s2 = project(q, vp.camera, vp.rect, offX, offY)
-        if (s2) pl = { ...pl, p: q, ax: s2.ax, ay: s2.ay }
+        if (s2 && (!underObstacle(s2.ax, s2.ay))) pl = { ...pl, p: q, ax: s2.ax, ay: s2.ay }
       }
       e.world = pl.p
       e.worldRef = pl.ref ?? (typeof d.anchor === 'string' ? d.anchor : null)
       const { ax, ay, vis } = pl
-      const op = vpId === 'main' ? (hl ? 1 : opMain) : hl ? 1 : opMag
+      const op = hl ? 1 : opMain
       if (op < 0.15) continue
       if (!e.measured || e.measuredHl !== hl) {
         e.els.chip.classList.toggle('hl', hl)
@@ -1260,41 +1326,29 @@ export function createLabels(ctx) {
       const cand = { id: e.id, ax, ay, w: e.w, h: e.h, priority: d.priority, highlighted: hl, chip: true, context: !hl, op, ghost: vis === 'ghost' }
       // (FF-V7) at cell zooms a cell is 100+ px wide and the 22 px leader set the chip on the cell it names (stop 10:
       // the Melanocyte chip covered the melanocyte): the leader of a cell label grows to ~4 um on screen, 22-48 px
-      if (vpId === 'main' && d.kind === 'cell' && vp.mmPerPx > 0) cand.gap = Math.min(48, Math.max(22, 0.004 / vp.mmPerPx))
+      if (d.kind === 'cell' && vp.mmPerPx > 0) cand.gap = Math.min(48, Math.max(22, 0.004 / vp.mmPerPx))
+      cand.inset = e.inset
+      cand.viewport = vpId
+      cand.H = vp.H
+      if (prev) cand.previous = prev
       e.next = cand
-      ;(vpId === 'main' ? candMain : candMag).push(cand)
+      candMain.push(cand)
     }
 
     // QC UX-8: in the scenario's own view the lesson's labels take the chips: context labels get none while two or
     // more highlighted labels are on screen (the default tour view shows exactly its stop-1 highlights), else at
     // most CONTEXT_CHIPS; once the user explores, every label in band competes up to the cap
-    const hlMag = candMag.filter((c) => c.highlighted).length
     const hlMain = candMain.filter((c) => c.highlighted).length
     const ctxMain = scenarioView ? (hlMain >= 2 ? 0 : CONTEXT_CHIPS) : Infinity
-    const ctxMag = scenarioView ? 0 : 2
     const bounds = { x0: 4, y0: 4, x1: base.width - 4, y1: base.height - 4 }
     const centre = blockCentre(offX, offY) ?? { x: base.width / 2, y: base.height / 2 }
     // chips also keep off every other label's anchor dot
-    const dotObs = (list) => list.map((k) => ({ x: k.ax - 6, y: k.ay - 6, w: 12, h: 12, id: k.id }))
-    // highlighted labels in the inset keep their chips ahead of the main view's unhighlighted ones (same total cap)
-    const capMain = Math.max(candMain.filter((c) => c.highlighted).length, cap - Math.min(4, hlMag))
-    const resMain = declutter(candMain, { cap: Math.min(cap, capMain), ctxCap: ctxMain, bounds, obstacles: obstacles.concat(dotObs(candMain)), centre })
-    const nMain = resMain.filter((r) => r.placed).length
-    let resMag = []
-    if (candMag.length && magOn) {
-      const r = vpMag.rect
-      const mb = { x0: offX + r.x + 2, y0: offY + r.y + 2, x1: offX + r.x + r.w - 2, y1: offY + r.y + r.h - 2 }
-      const badge = byId('magnifier-badge')
-      const mobs = []
-      for (const el of [badge, byId('magnifier-he'), byId('magnifier-scalebar'), byId('magnifier-close'), byId('magnifier-toggle')]) {
-        if (!el || el.hidden || el.offsetParent === null) continue
-        const b = el.getBoundingClientRect()
-        mobs.push({ x: b.left - base.left, y: b.top - base.top, w: b.width, h: b.height })
-      }
-      resMag = declutter(candMag, { cap: Math.max(0, Math.min(4, cap - nMain)), ctxCap: ctxMag, bounds: mb, obstacles: mobs.concat(dotObs(candMag.filter((c) => c.highlighted))) })
-    }
-    render(resMain, resMag)
-    if (pendingNull && ctx.frozen) dirty = true // retried next frame
+    const dotObs = (list, context) => list.filter((k) => context || k.highlighted).map((k) => ({ x: k.ax - 6, y: k.ay - 6, w: 12, h: 12, id: k.id }))
+    const resMain = declutter(candMain, { cap, ctxCap: ctxMain, bounds, obstacles: obstacles.concat(dotObs(candMain, ctxMain)), centre })
+    render(resMain, scenarioView)
+    // An absent cell stays absent once streaming has finished. Camera and
+    // tissue changes already mark the overlay dirty, even in frozen views.
+    if (pendingNull && ctx.frozen) dirty = !ctx.micro?.idle?.()
     else if (pendingNull && now - lastRetry > RETRY_NULL_MS) {
       lastRetry = now
       setTimeout(() => (dirty = true), RETRY_NULL_MS)
@@ -1303,12 +1357,55 @@ export function createLabels(ctx) {
 
   /** World anchor -> { p (drawn world point), ax, ay, vis } in this viewport, or null (hidden, off-screen, under a
    * panel). Face labels follow the microtome cap; layer bands and the skin top slide into view (WP5-3). */
-  function placeAnchor(e, p0, vp, camPos, display, hl, offX, offY, aspect, main) {
+  function placeAnchor(e, p0, vp, camPos, display, hl, offX, offY, aspect, main, prev) {
     const d = e.def
     e.drawFace = null
     let p = adjustAnchor(e, typeof d.anchor === 'string' ? d.anchor : null, p0)
     let n = null
     if (d.kind === 'face') ({ p, n } = faceInfo(e, p, display.microtome))
+    // In Glass the corner itself may be outside the crop. Keep the same
+    // exposed face until it turns away or slides behind a panel.
+    if (display.glass && prev?.face && d.slide) {
+      const mt = display.microtome
+      const face = facesToward(camPos, mt).find((f) => f.axis === prev.face.axis && f.sign === prev.face.sign)
+      if (face) {
+        const q = slideToFace(e, face, vp, aspect, mt)
+        const scr = project(q, vp.camera, vp.rect, offX, offY)
+        if (scr && (!main || !underObstacle(scr.ax, scr.ay))) {
+          e.drawFace = face
+          return { ...scr, p: q, vis: 'show' }
+        }
+      }
+    }
+    // At block scale, hand a layer anchor around the common corner as
+    // its face turns edge-on. Interpolate on the two planes in world
+    // space so even during the handoff the pin stays on the named layer.
+    if (e.face && d.slide && !display.glass && !display.microtome) {
+      const f = e.face
+      const axis = f.axis === 'x' ? 0 : 1
+      const facing = f.sign * camPos[f.axis] - 5
+      const side = camPos[f.coordAxis]
+      // Narrow the handoff near a close crop or when the adjacent plane
+      // is itself edge-on. This avoids a hard switch at a zoom threshold.
+      const range = Math.min(0.34 * Math.hypot(camPos.x, camPos.y), vp.H - 7, Math.abs(side) - 5)
+      if (Math.abs(facing) < range) {
+        const t = Math.abs(facing) / range
+        const weight = t * t * (3 - 2 * t)
+        const next = { axis: f.coordAxis, coordAxis: f.axis, c: Math.sign(side) * 5, sign: Math.sign(side) }
+        const q = [...p]
+        if (facing > 0) {
+          q[1 - axis] = next.c + (p[1 - axis] - next.c) * weight
+        } else {
+          const target = slideToFace(e, next, vp, aspect, null)
+          q[1 - axis] = next.c
+          q[axis] = p[axis] + (target[axis] - p[axis]) * weight
+          n = FACE_NORMALS[`${next.sign < 0 ? '-' : '+'}${next.axis}`]
+          e.drawFace = next
+        }
+        q[2] = faceHeight(e, q)
+        p = q
+      }
+    }
     const v0 = visibility(e, p, n, camPos, display, hl)
     let vis = v0.vis
     p = v0.p
@@ -1316,6 +1413,12 @@ export function createLabels(ctx) {
     const r = vp.rect
     let scr = vis === 'hide' ? null : project(p, vp.camera, r, offX, offY)
     if (scr && main && underObstacle(scr.ax, scr.ay)) scr = null
+    if (!scr && e.drawFace) {
+      e.drawFace = null
+      const original = faceInfo(e, p0, display.microtome)
+      p = original.p
+      n = original.n
+    }
     if (!scr && d.slide) {
       // a layer band runs across the whole face (the skin top across the whole block): slide the anchor along it, at
       // the same depth, into view
@@ -1361,16 +1464,22 @@ export function createLabels(ctx) {
     return out.sort((a, b) => b.score - a.score)
   }
 
+  function faceHeight(e, q) {
+    const depth = e.face.depthMm
+    return depth > DERIVED.papillaryReticularMm
+      ? remapDepth(-depth, ctx.settings?.hypodermisMm ?? 3.5, q[0], q[1])
+      : (ctx.solid?.zTop?.(q[0], q[1]) ?? 0) - depth
+  }
+
   /** e's layer depth on face F, at the view target's coordinate along it (staggered as slideAlongFace). */
   function slideToFace(e, F, vp, aspect, mt) {
-    const depth = e.face.depthMm
     const ci = F.coordAxis === 'x' ? 0 : 1
     const stagger = ((e.order % 5) - 2) * 0.12 * vp.H * Math.max(0.5, aspect)
     const lo = mt && mt.axis === F.coordAxis && mt.pos > -5 ? Math.min(4.9, mt.pos + 0.1) : -4.9
     const q = [0, 0, 0]
     q[F.axis === 'x' ? 0 : 1] = F.c
     q[ci] = clamp(vp.target[ci] + stagger, lo, 4.9)
-    q[2] = depth > DERIVED.skinTotalMm ? remapDepth(-depth, ctx.settings?.hypodermisMm ?? 3.5) : (ctx.solid?.zTop?.(q[0], q[1]) ?? 0) - depth
+    q[2] = faceHeight(e, q)
     return q
   }
 
@@ -1410,7 +1519,7 @@ export function createLabels(ctx) {
     const c = clamp(vp.target[ci] + stagger, lo, 4.9)
     const q = [p[0], p[1], p[2]]
     q[ci] = c
-    if (f.depthMm <= DERIVED.skinTotalMm) q[2] = (ctx.solid?.zTop?.(q[0], q[1]) ?? p[2] + f.depthMm) - f.depthMm
+    q[2] = faceHeight(e, q)
     return q
   }
 
@@ -1422,27 +1531,23 @@ export function createLabels(ctx) {
     return { x: offX + vp.rect.x + ((tmp.x + 1) / 2) * vp.rect.w, y: offY + vp.rect.y + ((1 - tmp.y) / 2) * vp.rect.h }
   }
 
-  function render(resMain, resMag) {
-    const placedIds = new Set()
+  function render(resMain, scenarioView) {
+    placements = new Map()
     const dotIds = new Map()
     shownMain = []
-    shownAll = []
     // QC UX-8: bare dots (labels that got no chip) only for the MAX_BARE_DOTS highest-ranked labels in the main view
-    // and for highlighted labels in the inset; the rest of the dots are not drawn at all
     let bare = 0
-    for (const [list, main] of [[resMain, true], [resMag, false]]) {
-      for (const r of list) {
-        if (!r.placed) {
-          const hl = entries.get(r.id)?.next?.highlighted
-          if (!hl && (!main || bare >= MAX_BARE_DOTS)) continue
-          if (!hl) bare++
-        }
-        dotIds.set(r.id, r)
-        if (r.placed) {
-          placedIds.add(r.id)
-          shownAll.push(r.id)
-          if (main) shownMain.push(r.id)
-        }
+    for (const r of resMain) {
+      if (!r.placed) {
+        const hl = entries.get(r.id)?.next?.highlighted
+        if (!hl && (scenarioView || bare >= MAX_BARE_DOTS)) continue
+        if (!hl) bare++
+      }
+      dotIds.set(r.id, r)
+      if (r.placed) {
+        const e = entries.get(r.id)
+        placements.set(r.id, { ...r, rank: placements.size, viewport: e.next.viewport, H: e.next.H, face: e.drawFace, altRef: e.altUsed ? e.worldRef : null })
+        shownMain.push(r.id)
       }
     }
     for (const e of entries.values()) {
@@ -1464,8 +1569,8 @@ export function createLabels(ctx) {
       dot.style.opacity = op
       dot.classList.toggle('ghost', cand.ghost)
       dot.classList.toggle('hl', cand.highlighted)
-      dot.classList.toggle('bare', !placedIds.has(e.id)) // a pin whose chip found no room: drawn as a quiet speck
-      if (placedIds.has(e.id)) {
+      dot.classList.toggle('bare', !r.placed) // a pin whose chip found no room: drawn as a quiet speck
+      if (r.placed) {
         chip.hidden = false
         chip.classList.toggle('hl', cand.highlighted)
         chip.classList.toggle('ghost', cand.ghost)
@@ -1475,8 +1580,7 @@ export function createLabels(ctx) {
         // leader: from the rim of the anchor dot to the nearest point of the chip's drawn pill (a stadium: the box
         // inset by e.inset, ends rounded at half its height), so the line meets the outline instead of a box corner
         const pr = Math.max(1, r.h / 2 - (e.inset ?? 0))
-        const cy = r.y + r.h / 2
-        const sx = r.w > 2 * pr ? clamp(r.ax, r.x + pr, r.x + r.w - pr) : r.x + r.w / 2
+        const [, , sx, cy] = leaderOf(cand, r)
         const dx = r.ax - sx
         const dy = r.ay - cy
         const dl = Math.hypot(dx, dy)
@@ -1513,15 +1617,16 @@ export function createLabels(ctx) {
     dirty = true
   })
   ctx.bus.on(EVENTS.VIEW_CHANGED, () => (dirty = true))
-  ctx.bus.on(EVENTS.MAGNIFIER_RECT, () => {
-    obstaclesAt = -1e9
-    dirty = true
+  ctx.bus.on(EVENTS.TIME_SET, () => {
+    if (ctx.settings?.autoCamera !== false) exploring = false
   })
   ctx.bus.on(EVENTS.SCENARIO_CHANGED, () => {
     exploring = false
+    placements.clear()
     dirty = true
   })
   ctx.bus.on(EVENTS.SCENARIO_KEYFRAME, () => {
+    placements.clear()
     if (ctx.engine?.current?.playing) exploring = false
     dirty = true
   })
@@ -1554,7 +1659,7 @@ export function createLabels(ctx) {
   const roleOf = (fid) => ctx.layout?.follicles?.find((f) => f.id === fid)?.role ?? null
 
   function pickToLabel(hit) {
-    const vp = hit?.viewport === 'magnifier' ? ctx.viewports.magnifier : ctx.viewports.main
+    const vp = ctx.viewports.main
     return labelForPick(hit, { H: vp?.H ?? 20, has: (id) => entries.has(id), kindOf, roleOf })
   }
 

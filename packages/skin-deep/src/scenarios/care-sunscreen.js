@@ -8,7 +8,7 @@ import { MIN, HOUR } from '../core/timeline-math.js'
 import { PARTICLE } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
 import {
-  trk, setFields, addHalfZones, gauge, emitter, surfaceRegion, COMPARE_VIEW, SPLIT_VIEW, DIRS, view, EPIDERMIS_MAG,
+  trk, setFields, addHalfZones, gauge, emitter, surfaceRegion, COMPARE_VIEW, SPLIT_VIEW, DIRS, view, EPIDERMIS_MAG, CARE_SECTION,
   magnifierToggle, sedPerSec, medOf, CPD_UNIT_SED, cpdRemaining, erythemaShape, sunburnShape,
   registerLabels, pinRefs, releaseAll, UV_LEGEND,
 } from './care-shared.js'
@@ -144,22 +144,25 @@ export default {
   ],
   keyframes: (v) => {
     const end = exposureEnd(v.swim)
+    // The first three beats share a field. At the faster swim clock,
+    // only 0.44 s separates the end of drying and the first UV rays.
+    const split = SPLIT_VIEW(0.035, 0.23)
+    const swimming = v.swim === 'no-reapply'
     const kfs = [
-      { sec: 0, label: 'Applied', caption: 'Same SPF 30 bottle: label amount on the left, typical amount on the right.', highlights: ['sunscreen-film'], magnifier: FILM_MAG(-0.6) },
-      { sec: T_DRY, label: '15 min', caption: 'Real-world use is a third to a half of the tested amount.', highlights: ['sunscreen-film'], magnifier: FILM_MAG(0.6) },
-      { sec: 20 * MIN, label: 'Sun', caption: 'SPF 30 lets through 1 in 30 burning photons; thin film lets through more.', highlights: ['sunscreen-film', 'cpd'], magnifier: FILM_MAG(0.6) },
+      { sec: 0, label: 'Applied', caption: 'Same SPF 30 bottle: label amount on the left, typical amount on the right.', view: split, highlights: ['sunscreen-film'], magnifier: FILM_MAG(-0.6) },
+      { sec: T_DRY, label: '15 min', caption: 'Real-world use is a third to a half of the tested amount.', view: split, highlights: ['sunscreen-film'], magnifier: FILM_MAG(0.6) },
+      { sec: 20 * MIN, label: 'Sun', caption: 'Both sides receive the same sunlight. Compare the films at the surface.', view: split, highlights: ['sunscreen-film', 'cpd'], magnifier: FILM_MAG(0.6) },
+      { sec: (swimming ? 80 : 45) * MIN, label: 'Thin film', caption: 'SPF 30 lets through 1 in 30 burning photons; thin film lets through more.', view: CARE_SECTION(0.36, 0.012, 0.078), highlights: ['sunscreen-film', 'cpd'], magnifier: FILM_MAG(0.6) },
     ]
-    if (v.swim === 'no-reapply') {
-      kfs.push(
-        { sec: SWIM.end, label: 'Swim', caption: 'A swim strips most of the film.', highlights: ['sunscreen-film'], magnifier: FILM_MAG(0.6) },
-        { sec: end + 24 * HOUR, label: '+24 h', caption: 'Without reapplying, protection collapses.', highlights: ['sunburn-cell', 'cpd'], magnifier: EPIDERMIS_MAG(0.6) },
-      )
-    } else {
-      kfs.push({ sec: end + 24 * HOUR, label: '+24 h', caption: 'Neither half burned at this dose, but the thin half took three times the damage.', highlights: ['cpd', 'sunburn-cell'], magnifier: EPIDERMIS_MAG(0.6) })
+    if (swimming) {
+      kfs.push({ sec: SWIM.end, label: 'Swim', caption: 'A swim strips most of the film.', view: split, highlights: ['sunscreen-film'], magnifier: FILM_MAG(0.6) })
     }
-    // the film keyframes show both films side by side on the radial face across x = 0 in the MAIN view (20 vs 7.5 um
-    // wet, 8 vs 3 um dry; QC UX-9); the +24 h redness comparison is a block view
-    return kfs.map((k) => ({ view: k.sec > end ? COMPARE_VIEW : SPLIT_VIEW(0.04, 0.4), ...k }))
+    kfs.push(
+      { sec: end + HOUR, label: '+1 h', caption: 'Look beneath the thinner film for signs of DNA damage in the epidermis.', view: CARE_SECTION(0.36, 0.044, 0.094), highlights: ['cpd'], magnifier: EPIDERMIS_MAG(0.6) },
+      { sec: end + 8 * HOUR, label: '+8 h', caption: 'The film has worn off. Compare the two sides as the skin responds.', view: SPLIT_VIEW(0.08, 0.27), highlights: ['cpd', 'sunburn-cell'], magnifier: EPIDERMIS_MAG(0.6) },
+      { sec: end + 24 * HOUR, label: '+24 h', caption: swimming ? 'Without reapplying, protection collapses.' : 'Neither half burned at this dose, but the thin half took three times the damage.', view: COMPARE_VIEW, highlights: ['sunburn-cell', 'cpd'], magnifier: EPIDERMIS_MAG(0.6) },
+    )
+    return kfs
   },
   sources: SOURCES,
   caveats: [

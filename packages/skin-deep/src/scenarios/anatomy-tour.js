@@ -1,10 +1,6 @@
-// src/scenarios/anatomy-tour.js — WP5. The anatomy tour (SPEC §4.0): 13 stops on a `stops` clock. Inside each stop the
-// camera flies during the first 25 % (WP1 poses it as a pure function of sec, so scrubbing backward flies back, §5.10
-// rule 4) and then holds. Each stop's keyframe carries the view, the highlighted labels and the caption of the §4.0
-// table verbatim; the Glass stops request `overrides: { glass: true }`. Stop 6 plays the goosebump pulse as
-// `hair.apm` = f(sec) within the stop (LM: relaxed at its start, erect from mid-stop, so frozen screenshots are
-// deterministic). update() is pure (§5.10 rule 1): it reads only sec. No scenario labels (the tour uses §3.1-§3.3).
-// Node-importable: no window/document/WebGL at module level (§5.1).
+// Anatomy tour. Each stop has an authored arrival and optional azimuth sweep.
+// Stops with exitH withdraw before a cut closes. Everything follows the
+// scenario clock so scrubbing backwards returns to the same pose.
 
 import { getLayout } from '../core/layout.js'
 import { follicleModel, v3 } from '../anatomy/pilo/follicle.js'
@@ -79,8 +75,10 @@ function goosebumpView() {
     if (!best || Math.abs(n[1]) > Math.abs(best.n[1])) best = { m, a, n }
   }
   const { m, a, n } = best
-  // the strand's nearest point along -y, less 10 um (the follicle's near wall below the bulge is cut open, which Glass shows)
-  const pos = Math.floor((Math.min(...a.pts.map((p, i) => p[1] - a.radii[i])) - 0.01) * 1e3) / 1e3
+  // Keep the club and papilla on the visible side throughout contraction.
+  // A plane fitted to the muscle alone clips the base as it relaxes.
+  const front = Math.min(...a.pts.map((p, i) => p[1] - a.radii[i]), m.axis(m.tEnd)[1])
+  const pos = Math.floor((front - 0.1) * 1e3) / 1e3
   const h = Math.hypot(n[0], n[1])
   // side-on and level: the horizontal sheets (epidermis, superficial plexus) are seen edge-on as bands
   const dir = v3.norm([n[0] / h, n[1] / h, 0.03]).map((v) => Math.round(v * 1e3) / 1e3)
@@ -91,28 +89,26 @@ function goosebumpView() {
   return { id: m.id, pos, dir, target }
 }
 const GOOSEBUMP = goosebumpView()
-/** §2.3 goosebumpTimingSec; one stop holds 8 s of play (playSeconds), the camera flies over its first 25 % */
+/** §2.3 goosebumpTimingSec; one stop holds 12 s of play (playSeconds), the camera flies over its first 25 % */
 const GB_TIMING = val('goosebumpTimingSec')
-const SEC_PER_STOP = 8
+const SEC_PER_STOP = 12
 
-/**
- * hair.apm during stop 6 (LM), a pure function of sec: relaxed while the camera flies in, then the §4.0 pulse starts
- * 0.5 s into the hold (rise 1.5 s, hold 3 s, then the first second of the 7 s fall before the next stop). Mid-stop
- * (the frozen screenshot time) lies on the plateau: apm 1. It drives the follicle rotation, the strand's shortening and
- * the papule together (WP3 and core read the same field). hair.apmAmbient (a wall-clock loop) is no longer used: it
- * moved only WP3's meshes, not core's papule, and with apm held at 1 the loop never showed (theta = max(apm, loop)).
- */
+// Complete relaxation before changing stops. A truncated fall made the
+// whole surface snap back on the first frame of the next arrival.
 function goosebumpApm(sec) {
   const hold = (sec - Math.floor(sec) - 0.25) * SEC_PER_STOP
-  return Math.round(pulse(hold, 0.5, GB_TIMING.rise, GB_TIMING.hold, GB_TIMING.fall) * 1e6) / 1e6
+  const start = 0.5
+  const fall = Math.min(GB_TIMING.fall, 0.75 * SEC_PER_STOP - start - GB_TIMING.rise - GB_TIMING.hold)
+  return Math.round(pulse(hold, start, GB_TIMING.rise, GB_TIMING.hold, fall) * 1e6) / 1e6
 }
 
 /** Stop views (§4.0 "view" column, amended by the scenario QC: SPEC-ERRATA '## QC'). Stop 1 gives only the default target: its direction and H come from the
  * stops-clock base view (the default view, H 20; LR-11 widens it on portrait screens). */
 const STOPS = [
-  { label: 'Block', view: { target: [0, 0, -2.5] }, highlights: ['epidermis', 'dermis', 'hypodermis', 'muscle', 'hair-terminal'],
+  { label: 'Block', view: { swingDeg: 5, target: [0, 0, -2.5] }, highlights: ['epidermis', 'dermis', 'hypodermis', 'muscle', 'hair-terminal'],
     caption: 'A 1 cm cube of forearm skin, true to scale. The skin is only the thin top rind.' },
-  { label: 'Surface', view: { target: 'surf:0,0', H: 3.2, dir: [-0.3, -0.5, 0.8] }, highlights: ['surface', 'sweat-pore', 'hair-terminal'],
+  // QC: from across the hair stream the emerging shafts stay clear of the pores.
+  { label: 'Surface', view: { swingDeg: -6, target: 'surf:0.15,0', H: 2.85, dir: [0.37, -0.68, 0.75] }, highlights: ['surface', 'sweat-pore', 'hair-terminal'],
     caption: 'Hairs leave the skin at shallow angles from furrow crossings; sweat pores dot the plateaus.' },
   // centred on d 0.75 at H 1.8 so the epidermis, the whole dermis and 0.2 mm of fat with the deep plexus stand above
   // the timeline bar (QC A12)
@@ -120,8 +116,9 @@ const STOPS = [
     caption: 'Epidermis 0.075 mm, dermis 1.2 mm, then fat: most of this block is not skin.' },
   // F03 lies wholly inside the block; Glass, seen side-on (perpendicular to its lay plane, from the radial side) so the
   // whole 2.3 mm slant from orifice to the bulb in the fat reads in profile, camera outside the block (QC A3, UX-10).
-  // F00 from the default direction was end-on and clipped by the -y face.
-  { label: 'Growing follicle', view: { target: 'F03.mid', H: 2.4, dir: SIDE_ON }, glass: true, highlights: ['follicle-anagen', 'hair-bulb', 'sebaceous-gland', 'arrector-pili', 'bulge'],
+  // The near cut removes F00's gland and upper shaft while retaining F03's bulb.
+  // Otherwise some of the highlighted anchors belong to the foreground follicle.
+  { label: 'Growing follicle', view: { swingDeg: -3, target: 'F03.mid', H: 2.55, minWidth: 2.35, dir: SIDE_ON }, glass: true, microtome: { axis: 'y', pos: -4.59 }, highlights: ['follicle-anagen', 'hair-bulb', 'sebaceous-gland', 'arrector-pili', 'bulge'],
     caption: 'Only eight of thirty follicles are growing; the five terminal ones reach the fat border.' },
   // a section, not Glass (QC A3, UX-10; FF): the microtome cuts the resting follicle RESTING.id (F15) along its axis
   // just below the club (restingSection above), seen face-on from the removed side and framed from the surface to the
@@ -132,15 +129,18 @@ const STOPS = [
     caption: 'Most forearm follicles are resting, each holding a white club hair near the surface.' },
   // (QC A3; LM) the whole arrector pili, from the bulge to the papillary dermis, with the gland in its angle: Glass,
   // side-on to the plane of strand and follicle axis, the near half removed by the microtome just in front of the unit
-  // (goosebumpView above; seeded layout F16). A y section held only ~1/3 of the strand and drew it at rest (FF-H2).
+  // (goosebumpView above; seeded layout F19). A y section held only ~1/3 of the strand and drew it at rest (FF-H2).
   // The muscle shortens, the hair rises and the papule lifts while the stop plays (hair.apm, update below).
-  { label: 'Goosebumps', view: { target: GOOSEBUMP.target, H: 0.9, dir: GOOSEBUMP.dir }, glass: true, microtome: { axis: 'y', pos: GOOSEBUMP.pos }, goosebumps: true, highlights: ['arrector-pili', 'palisade'],
-    caption: 'Cold or fear: tiny muscles tilt each hair upright and raise a bump around it.' },
-  { label: 'Sweat gland', view: { target: 'E000.coil', H: 1.0 }, glass: true, highlights: ['eccrine-coil', 'eccrine-duct', 'acrosyringium'],
+  { label: 'Goosebumps', view: { target: GOOSEBUMP.target, H: 0.9, minWidth: 0.68, exitH: 4.5, dir: GOOSEBUMP.dir }, glass: true, microtome: { axis: 'y', pos: GOOSEBUMP.pos }, goosebumps: true, highlights: ['arrector-pili', 'palisade'],
+    caption: 'A tiny muscle pulls on the follicle sheath. The hair rises and the skin puckers around it.' },
+  // QC: follow the surface opening down to the coil in side profile.
+  { label: 'Sweat gland', view: { swingDeg: 4, target: [0.9, -4.95, -0.79], H: 2.15, minWidth: 1.52, dir: [0.16, -1, 0.08] }, glass: true, highlights: ['eccrine-coil', 'eccrine-duct', 'acrosyringium'],
     caption: '108 sweat glands coil at the dermis-fat border; their ducts open straight onto the skin.' },
-  { label: 'Vessels', view: { target: 'face:-y:x=1:d=0.5', H: 1.5 }, glass: true, highlights: ['sup-plexus', 'deep-plexus', 'vertical-vessels', 'capillary-loop', 'lymphatic', 'nerve-plexus'],
+  // QC: frame the deep plexus and superficial loops together.
+  { label: 'Vessels', view: { swingDeg: -4, target: 'face:-y:x=-1.5:d=0.75', H: 2.35, minWidth: 1.72, dir: [-0.38, -1, 0.24] }, glass: true, highlights: ['sup-plexus', 'deep-plexus', 'vertical-vessels', 'capillary-loop', 'lymphatic', 'nerve-plexus'],
     caption: 'Two flat vessel nets, joined by vertical vessels, feed capillary loops just under the epidermis.' },
-  { label: 'Epidermis', view: { target: 'face:-y:x=0.5:d=0.05', H: 0.16 }, highlights: ['basal-cell', 'spinous-cell', 'granular-cell', 'stratum-corneum'],
+  // QC: read all four bands without foreshortening the upper rows.
+  { label: 'Epidermis', view: { arrival: 0.375, target: 'face:-y:x=0.5:d=0.05', H: 0.16, dir: CUT_ON }, highlights: ['basal-cell', 'spinous-cell', 'granular-cell', 'stratum-corneum'],
     caption: 'Cells are born at the base and flatten as they rise for about 40 days.' },
   // (QC FF) face-on to the radial face where it cuts a basal melanocyte through its middle (seeded layout: the site at
   // x 1.3470, 0.9 um behind the face; its own Voronoi cell holds the cut, 4.4 um from any neighbour), so the pale clear
@@ -151,10 +151,10 @@ const STOPS = [
   // behind the face, spinous row 0) as one lobulated body with an indented nucleus and pale processes (micro/lattice.js
   // rowCellAt, glsl/pathology.glsl.js); the old split of that cell was a second Langerhans cell of row 2 where the
   // local spinous row count changes from 2 to 3 (lcBelow now hides the upper one of a stacked pair)
-  { label: 'Pigment', view: { target: PIGMENT_TARGET, H: 0.05, dir: CUT_ON }, highlights: ['melanocyte', 'melanin-cap', 'langerhans'],
+  { label: 'Pigment', view: { arrival: 0.375, target: PIGMENT_TARGET, H: 0.05, dir: CUT_ON }, highlights: ['melanocyte', 'melanin-cap', 'langerhans'],
     caption: 'Melanocytes hand melanin to keratinocytes, which cap their nuclei against UV.' },
   // the sixteen layers are seen in section on the radial face, face-on (QC UX-10); from above they are one plate
-  { label: 'Barrier', view: { target: 'face:-y:x=0.3:d=0.009', H: 0.05, dir: 'face-on' }, highlights: ['corneocyte', 'lipid-lamellae', 'corneodesmosome'],
+  { label: 'Barrier', view: { arrival: 0.375, target: 'face:-y:x=0.3:d=0.009', H: 0.05, dir: 'face-on' }, highlights: ['corneocyte', 'lipid-lamellae', 'corneodesmosome'],
     caption: 'Sixteen layers of dead flakes and lipid mortar keep the water in.' },
   // (QC UX-10; FF) a microtome section across the arm (x plane, so the transverse-running reticular bundles are cut
   // along and obliquely, some across) through the upper reticular dermis, 0.28 mm deep, chosen on the seeded lattices
@@ -162,9 +162,11 @@ const STOPS = [
   // its spindle and nucleus, collagen bundles and an elastic fibre (search: x macrophage nucleus plane, |mast - plane|
   // < 2 um, |fibroblast - plane| < 1.1 um, no WP2 structure on them). The block's side faces cannot show this: the
   // 69 um macrophage lattice never puts a cell centre within 8 um of x or y = +/-5, so no macrophage is cut there
-  { label: 'Dermis cells', view: { target: DERMIS_TARGET, H: 0.12, dir: CUT_ON_X }, microtome: { axis: 'x', pos: DERMIS_TARGET[0] }, highlights: ['fibroblast', 'collagen', 'elastic-fibre', 'mast-cell', 'macrophage'],
+  { label: 'Dermis cells', view: { arrival: 0.375, target: DERMIS_TARGET, H: 0.12, exitH: 6.4, dir: CUT_ON_X }, microtome: { axis: 'x', pos: DERMIS_TARGET[0] }, highlights: ['fibroblast', 'collagen', 'elastic-fibre', 'mast-cell', 'macrophage'],
     caption: 'Fibroblasts spin collagen; mast cells and macrophages wait beside the vessels.' },
-  { label: 'Fat and muscle', view: { target: 'face:-y:x=0:d=5', H: 8 }, highlights: ['hypodermis', 'superficial-fascia', 'deep-fascia', 'muscle', 'vein', 'cutaneous-nerve'],
+  // QC: the radial face shows the muscle along its fibres, the adjacent
+  // face shows the fascicles in section. Keep the vein in the frame.
+  { label: 'Fat and muscle', view: { swingDeg: 5, target: [-3.8, -4.2, -4.8], H: 9.6, dir: [-0.81, -1, 0.16] }, highlights: ['hypodermis', 'superficial-fascia', 'deep-fascia', 'muscle', 'vein', 'cutaneous-nerve'],
     caption: 'Fat lobules, two fascial sheets, then muscle fibres running along the arm.' },
 ]
 
@@ -182,7 +184,7 @@ export default {
   subtitle: 'A 1 cm cube of forearm skin, true to scale',
   priority: 'P0',
   clock: { kind: 'stops', count: STOPS.length },
-  playSeconds: 8 * STOPS.length, // 8 s per stop: the camera flies for 2 s, then the caption holds for 6 s
+  playSeconds: SEC_PER_STOP * STOPS.length,
   variants: [],
   keyframes: STOPS.map((s, k) => ({
     sec: k,
@@ -192,8 +194,11 @@ export default {
     highlights: s.highlights,
     ...(s.glass || s.microtome ? { overrides: { ...(s.glass ? { glass: true } : {}), ...(s.microtome ? { microtome: s.microtome } : {}) } } : {}),
   })),
-  sources: ['sandby2003', 'taylor2013', 'otberg2004', 'jonsson2017', 'seago1985', 'braverman2000', 'montagna1974'],
+  sources: ['sandby2003', 'taylor2013', 'otberg2004', 'jonsson2017', 'seago1985', 'braverman2000', 'montagna1974', 'ueda2019', 'koehler2011', 'lboukili2023', 'elsevierapm', 'ezure2022'],
   caveats: [
+    'Cell shapes and spacing vary by layer. Their contours and colours are illustrative.',
+    'The goosebump motion, bump size and timing are estimates. The muscle study used abdominal skin. Hair sway illustrates a light breeze.',
+    'The fibre pattern is illustrative. The orientation study used stretched thigh skin.',
     'Hair-stream direction varies between people.',
     'Touch dome and Ruffini densities are poorly known.',
     'This block is from a lean adult man with lightly tanned fair skin; real skin varies with person and body site.',

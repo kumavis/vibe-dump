@@ -53,14 +53,15 @@ const NODULE_R = [[12 * MO, 1.0], [24 * MO, 1.5], [36 * MO, 2.5]] // design: the
 // ---------------------------------------------------------------------------------------------
 
 const CUT = { microtome: { axis: 'x', pos: C[0] } } // section through the lesion centre, beside the radial face
-const VIEW = { target: [0, -1.5, -1.0], dir: [-0.75, -0.45, 0.48], H: 9 }
+// Follow the advancing front without losing the surface reference for Breslow depth.
+const section = (depth, H) => ({ target: pointBelow(...C, depth), dir: [-0.97, -0.16, 0.22], H, minWidth: 0.66 * H })
 const MAG_DIR = [-0.97, 0, 0.24]
 const mag = (depthMm, Hm) => ({ target: pointBelow(C[0], C[1], depthMm), dir: MAG_DIR, H: Hm })
 
 const KF_NAEVUS = fillForward([
-  { sec: 10 * Y, label: 'Age 10', caption: 'A mole starts as tidy nests at the junction.', view: VIEW, magnifier: mag(0.07, 0.15), overrides: CUT, highlights: ['naevus-nest', 'dej'] },
-  { sec: 25 * Y, label: 'Age 25', caption: 'Cells drop into the dermis and get smaller as they go deeper.', magnifier: mag(0.15, 0.6), highlights: ['naevus-nest', 'papillary-dermis'] },
-  { sec: 50 * Y, label: 'Age 50', caption: 'Older moles fade; benign cells mature with depth.', magnifier: mag(0.3, 0.8), highlights: ['naevus-nest', 'hair-terminal'] },
+  { sec: 10 * Y, label: 'Age 10', caption: 'A mole starts as tidy nests at the junction.', view: section(0.09, 0.48), magnifier: mag(0.07, 0.15), overrides: CUT, highlights: ['naevus-nest', 'dej'] },
+  { sec: 25 * Y, label: 'Age 25', caption: 'Cells drop into the dermis and get smaller as they go deeper.', view: section(0.22, 1.3), magnifier: mag(0.15, 0.6), highlights: ['naevus-nest', 'papillary-dermis'] },
+  { sec: 50 * Y, label: 'Age 50', caption: 'Older moles fade; benign cells mature with depth.', view: section(0.3, 3.3), magnifier: mag(0.3, 0.8), highlights: ['naevus-nest', 'hair-terminal'] },
 ])
 /** Time (sec, within [a, b]) at which a monotone track first reaches `v` (bisection; deterministic). */
 function crossing(track, v, a, b) {
@@ -88,16 +89,16 @@ export const MELANOMA_T_TIMES = Object.freeze({
 const TT = MELANOMA_T_TIMES
 const moLabel = (sec) => `Month ${Math.round(sec / MO)}`
 const KF_MELANOMA = fillForward([
-  { sec: 0, label: 'Month 0', caption: 'Melanoma in situ: single cells climbing upward, above the membrane.', view: VIEW, magnifier: mag(0.06, 0.15), overrides: CUT, highlights: ['pagetoid', 'basement-membrane'] },
-  { sec: MICROINVASION_MO * MO, label: `Month ${MICROINVASION_MO}`, caption: 'Microinvasion: a few cells cross the membrane into the papillary dermis.', magnifier: mag(0.1, 0.3), highlights: ['breslow', 'basement-membrane'] },
-  { sec: 12 * MO, label: 'Month 12', caption: 'Breslow 0.6 mm: thin melanoma, T1a.', magnifier: mag(0.35, 0.8), highlights: ['breslow', 'reticular-dermis'] },
-  { sec: TT.T1b, label: moLabel(TT.T1b), caption: 'Past 0.8 mm the thin melanoma is staged T1b.', highlights: ['breslow', 'reticular-dermis'] },
-  { sec: TT.T2a, label: moLabel(TT.T2a), caption: 'Deeper than 1 mm: now T2a. The tumour grows down, not just out.', magnifier: mag(0.5, 1.4), highlights: ['breslow', 'reticular-dermis'] },
-  { sec: 24 * MO, label: 'Month 24', caption: '1.5 mm, T2a: on this thin skin it already touches the fat.', magnifier: mag(0.6, 1.8), highlights: ['breslow', 'hypodermis'] },
-  { sec: TT.T3a, label: moLabel(TT.T3a), caption: 'Past 2 mm: T3a. A raised nodule grows in the vertical phase.', highlights: ['breslow', 'hypodermis'] },
-  { sec: TT.T3b, label: moLabel(TT.T3b), caption: 'The skin over the nodule breaks down: ulceration makes it T3b.', magnifier: mag(0.8, 3), highlights: ['breslow', 'hypodermis'] },
-  { sec: TT.T4b, label: moLabel(TT.T4b), caption: 'Past 4 mm and ulcerated: T4b, the highest T category.', magnifier: mag(1.0, 4), highlights: ['breslow', 'hypodermis', 'lymphatic'] },
-  { sec: 36 * MO, label: 'Month 36', caption: '4.5 mm and ulcerated: T4b. Depth decides prognosis.', magnifier: mag(1.0, 4), highlights: ['breslow', 'hypodermis', 'lymphatic'] },
+  { sec: 0, label: 'Month 0', caption: 'Melanoma in situ: single cells climbing upward, above the membrane.', view: section(0.06, 0.36), magnifier: mag(0.06, 0.15), overrides: CUT, highlights: ['pagetoid', 'basement-membrane'] },
+  { sec: MICROINVASION_MO * MO, label: `Month ${MICROINVASION_MO}`, caption: 'Microinvasion: a few cells cross the membrane into the papillary dermis.', view: section(0.17, 0.85), magnifier: mag(0.1, 0.3), highlights: ['breslow', 'basement-membrane'] },
+  { sec: 12 * MO, label: 'Month 12', caption: 'Breslow 0.6 mm: thin melanoma, T1a.', view: section(0.38, 1.65), magnifier: mag(0.35, 0.8), highlights: ['breslow', 'reticular-dermis'] },
+  { sec: TT.T1b, label: moLabel(TT.T1b), caption: 'Past 0.8 mm the thin melanoma is staged T1b.', view: section(0.5, 2), highlights: ['breslow', 'reticular-dermis'] },
+  { sec: TT.T2a, label: moLabel(TT.T2a), caption: 'Deeper than 1 mm: now T2a. The tumour grows down, not just out.', view: section(0.7, 2.6), magnifier: mag(0.5, 1.4), highlights: ['breslow', 'reticular-dermis'] },
+  { sec: 24 * MO, label: 'Month 24', caption: '1.5 mm, T2a: on this thin skin it already touches the fat.', view: section(0.85, 3.5), magnifier: mag(0.6, 1.8), highlights: ['breslow', 'hypodermis'] },
+  { sec: TT.T3a, label: moLabel(TT.T3a), caption: 'Past 2 mm: T3a. A raised nodule grows in the vertical phase.', view: section(1, 4.9), highlights: ['breslow', 'hypodermis'] },
+  { sec: TT.T3b, label: moLabel(TT.T3b), caption: 'The skin over the nodule breaks down: ulceration makes it T3b.', view: section(1.3, 6.5), magnifier: mag(0.8, 3), highlights: ['breslow', 'hypodermis'] },
+  { sec: TT.T4b, label: moLabel(TT.T4b), caption: 'Past 4 mm and ulcerated: T4b, the highest T category.', view: section(1.5, 8.5), magnifier: mag(1.0, 4), highlights: ['breslow', 'hypodermis', 'lymphatic'] },
+  { sec: 36 * MO, label: 'Month 36', caption: '4.5 mm and ulcerated: T4b. Depth decides prognosis.', view: section(1.6, 9.5), magnifier: mag(1.0, 4), highlights: ['breslow', 'hypodermis', 'lymphatic'] },
 ])
 
 let handles = null

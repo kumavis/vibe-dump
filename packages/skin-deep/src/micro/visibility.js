@@ -5,7 +5,7 @@
 import { LAYER } from '../core/contract.js'
 import { OFF } from './writer.js'
 import { RULE } from './rules.js'
-import { MEL_FRAC, MITOTIC_INDEX, LC_FRAC, EPI_TCELLS_PER_MM2, TCELL_FRAC_PER_MM2, sunburnProb, rowCount } from './lattice.js'
+import { MEL_FRAC, MITOTIC_INDEX, LC_FRAC, EPI_TCELLS_PER_MM2, TCELL_FRAC_PER_MM2, sunburnProb, rowCount, rowS } from './lattice.js'
 import { PATH, inVesicle } from './pathology.js'
 
 /** visible(data, offset, fields at the instance xy, stack at the instance xy) -> boolean (twin of the vertex shader). */
@@ -18,7 +18,7 @@ export function visible(d, o, f, s) {
   let n = 1
   if (mode >= 20 && mode < 40) {
     k = Math.round(d[o + OFF.T + 2])
-    n = rowCount(mode - 20, f, s)
+    n = rowCount(mode - 20, f)
     if (k >= n) return false
   }
   const melP = Math.min(0.5, MEL_FRAC * f.epi.melanocytes)
@@ -28,7 +28,7 @@ export function visible(d, o, f, s) {
   const sbP = sunburnProb(f, k, n)
   const inf = f.dermis.infiltrate
   if ((rule === RULE.BASAL || rule === RULE.SPINOUS || rule === RULE.GRANULAR) && f.epi.microvesiclesPerMm2 > 0 && mode >= 20 && mode < 40) {
-    const w = rowWorldZ(mode - 20, k, n, s)
+    const w = rowWorldZ(mode - 20, k, n, s, d[o + OFF.T], d[o + OFF.T + 1])
     if (inVesicle(d[o + OFF.T], d[o + OFF.T + 1], w, f, s)) return false
   }
   switch (rule) {
@@ -61,10 +61,10 @@ export function visible(d, o, f, s) {
 }
 
 
-function rowWorldZ(layer, k, n, s) {
-  const c = (k + 0.5) / Math.max(1, n)
+function rowWorldZ(layer, k, n, s, x, y) {
+  const c = rowS(layer, k, n, x, y)
   if (layer === LAYER.SC) return s.zTop + (s.scBot - s.zTop) * c
   if (layer === LAYER.SG) return s.scBot + (s.sgBot - s.scBot) * c
-  if (layer === LAYER.SS) return s.sgBot + (s.sbTop - s.sgBot) * (1 - c)
+  if (layer === LAYER.SS) return s.sgBot + (s.sbTop - s.sgBot) * c
   return s.sbTop + (s.dej - s.sbTop) * 0.5
 }

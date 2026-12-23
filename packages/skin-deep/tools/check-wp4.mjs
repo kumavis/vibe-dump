@@ -33,7 +33,7 @@ const ok = (c, name, detail = '') => {
 }
 const near = (a, b, tol) => Math.abs(a - b) <= tol
 
-const { CELL, CELL_NAMES, LAYER, FIELDS, PARTICLE_NAMES } = await import(src('core/contract.js'))
+const { CELL, CELL_NAMES, CELL_MAX, LAYER, FIELDS, PARTICLE_NAMES } = await import(src('core/contract.js'))
 const { baselineState, finalizeState, cloneState } = await import(src('core/state.js'))
 const { sampleTissue } = await import(src('core/zones.js'))
 const { layerStackF, layerFromStack } = await import(src('core/layers.js'))
@@ -47,7 +47,8 @@ const lat = await import(src('micro/lattice.js'))
 const B = await import(src('micro/bricks.js'))
 const { STRIDE, OFF } = await import(src('micro/writer.js'))
 const { visible } = await import(src('micro/visibility.js'))
-const { MODE } = await import(src('micro/rules.js'))
+const { MODE, RULE } = await import(src('micro/rules.js'))
+const { PATH, PATH_SEEDS } = await import(src('micro/pathology.js'))
 const { allocateParticles } = await import(src('micro/particles.js'))
 
 const base = finalizeState(baselineState())
@@ -97,6 +98,58 @@ console.log('== 1 determinism')
     if (ids.has(m[0])) hits++
   }
   ok(tested > 100 && hits / tested > 0.97, 'cut-face mosaic cells are 3D lattice instances (same cell id)', `${hits}/${tested}`)
+  // Traverse the furrow at the specimen edge. Relief should stretch the same rows
+  // through the fold. The cut face and the picker must recover each row's index.
+  let ordered = true
+  const offsets = []
+  for (let i = 0; i <= 120; i++) {
+    const x = 0.55 + i * 0.002
+    const y = -5
+    const f = sampleTissue(base, x, y)
+    const stack = layerStackF(x, y, f, base)
+    for (const layer of [LAYER.SC, LAYER.SG, LAYER.SS, LAYER.SB]) {
+      const n = lat.rowCount(layer, f)
+      const [top, bottom] = layerSpan(layer, stack)
+      const up = layer === LAYER.SS
+      let prev = up ? bottom : top
+      for (let k = 0; k < n; k++) {
+        const z = B.rowWorld(layer, k, f, stack, x, y)[2]
+        const depth = (top - z) / (top - bottom)
+        ordered &&= depth > 0 && depth < 1 && (up ? z > prev : z < prev) && lat.rowOf(layer, depth, n, x, y) === k
+        if (up && k === 1) offsets.push(depth)
+        prev = z
+      }
+    }
+  }
+  ok(ordered && offsets.length === 121, 'epidermal rows remain ordered and invertible across a furrow')
+  ok(Math.max(...offsets) - Math.min(...offsets) > 0.02 && offsets.every((v, i) => !i || Math.abs(v - offsets[i - 1]) < 0.05),
+    'spinous rows vary smoothly without a jump in local row count')
+  // At a row midpoint far from the lateral edges, there should be nearly a
+  // half row of cytoplasm on either side. A conservative interface estimate
+  // used at the midpoint used to draw a false seam through these cell bodies.
+  const maxMidpointClearance = new Map()
+  const basalOffsets = []
+  for (let iy = 0; iy < 24; iy++) for (let ix = 0; ix < 24; ix++) {
+    const x = 0.704 + ix * 0.0012
+    const y = -4.99 + iy * 0.0012
+    const f = sampleTissue(base, x, y)
+    const stack = layerStackF(x, y, f, base)
+    for (const layer of [LAYER.SB, LAYER.SG, LAYER.SS]) {
+      const n = lat.rowCount(layer, f)
+      if (layer !== LAYER.SB && n < 3) continue
+      const k = layer === LAYER.SB ? 0 : 1
+      const [, , z] = B.rowWorld(layer, k, f, stack, x, y)
+      const cell = lat.rowCellAt(x, y, z, layer, f, stack, 0.0002)
+      if (!cell || cell.resident) continue
+      if (layer === LAYER.SB) basalOffsets.push((cell.nc[2] - z) / cell.rowH)
+      else maxMidpointClearance.set(layer, Math.max(maxMidpointClearance.get(layer) ?? 0, cell.edge / (cell.rowH * 1000)))
+    }
+  }
+  ok([LAYER.SG, LAYER.SS].every(layer => maxMidpointClearance.get(layer) >= 0.45),
+    'granular and spinous row centers are free of false horizontal seams',
+    [...maxMidpointClearance.values()].map(v => v.toFixed(2)).join(', '))
+  ok(basalOffsets.length > 100 && Math.min(...basalOffsets) < -0.025 && Math.max(...basalOffsets) > 0.025 &&
+    basalOffsets.every(v => Math.abs(v) < 0.1), 'basal nuclei vary in height within the basal row')
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -183,10 +236,10 @@ function worldOf(d, o, state) {
   if (mode >= MODE.ROW) {
     const L = mode - MODE.ROW
     const k = d[o + OFF.T + 2]
-    const n = lat.rowCount(L, f, s)
+    const n = lat.rowCount(L, f)
     if (k >= n) return null
     const [top, bot] = layerSpan(L, s)
-    const sv = Math.min(0.98, Math.max(0.02, lat.rowS(L, k, n)))
+    const sv = Math.min(0.98, Math.max(0.02, lat.rowS(L, k, n, x, y)))
     return { p: [x, y, top + (bot - top) * sv], layers: [L], s, f }
   }
   return { p: tissueToWorld([x, y, d[o + OFF.T + 2]], mode, f, state), layers: [mode], s, f }
@@ -225,6 +278,87 @@ function forInstances(state, bricks, fn) {
   ok(lcN > 0 && lcBad === 0, 'Langerhans cells only in spinous rows 0-2 (2-4 cells above the BM, never basal)', `${lcN} cells`)
   ok(melN > 0 && melBad === 0, 'melanocytes (and Merkel cells) on the basement membrane (SB)', `${melN}`)
   ok(vascN > 0 && vascBad === 0, 'no RBC / endothelial / pericyte instance above the DEJ', `${vascN} vascular instances`)
+  // Integrate the local upper dermal volume rather than treating it as
+  // a flat 600 um slab (that limit is measured from the surface).
+  const { INFIL_CDF, recruitRank, forEachInfiltrate } = await import(src('micro/immune-cells.js'))
+  const { nearestPapilla } = await import(src('core/relief.js'))
+  const rect = { x0: -2, x1: 2, y0: -2, y1: 2 }
+  let volume = 0
+  for (let i = 0; i < 120; i++) for (let j = 0; j < 120; j++) {
+    const x = i / 30 - 2, y = j / 30 - 2
+    const s = layerStackF(x, y, sampleTissue(base, x, y), base)
+    volume += (PATH.INFIL_MAX_DEPTH_MM - s.zTop + s.dermTop) / 900
+  }
+  const max = Object.values(CELL_MAX)
+  const peak = max.map(() => 0), half = max.map(() => 0)
+  forEachInfiltrate(rect, base, max.map(() => 1), ({ idx, rank }) => {
+    peak[idx]++
+    if (rank < 0.5) half[idx]++
+  })
+  const perMm3 = peak.map(n => Math.round(n / volume))
+  ok(max.every((target, i) => Math.abs(perMm3[i] / target - 1) < 0.04 &&
+    Math.abs(half[i] / peak[i] - 0.5) < 0.025), 'five infiltrate lineages at peak and half recruitment', perMm3.join(', '))
+  const cuff = { hasLoop: true, dist: 0.031 }
+  ok(recruitRank(0.75, cuff, 0.14) < 1 && recruitRank(0.75, { ...cuff, hasLoop: false }, 0.14) > 1,
+    'loop occupancy affects recruitment even at peak')
+  // Compare all five slab-owned populations to the shared absolute-depth
+  // lattice, and check the rendered cutoff for every infiltrate cell kind.
+  for (const elevationUm of [0, 430, 800]) {
+    const inflamed = cloneState(base)
+    const f = inflamed.zones[0].fields
+    f.surface.extraElevUm = elevationUm
+    for (const kind of Object.keys(f.dermis.infiltrate)) f.dermis.infiltrate[kind] = 1
+    const state = finalizeState(inflamed)
+    const ix = 57
+    const iy = 0
+    const { x0, y0, x1, y1 } = B.brickRect(ix, iy)
+    const A = PATH.INFIL_A
+    const limit = PATH.INFIL_MAX_DEPTH_MM
+    const expected = new Set()
+    const L = { a: A }, seed = { seed: PATH_SEEDS.INFIL }
+    // Independent section lookup: staggered columns, then nearest depth rows.
+    const ic = Math.round((0.4 * (x0 + x1) + 0.3 * (y0 + y1)) / A)
+    const jc = Math.round((0.4 * (y0 + y1) - 0.3 * (x0 + x1)) / A)
+    for (let i = ic - 5; i <= ic + 5; i++) {
+      for (let j = jc - 5; j <= jc + 5; j++) {
+        for (let k = 0; k < limit / A; k++) {
+          const c = lat.site3(L, seed, i, j, (k & 1) - 2)
+          const x = 0.8 * c.x - 0.6 * c.y, y = 0.6 * c.x + 0.8 * c.y
+          const { w, id, u1, u2 } = lat.site3(L, seed, i, j, k)
+          if (x < x0 || x >= x1 || y < y0 || y >= y1 || w * A >= limit) continue
+          const stack = layerStackF(x, y, sampleTissue(state, x, y), state)
+          const layer = layerFromStack(stack.zTop - w * A, stack)
+          if (layer !== LAYER.PAPILLARY && layer !== LAYER.RETICULAR) continue
+          if (recruitRank(u1, nearestPapilla(x, y), w * A) >= 1) continue
+          expected.add([INFIL_CDF.findIndex(t => u2 < t), id].join('/'))
+        }
+      }
+    }
+    let duplicates = 0
+    let outside = 0
+    let count = 0
+    const seen = new Set()
+    for (const sl of slabs.filter(s => s.kind === 'pap' || s.kind === 'ret')) {
+      forInstances(state, [[ix, iy, sl]], (kind, d, o) => {
+        const rule = d[o + OFF.D + 2]
+        if (rule < RULE.INFILTRATE || rule > RULE.INFILTRATE + 4) return
+        count++
+        const sv = d[o + OFF.T + 2]
+        const w = worldOf(d, o, state)
+        const [top, bottom] = layerSpan(sl.layer, w.s)
+        const depth = d[o + OFF.T2 + 2]
+        if (Math.abs(w.s.zTop - (top + (bottom - top) * sv) - depth) > 1e-5) outside++
+        if (w.layers[0] !== sl.layer || sv < sl.s0 - 1e-7 || sv >= sl.s1 + 1e-7 || depth >= limit + 1e-7) outside++
+        const id = [rule - RULE.INFILTRATE, d[o + OFF.E + 1]].join('/')
+        if (seen.has(id)) duplicates++
+        seen.add(id)
+      })
+    }
+    ok(duplicates === 0 && outside === 0 && seen.size === expected.size && [...seen].every(id => expected.has(id)) &&
+      (elevationUm === 800 ? count === 0 : count > 0),
+    `infiltrates respect local dermal depth and slab ownership at ${elevationUm} um elevation`,
+    `${seen.size}/${expected.size} matches, ${count} infiltrates, ${outside} outside, ${duplicates} duplicate`)
+  }
   // Merkel cells: touch dome only, ~30
   const td = getLayout().touchDome
   let merkel = 0
@@ -416,8 +550,9 @@ async function browserChecks() {
   const { serve } = await import(pathToFileURL(join(ROOT, 'tools/serve.mjs')).href)
   const groot = execSync('npm root -g', { encoding: 'utf8' }).trim()
   const { chromium } = await import(pathToFileURL(join(groot, 'playwright', 'index.mjs')).href)
+    .catch(() => import('playwright'))
   const server = await serve(buildDir, { port: Number(opt('--port', '4704')) })
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
   const page = await browser.newPage({ viewport: { width: 960, height: 600 } })
   const errors = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))

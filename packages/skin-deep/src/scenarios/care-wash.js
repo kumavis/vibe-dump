@@ -10,7 +10,7 @@ import { LOD, PARTICLE } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
 import {
   trk, logKernel, sumKernel, solveMonotone, setFields, addHalfZones, gauge, emitter, surfaceRegion,
-  COMPARE_VIEW, SC_FACE_MAG, SPLIT_VIEW, EPIDERMIS_MAG, magnifierToggle, registerLabels, pinRefs, releaseAll,
+  COMPARE_VIEW, SC_FACE_MAG, SPLIT_VIEW, EPIDERMIS_MAG, CARE_SECTION, magnifierToggle, registerLabels, pinRefs, releaseAll,
 } from './care-shared.js'
 
 // ---------------------------------------------------------------------------------------------
@@ -186,16 +186,17 @@ export default {
   playSeconds: 45,
   variants: [],
   keyframes: [
-    // Block view for the set-up and the macro irritation of day 5; the cellular keyframes put both halves' SC and
-    // epidermis side by side in the MAIN view on the radial face across x = 0 (QC UX-9), the inset on the soap side
-    { sec: 0, label: 'Start', caption: 'Two halves of the same forearm, about to be washed.', highlights: ['stratum-corneum'], view: COMPARE_VIEW },
-    { sec: 30, label: 'Wash', caption: 'Detergent micelles lift oil and barrier lipid; soap swells the dead cells far more.', highlights: ['micelle', 'corneocyte'] },
-    { sec: 10 * MIN, label: 'Dry', caption: 'Soap left the surface alkaline (pH 6.5) and lets water escape faster.', highlights: ['lipid-lamellae'] },
-    { sec: 30 * MIN, label: '30 min', caption: 'An alkaline surface switches on enzymes that loosen cells too early.', highlights: ['corneodesmosome'] },
-    { sec: 3 * HOUR, label: '3 h', caption: 'Repair: granular cells release lipid packets to rebuild the mortar.', highlights: ['lamellar-body', 'granular-cell'], magnifier: SC_FACE_MAG(-0.6, 0.08) },
-    { sec: T_DAY5, label: 'Day 5', caption: 'Five days of hot soap: water loss tripled and early irritant dermatitis.', highlights: ['spinous-cell', 't-cell'], view: COMPARE_VIEW, magnifier: EPIDERMIS_MAG(-0.6) },
-    { sec: T_DAY12, label: 'Day 12', caption: 'A week after stopping, the barrier is about 90 % repaired.', highlights: ['lipid-lamellae'] },
-  ].map((k) => ({ view: SPLIT_VIEW(), magnifier: SC_FACE_MAG(-0.6), ...k })),
+    // Only 0.23 s of playback separates Start and Wash. Hold the same section
+    // for the swelling, then pull back to include the pH strips at Dry.
+    { sec: 0, label: 'Start', caption: 'Two halves of the same forearm, about to be washed.', highlights: ['stratum-corneum'], view: SPLIT_VIEW(0.035, 0.26) },
+    { sec: 30, label: 'Wash', caption: 'Detergent micelles lift oil and barrier lipid; soap swells the dead cells far more.', view: SPLIT_VIEW(0.035, 0.26), highlights: ['micelle', 'corneocyte'] },
+    { sec: 10 * MIN, label: 'Dry', caption: 'Soap left the surface alkaline (pH 6.5) and lets water escape faster.', view: COMPARE_VIEW, highlights: ['lipid-lamellae'] },
+    { sec: 30 * MIN, label: '30 min', caption: 'An alkaline surface switches on enzymes that loosen cells too early.', view: CARE_SECTION(-0.6, 0.012, 0.052), highlights: ['corneodesmosome'] },
+    { sec: 3 * HOUR, label: '3 h', caption: 'Repair: granular cells release lipid packets to rebuild the mortar.', view: SPLIT_VIEW(0.04, 0.22), highlights: ['lamellar-body', 'granular-cell'], magnifier: SC_FACE_MAG(-0.6, 0.08) },
+    { sec: 2 * DAY, label: 'Day 2', caption: 'Repeated washes leave less time for the barrier on the soap side to recover.', view: CARE_SECTION(-0.6, 0.027, 0.095), highlights: ['lipid-lamellae', 'granular-cell'] },
+    { sec: T_DAY5, label: 'Day 5', caption: 'Five days of hot soap: water loss tripled and early irritant dermatitis.', highlights: ['spinous-cell', 't-cell'], view: CARE_SECTION(-0.6, 0.056, 0.112), magnifier: EPIDERMIS_MAG(-0.6) },
+    { sec: T_DAY12, label: 'Day 12', caption: 'A week after stopping, the barrier is about 90 % repaired.', view: SPLIT_VIEW(0.035, 0.24), highlights: ['lipid-lamellae'] },
+  ].map((k) => ({ magnifier: SC_FACE_MAG(-0.6), ...k })),
   sources: SOURCES,
   caveats: [
     'Soap pH shift magnitude and recovery time are unverified for adult forearms.',

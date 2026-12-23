@@ -117,6 +117,7 @@ export function installTestApi(ctx) {
     setSetting,
     frame: (n = 1) => ctx.loop.frames(n),
     freeze(b = true) {
+      if (ctx.frozen !== !!b) ctx.loop.invalidate()
       ctx.frozen = !!b
       if (ctx.frozen) {
         eng()?.pause()
@@ -131,7 +132,7 @@ export function installTestApi(ctx) {
       return new Promise((resolve) => {
         const check = () => {
           flush()
-          if (!ctx.rig.isBusy() && microIdle()) return resolve(true)
+          if (!ctx.rig.isBusy() && !ctx.render.glassFading && microIdle()) return resolve(true)
           if (performance.now() - t0 > IDLE_TIMEOUT_MS) return resolve(false)
           ctx.loop.frames(1).then(check)
         }
@@ -185,8 +186,8 @@ export function installTestApi(ctx) {
     programList: () => (ctx.renderer.info.programs ?? []).map((p) => `${p.name}|${p.cacheKey}`),
     leaks: () => eng()?.leaks ?? [],
   }
-  // debug builds of the page (?debug=core) expose ctx for interactive inspection; never used by the app itself
-  if (/(^|[?&])debug=core(&|$)/.test(location.search)) {
+  // The inspect option exposes camera state without rendering the debug block over wounds.
+  if (/(^|[?&])debug=(core|inspect)(&|$)/.test(location.search)) {
     api.ctx = ctx
     api.debug = { three: { Mesh, BoxGeometry, CylinderGeometry, BufferAttribute, MeshStandardMaterial, ShaderMaterial }, lod: { withDitherFade, minCoverageLine } }
   }

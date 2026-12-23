@@ -21,10 +21,13 @@ export function tickPositions(def, variants) {
   return kfs.map((kf, index) => ({ t: clock.toT(kf.sec), label: kf.label ?? '', index, sec: kf.sec }))
 }
 
-/** Where a tick jump lands: just past the keyframe (so it applies); for stops, the end of the 25 % flight. */
+/** Tick jumps land just after a keyframe or at the end of a stop's arrival. */
 export function tickTarget(def, variants, tick) {
   const clock = clockOf(def, variants)
-  if (clock.kind === 'stops') return Math.min(1, (tick.sec + 0.25) / clock.spec.count)
+  if (clock.kind === 'stops') {
+    const arrival = keyframesOf(def, variants)[tick.index]?.view?.arrival ?? 0.25
+    return Math.min(1, (tick.sec + arrival) / clock.spec.count)
+  }
   const sec = tick.sec + 1e-6 * Math.max(1, Math.abs(tick.sec))
   return Math.min(1, clock.toT(Math.min(clock.endSec, sec)) + 1e-9)
 }
@@ -32,6 +35,8 @@ export function tickTarget(def, variants, tick) {
 export function createTimeline(ctx) {
   const root = byId('timeline')
   const play = byId('play')
+  const prev = byId('prev-section')
+  const next = byId('next-section')
   const scrub = byId('scrub')
   const clockEl = byId('clock')
   const endEl = byId('clock-end')
@@ -39,6 +44,10 @@ export function createTimeline(ctx) {
   const bands = byId('phase-bands')
   let def = null
   let variants = {}
+  let sections = []
+  let first = 0
+  let section = 0
+  let stops = false
   let tickList = []
   let tickEls = []
   let bandEls = [] // [{ t0, t1, els: [band, name tag] }]
@@ -63,7 +72,15 @@ export function createTimeline(ctx) {
     paintKey = ''
     if (!def) return
     tickList = tickPositions(def, variants)
-    const stops = clockOf(def, variants).kind === 'stops'
+    stops = clockOf(def, variants).kind === 'stops'
+    // Follow chapter menu order. Only Anatomy has a section per tick.
+    sections = ctx.engine.list().flatMap((d) => {
+      if (d.mode !== 'anatomy') return [{ id: d.id, label: d.title }]
+      const v = d.id === def.id ? variants : {}
+      const tour = d.id === def.id ? tickList : tickPositions(d, v)
+      return tour.map((tk) => ({ id: d.id, label: tk.label, t: tickTarget(d, v, tk) }))
+    })
+    first = sections.findIndex((s) => s.id === def.id)
     root.classList.toggle('stops', stops)
     // QC UX-23: on touch the stop ticks were 8-13 px wide; each tick's hit area now runs to the midpoints between
     // its neighbours (at most 10 % of the track each side), its number and mark stay at the stop (--at)
@@ -131,6 +148,9 @@ export function createTimeline(ctx) {
     for (const b of bandEls) key += t >= b.t0 - 1e-9 && t <= b.t1 + 1e-9 ? '1' : '0'
     if (key === paintKey) return
     paintKey = key
+    section = first + (stops ? Math.max(0, cur) : 0)
+    describe(prev, 'Previous section', sections[section - 1])
+    describe(next, 'Next section', sections[section + 1])
     tickEls.forEach((el, i) => {
       el.classList.toggle('passed', i <= cur)
       el.classList.toggle('current', i === cur)
@@ -166,6 +186,23 @@ export function createTimeline(ctx) {
     else emitTime(cur > 0 ? at(tickList[cur - 1]) : 0)
   }
 
+  function describe(button, action, target) {
+    const label = target ? `${action}, ${target.label}` : action
+    button.disabled = !target
+    button.title = label
+    button.setAttribute('aria-label', label)
+  }
+
+  function changeSection(dir) {
+    const target = sections[section + dir]
+    if (!target) return
+    if (target.id !== def.id) ctx.bus.emit(EVENTS.SCENARIO_SET, { id: target.id, variants: {} })
+    // Moving back into Anatomy lands at its final stop, after the flight.
+    if (target.t !== undefined) emitTime(target.t)
+  }
+
+  prev.addEventListener('click', () => changeSection(-1))
+  next.addEventListener('click', () => changeSection(1))
   play.addEventListener('click', () => togglePlay())
   function togglePlay() {
     if (playing) ctx.bus.emit(EVENTS.PAUSE, {})
@@ -185,6 +222,9 @@ export function createTimeline(ctx) {
   })
   ctx.bus.on(EVENTS.TIME_CHANGED, (p) => {
     t = p.t
+    // The next scenario can be on a different face at a completely
+    // different scale. Fade through the background during the hold.
+    byId('app').classList.toggle('section-break', !!p.nextScenario && !ctx.settings?.reducedMotion)
     if (!dragging || p.playing) scrub.value = String(Math.round(p.t * 1000))
     setText(clockEl, p.label)
     scrub.setAttribute('aria-valuetext', p.label)

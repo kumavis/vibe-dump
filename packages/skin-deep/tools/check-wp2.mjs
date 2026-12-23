@@ -23,6 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { execSync } from 'node:child_process'
 import { inflateSync } from 'node:zlib'
+import { Group, MeshStandardMaterial } from 'three'
 
 import { createHeadlessContext } from '../src/core/headless.js'
 import { EXPECTED_INVENTORY, KIND, LAYER_NAMES } from '../src/core/contract.js'
@@ -36,7 +37,9 @@ import { buildLayout, getLayout } from '../src/core/layout.js'
 import { mulberry32 } from '../src/core/rng.js'
 import { val, DERIVED } from '../src/data/anatomy.js'
 import { registerMacro, macroData } from '../src/anatomy/index.js'
-import { loopApex } from '../src/anatomy/vessels.js'
+import { buildBlock } from '../src/anatomy/block.js'
+import { buildSurface } from '../src/anatomy/surface.js'
+import { loopApex, plexusAttachments } from '../src/anatomy/vessels.js'
 import { STRUCTURES_GLSL } from '../src/anatomy/glsl/structures.glsl.js'
 import { SECTION_GLSL } from '../src/anatomy/glsl/section.glsl.js'
 import { SKIN_LIGHT_GLSL } from '../src/anatomy/glsl/skin-light.glsl.js'
@@ -99,6 +102,36 @@ ok(ctx.anchors.get('PC0') === null && ctxRare.anchors.get('PC0') !== null, 'PC0 
 ok(!('MEISSNER' in KIND) && !('KRAUSE' in KIND), 'no Meissner / Krause structure kind exists (§7.2)')
 
 // ---------------------------------------------------------------------------------------------
+section('Shadow receivers')
+{
+  const group = new Group()
+  const sectionMaterial = new MeshStandardMaterial()
+  const glassMaterial = new MeshStandardMaterial({ transparent: true })
+  const block = buildBlock(ctx, group, { section: sectionMaterial, glass: glassMaterial })
+  // Construction sets mesh flags independently of the GPU slope-map bake.
+  const renderer = { getRenderTarget: () => null, setRenderTarget() {}, render() {} }
+  const surface = buildSurface({ ...ctx, renderer }, group)
+  const cutFaces = [block.faces, ...block.caps]
+  ok(cutFaces.every((mesh) => mesh.receiveShadow === false), 'cut faces and both caps never receive hair shadows at construction')
+
+  for (const glass of [false, true, false]) {
+    for (const axis of ['x', 'y', null]) {
+      const display = { glass, microtome: axis ? { axis, pos: 1 } : null }
+      block.update(display)
+      surface.update(base, display)
+      const mode = `${glass ? 'Glass' : 'opaque'}, ${axis ? `cut ${axis}` : 'no microtome'}`
+      ok(cutFaces.every((mesh) => mesh.receiveShadow === false), `cut faces and both caps do not receive hair shadows in ${mode}`)
+      ok(block.caps[0].visible === (axis === 'x') && block.caps[1].visible === (axis === 'y'), `expected cap active in ${mode}`)
+      if (!glass) {
+        ok([surface.base, surface.patch].every((mesh) => mesh.receiveShadow), `natural skin still receives shadows in ${mode}`)
+      }
+    }
+  }
+  group.traverse((mesh) => mesh.geometry?.dispose())
+  for (const material of [sectionMaterial, glassMaterial, ...surface.materials]) material.dispose()
+}
+
+// ---------------------------------------------------------------------------------------------
 section('3. capsule data (§2.4-2.6)')
 const byId = (pre) => caps.filter((c) => c.id.startsWith(pre))
 const od = (c) => 2000 * c.ra
@@ -122,6 +155,31 @@ ok(vtops.every((d) => near(d, 0.24, 1e-12)), 'vertical pairs join the superficia
 
 // eccrine
 const D = macroData(layout)
+// Compare the spatial index with an exhaustive XY projection onto each
+// vessel type, including near the specimen border and on bin boundaries.
+const attach = plexusAttachments(D.vessels.sup)
+let joinError = 0
+for (const type of ['arteriole', 'venule']) {
+  for (let i = 0; i <= 50; i++) {
+    const x = i / 5 - 5
+    const y = ((i * 19) % 51) / 5 - 5
+    const hit = attach(x, y, type)
+    let min = Infinity
+    let onVessel = false
+    for (const edge of D.vessels.sup) {
+      if (edge.type !== type) continue
+      for (let k = 1; k < edge.path.length; k++) {
+        const a = edge.path[k - 1], b = edge.path[k]
+        const dx = b[0] - a[0], dy = b[1] - a[1]
+        const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)))
+        min = Math.min(min, Math.hypot(a[0] + t * dx - x, a[1] + t * dy - y))
+        if (hit.every((v, j) => near(v, a[j] + t * (b[j] - a[j]), 1e-8))) onVessel = true
+      }
+    }
+    joinError = onVessel ? Math.max(joinError, Math.abs(min - Math.hypot(hit[0] - x, hit[1] - y))) : Infinity
+  }
+}
+ok(joinError < 1e-8, 'Glass capillary stems meet the nearest matching superficial vessel', `max error ${joinError} mm`)
 const coils = D.eccrine
 ok(coils.length === 108, '108 eccrine glands')
 const R_GLOM = val('eccrineCoilDiameterMm') / 2
@@ -312,7 +370,7 @@ ok(near(satVol, 100 * val('satMm'), 1), 'SAT Voronoi lobules tile the 230 mm^3 s
 ok(near(datVol, 100 * val('datMm'), 0.5), 'DAT Voronoi lobules tile the 80 mm^3 slab', datVol.toFixed(2))
 for (const h of [2, 3.5, 8]) {
   const st = finalizeState(baselineState({ hypodermisMm: h }))
-  const lay = (p) => LAYER_NAMES[layerAt(p[0], p[1], remapDepth(p[2], h), st).layer]
+  const lay = (p) => LAYER_NAMES[layerAt(p[0], p[1], remapDepth(p[2], h, p[0], p[1]), st).layer]
   ok(lay(layout.vein.path[20]) === 'SAT' && lay(layout.cutNerve.path[10]) === 'SAT' && lay(layout.pacinian.c) === 'DAT', `vein + cutaneous nerve stay in SAT, Pacinian in DAT at h = ${h}`)
 }
 const anchorLayers = {
@@ -338,7 +396,7 @@ const dpt = (ref) => {
 }
 ok(near(dpt('E000.duct@0.6'), 0.6, 0.06), 'E000.duct@0.6 is 0.6 mm below the surface', dpt('E000.duct@0.6').toFixed(3))
 const ha = ctx.anchors.get('VEIN0@0')
-ok(near(ha[2], -2.6, 1e-9), 'VEIN0@0 at 2.6 mm depth')
+ok(near(ha[2], remapDepth(-2.6, 3.5, ha[0], ha[1]), 1e-9), 'VEIN0@0 follows the local SAT from a nominal 2.6 mm depth')
 
 // ---------------------------------------------------------------------------------------------
 section('§5.1 rules, determinism')
@@ -436,10 +494,14 @@ async function browserChecks(buildDir) {
   const img = await shot('wp2-face-y-H1.5')
   const res = await S(() => {
     const out = []
-    for (const cx of [260, 330, 1100]) {
+    // Retain the original columns and sample across the face. A single
+    // vessel or nucleus can obscure the colour edge in an individual column.
+    const columns = new Set([260, 330, 1100])
+    for (let cx = 100; cx < 1200; cx += 55) columns.add(cx)
+    for (const cx of columns) {
       const col = []
       for (let y = 20; y < 790; y++) {
-        const h = window.__skin.pick(cx, y)
+        const h = window.__skin.pick(cx + 0.5, y + 0.5)
         col.push(h ? { y, layer: h.layer, z: h.point[2] } : { y, layer: null })
       }
       out.push({ cx, col })
@@ -476,7 +538,7 @@ async function browserChecks(buildDir) {
       else detail.push(`${a}/${b}@x${cx}y${yb}:c${across},d${at - yb}`)
     }
   }
-  ok(tested >= 10 && matched / tested >= 0.85, 'face-on -y band boundaries (H 1.5 mm) within 2 px of the analytic interfaces', `${matched}/${tested} ${detail.slice(0, 4).join(' ')}`)
+  ok(tested >= 80 && matched / tested >= 0.85, 'face-on -y band boundaries (H 1.5 mm) within 2 px of the analytic interfaces', `${matched}/${tested} ${detail.slice(0, 4).join(' ')}`)
 
   // 5. skin swatch at the default view
   await S(() => window.__skin.preset('block'))
@@ -598,8 +660,9 @@ async function browserChecks(buildDir) {
   await shot('wp2-glass-block')
   const p1 = await S(() => window.__skin.programs())
   ok(p1 === p0, 'Glass toggle compiles no new program', `${p0} -> ${p1}`)
-  // pick provider (Glass mode): the capsule under the screen centre when the view targets the vein
-  await S(() => window.__skin.view({ target: 'VEIN0@0', H: 6 }))
+  // Pick through the vein's exposed end. An oblique ray to its midpoint
+  // can correctly hit a nearer sweat gland in the transparent specimen.
+  await S(() => window.__skin.view({ target: 'VEIN0@-5', dir: [-1, 0, 0.0001], H: 6 }))
   await S(() => window.__skin.settle())
   const pk = await S(() => {
     const r = document.getElementById('canvas-host').getBoundingClientRect()

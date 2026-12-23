@@ -1,5 +1,5 @@
 // src/core/renderer.js — WP1. WebGLRenderer, scene, lights, RoomEnvironment PMREM, tone mapping, background,
-// the two viewports (main + magnifier picture-in-picture, §1.2 / §5.6), tier-2 shadow refit, context loss
+// the two viewports (main + magnifier picture-in-picture, §1.2 / §5.6), cached hair shadows, context loss
 // (§5.7), the boot warm-up (§5.2 step 6) and a debug-only fallback scene.
 //
 // The debug fallback (enabled when no builder added any drawable to the scene, or with ?debug=core) draws the
@@ -12,7 +12,7 @@ import {
   WebGLRenderer, Scene, Color, CanvasTexture, SRGBColorSpace, PMREMGenerator, HemisphereLight, DirectionalLight,
   AgXToneMapping, ACESFilmicToneMapping, CustomToneMapping, ShaderChunk, PCFSoftShadowMap, Group, Mesh, BufferGeometry, Float32BufferAttribute,
   MeshStandardMaterial, MeshBasicMaterial, PlaneGeometry, LineSegments, LineBasicMaterial, EdgesGeometry, BoxGeometry,
-  DoubleSide, Vector3,
+  DoubleSide, FramebufferTexture, ShaderMaterial, Vector2,
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { STYLE } from '../data/style.js'
@@ -107,6 +107,62 @@ function gradientTexture({ glow, mid, edge, center, radius }) {
 }
 
 const FOG_OFF = 1e6 // fog range no fragment reaches (the fog is off)
+
+// Blend the fully shaded passes in display space. Copying the framebuffer
+// keeps both on the default canvas (same MSAA, tone mapping and shaders),
+// and includes the magnifier without allocating another pair of targets.
+function glassComposite(renderer) {
+  const origin = new Vector2()
+  const overlay = new Scene()
+  const source = { value: null }
+  const weight = { value: 0 }
+  const material = new ShaderMaterial({
+    uniforms: { source, weight },
+    transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0., 1.);
+      }`,
+    fragmentShader: `
+      uniform sampler2D source;
+      uniform float weight;
+      varying vec2 vUv;
+      void main() {
+        gl_FragColor = vec4(texture2D(source, vUv).rgb, weight);
+      }`,
+  })
+  const quad = new Mesh(new PlaneGeometry(2, 2), material)
+  quad.frustumCulled = false
+  quad.layers.enableAll()
+  overlay.add(quad)
+  return {
+    capture() {
+      const { width, height } = renderer.domElement
+      const tex = source.value
+      if (!tex || tex.image.width !== width || tex.image.height !== height) {
+        tex?.dispose()
+        source.value = new FramebufferTexture(width, height)
+      }
+      renderer.copyFramebufferToTexture(origin, source.value)
+    },
+    draw(camera, alpha) {
+      weight.value = alpha
+      const clear = renderer.autoClear
+      renderer.autoClear = false
+      try {
+        renderer.render(overlay, camera)
+      } finally {
+        renderer.autoClear = clear
+      }
+    },
+    release() {
+      source.value?.dispose()
+      source.value = null
+    },
+  }
+}
 
 /** Ground: a softly lit matte table under the block with the block's contact shadow (one textured quad, no pass). */
 function groundMesh({ z, size, light, lightAlpha, shadowAlpha, reach }) {
@@ -221,8 +277,8 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
   // (no variants after warm-up); render() sets the range per viewport. Opaque mode never fogs: tissue colour is exact.
   const gf = STYLE.glass.depthFade
   scene.fog = new Fog(gf.color, FOG_OFF, 2 * FOG_OFF)
-  function applyFog(vp) {
-    const on = !!ctx.display?.glass && vp && vp.H < gf.maxH
+  function applyFog(vp, glass) {
+    const on = glass && vp && vp.H < gf.maxH
     if (!on) {
       scene.fog.near = FOG_OFF
       scene.fog.far = 2 * FOG_OFF
@@ -235,30 +291,16 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
   }
   if (caps.shadows) {
     key.castShadow = true
-    key.shadow.mapSize.set(L.shadowMapSize, L.shadowMapSize)
-    key.shadow.bias = -0.0005
+    const size = tier === 2 ? L.shadowMapSize : L.shadowMapSize / 2
+    key.shadow.mapSize.set(size, size)
+    key.shadow.bias = -0.0001
     key.shadow.normalBias = 0.002
-  }
-  const keyDir = new Vector3(...L.key.dir).normalize()
-  const shadowTarget = new Vector3()
-
-  /** Tier-2 shadow camera refit to the main view (§5.6: never toggled at runtime). Runs every frame: no allocation. */
-  function refitShadow(vp) {
-    if (!caps.shadows) return
-    const t = shadowTarget.fromArray(vp.target)
-    const r = Math.max(0.05, Math.min(12, vp.H * 0.8))
+    // The only casters are the hairs. Cover the entire 10 mm square plus
+    // raised skin, so both cameras share one stable map through zooms and
+    // orbits. The hair builder requests an update when their pose changes.
     const sc = key.shadow.camera
-    key.target.position.copy(t)
-    key.position.copy(t).addScaledVector(keyDir, r + 15)
-    sc.left = -r
-    sc.right = r
-    sc.top = r
-    sc.bottom = -r
-    sc.near = 1
-    sc.far = 2 * r + 30
+    Object.assign(sc, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 36 })
     sc.updateProjectionMatrix()
-    key.target.updateMatrixWorld()
-    key.updateMatrixWorld()
   }
 
   // ---- size --------------------------------------------------------------------------------
@@ -307,23 +349,34 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
   // ---- viewports -----------------------------------------------------------------------------
   // per-pass split of renderer.info (SPEC-ERRATA INT-1: the §5.13 triangle budget is read per pass)
   const passStats = { mainCalls: 0, mainTriangles: 0 }
-  function render() {
-    if (lost) return
+  const composite = glassComposite(renderer)
+  const passHooks = []
+  const other = {}
+  const FADE_MS = 450
+  let amount = null
+  let previousTime = 0
+
+  // The engine's display always remains authoritative for UI, picking and
+  // camera controls. Only the meshes and their uniforms switch per pass.
+  function setPass(display) {
+    ctx.uniforms.uGlass.value = display.glass ? 1 : 0
+    debugCore?.sync(display)
+    for (const apply of passHooks) apply(display)
+  }
+
+  function pass(glass) {
     const vps = ctx.viewports
     const lod = ctx.lod
-    renderer.info.reset()
+    const calls = renderer.info.render.calls
+    const triangles = renderer.info.render.triangles
     const main = vps.main
     renderer.setScissorTest(false)
     renderer.setViewport(0, 0, cssW, cssH)
     lod.applyViewport(main)
-    if (caps.shadows) {
-      refitShadow(main)
-      renderer.shadowMap.needsUpdate = true // the magnifier pass reuses the main pass's shadow map
-    }
-    applyFog(main)
+    applyFog(main, glass)
     renderer.render(scene, main.camera)
-    passStats.mainCalls = renderer.info.render.calls
-    passStats.mainTriangles = renderer.info.render.triangles
+    passStats.mainCalls += renderer.info.render.calls - calls
+    passStats.mainTriangles += renderer.info.render.triangles - triangles
     const mag = vps.magnifier
     if (mag.active && mag.rect) {
       const r = mag.rect
@@ -332,11 +385,49 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
       renderer.setViewport(r.x, y, r.w, r.h)
       renderer.setScissor(r.x, y, r.w, r.h)
       lod.applyViewport(mag)
-      applyFog(mag)
+      applyFog(mag, glass)
       renderer.render(scene, mag.camera)
       renderer.setScissorTest(false)
       renderer.setViewport(0, 0, cssW, cssH)
     }
+  }
+
+  function render() {
+    if (lost) return
+    renderer.info.reset()
+    passStats.mainCalls = passStats.mainTriangles = 0
+    const glass = !!ctx.display?.glass
+    const target = Number(glass)
+    if (amount === null || ctx.frozen || ctx.settings?.reducedMotion) amount = target
+    if (amount !== target) {
+      // Walk the same easing curve backwards on a rapid reversal. Cap the
+      // step after a slow frame so the entire transition cannot be skipped.
+      const now = performance.now()
+      const delta = previousTime ? Math.min(80, now - previousTime) / FADE_MS : 0
+      previousTime = now
+      amount = glass ? Math.min(1, amount + delta) : Math.max(0, amount - delta)
+    }
+    if (amount === target) {
+      if (previousTime) composite.release()
+      previousTime = 0
+      pass(glass)
+      return
+    }
+    Object.assign(other, ctx.display)
+    other.glass = !glass
+    try {
+      setPass(other)
+      pass(!glass)
+      composite.capture()
+    } finally {
+      setPass(ctx.display)
+    }
+    pass(glass)
+    const eased = amount * amount * (3 - 2 * amount)
+    composite.draw(ctx.viewports.main.camera, glass ? 1 - eased : eased)
+    passStats.mainCalls++
+    passStats.mainTriangles += 2
+    ctx.loop.invalidate()
   }
 
   // ---- warm-up (§5.2 step 6) ---------------------------------------------------------------------
@@ -390,11 +481,9 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
         }
       }
       renderer.info.reset()
-      if (caps.shadows) {
-        refitShadow(ctx.viewports.main)
-        renderer.shadowMap.needsUpdate = true
-      }
+      if (caps.shadows) renderer.shadowMap.needsUpdate = true
       renderer.render(scene, camMain)
+      composite.draw(camMain, 0) // prime the exact unclipped overlay variant
     } finally {
       scene.remove(extraGroup)
       extraGroup.traverse((o) => o.geometry?.dispose())
@@ -453,6 +542,9 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault()
     lost = true
+    composite.release()
+    amount = null
+    previousTime = 0
     ctx.loop?.pause()
     const box = document.getElementById('gl-lost')
     const btn = document.getElementById('gl-lost-reload')
@@ -533,6 +625,12 @@ export function createRenderer(ctx, { tier = 0 } = {}) {
       return { w: cssW, h: cssH, pixelRatio: pr }
     },
     passStats,
+    onDisplayPass(fn) {
+      passHooks.push(fn)
+    },
+    get glassFading() {
+      return amount !== null && amount !== Number(!!ctx.display?.glass)
+    },
     get lost() {
       return lost
     },

@@ -11,6 +11,7 @@
 import { val, DERIVED } from '../../data/anatomy.js'
 import { sampleTissue, zoneWeight } from '../../core/zones.js'
 import { follicleApm, PAPULE_RADIUS_MM, PAPULE_HEIGHT_UM } from '../../core/tissue.js'
+import { closestOnPath, halfWidth, wallSite } from '../../core/wound.js'
 import { pulse } from '../../core/timeline-math.js'
 import { domeProfile } from '../../core/rng.js'
 import { layerStackF, deepBoundaries } from '../../core/layers.js'
@@ -20,6 +21,9 @@ const DEG = Math.PI / 180
 const [ANGLE_RELAXED, ANGLE_ERECT] = val('goosebumpAngleDeg') // [25, 60]
 /** Follicle rotation about its orifice at apm = 1 (rad): the hair goes from 25 to 60 deg. */
 export const THETA_MAX = (ANGLE_ERECT - ANGLE_RELAXED) * DEG
+// The upper canal flexes with the muscle. Its influence decays below
+// the bulge so the bulb remains embedded in the surrounding tissue.
+export const FLEX_MM = 0.58
 const TIMING = val('goosebumpTimingSec') // { rise 1.5, hold 3, fall 7 }
 /** §4.0 stop 6: the pulse starts 0.5 s into the loop and repeats every 14 s of wall time. */
 export const AMBIENT_START_S = 0.5
@@ -47,8 +51,7 @@ function stackAt(x, y, f, h, out, k0) {
   const s = layerStackF(x, y, f, null)
   const deep = deepBoundaries(h)
   for (let k = 0; k < STACK_KEYS.length; k++) out[k0 + k] = s[STACK_KEYS[k]]
-  // the dermis-fat border never moves (deep boundaries fixed, §5.3); below the flat baseline border (-1.275 mm) the
-  // hypodermis slider remaps depth linearly within the SAT exactly as core remapDepth does for capsules (LR-3)
+  // The rest geometry uses the nominal layout depths.
   out[k0 + 3] = -deep[0]
   out[k0 + 4] = -deep[1]
 }
@@ -85,11 +88,25 @@ export function follicleStates(state, layout, out = null) {
   layout.follicles.forEach((f, i) => {
     const t = sampleTissue(state, f.orifice[0], f.orifice[1])
     stackAt(f.orifice[0], f.orifice[1], t, h, o.stackDz, i * STACK_K)
+    // Sample the deep hinge beneath the root. The inclined follicle can
+    // span nearly 2 mm horizontally between its opening and its bulb.
+    const rootX = f.orifice[0] + f.axisDir[0] * f.lengthMm
+    const rootY = f.orifice[1] + f.axisDir[1] * f.lengthMm
+    const local = deepBoundaries(h, rootX, rootY)
+    o.stackDz[i * STACK_K + 3] = -local[0]
+    o.stackDz[i * STACK_K + 4] = -local[1]
     for (let k = 0; k < STACK_K; k++) {
       o.stackZ[i * STACK_K + k] = base[i * STACK_K + k]
       o.stackDz[i * STACK_K + k] -= base[i * STACK_K + k]
     }
-    const present = t.hair.present >= 0.5
+    // A gaping deep cut can be wider than the eventual scar. Suppress shafts
+    // whose orifices lie in the moving gap until the margins come together.
+    // A shallow incision splits F01 above its bulge and spares the follicle.
+    let present = t.hair.present >= 0.5
+    if (present && state.wound?.kind === 'laceration') {
+      const { cx, cy, u } = closestOnPath(f.orifice[0], f.orifice[1], state.wound)
+      present = u >= halfWidth(state.wound, sampleTissue(state, cx, cy), 0, wallSite(state.wound, ...f.orifice))
+    }
     o.present[i] = present ? 1 : 0
     o.apm[i] = present ? Math.min(1, Math.max(0, t.hair.apm)) : 0
     o.ambient[i] = present && t.hair.apmAmbient >= 0.5 ? 1 : 0
@@ -193,7 +210,9 @@ export function posePoint(f, p, theta, papuleAmp, { w = 1, rigid = false, anchor
     const r = [pl[0], pl[1], pl[2] + liftAt(f, pl, papuleAmp, false, oz) * lambda]
     return [r[0] + (q[0] - r[0]) * w, r[1] + (q[1] - r[1]) * w, r[2] + (q[2] - r[2]) * w]
   }
-  const r = rot([pl[0] - o[0], pl[1] - o[1], pl[2] - oz], rotAxis(f), theta)
+  const v = [pl[0] - o[0], pl[1] - o[1], pl[2] - oz]
+  const u2 = rigid ? 0 : ((p[0] - o[0]) ** 2 + (p[1] - o[1]) ** 2 + (p[2] - o[2]) ** 2) / (FLEX_MM * FLEX_MM)
+  const r = rot(v, rotAxis(f), theta / (1 + u2 * u2 * u2))
   const q = [pl[0] + (o[0] + r[0] - pl[0]) * w, pl[1] + (o[1] + r[1] - pl[1]) * w, pl[2] + (oz + r[2] - pl[2]) * w]
   q[2] += liftAt(f, q, papuleAmp, rigid, oz)
   return q

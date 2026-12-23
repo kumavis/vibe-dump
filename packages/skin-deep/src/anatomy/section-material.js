@@ -6,9 +6,10 @@
 // interior meshes clipped exactly at the same plane (§5.7). The Glass variant is a fresnel-edged translucent shell
 // (opacity 0.08 facing, 0.35 grazing) faintly tinted by the layer colour.
 
-import { MeshStandardMaterial, ShaderMaterial, DoubleSide, Color, DataTexture, RGBAFormat, FloatType, NearestFilter } from 'three'
+import { MeshStandardMaterial, ShaderMaterial, DoubleSide, Color, TextureLoader, DataTexture, RGBAFormat, FloatType, NearestFilter } from 'three'
 import { STYLE } from '../data/style.js'
 import { prelude, bindUniforms, afterCommon } from './materials.js'
+import { GRID_ROWS, binSatSeeds } from './fat-grid.js'
 import { FAT_SEEDS } from './glsl/section.glsl.js'
 import { remapDepth } from '../core/layers.js'
 import { glf } from '../core/glsl/hash.glsl.js'
@@ -19,8 +20,8 @@ import { ROW5 } from '../core/pack.js'
 export function createFatTexture(layout) {
   const seeds = [...layout.fatSeedsSat.map((p) => [...p, 0]), ...layout.fatSeedsDat.map((p) => [...p, 1])]
   if (seeds.length !== FAT_SEEDS) throw new Error(`section-material: expected ${FAT_SEEDS} fat seeds, got ${seeds.length}`)
-  const data = new Float32Array(FAT_SEEDS * 4)
-  const tex = new DataTexture(data, FAT_SEEDS, 1, RGBAFormat, FloatType)
+  const data = new Float32Array(FAT_SEEDS * GRID_ROWS * 4)
+  const tex = new DataTexture(data, FAT_SEEDS, GRID_ROWS, RGBAFormat, FloatType)
   tex.magFilter = NearestFilter
   tex.minFilter = NearestFilter
   tex.generateMipmaps = false
@@ -28,7 +29,8 @@ export function createFatTexture(layout) {
   function update(h = 3.5) {
     if (h === lastH) return
     lastH = h
-    seeds.forEach((s, i) => data.set([s[0], s[1], remapDepth(s[2], h), s[3]], i * 4))
+    seeds.forEach((s, i) => data.set([s[0], s[1], remapDepth(s[2], h, s[0], s[1]), i], i * 4))
+    binSatSeeds(data, FAT_SEEDS, layout.fatSeedsSat.length)
     tex.needsUpdate = true
   }
   update(3.5)
@@ -40,6 +42,7 @@ varying vec3 vSdaWorld;
 `
 const SECTION_FS_COLOR = /* glsl */ `
   float sdaPx = 0.5 * (length(dFdx(vSdaWorld)) + length(dFdy(vSdaWorld)));
+  sdaFace = abs(normalize(cross(dFdx(vSdaWorld), dFdy(vSdaWorld))));
   SdaSec sdaSec = sda_section(vSdaWorld, sdaPx);
   if (sdaSec.keep < 0.5) discard;
   diffuseColor.rgb = sdaSec.col * (1.0 - ${glf(STYLE.section.depthFalloff)} * clamp(-vSdaWorld.z / 10.0, 0.0, 1.0));
@@ -64,9 +67,19 @@ export function createSectionMaterial(ctx, { fat }) {
   m.polygonOffset = true
   m.polygonOffsetFactor = -1
   m.polygonOffsetUnits = -1
+  // Luminance data, no colour conversion. Generated tiles from canine-atlas
+  // (see its README): tissue.png top row, detail.png top left and
+  // bottom right. Repacked as four 448px grayscale material maps.
+  const ready = { value: false }
+  const grain = new TextureLoader().load(new URL('./section-grain.jpg', import.meta.url).href, () => {
+    ready.value = true
+    ctx.loop.invalidate()
+  })
+  grain.flipY = false // tile row 0 is the top row of the JPEG
+  m.addEventListener('dispose', () => grain.dispose())
   const fs = prelude({ stage: 'fragment', section: 'full' })
   m.onBeforeCompile = (shader) => {
-    bindUniforms(shader, ctx, { uSdaFatTex: fat.uniform })
+    bindUniforms(shader, ctx, { uSdaFatTex: fat.uniform, uSdaSectionGrain: { value: grain }, uSdaSectionGrainReady: ready })
     shader.vertexShader = afterCommon(shader.vertexShader, `varying vec3 vSdaWorld;`).replace(
       '#include <project_vertex>',
       '#include <project_vertex>\n  vSdaWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;',

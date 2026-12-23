@@ -385,9 +385,8 @@ section('layer stack invariants (10,000 seeded points per distinct state)')
       const A = (f.dej.halfAmpUm * (1 - f.dej.flatten)) / 1000
       const dejIn = s.dej >= s.dejMid - A - 1e-12 && s.dej <= s.dejMid + A + 1e-12
       const strata = s.scBot >= s.sgBot && s.sgBot >= s.sbTop && s.sbTop >= s.dej && s.filmTop >= s.zTop && s.dej >= s.dermTop && s.dermTop > s.papBot
-      // §5.3.3 rule: deep interfaces are FIXED; thickening above dermBot only raises the surface. dermBot is flat
-      // (SPEC-ERRATA QC A1: no microrelief reaches the dermis-fat border)
-      const deep = layers.deepBoundaries(state.settings.hypodermisMm)
+      // Surface changes must preserve the local deep interfaces at fixed xy.
+      const deep = layers.deepBoundaries(state.settings.hypodermisMm, x, y)
       const fixed = near(s.dermBot, -deep[0], 1e-12) && near(s.satBot, -deep[1], 1e-12) && near(s.sfBot, -deep[2], 1e-12) && near(s.datBot, -deep[3], 1e-12) && near(s.dfBot, -deep[4], 1e-12)
       if (!(desc && dejIn && strata && fixed)) {
         bad++
@@ -415,7 +414,7 @@ section('layer stack invariants (10,000 seeded points per distinct state)')
   let sum = 0
   let sumH = 0
   let sumD = 0
-  let flat = 0
+  let flat = 0, dermMean = 0
   const g = mulberry32(7)
   for (let i = 0; i < 10000; i++) {
     const x = -5 + 10 * g()
@@ -424,11 +423,13 @@ section('layer stack invariants (10,000 seeded points per distinct state)')
     sum += (s.zTop - s.dejMid) * 1000
     sumH += relief.surfaceHeight(x, y)
     sumD += relief.dejRelief(x, y)
-    flat = Math.max(flat, Math.abs(s.papBot + DERIVED.papillaryReticularMm), Math.abs(s.dermBot + DERIVED.skinTotalMm))
+    flat = Math.max(flat, Math.abs(s.papBot + DERIVED.papillaryReticularMm))
+    dermMean -= s.dermBot / 10000
   }
   ok(Math.abs(sum / 10000 - 75) <= 0.5, 'epidermis 75 +/- 0.5 um from the DEJ midline on area average (baseline)', (sum / 10000).toFixed(3))
   ok(Math.abs(sumD / 10000) < 0.002, 'mean DEJ trough relief ~ 0 (analytic mean subtracted)', `${((sumD / 10000) * 1000).toFixed(3)} um`)
-  ok(flat < 1e-12, 'papillary/reticular border (0.225) and dermis-fat border (1.275) are flat at baseline (QC A1)', flat.toExponential(2))
+  ok(flat < 1e-12, 'papillary/reticular border is flat at baseline', flat.toExponential(2))
+  ok(near(dermMean, DERIVED.skinTotalMm, 0.005), 'area mean of the undulating dermis-fat interface within 5 µm', dermMean.toFixed(5))
   // TRUE SCALE of the undulating DEJ (§2.1 viable 57 / epidermis 75 are MEANS over the DEJ; §2.0 tips 55, rete 95):
   // the area-mean DEJ must sit on the midline (SPEC-ERRATA RV-1; the literal 0.55 transition gave 80.6 um).
   {
@@ -697,7 +698,8 @@ section('wound SDF and fill')
       if (c1 < 0) inside++
       if (fill === WOUND_FILL.CAVITY && !(c1 <= 1e-12)) agree = false
     }
-    ok(worst <= 1e-9, `${name}: cavity symmetric about the path`, worst.toExponential(2))
+    const cut = w.kind === 'laceration' || w.kind === 'incision'
+    ok(cut ? worst > 1e-4 : worst <= 1e-9, `${name}: ${cut ? 'independent cut walls' : 'symmetric abrasion'}`, worst.toExponential(2))
     ok(inside > 0, `${name}: cavity has interior points`)
     ok(agree, `${name}: CAVITY fill only inside the SDF`)
   }
@@ -725,6 +727,11 @@ section('wound SDF and fill')
   // INT-open (a): an apposed (sutured, 0.02 mm) deep laceration re-epithelialises at the SURFACE (under the crust
   // when there is one), never on its 4 mm cleft floor; an open one keeps the sheet on its bed
   {
+    const edge = wound.epithelialThickness(true, 0.025, 0.05, 0.5)
+    const behind = wound.epithelialThickness(true, 0.04, 0.05, 0.5)
+    ok(edge > 0 && edge < behind && behind < wound.EPITHELIUM_SHEET_MM, 'apposed epithelial front tapers')
+    ok(wound.epithelialThickness(true, 0, 0.05, 1) === wound.EPITHELIUM_SHEET_MM, 'closed epithelial bridge is full thickness')
+    ok(wound.epithelialThickness(false, 0.5, 1, 0.5) === wound.EPITHELIUM_SHEET_MM, 'open wound retains the bed sheet')
     const mk = (gape, crust) => {
       const s = S.baselineState()
       s.wound = { kind: 'laceration', a: [-5.5, -1.5], b: [5.5, -1.5], depthMm: 4, widthMm: 0, gapeMm: 3, profile: 'U' }
@@ -1043,9 +1050,17 @@ section('engine: evaluate all 17 scenarios (Node, headless ctx)')
   engine.tick(45000 / 2)
   ok(near(engine.current.t, 0.5, 1e-9) && engine.current.playing, 'playback advances t by dt / playSeconds')
   engine.tick(60000)
-  ok(engine.current.t === 1 && !engine.current.playing, 'playback clamps at 1 and pauses')
+  ok(engine.current.t === 1 && engine.current.playing, 'playback holds the final frame before advancing')
+  engine.tick(1999)
+  ok(engine.current.id === 'cond-psoriasis' && engine.current.t === 1, 'outgoing scenario remains during the hold')
+  engine.tick(1)
+  ok(engine.current.id === 'cond-contact-dermatitis' && engine.current.t === 0 && engine.current.playing, 'next scenario starts after two seconds')
   bus.emit('time:set', { t: 0.2 })
-  ok(engine.current.t === 0.2, 'time:set scrubs')
+  ok(engine.current.t === 0.2 && !engine.current.playing, 'time:set scrubs and pauses')
+  engine.setScenario('cut-care-compare')
+  engine.play()
+  engine.tick(60000)
+  ok(engine.current.t === 1 && !engine.current.playing, 'playback pauses at the end of the last scenario')
   // leak detection on a synthetic leaky scenario
   const leaky = {
     id: 'test-leaky', mode: 'anatomy', title: 'leaky', priority: 'P2', clock: { kind: 'linear', spanSec: 10 }, keyframes: [], sources: [], caveats: [],
@@ -1132,9 +1147,9 @@ section('anchors, capsules, inventory, bus')
   const s = layers.layerStack(0, -5, st)
   ok(p[1] === -5 && near(p[2], s.zTop - 0.04, 1e-12), 'face:-y anchor on the radial face at local depth')
   const pd = an.get('face:-x:y=1:d=2.0')
-  ok(pd[0] === -5 && pd[2] === -2, 'deep face anchor at the baseline depth (h = 3.5)')
+  ok(pd[0] === -5 && near(pd[2], layers.remapDepth(-2, 3.5, -5, 1), 1e-12), 'deep face anchor at local depth (h = 3.5)')
   const an8 = createAnchors({ getState: () => S.finalizeState(S.baselineState({ hypodermisMm: 8 })) })
-  ok(near(an8.get('face:-y:x=0:d=7.5')[2], layers.remapDepth(-7.5, 8), 1e-12), 'deep face anchors move with remapDepth')
+  ok(near(an8.get('face:-y:x=0:d=7.5')[2], layers.remapDepth(-7.5, 8, 0, -5), 1e-12), 'deep face anchors move with remapDepth')
   ok(near(an.get('surf:-2.2,1.4')[2], layers.layerStack(-2.2, 1.4, st).zTop, 1e-12), 'surf: anchor on the live surface')
   const rm = an.set('F00.shaft', (mm) => [mm, 0, 0])
   ok(an.get('F00.shaft@3')[0] === 3, 'named anchor with @param')
@@ -1156,9 +1171,10 @@ section('anchors, capsules, inventory, bus')
   // LR-3: capsules stay at baseline coordinates; lookup remaps endpoint z to the current h, radius unchanged
   caps.add({ a: [2, -3, -2.6], b: [2, 3, -2.6], ra: 0.6, kind: 'VEIN', id: 'VEIN.test', priority: 7 })
   caps.pack({ h: 8 })
-  const zv8 = layers.remapDepth(-2.6, 8)
+  const veinMid = (h) => 0.5 * (layers.remapDepth(-2.6, h, 2, -3) + layers.remapDepth(-2.6, h, 2, 3))
+  const zv8 = veinMid(8)
   ok(caps.query(2, 0, zv8, 8) === 'VEIN.test' && caps.query(2, 0, zv8 + 0.59, 8) === 'VEIN.test' && caps.query(2, 0, zv8 + 0.61, 8) === null, 'capsule follows remapDepth at h = 8 with its true radius (0.6 mm)')
-  const zv2 = layers.remapDepth(-2.6, 2)
+  const zv2 = veinMid(2)
   ok(caps.query(2, 0, zv2 - 0.59, 2) === 'VEIN.test' && caps.query(2, 0, zv2 - 0.61, 2) === null, 'capsule follows remapDepth at h = 2 with its true radius')
   const inv = createInventory()
   inv.add('eccrineGlands', 108)
@@ -1379,7 +1395,7 @@ void main() {
   else if (uMode == 4) outColor = vec4(s.dermBot, s.satBot, s.sfBot, s.datBot);
   else if (uMode == 5) outColor = vec4(s.dfBot, float(sd_layerAt(p, s)), sd_woundCavity(p, sd_woundPathFields(p.xy)), float(sd_woundFill(p, f)));
   else if (uMode == 6) outColor = vec4(sd_tissueToWorld(vec3(p.xy, ${GL.glf(sTex)}), int(P.w + 0.5), f), 0.0);
-  else if (uMode == 8) outColor = vec4(s.dermTop, sd_remapDepth(p.z, 6.5), float(sd_capsuleBin(max(0.0, -p.z), 6.5)), sd_remapDepth(p.z, 2.0));
+  else if (uMode == 8) outColor = vec4(s.dermTop, sd_remapDepth(p.z, 6.5, p.xy), float(sd_capsuleBin(max(0.0, -p.z), 6.5)), sd_remapDepth(p.z, 2.0, p.xy));
 }
 `
   // optional: WP4 chunks compile against ZoneF too
@@ -1401,7 +1417,7 @@ void main() {
     const page = await browser.newPage()
     await page.setContent('<canvas id="c" width="256" height="1"></canvas>')
     const res = await page.evaluate(
-      ({ FS, FS2, extraOk, packed, layoutData, pts, N, hashIn, texW, nSlots }) => {
+      ({ FS, FS2, extraOk, packed, layoutData, pts, N, hashIn, texW, layoutW, layoutH, nSlots }) => {
         const gl = document.getElementById('c').getContext('webgl2')
         if (!gl) return { error: 'no webgl2' }
         const ext = gl.getExtension('EXT_color_buffer_float')
@@ -1442,7 +1458,7 @@ void main() {
           return t
         }
         tex(0, texW, 6, packed)
-        tex(1, 108, 3, layoutData)
+        tex(1, layoutW, layoutH, layoutData)
         tex(2, 1, 1, [0, 0, 0, 0])
         tex(3, 1, 1, [-1, -1, -1, -1])
         const target = gl.createTexture()
@@ -1482,7 +1498,7 @@ void main() {
         if (P2.prog) out.m99 = run(P2.prog, 99, 0, flat).slice(0, 4)
         return out
       },
-      { FS, FS2, extraOk: !!extra, packed, layoutData, pts, N, hashIn, texW: pack.STATE_TEX_W, nSlots: pack.ZONEF_SLOTS },
+      { FS, FS2, extraOk: !!extra, packed, layoutData, pts, N, hashIn, texW: pack.STATE_TEX_W, layoutW: pack.LAYOUT_TEX_W, layoutH: pack.LAYOUT_TEX_H, nSlots: pack.ZONEF_SLOTS },
     )
     if (!ok(!res.error, 'GLSL twins compile and link (GLSL ES 3.00)', res.error)) return
     console.log(`  info ${res.info}; link ${res.compileMs.toFixed(0)} ms`)
@@ -1523,7 +1539,7 @@ void main() {
       for (const [m, ks] of keys) ks.forEach((k, c) => note(`sd_layers.${k}`, Math.abs(q(m, c) - st[k])))
       note('sd_layers.dfBot', Math.abs(q(5, 0) - st.dfBot))
       note('sd_layers.dermTop', Math.abs(q(8, 0) - st.dermTop))
-      note('sd_remapDepth', Math.max(Math.abs(q(8, 1) - layers.remapDepth(z, 6.5)), Math.abs(q(8, 3) - layers.remapDepth(z, 2))))
+      note('sd_remapDepth', Math.max(Math.abs(q(8, 1) - layers.remapDepth(z, 6.5, x, y)), Math.abs(q(8, 3) - layers.remapDepth(z, 2, x, y))))
       if (q(8, 2) !== capsMod.depthBin(Math.max(0, -z), 6.5)) binMismatch++
       // classes: compare unless the point is within 2e-5 mm of an interface (float32 boundary ties)
       const bounds = ['filmTop', 'zTop', 'scBot', 'sgBot', 'sbTop', 'dej', 'dermTop', 'papBot', 'dermBot', 'satBot', 'sfBot', 'datBot', 'dfBot'].map((k) => st[k])

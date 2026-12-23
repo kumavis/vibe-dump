@@ -7,21 +7,13 @@ import { LAYER } from '../contract.js'
 import { RELIEF, PAPILLA } from '../relief.js'
 import { MIN_VIABLE_UM, MIN_PAPILLARY_UM } from '../layers.js'
 import { ROW5 } from '../pack.js'
+import { GRID } from '../deep-relief.js'
 import { glf, glu } from './hash.glsl.js'
 import { GRID_N, CAPSULE_TEX_W, CAPSULE_TEXELS, DEPTH_BINS } from '../capsules.js'
 import { deepBoundaries } from '../layers.js'
 const DP = PAPILLA.PROFILE
 
 const R = RELIEF
-const famPrimary = R.primary
-  .map(
-    (f) => `  {
-    float s = dot(q, vec2(${glf(f.nx)}, ${glf(f.ny)})) / SD_P_MM + ${glf(f.phase)};
-    float d = (fract(s) - 0.5) * SD_P_MM;
-    h -= ${glf(f.w)} * SD_D1_MM * sd_furrowProfile(d, 0.5 * SD_W1_MM);
-  }`,
-  )
-  .join('\n')
 const famPrimaryPair = R.primary
   .map(
     (f) => `  {
@@ -42,16 +34,6 @@ const famSecondaryPair = R.secondary
     }`,
   )
   .join('\n')
-const famSecondary = R.secondary
-  .map(
-    (f) => `    {
-      float s = dot(q, vec2(${glf(f.nx)}, ${glf(f.ny)})) / SD_S2_MM + ${glf(f.phase)};
-      float d = (fract(s) - 0.5) * SD_S2_MM;
-      h -= m * SD_D2_MM * sd_furrowProfile(d, 0.5 * SD_W2_MM);
-    }`,
-  )
-  .join('\n')
-
 const L = LAYER
 const SAT = val('satMm')
 const DAT = val('datMm')
@@ -111,24 +93,28 @@ struct LayerStack {
 
 float sd_furrowProfile(float d, float hw) {
   float t = max(0.0, 1.0 - abs(d) / hw);
-  return t * sqrt(t);
+  return t * t * t * (4.0 - 3.0 * t);
 }
-vec2 sd_warp(vec2 p) {
+// relief.js drift: use all three PCG channels at each lattice corner.
+vec3 sd_drift(vec2 p, uint salt) {
+  ivec2 i = ivec2(floor(p));
+  uint s = SD_GLOBAL_SEED ^ salt;
+  vec3 a = vec3(sd_pcg3d(uvec3(i, s)) >> 8u);
+  vec3 b = vec3(sd_pcg3d(uvec3(i + ivec2(1, 0), s)) >> 8u);
+  vec3 c = vec3(sd_pcg3d(uvec3(i + ivec2(0, 1), s)) >> 8u);
+  vec3 d = vec3(sd_pcg3d(uvec3(i + ivec2(1, 1), s)) >> 8u);
+  vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(p));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y) / 8388608.0 - 1.0;
+}
+vec3 sd_displacement(vec2 p) {
   vec2 q = p / SD_WARP_SCALE_MM;
-  return SD_WARP_MM * vec2(sd_valueNoise2(q, SD_SALT_WARP_X), sd_valueNoise2(q, SD_SALT_WARP_Y));
+  vec2 large = SD_WARP_MM * vec2(sd_valueNoise2(q, SD_SALT_WARP_X), sd_valueNoise2(q, SD_SALT_WARP_Y));
+  vec3 fine = ${R.BANDS.map(({scale, dx, dz, cos, sin, salt}) =>
+    `vec3(${glf(dx)}, ${glf(dx)}, ${glf(dz)}) * sd_drift(mat2(${glf(cos)}, ${glf(sin)}, ${glf(-sin)}, ${glf(cos)}) * p / ${glf(scale)}, ${glu(salt)})`
+  ).join(' +\n              ')};
+  float edge = 1.0 - smoothstep(4.2, 4.82, max(abs(p.x), abs(p.y)));
+  return vec3(large + edge * fine.xy, fine.z);
 }
-// relief before mean subtraction (<= 0), relief.js rawRelief
-float sd_rawRelief(vec2 p) {
-  vec2 q = p + sd_warp(p);
-  float h = 0.0;
-${famPrimary}
-  float m = smoothstep(${glf(R.SECONDARY_MASK_EDGES[0])}, ${glf(R.SECONDARY_MASK_EDGES[1])}, 0.5 * (sd_valueNoise2(p / SD_MASK_SCALE_MM, SD_SALT_SECONDARY_MASK) + 1.0));
-  if (m > 0.0) {
-${famSecondary}
-  }
-  return h;
-}
-float sd_surfaceHeight(vec2 p) { return sd_rawRelief(p) - SD_RELIEF_MEAN_MM; }
 // DEJ trough under the furrows (relief.js troughProfile / rawReliefPair, QC A1)
 float sd_troughProfile(float d, float hw) {
   float t = max(0.0, 1.0 - (d / hw) * (d / hw));
@@ -136,15 +122,21 @@ float sd_troughProfile(float d, float hw) {
 }
 // (raw surface relief, raw DEJ relief), relief.js rawReliefPair
 vec2 sd_rawReliefPair(vec2 p) {
-  vec2 q = p + sd_warp(p);
-  vec2 h = vec2(0.0);
+  vec3 drift = sd_displacement(p);
+  vec2 q = p + drift.xy;
+  float fine = ${glf(R.FINE_HEIGHT_MM)} * sd_valueNoise2(mat2(0.96, -0.28, 0.28, 0.96) * p / ${glf(R.FINE_SCALE_MM)}, SD_SALT_PLATEAU);
+  vec2 h = vec2(drift.z) + vec2(1.0, 0.35) * fine;
 ${famPrimaryPair}
   float m = smoothstep(${glf(R.SECONDARY_MASK_EDGES[0])}, ${glf(R.SECONDARY_MASK_EDGES[1])}, 0.5 * (sd_valueNoise2(p / SD_MASK_SCALE_MM, SD_SALT_SECONDARY_MASK) + 1.0));
   if (m > 0.0) {
 ${famSecondaryPair}
   }
+  float excess = max(0.0, drift.z + fine - h.x - ${glf(R.CROSSING_MM)});
+  h.x += excess * excess / (excess + ${glf(R.CROSSING_EASE_MM)});
   return h;
 }
+float sd_rawRelief(vec2 p) { return sd_rawReliefPair(p).x; }
+float sd_surfaceHeight(vec2 p) { return sd_rawRelief(p) - SD_RELIEF_MEAN_MM; }
 // mean-free DEJ trough relief (relief.js dejRelief)
 float sd_dejRelief(vec2 p) { return sd_rawReliefPair(p).y - SD_DEJ_RELIEF_MEAN_MM; }
 
@@ -202,6 +194,28 @@ float sd_dejOffsetUm(vec2 p, ZoneF f) {
   return sd_dejAmplitudeUm(f) * (1.0 - 2.0 * sd_papillaProfileS(r.x, r.y, ZF_DEJ_REGULARITY(f)));
 }
 
+// Shared 3D material coordinates. Match deep-relief.js without relying on
+// optional floating-point linear filtering or a separate texture unit.
+vec4 sd_deepRelief(vec2 xy) {
+  const float n = ${glf(GRID - 1)};
+  vec2 q = clamp((xy + 5.0) * (n / 10.0), 0.0, n);
+  vec2 base = min(floor(q), vec2(n - 1.0));
+  ivec2 p = ivec2(base) + ivec2(0, 3);
+  vec2 t = q - base;
+  return mix(mix(texelFetch(uLayoutTex, p, 0), texelFetch(uLayoutTex, p + ivec2(1,0), 0), t.x),
+             mix(texelFetch(uLayoutTex, p + ivec2(0,1), 0), texelFetch(uLayoutTex, p + ivec2(1,1), 0), t.x), t.y);
+}
+void sd_deepLayers(vec2 xy, float h, inout LayerStack s) {
+  vec4 d = sd_deepRelief(xy);
+  float sat = -SD_SKIN_TOTAL_MM - SD_SAT_FRAC * (h - SD_SF_MM);
+  float dat = -SD_SKIN_TOTAL_MM - h;
+  s.dermBot = -SD_SKIN_TOTAL_MM + d.x;
+  s.satBot = sat + d.y + d.z;
+  s.sfBot = sat - SD_SF_MM + d.y - d.z;
+  s.datBot = dat + mix(d.y, d.w, 0.45);
+  s.dfBot = dat - SD_DF_MM + mix(d.w, 0.04 * max(d.w, 0.0), (h - 2.0) / 6.0);
+}
+
 LayerStack sd_layers(vec2 xy, ZoneF f) {
   LayerStack s;
   float h = texelFetch(uStateTex, ivec2(${ROW5.SETTINGS}, 5), 0).x; // hypodermisMm
@@ -209,14 +223,13 @@ LayerStack sd_layers(vec2 xy, ZoneF f) {
   float raw = pair.x;
   float rel = raw - SD_RELIEF_MEAN_MM;
   float edema = ZF_DERMIS_EDEMA(f);
-  s.dermBot = -SD_SKIN_TOTAL_MM; // flat: no microrelief reaches the dermis-fat border (QC A1)
   float ret = ZF_DERMIS_RETICULAR_MM(f) * (1.0 + 0.3 * edema * 0.5);
   float pap = (ZF_DERMIS_PAPILLARY_UM(f) / 1000.0) * (1.0 + 0.3 * edema);
   // goosebump papule + dermal share of the elevation lift the dermis, not the SC (layers.js, SPEC-ERRATA RV-2)
   float elev = ZF_SURFACE_EXTRA_ELEV_UM(f);
   float elevDerm = min(max(0.0, ZF_ELEV_DERM_UM(f)), elev);
   float lift = (elevDerm + sd_follicleBumps(xy)) / 1000.0;
-  float papBotFlat = s.dermBot + ret + lift * ret / (ret + pap);
+  float papBotFlat = -SD_SKIN_TOTAL_MM + ret + lift * ret / (ret + pap);
   // subepidermal blister cleft (LR-1): the epidermis lifts off the dermis by the cleft height
   float elevBlis = min(max(0.0, ZF_ELEV_BLISTER_UM(f)), elev - elevDerm);
   float blis = elevBlis / 1000.0;
@@ -243,11 +256,7 @@ LayerStack sd_layers(vec2 xy, ZoneF f) {
   float reliefNorm = clamp(-raw / SD_D1_MM, 0.0, 1.0);
   float filmLocal = max(0.0, ZF_FILM_UM(f) * (1.0 + ZF_SURFACE_FILM_POOLING(f) * (reliefNorm - 0.5) * 2.0));
   s.filmTop = s.zTop + filmLocal / 1000.0;
-  // deep interfaces are flat at their baseline depths (SPEC-ERRATA WP1a-5)
-  s.satBot = -SD_SKIN_TOTAL_MM - SD_SAT_FRAC * (h - SD_SF_MM);
-  s.sfBot = s.satBot - SD_SF_MM;
-  s.datBot = s.sfBot - SD_DAT_FRAC * (h - SD_SF_MM);
-  s.dfBot = s.datBot - SD_DF_MM;
+  sd_deepLayers(xy, h, s);
   return s;
 }
 
@@ -283,22 +292,22 @@ float sd_deepBoundary(int k, float h) {
   if (k == 4) return SD_SKIN_TOTAL_MM + sat + SD_SF_MM + dat + SD_DF_MM;
   return SD_BLOCK_DEPTH_MM;
 }
-// a baseline (h = 3.5) z below dermBot keeps its fractional position inside its layer at hypodermis h
-float sd_remapDepth(float zBaseline, float h) {
+// Nominal layout z to the local column, preserving depth fraction.
+float sd_remapDepth(float z, float h, vec2 xy) {
   const float B[6] = float[6](${BASE_DEEP.map(glf).join(', ')});
-  float d = -zBaseline;
-  if (d <= B[0]) return zBaseline;
+  const float pap = ${glf(DERIVED.papillaryReticularMm)};
+  if (-z <= pap || -z >= SD_BLOCK_DEPTH_MM) return z;
+  LayerStack s;
+  sd_deepLayers(xy, h, s);
+  if (-z < B[0]) return mix(-pap, s.dermBot, (-z - pap) / (B[0] - pap));
+  float live[6] = float[6](s.dermBot, s.satBot, s.sfBot, s.datBot, s.dfBot, -SD_BLOCK_DEPTH_MM);
   for (int k = 0; k < 5; k++) {
-    if (d <= B[k + 1]) {
-      float t = (d - B[k]) / (B[k + 1] - B[k]);
-      float n0 = sd_deepBoundary(k, h);
-      return -(n0 + t * (sd_deepBoundary(k + 1, h) - n0));
-    }
+    if (-z <= B[k+1]) return mix(live[k], live[k+1], (-z - B[k]) / (B[k+1] - B[k]));
   }
-  return zBaseline;
+  return z;
 }
 
-// ---- capsule grid lookup (core/capsules.js; capsule coordinates are baseline, remapped here) ----
+// ---- capsule grid lookup (core/capsules.js) ----
 #define SD_CAPSULE_GRID_N ${GRID_N}
 #define SD_CAPSULE_TEX_W ${CAPSULE_TEX_W}
 #define SD_CAPSULE_TEXELS ${CAPSULE_TEXELS}
@@ -334,8 +343,10 @@ void sd_capsuleFetch(int i, float h, out vec3 a, out float ra, out vec3 b, out f
   vec4 ta = texelFetch(uCapsuleTex, ivec2(t % SD_CAPSULE_TEX_W, t / SD_CAPSULE_TEX_W), 0);
   vec4 tb = texelFetch(uCapsuleTex, ivec2((t + 1) % SD_CAPSULE_TEX_W, (t + 1) / SD_CAPSULE_TEX_W), 0);
   meta = texelFetch(uCapsuleTex, ivec2((t + 2) % SD_CAPSULE_TEX_W, (t + 2) / SD_CAPSULE_TEX_W), 0);
-  a = vec3(ta.xy, sd_remapDepth(ta.z, h));
-  b = vec3(tb.xy, sd_remapDepth(tb.z, h));
+  vec4 bounds = texelFetch(uCapsuleTex, ivec2((t + 3) % SD_CAPSULE_TEX_W, (t + 3) / SD_CAPSULE_TEX_W), 0);
+  vec2 z = mix(bounds.xy, bounds.zw, (h - 2.0) / 6.0);
+  a = vec3(ta.xy, z.x);
+  b = vec3(tb.xy, z.y);
   ra = ta.w;
   rb = tb.w;
 }

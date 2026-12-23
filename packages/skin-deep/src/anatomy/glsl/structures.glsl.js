@@ -62,7 +62,7 @@ const K = (name) => `#define SDA_K_${name} ${KIND[name]}`
 // limbs inside one papilla (they must fit in a ~70 um papilla), and the tortuosity wiggle amplitude and wavelength
 const LOOP_LIMB_HALF_SEP_MM = 0.007
 const LOOP_TORT_AMP_MM = 0.008
-const LOOP_TORT_WAVE_MM = 0.024
+const LOOP_TORT_WAVE_MM = 0.068
 // design: lattice cell of the surface-vesicle sites (fits the 1.5 mm vesicles of §4.2.2 at up to ~40 per cm^2)
 const VESICLE_CELL_MM = 1.6
 
@@ -188,15 +188,20 @@ vec3 sda_scaleColour(ZoneF f) {
 // sd_remapDepth (hypodermis slider), in the dermis by the fraction of the live dermal column [dermBot, dejMid minus a
 // blister cleft] (oedema, dermal elevation; a subepidermal blister never stretches it, QC F3 / LR-1), in the epidermis
 // by the fraction of the live dejMid..zTop column. The baseline interfaces travel with each vertex (aMap: anatomy/
-// tube.js mapMode, from core's baseline stack), so the mapping is the identity at baseline whatever relief core uses.
+// tube.js mapMode). The reticular dermis also follows the underlying fat lobules.
 // m = (mode, a, b): mode 0 deep, 1 dermis (a = baseline dermBot, b = baseline dejMid), 2 epidermis (a = baseline
 // dejMid, b = baseline zTop). Returns the live position of baseline centre c (tube.js mapToLive is the JS twin).
 vec3 sda_mapToLive(vec3 c, vec3 m, ZoneF f) {
   int mode = int(m.x + 0.5);
-  if (mode == 0) return vec3(c.xy, sd_remapDepth(c.z, sd_hypodermisMm()));
+  if (mode == 0) return vec3(c.xy, sd_remapDepth(c.z, sd_hypodermisMm(), c.xy));
   LayerStack s = sd_layers(c.xy, f);
   float t = (c.z - m.y) / max(1e-6, m.z - m.y);
-  if (mode == 1) return vec3(c.xy, s.dermBot + t * (s.dejMid - (s.dej - s.dermTop) - s.dermBot));
+  if (mode == 1) {
+    const float SDA_PAP = ${glf(DERIVED.papillaryReticularMm)};
+    float z = c.z + (s.dermBot - m.y) * max(0.0, (-c.z - SDA_PAP) / (-m.y - SDA_PAP));
+    t = (z - s.dermBot) / (m.z - s.dermBot);
+    return vec3(c.xy, s.dermBot + t * (s.dejMid - (s.dej - s.dermTop) - s.dermBot));
+  }
   return vec3(c.xy, s.dejMid + t * (s.zTop - s.dejMid));
 }
 // baseline interfaces at xy for the section's inverse mapping: dermBot is field-independent (live == baseline);
@@ -255,6 +260,12 @@ float sda_loopFrame(vec4 pap, LayerStack s, ZoneF f, out vec2 k, out float zPlex
   zPlex = s.dejMid - (s.dej - s.dermTop) - (SDA_SUP_PLEXUS_MM - SDA_EPI_MM);
   return apex;
 }
+// Stagger bends between neighbouring loops and vary curvature along each
+// limb. The short-wave model produced a repeated sawtooth in thick plaques.
+float sda_loopBend(float dz, float seed) {
+  float phase = dz * 6.2831853 / (SDA_LOOP_TORT_WAVE_MM * (0.8 + 0.4 * seed)) + 17.0 * seed;
+  return SDA_LOOP_TORT_AMP_MM * sin(phase + 0.53 * sin(0.59 * phase + seed));
+}
 // signed distance (mm) from p to the capillary loop of papilla pap; limb = 0 arterial .. 1 venous
 float sda_loopDist(vec3 p, vec4 pap, LayerStack s, ZoneF f, out float limb) {
   vec2 k;
@@ -269,7 +280,7 @@ float sda_loopDist(vec3 p, vec4 pap, LayerStack s, ZoneF f, out float limb) {
   // tortuosity: a lateral wiggle of both limbs inside the hairpin region (40 um x loopHeight below the apex)
   float hairpin = SDA_LOOP_HEIGHT_MM * max(0.5, ZF_VESSELS_LOOP_HEIGHT(f));
   float t = ZF_VESSELS_TORTUOSITY(f) * smoothstep(apex - hairpin, apex - 0.5 * hairpin, p.z);
-  v -= t * SDA_LOOP_TORT_AMP_MM * sin((p.z - apex) / SDA_LOOP_TORT_WAVE_MM * 6.2831853 + pap.w * 17.0);
+  if (t > 0.0) v -= t * sda_loopBend(p.z - apex, pap.w);
   float dA, dV;
   if (p.z > zc) {
     float w = p.z - zc;

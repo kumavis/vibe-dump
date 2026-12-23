@@ -101,6 +101,7 @@ function heColour(name) {
   switch (name) {
     case 'corneocyte': return linHe('stratumCorneum')
     case 'rbc': return linHe('rbc')
+    case 'fibrin': return linHe('collagen')
     case 'adipocyte': return linHe('fat')
     case 'tcell': case 'lymphocyte': case 'neutrophil': case 'eosinophil': return mixc(cyt, linHe('nuclei'), 0.35)
     case 'naevusCell': case 'melanocyte': return mixc(cyt, lin('naevus'), 0.5)
@@ -233,11 +234,14 @@ void main() {
     if (mode >= ${MODE.ROW}) {
       layer = mode - ${MODE.ROW};
       k = int(aT.z + 0.5);
-      n = sdm_rowCount(layer, f, s);
+      n = sdm_rowCount(layer, f);
       if (k >= n) hide = true;
-      sv = sdm_rowS(layer, k, n);
+      float bend = sdm_rowBend(layer, n, xy);
+      sv = sdm_rowS(layer, k, n, bend);
       vec2 sp = sd_layerSpan(layer, s);
-      rowH = (sp.x - sp.y) / float(max(1, n));
+      float t = (float(k) + 0.5) / float(max(1, n));
+      if (layer == SD_LAYER_SS) t = 1.0 - t;
+      rowH = (sp.x - sp.y) / float(max(1, n)) * (1.0 + bend * (1.0 - 2.0 * t));
       if (instanceMatrix[3].w < 1.5) Bm[2] *= rowH; // w = 2: hz already in mm (round cells in a row)
       if (layer == SD_LAYER_SB) melW = 1.0;
       else if (layer == SD_LAYER_SS) melW = k == 0 ? 0.7 : (k == 1 ? 0.45 : (k == 2 ? 0.18 : 0.07));
@@ -245,6 +249,11 @@ void main() {
     }
     vec2 span = sd_layerSpan(layer, s);
     vec3 centre = vec3(xy, span.x + (span.y - span.x) * clamp(sv, 0.02, 0.98));
+    // Absolute depth, identical to the section, even as the layer heights change.
+    if (rule >= ${RULE.INFILTRATE} && rule < ${RULE.INFILTRATE + 5}) {
+      centre.z = s.zTop - aT2.z;
+      hide = centre.z > s.dermTop || centre.z <= s.dermBot;
+    }
     // continuous per-cell looks
     float sp = ${M['epi.spongiosis']}(f);
     if (layer == SD_LAYER_SS || layer == SD_LAYER_SB || layer == SD_LAYER_SG) { Bm[0] *= 1.0 - 0.15 * sp; Bm[1] *= 1.0 - 0.15 * sp; } // cells keep their size; the gap widens by ~1.5 um x spongiosis per side (QC F9)
@@ -291,6 +300,7 @@ void main() {
       float sc = clamp(sv, 0.02, 0.98);
       float zDelta = centre.z - (span.x + (span.y - span.x) * sc);
       vec2 vxy = xy + off.xy;
+      sc = clamp(sdm_rowS(layer, k, n, sdm_rowBend(layer, n, vxy)), 0.02, 0.98);
       LayerStack s2 = sd_layers(vxy, f);
       vec2 sp2 = sd_layerSpan(layer, s2);
       vZc = s2.zTop - sd_surfaceHeight(vxy);
@@ -438,6 +448,14 @@ void main() {
   #endif
   if (vK.w < 1.0 && vK.w < sd_bayer4(gl_FragCoord.xy + vec2(1.0, 3.0))) discard;
   int kind = int(vK.x + 0.5);
+  // Bricks cache candidates between wound key changes. Clip the actual
+  // segment against the live plug, including retraction and the new sheet.
+  bool matrix = kind == ${CELL.collagen} || kind == ${CELL.elastic} || kind == ${CELL.oxytalan};
+  if (kind == ${CELL.fibrin} || (matrix && sd_wound().present)) {
+    int fill = sd_woundFill(vW.xyz, sd_sampleZones(vW.xy));
+    if (kind == ${CELL.fibrin} ? fill != SD_FILL_CLOT :
+        (fill == SD_FILL_CAVITY || fill == SD_FILL_CLOT || fill == SD_FILL_CRUST)) discard;
+  }
   // surface guard: a draped 38 um corneocyte (25 um granular cell) is flat between its rim vertices, so over a furrow
   // (concave relief) its faces would chord ABOVE the skin, even from rows several um deep; wherever a plate bends
   // (vBend), it is cut exactly at the live zTop (+ any scenario curl / flake lift)

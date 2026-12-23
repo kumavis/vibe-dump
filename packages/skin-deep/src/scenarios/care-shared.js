@@ -108,7 +108,7 @@ export const DIRS = Object.freeze({
 })
 
 /** The compare view used by the split-block scenarios (radial face frontal, both halves in frame). */
-export const COMPARE_VIEW = view('face:-y:x=0:d=1.5', DIRS.COMPARE, 9)
+export const COMPARE_VIEW = { ...view('face:-y:x=0:d=1.5', DIRS.COMPARE, 9), minWidth: 9 }
 
 /** Magnifier on the epidermis of the radial face (§4.1.3 `face:-y:x=0.5:d=0.05`, H 0.16). */
 export const EPIDERMIS_MAG = (x = 0.5, d = 0.05, H = 0.16) => view(`face:-y:x=${x}:d=${d}`, DIRS.FACE_ON, H)
@@ -122,10 +122,16 @@ export const SC_MAG = (x, y, H = 0.06) => view(`surf:${x},${y}`, DIRS.SURF_OBLIQ
  * and flakes in profile (QC SC-09). */
 export const SC_FACE_MAG = (x, H = 0.06) => view(`face:-y:x=${x}:d=0.012`, DIRS.FACE_ON, H)
 
-/** Main view for a CELLULAR lesson of a split-block scenario (QC UX-9): the radial face across the Z1 | Z2 boundary
- * (x = 0), face-on at H 0.45 mm, so both halves' stratum corneum and living epidermis stand side by side in the main
- * view (soap left, syndet right; label dose left, real-world right) instead of only in a 5 % inset. */
-export const SPLIT_VIEW = (d = 0.05, H = 0.45) => view(`face:-y:x=0:d=${d}`, DIRS.FACE_ON, H)
+/** Close section on the radial face. Depth follows the local relief and
+ * changing layer thickness, independently of the optional inset. */
+export const CARE_SECTION = (x, d, H, minWidth = 0.82 * H) => ({
+  ...view(`face:-y:x=${x}:d=${d}`, DIRS.FACE_ON, H),
+  minWidth,
+})
+
+/** Keep fully treated tissue visible beyond both edges of the 0.15 mm
+ * transition between halves, including on narrow portrait screens. */
+export const SPLIT_VIEW = (d = 0.05, H = 0.45) => CARE_SECTION(0, d, H, Math.max(0.34, H))
 
 /** Free-form prop the UI may offer as a magnifier toggle (SPEC-ERRATA WP6-1): JSON only. */
 export const magnifierToggle = (options) => ({ options })

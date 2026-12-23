@@ -8,7 +8,7 @@ import { HOUR, DAY, YEAR } from '../core/timeline-math.js'
 import { PARTICLE } from '../core/contract.js'
 import { val } from '../data/anatomy.js'
 import { addZone, cloneJson } from '../core/state.js'
-import { trk, setFields, addHalfZones, gauge, emitter, view, DIRS, COMPARE_VIEW, SPLIT_VIEW, EPIDERMIS_MAG, magnifierToggle, registerLabels, pinRefs, releaseAll } from './care-shared.js'
+import { trk, setFields, addHalfZones, gauge, emitter, view, DIRS, COMPARE_VIEW, SPLIT_VIEW, EPIDERMIS_MAG, CARE_SECTION, magnifierToggle, registerLabels, pinRefs, releaseAll } from './care-shared.js'
 
 const Y10 = 10 * YEAR
 const Y20 = 20 * YEAR
@@ -140,12 +140,15 @@ export default {
   playSeconds: 45,
   variants: [],
   keyframes: [
-    { sec: 0, label: 'Year 0', caption: 'Same arm, two habits, twenty years.', view: COMPARE_VIEW, highlights: ['dermis'] },
+    { sec: 0, label: 'Year 0', caption: 'Same arm, two habits, twenty years.', view: SPLIT_VIEW(0.17, 0.54), highlights: ['dermis'] },
     // two weeks into the first summer the MMP envelope is fully on (it is 0 on 1 June itself, QC SC-16); the inset
     // looks at the papillary dermis where the enzymes cut
-    { sec: SUMMERS[0][0] + 14 * DAY, label: 'Summer', caption: 'Even sun that never burns switches on collagen-cutting enzymes for days.', view: SPLIT_VIEW(0.15, 0.6), magnifier: PAPILLARY_MAG(-1.5), highlights: ['collagen', 'papillary-dermis'] },
-    // both halves' grenz zone and elastotic band side by side in the main view (QC UX-9)
-    { sec: Y10, label: 'Year 10', caption: 'Damaged elastic material builds up beneath a spared band.', view: SPLIT_VIEW(0.3, 1.0), highlights: ['solar-elastosis', 'grenz-zone'] },
+    { sec: SUMMERS[0][0] + 14 * DAY, label: 'Summer', caption: 'Even sun that never burns switches on collagen-cutting enzymes for days.', view: SPLIT_VIEW(0.17, 0.54), magnifier: PAPILLARY_MAG(-1.5), highlights: ['collagen', 'papillary-dermis'] },
+    { sec: 4 * YEAR, label: 'Year 4', caption: 'On the unprotected side, look at the collagen fibres beneath the epidermis.', view: CARE_SECTION(-1.5, 0.345, 0.16), highlights: ['fibroblast', 'collagen'] },
+    { sec: 7 * YEAR, label: 'Year 7', caption: 'At the same depth on the sunscreen side, more of the collagen remains.', view: CARE_SECTION(1.5, 0.345, 0.16), highlights: ['collagen'] },
+    { sec: Y10, label: 'Year 10', caption: 'Damaged elastic material builds up beneath a spared band.', view: SPLIT_VIEW(0.24, 0.65), highlights: ['solar-elastosis', 'grenz-zone'] },
+    { sec: 14 * YEAR, label: 'Year 14', caption: 'Look just below the epidermis on the unprotected side for the pale band above the damaged fibres.', view: CARE_SECTION(-2.5, 0.19, 0.39), highlights: ['solar-elastosis', 'grenz-zone'] },
+    { sec: 17 * YEAR, label: 'Year 17', caption: 'A rough, scaly patch appears on the sun-exposed side.', view: { ...view(`surf:${AK.c[0]},${AK.c[1]}`, DIRS.SURF_OBLIQUE, 5.4), minWidth: 5.2 }, highlights: ['surface'] },
     { sec: Y20, label: 'Year 20', caption: 'Unprotected: sagging collagen, mottled pigment, a precancer. Protected: close to its age.', view: COMPARE_VIEW, highlights: ['solar-elastosis', 'surface'] },
   ].map((k) => ({ magnifier: DERMIS_MAG(-1.5), ...k })),
   sources: SOURCES,

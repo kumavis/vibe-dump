@@ -11,7 +11,9 @@ import { val } from '../data/anatomy.js'
 import { CELL, WOUND_FILL } from '../core/contract.js'
 import { pcg3d } from '../core/rng.js'
 import { papillaCell, PAPILLA, dejAmplitudeUm } from '../core/relief.js'
-import { woundColumn } from '../core/wound.js'
+import { sampleTissue } from '../core/zones.js'
+import { layerStackF } from '../core/layers.js'
+import { closestOnPath, woundColumn } from '../core/wound.js'
 import { RULE } from './rules.js'
 import { UM } from './writer.js'
 import { genWoundMicrobes } from './microbes.js'
@@ -146,6 +148,59 @@ function genSprouts(g, out, p) {
   }
 }
 
+// Glass volume. Each junction owns two links to the next plane. Alternate
+// their direction between x and y, so every interior node is shared by four
+// strands. Global integer addresses, including z, survive slab boundaries.
+// Cache exact column samples locally. A brick's coarse fAt grid would give
+// different tissue coordinates for the same junction on the other side.
+function genFibrin(g, out, zLo, zHi) {
+  const pitch = 0.009
+  const columns = new Map()
+  function column(i, j) {
+    const key = i * 2048 + j // 10 mm block spans fewer than 2048 columns
+    if (columns.has(key)) return columns.get(key)
+    const h = pcg3d(i, j, 0xfa11)
+    const x = (i + 0.1 + 0.8 * (h[0] >>> 8) * U24) * pitch
+    const y = (j + 0.1 + 0.8 * (h[1] >>> 8) * U24) * pitch
+    const f = sampleTissue(g.state, x, y)
+    const stack = layerStackF(x, y, f, g.state)
+    const c = woundColumn(x, y, g.state, f, stack)
+    const value = c.inFootprint && !c.scar && c.bedZ < c.crustBotZ ? { x, y, stack, c } : null
+    columns.set(key, value)
+    return value
+  }
+  function junction(i, j, k, col, owner) {
+    if (!col) return null
+    const h = pcg3d(i, j, k ^ 0xfa12)
+    const z = (k + 0.1 + 0.8 * (h[0] >>> 8) * U24) * pitch
+    if (owner && (z < zLo || z >= zHi)) return null
+    if (z < col.c.bedZ || z >= col.c.crustBotZ) return null
+    return g.toTissue(col.x, col.y, z, col.stack)
+  }
+  for (let j = Math.floor(g.y0 / pitch); j < Math.ceil(g.y1 / pitch); j++) {
+    for (let i = Math.floor(g.x0 / pitch); i < Math.ceil(g.x1 / pitch); i++) {
+      const col = column(i, j)
+      if (!col || col.x < g.x0 || col.x >= g.x1 || col.y < g.y0 || col.y >= g.y1) continue
+      const start = Math.floor(Math.max(zLo, col.c.bedZ) / pitch)
+      const end = Math.ceil(Math.min(zHi, col.c.crustBotZ) / pitch)
+      // Keep even i+j+k. Every link goes upwards exactly once.
+      for (let k = start + ((i + j + start) & 1); k < end; k += 2) {
+        const a = junction(i, j, k, col, true)
+        if (!a) continue
+        const h = pcg3d(i, j, k ^ 0xfa13)
+        for (const side of [-1, 1]) {
+          const ii = k & 1 ? i : i + side
+          const jj = k & 1 ? j + side : j
+          const b = junction(ii, jj, k + 1, column(ii, jj), false)
+          if (!b) continue
+          const u = (h[side > 0 ? 1 : 0] >>> 8) * U24
+          out.seg(CELL.fibrin, a, b, FIBRIN_R * (0.75 + 0.5 * u), [CELL.fibrin, u, RULE.CLOT, g.birth], [0, u, 0, 0])
+        }
+      }
+    }
+  }
+}
+
 /**
  * Wound contents in a brick's z range [zLo, zHi): clot (fibrin threads, trapped RBCs, platelets; rule CLOT / BLEED),
  * capillary sprouts in granulation tissue (rule ANGIO) and pus neutrophils when infected (rule INFECTION).
@@ -154,6 +209,14 @@ function genSprouts(g, out, p) {
 export function genWoundCells(g, out, zLo, zHi) {
   const w = g.state.wound
   if (!w) return
+  // Skip both wound lattices in distant bricks. The fully open width
+  // bounds the plug, including the 5% lateral displacement of either lip.
+  const radius = 0.5 * Math.hypot(g.x1 - g.x0, g.y1 - g.y0)
+  if (closestOnPath(g.cx, g.cy, w).u > radius + 0.525 * (w.widthMm + w.gapeMm)) return
+  // The epidermis slab overlaps the papillary slab by a small margin.
+  // Give that interval to papillary tissue to avoid duplicate strands.
+  const center = g.stackAt(g.cx, g.cy)
+  genFibrin(g, out, zHi === center.filmTop ? center.dermTop : zLo, zHi)
   const A = 0.009
   for (let j = Math.floor(g.y0 / A); j < Math.ceil(g.y1 / A); j++) {
     for (let i = Math.floor(g.x0 / A); i < Math.ceil(g.x1 / A); i++) {
@@ -188,15 +251,6 @@ export function genWoundCells(g, out, zLo, zHi) {
         } else if (f.wound.infection > 0 || g.state.wound) {
           // pus: neutrophils (live only while infected)
           out.add(CELL.neutrophil, [1, 0, 0], [0, 1, 0], NEUT_R, NEUT_R, NEUT_R, tt, [CELL.neutrophil, u, RULE.INFECTION, g.birth], [0.5, u, 0.5, 0.5])
-        }
-        // fibrin mesh: two thin threads through every lattice point
-        for (let q = 0; q < 2; q++) {
-          const a = ((h[q] >>> 4) & 1023) / 1024 * 6.283
-          const b = ((h[(q + 1) % 3] >>> 6) & 1023) / 1024 - 0.5
-          const half = A * 0.9
-          const P = g.toTissue(x - Math.cos(a) * half, y - Math.sin(a) * half, z - b * A, st)
-          const Q = g.toTissue(x + Math.cos(a) * half, y + Math.sin(a) * half, z + b * A, st)
-          out.seg(CELL.fibrin, P, Q, FIBRIN_R, [CELL.fibrin, u, RULE.CLOT, g.birth], [0, u, 0, 0])
         }
       }
     }

@@ -106,9 +106,10 @@ SdmSite sdm_nearest2(SdmLat L, vec2 p, out float edgeUm) {
 // 3D jittered cubic lattice site (lattice.js site3): xyz = (x, y, w); u = (u1, u2, u3 = id)
 void sdm_site3(float a, uint seed, int i, int j, int k, out vec3 c, out vec3 u) {
   uvec3 h = sd_pcg3d(uvec3(uint(i), uint(j), uint(k) ^ seed));
-  c = vec3((float(i) + 0.5 + SDM_LAT3_JITTER * (float(h.x >> 8u) * SDM_U24 - 0.5)) * a,
-           (float(j) + 0.5 + SDM_LAT3_JITTER * (float(h.y >> 8u) * SDM_U24 - 0.5)) * a,
-           float(k) + 0.5 + SDM_LAT3_JITTER * (float(h.z >> 8u) * SDM_U24 - 0.5));
+  float jitter = a == SDM_A_ADIPO ? ${glf(C.ADIPO_JITTER)} : SDM_LAT3_JITTER;
+  c = vec3((float(i) + 0.5 + jitter * (float(h.x >> 8u) * SDM_U24 - 0.5)) * a,
+           (float(j) + 0.5 + jitter * (float(h.y >> 8u) * SDM_U24 - 0.5)) * a,
+           float(k) + 0.5 + jitter * (float(h.z >> 8u) * SDM_U24 - 0.5));
   uvec3 g = sd_pcg3d(uvec3(h.x, h.y, h.z ^ SDM_K2));
   u = vec3(float(g.x >> 8u), float(g.y >> 8u), float(g.z >> 8u)) * SDM_U24;
 }
@@ -125,19 +126,29 @@ vec2 sdm_spanZ(int layer, LayerStack s) {
   if (layer == SD_LAYER_DAT) return vec2(s.sfBot, s.datBot);
   return vec2(0.0);
 }
-int sdm_rowCount(int layer, ZoneF f, LayerStack s) {
+int sdm_rowCount(int layer, ZoneF f) {
   if (layer == SD_LAYER_SC) return max(1, int(floor(${M['sc.layers']}(f) + 0.5)));
   if (layer == SD_LAYER_SG) return max(0, int(floor(${M['epi.granularLayers']}(f) + 0.5)));
-  if (layer == SD_LAYER_SS) return max(1, int(floor((s.sgBot - s.sbTop) / SDM_SS_ROW_H_MM + 0.5)));
+  if (layer == SD_LAYER_SS) {
+    float um = ${M['epi.viableUm']}(f) - ${glf(C.BASAL_UM)} - ${glf(C.GRANULAR_UM)} * ${M['epi.granularLayers']}(f);
+    return max(2, int(floor(um / (SDM_SS_ROW_H_MM * 1000.0) + 0.5)));
+  }
   return 1;
 }
-float sdm_rowS(int layer, int k, int n) {
-  float c = (float(k) + 0.5) / float(max(1, n));
-  return layer == SD_LAYER_SS ? 1.0 - c : c;
+float sdm_rowBend(int layer, int n, vec2 xy) {
+  if (n <= 1) return 0.0;
+  bool sc = layer == SD_LAYER_SC;
+  float w = sc ? 0.021 : 0.015;
+  return min(0.45, (sc ? 4.4 : 1.68) / float(n)) *
+    (0.73 * sd_valueNoise2(xy / w, 0xac21u) + 0.27 * sd_valueNoise2(xy / 0.008, 0xac22u));
 }
-int sdm_rowOf(int layer, float s, int n) {
-  float c = layer == SD_LAYER_SS ? 1.0 - s : s;
-  return int(floor(clamp(c * float(n), 0.0, float(n) - 1e-6)));
+float sdm_bendRow(float t, float a) { return t + a * t * (1.0 - t); }
+float sdm_unbendRow(float u, float a) {
+  return 2.0 * u / (1.0 + a + sqrt((1.0 + a) * (1.0 + a) - 4.0 * a * u));
+}
+float sdm_rowS(int layer, int k, int n, float bend) {
+  float c = (float(k) + 0.5) / float(max(1, n));
+  return sdm_bendRow(layer == SD_LAYER_SS ? 1.0 - c : c, bend);
 }
 float sdm_relHeight(int layer, int k, int nSS, int nSG) {
   float total = float(1 + nSS + nSG);
@@ -307,14 +318,16 @@ bool sdm_rowCell(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out Sd
   vec2 span = sdm_spanZ(layer, s);
   float T = span.x - span.y;
   if (!(T > 1e-7)) return false;
-  int n = sdm_rowCount(layer, f, s);
+  int n = sdm_rowCount(layer, f);
   if (n < 1) return false;
-  float v = clamp((span.x - p.z) / T, 0.0, 1.0) * float(n);
+  float bend = sdm_rowBend(layer, n, p.xy);
+  float u = clamp((span.x - p.z) / T, 0.0, 1.0);
+  float v = sdm_unbendRow(u, bend) * float(n);
   int r = min(n - 1, int(floor(v)));
   bool ss = layer == SD_LAYER_SS;
   int kr = ss ? n - 1 - r : r;
   if (sdm_rowLattice(layer, kr).a / mmPerPx < ${glf(C.MOSAIC_MIN_PX)}) return false;
-  float rowH = T / float(n);
+  float rowH = T / float(n) * (1.0 + bend * (1.0 - float(2 * r + 1) / float(n)));
   float vEdge = 1e9;
   vec3 nrm = vec3(0.0, 0.0, 1.0);
   c.n = n;
@@ -346,7 +359,13 @@ bool sdm_rowCell(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out Sd
     }
   }
   float A = n > 1 ? (ss ? ${glf(POLY.A_SS)} : (layer == SD_LAYER_SG ? ${glf(POLY.A_SG)} : 0.0)) : 0.0;
-  SdmRowNear own = sdm_rowNearest(layer, kr, p.xy);
+  // Same tissue-space displacement as rowCellAt, shared by the two rows.
+  vec2 xy = p.xy;
+  if (layer != SD_LAYER_SC) {
+    vec2 uv = (p.xy + vec2(p.z, -p.z)) / 0.0048;
+    xy += 0.00084 * vec2(sd_valueNoise2(uv, 0xac23u), sd_valueNoise2(uv, 0xac24u));
+  }
+  SdmRowNear own = sdm_rowNearest(layer, kr, xy);
   SdmRowNear res = own;
   int rf = r;
   float frac = v - float(r);
@@ -354,7 +373,7 @@ bool sdm_rowCell(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out Sd
   int exact = -1;
   if (A > 0.0 && m > 0 && m < n && abs(v - float(m)) < ${glf(POLY.ZONE)}) {
     int other = m == r ? r - 1 : r + 1;
-    SdmRowNear oth = sdm_rowNearest(layer, ss ? n - 1 - other : other, p.xy);
+    SdmRowNear oth = sdm_rowNearest(layer, ss ? n - 1 - other : other, xy);
     bool othUp = m == r;
     float hU = othUp ? oth.h : own.h;
     float hL = othUp ? own.h : oth.h;
@@ -363,7 +382,9 @@ bool sdm_rowCell(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out Sd
     float vb = float(m) + A * (hU - hL);
     if (other < r ? v < vb : v > vb) { rf = other; res = oth; }
     vec2 g = A * (gU - gL) * rowH;
-    float ve = abs(v - vb) * rowH * 1000.0 / sqrt(1.0 + dot(g, g));
+    float dv = abs(v - float(m));
+    float dist = abs(v - vb) / sqrt(1.0 + dot(g, g));
+    float ve = mix(dist, dv, smoothstep(A, ${glf(POLY.ZONE)}, dv)) * rowH * 1000.0;
     if (ve < vEdge) { vEdge = ve; nrm = normalize(vec3(g, 1.0)); }
     exact = m;
   }
@@ -371,12 +392,12 @@ bool sdm_rowCell(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out Sd
     int mm = rf + t;
     if (mm == exact) continue;
     float dv = abs(v - float(mm));
-    float ap = (mm > 0 && mm < n) ? max(0.0, dv - A) : dv;
-    if (ap * rowH * 1000.0 < vEdge) { vEdge = ap * rowH * 1000.0; nrm = vec3(0.0, 0.0, 1.0); }
+    if (dv * rowH * 1000.0 < vEdge) { vEdge = dv * rowH * 1000.0; nrm = vec3(0.0, 0.0, 1.0); }
   }
   c.k = ss ? n - 1 - rf : rf;
   c.rowH = rowH;
-  c.zc = span.x - (float(rf) + 0.5) / float(n) * T;
+  c.zc = span.x - sdm_bendRow((float(rf) + 0.5) / float(n), bend) * T;
+  if (layer == SD_LAYER_SB) c.zc += 0.19 * (res.n1.u3 - 0.5) * rowH;
   c.res = 0;
   if (res.spKind > 0) {
     // melanocyte (basal row)
@@ -392,7 +413,7 @@ bool sdm_rowCell(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out Sd
     float be = (q - 1.0) * bm;
     if (be < vEdge) { vEdge = be; nrm = bn; }
   }
-  int nSS = ss ? n : max(1, int(floor((s.sgBot - s.sbTop) / SDM_SS_ROW_H_MM + 0.5)));
+  int nSS = ss ? n : sdm_rowCount(SD_LAYER_SS, f);
   int nSG = max(0, int(floor(${M['epi.granularLayers']}(f) + 0.5)));
   c.o = res.n1;
   c.kind = sdm_siteKind(layer, c.k, nSS, nSG, c.o, f, vec4(1.0, 1.0, 1.0, 0.0));
@@ -410,14 +431,21 @@ float sdm_rowNucleus(SdmRowCell c, vec3 p, int layer, float aa) {
     float t = 6.2831853 * c.o.id;
     m *= 1.0 - sdm_ellipsoidMask(d - vec3(2.6 * cos(t), 2.6 * sin(t), 0.0), 1.6, 4.0, aa);
   }
-  return m;
+  return c.res != 0 ? m : m * smoothstep(0.0, max(0.65, aa), c.edge);
 }
 
-vec4 sdm_rowMosaic(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx) {
+vec4 sdm_rowMosaic(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out vec3 nucleusOffset) {
+  nucleusOffset = vec3(0.0);
   SdmRowCell c;
   if (!sdm_rowCell(p, layer, f, s, mmPerPx, c)) return vec4(0.0, 1000.0, 0.0, -1.0);
   float nuc = 0.0;
   if (layer != SD_LAYER_SC || c.o.u3 < ${M['sc.parakeratosis']}(f)) nuc = sdm_rowNucleus(c, p, layer, sdm_aaUm(mmPerPx));
+  // Offset in nuclear radii for shading. Keep the coverage mask identical
+  // to rowNucleusMask, including the indentation of Langerhans nuclei.
+  if (nuc > 0.0) {
+    vec2 axes = sdm_nucleusAxes(c.kind, layer, c.k, c.rowH * 1000.0);
+    nucleusOffset = (p - c.nc) * 1000.0 / max(axes.xxy, vec3(0.001));
+  }
   return vec4(c.o.id, c.edge, nuc, float(c.kind));
 }
 
@@ -461,7 +489,8 @@ vec4 sdm_dermisMosaic(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx) {
   return none;
 }
 
-vec4 sdm_adipoMosaic(vec3 p, int layer, LayerStack s, float mmPerPx) {
+vec4 sdm_adipoMosaic(vec3 p, int layer, LayerStack s, float mmPerPx, out vec3 lipidOffset) {
+  lipidOffset = vec3(0.0);
   vec4 none = vec4(0.0, 1000.0, 0.0, -1.0);
   vec2 span = sdm_spanZ(layer, s);
   float T = span.x - span.y;
@@ -487,6 +516,9 @@ vec4 sdm_adipoMosaic(vec3 p, int layer, LayerStack s, float mmPerPx) {
         else if (d < d2) { d2 = d; c2 = e; }
       }
   float edge = (d2 - d1) / (2.0 * max(1e-9, length(c2 - c1))) * 1000.0;
+  // Centre of the lipid droplet in units of cell pitch. Keep the true
+  // bisector and the peripheral nucleus independent of optical relief.
+  lipidOffset = vec3(-c1.xy, c1.z) / SDM_A_ADIPO;
   float ang = u1.x * 2.0 * SD_PI;
   vec2 site = p.xy + c1.xy;
   vec2 nc = site + vec2(cos(ang), sin(ang)) * ${glf(0.42 * LAT3.ADIPO.a)};
@@ -494,16 +526,21 @@ vec4 sdm_adipoMosaic(vec3 p, int layer, LayerStack s, float mmPerPx) {
   return vec4(u1.z, edge, nuc, float(SDM_CELL_ADIPOCYTE));
 }
 
-vec4 sdm_cellMosaic(vec3 p, int layer, ZoneF f, float mmPerPx) {
+vec4 sdm_mosaicAt(vec3 p, int layer, ZoneF f, LayerStack s, float mmPerPx, out vec3 nucleusOffset) {
+  nucleusOffset = vec3(0.0);
   vec4 none = vec4(0.0, 1000.0, 0.0, -1.0);
   if (uTier == 0 && uViewH > ${glf(C.MOSAIC_TIER0_MAX_H)}) return none;
   bool row = layer == SD_LAYER_SC || layer == SD_LAYER_SG || layer == SD_LAYER_SS || layer == SD_LAYER_SB;
   bool derm = layer == SD_LAYER_PAPILLARY || layer == SD_LAYER_RETICULAR;
   bool fat = layer == SD_LAYER_SAT || layer == SD_LAYER_DAT;
   if (!row && !derm && !fat) return none;
-  LayerStack s = sd_layers(p.xy, f);
-  if (row) return sdm_rowMosaic(p, layer, f, s, mmPerPx);
+  if (row) return sdm_rowMosaic(p, layer, f, s, mmPerPx, nucleusOffset);
   if (derm) return sdm_dermisMosaic(p, layer, f, s, mmPerPx);
-  return sdm_adipoMosaic(p, layer, s, mmPerPx);
+  return sdm_adipoMosaic(p, layer, s, mmPerPx, nucleusOffset);
+}
+
+vec4 sdm_cellMosaic(vec3 p, int layer, ZoneF f, float mmPerPx) {
+  vec3 unused;
+  return sdm_mosaicAt(p, layer, f, sd_layers(p.xy, f), mmPerPx, unused);
 }
 `

@@ -85,33 +85,33 @@ const HEALED_PATHS = ['epi.atypia', 'sc.parakeratosis', 'surface.scale', 'epi.vi
 
 const CUT = { microtome: { axis: 'x', pos: C[0] } } // section through the lesion centre
 const NO_CUT = { microtome: null }
-const VIEW_BLOCK = { target: [0.8, -1.2, -1.0], dir: [-0.62, -0.55, 0.56], H: 9 }
-const VIEW_CUT = { target: [0.8, -1.2, -0.8], dir: [-0.85, -0.3, 0.43], H: 7 }
+const SUN_DAMAGE = { target: 'face:-x:y=-1.2:d=0.2', dir: [-0.97, 0, 0.24], H: 0.84 }
+const VIEW_CUT = { target: [0.8, -1.2, -0.8], dir: [-0.96, -0.17, 0.22], H: 6.5, minWidth: 4.6 }
 const MAG_DIR = [-0.97, 0, 0.24]
 const MAG_ELASTOSIS = { target: 'face:-y:x=-3.5:d=0.2', dir: [0, -0.97, 0.24], H: 0.5 }
 const magLesion = (depthMm, Hm) => ({ target: pointBelow(C[0], C[1], depthMm), dir: MAG_DIR, H: Hm })
 
 const KF_EARLY = [
-  { sec: 0, label: 'Year 0', caption: 'Decades of UV leave mutated cell clones and damaged dermis.', view: VIEW_BLOCK, magnifier: MAG_ELASTOSIS, overrides: NO_CUT, highlights: ['solar-elastosis', 'grenz-zone'] },
+  { sec: 0, label: 'Year 0', caption: 'Decades of UV leave mutated cell clones and damaged dermis.', view: SUN_DAMAGE, magnifier: MAG_ELASTOSIS, overrides: NO_CUT, highlights: ['solar-elastosis', 'grenz-zone'] },
 ]
-const kfAk1 = (sec) => ({ sec, label: 'Year 2', caption: 'Actinic keratosis: disordered cells in the lower third, basement membrane intact.', view: VIEW_CUT, magnifier: magLesion(0.06, 0.25), overrides: CUT, highlights: ['atypia', 'basement-membrane'] })
+const kfAk1 = (sec, H) => ({ sec, label: 'Year 2', caption: 'Actinic keratosis: disordered cells in the lower third, basement membrane intact.', view: magLesion(0.07, H), magnifier: magLesion(0.06, 0.25), overrides: CUT, highlights: ['atypia', 'basement-membrane'] })
 const KF_PROGRESS = fillForward([
   ...KF_EARLY,
-  kfAk1(2 * Y),
-  { sec: 5 * Y, label: 'Year 5', caption: 'Most keratoses never progress; this one does.', magnifier: magLesion(0.08, 0.35), highlights: ['atypia'] },
+  kfAk1(2 * Y, 0.46),
+  { sec: 5 * Y, label: 'Year 5', caption: 'Most keratoses never progress; this one does.', view: magLesion(0.08, 0.78), magnifier: magLesion(0.08, 0.35), highlights: ['atypia'] },
   { sec: 7 * Y, label: 'Year 7', caption: 'Full-thickness disorder: carcinoma in situ, still above the membrane.', highlights: ['atypia', 'basement-membrane', 'mitosis'] },
-  { sec: INVADE, label: 'Year 7.5', caption: 'The membrane gives way: tongues of tumour push down into the dermis.', view: { target: [0.8, -1.2, -0.8], dir: [-0.85, -0.3, 0.43], H: 7 }, magnifier: { target: pointBelow(C[0], C[1], 0.2), dir: MAG_DIR, H: 0.8 }, highlights: ['basement-membrane', 'atypia'] },
-  { sec: 8 * Y, label: 'Year 8', caption: 'The basement membrane breached: invasive squamous cell carcinoma, 2.5 mm deep.', view: { target: [0.8, -1.2, -0.8], dir: [-0.85, -0.3, 0.43], H: 9 }, magnifier: { target: [0.8, -1.2, -0.3], dir: MAG_DIR, H: 2.5 }, highlights: ['keratin-pearl', 'basement-membrane'] },
+  { sec: INVADE, label: 'Year 7.5', caption: 'The membrane gives way: tongues of tumour push down into the dermis.', view: magLesion(0.25, 2.25), magnifier: { target: pointBelow(C[0], C[1], 0.2), dir: MAG_DIR, H: 0.8 }, highlights: ['basement-membrane', 'atypia'] },
+  { sec: 8 * Y, label: 'Year 8', caption: 'The basement membrane breached: invasive squamous cell carcinoma, 2.5 mm deep.', view: VIEW_CUT, magnifier: { target: [0.8, -1.2, -0.3], dir: MAG_DIR, H: 2.5 }, highlights: ['keratin-pearl', 'basement-membrane'] },
 ])
 // In the cryotherapy branch the freeze happens AT year 2, so the AK caption appears half a year earlier.
 const KF_CRYO = fillForward([
   ...KF_EARLY,
-  kfAk1(1.5 * Y),
-  { sec: FREEZE, label: 'Freeze', caption: 'Liquid nitrogen freezes the patch for about seven seconds.', view: { target: 'surf:0.8,-1.2', dir: [-0.35, -0.35, 0.87], H: 10 }, magnifier: { target: pointBelow(C[0], C[1], 0.02), dir: [-0.3, -0.3, 0.9], H: 0.3 }, overrides: NO_CUT, highlights: ['surface'] },
-  { sec: FREEZE + 1 * D, label: '+1 day', caption: 'A blister lifts the damaged epidermis away.', view: VIEW_CUT, magnifier: { target: [C[0], C[1], 0.15], dir: MAG_DIR, H: 0.8 }, overrides: CUT, highlights: ['dej', 'epidermis'] },
-  { sec: FREEZE + 4 * D, label: '+4 days', caption: 'The blister dries into a crust over the frozen patch.', magnifier: magLesion(0.05, 0.3), highlights: ['epidermis'] },
-  { sec: REGROW, label: '+7 days', caption: 'Under the crust, new epidermis grows in from the edges and follicles.', magnifier: magLesion(0.05, 0.25), highlights: ['infundibulum', 'epidermis'] },
-  { sec: FREEZE + 21 * D, label: '+21 days', caption: 'New skin regrows from follicles and the edges.', magnifier: magLesion(0.05, 0.25), highlights: ['infundibulum', 'epidermis'] },
+  kfAk1(1.5 * Y, 0.85),
+  { sec: FREEZE, label: 'Freeze', caption: 'Liquid nitrogen freezes the patch for about seven seconds.', view: { target: 'surf:0.8,-1.2', dir: [-0.35, -0.35, 0.87], H: 6 }, magnifier: { target: pointBelow(C[0], C[1], 0.02), dir: [-0.3, -0.3, 0.9], H: 0.3 }, overrides: NO_CUT, highlights: ['surface'] },
+  { sec: FREEZE + 1 * D, label: '+1 day', caption: 'A blister lifts the damaged epidermis away.', view: magLesion(-0.12, 1.6), magnifier: { target: [C[0], C[1], 0.15], dir: MAG_DIR, H: 0.8 }, overrides: CUT, highlights: ['dej', 'epidermis'] },
+  { sec: FREEZE + 4 * D, label: '+4 days', caption: 'The blister dries into a crust over the frozen patch.', view: magLesion(0, 0.9), magnifier: magLesion(0.05, 0.3), highlights: ['epidermis'] },
+  { sec: REGROW, label: '+7 days', caption: 'Under the crust, new epidermis grows in from the edges and follicles.', view: magLesion(0.04, 0.48), magnifier: magLesion(0.05, 0.25), highlights: ['infundibulum', 'epidermis'] },
+  { sec: FREEZE + 21 * D, label: '+21 days', caption: 'New skin regrows from follicles and the edges.', view: magLesion(0.2, 2.5), magnifier: magLesion(0.05, 0.25), highlights: ['infundibulum', 'epidermis'] },
 ])
 
 let handles = null
@@ -169,7 +169,7 @@ export default {
         // 'free': on the microtome cap the line floats 10 um in front of the cut, not on an analytic block face
         id: 'ak-2mm-line', kind: 'free', priority: 7,
         def: { text: '2 mm: high-risk depth', description: 'Squamous cell carcinomas thicker than 2 mm, measured from the neighbouring granular layer, recur and spread more often.', band: 'macro', minH: 1.5 },
-        anchor: () => line?.pointOn(0, 0.75) ?? null, // clear of the docked magnifier (lower right)
+        anchor: () => line?.pointOn(0, 0.75) ?? null,
       },
     ], this.sources)
     pins = pinTargets(ctx, this.id, this.keyframes(variants))

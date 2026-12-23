@@ -185,22 +185,22 @@ function keyframes(variants) {
   const along = isAlong(variants)
   const surf = (a, b) => (along ? `surf:${a},${b}` : `surf:${b},${a}`)
   const dir = (x, y, z) => (along ? [x, y, z] : [y, x, z])
-  const main = view(surf(0, CENTRE), dir(-0.3, -0.65, 0.7), 12)
+  const main = view(surf(0, CENTRE), dir(-0.3, -0.65, 0.7), 8, 6)
   // §4.3.4: magnifier on the boundary between the halves at the band edge
   const edge = view(surf(0, CENTRE - HALF_W_MM + 0.2), dir(-0.15, -0.55, 0.82), 1.2)
   const cells = view(surf(0, CENTRE - HALF_W_MM + 0.1), dir(-0.1, -0.7, 0.7), 0.25)
   return [
     { sec: 0, label: '0', caption: 'A graze removes the epidermis; pinpoint bleeds mark the capillary loops.', view: main, magnifier: edge, highlights: ['capillary-loop', 'papillary-dermis', 'rstl'] },
-    { sec: T.m10, label: '10 min', caption: 'Plasma and platelets seal the raw surface within minutes.', highlights: ['clot'] },
-    { sec: T.h24, label: '24 h', caption: 'Dry, the scab forms and cells must tunnel beneath dead dermis. Moist, they glide across.', magnifier: cells, highlights: ['scab', 'epithelial-tongue'] },
+    { sec: T.m10, label: '10 min', caption: 'Plasma and platelets seal the raw surface within minutes.', view: view(surf(0, CENTRE - 0.9), dir(-0.12, -0.58, 0.8), 3.6, 3), highlights: ['clot'] },
+    { sec: T.h24, label: '24 h', caption: 'Dry, the scab forms and cells must tunnel beneath dead dermis. Moist, they glide across.', view: view(surf(0, CENTRE - 1.6), dir(-0.1, -0.55, 0.83), 1.8, 2), magnifier: cells, highlights: ['scab', 'epithelial-tongue'] },
     { sec: T.d2, label: '2 d', caption: 'New skin grows from the edges and from follicles and sweat ducts.', magnifier: edge, highlights: ['infundibulum', 'sweat-pore', 'epithelial-tongue'] },
-    { sec: T.d4, label: '4 d', caption: 'Moist, the new skin glides across; dry, it lags beneath the scab.', highlights: ['epithelial-tongue'] },
+    { sec: T.d4, label: '4 d', caption: 'Moist, the new skin glides across; dry, it lags beneath the scab.', view: view(surf(0, CENTRE), dir(-0.15, -0.55, 0.82), 5.5, 4.5), highlights: ['epithelial-tongue'] },
     { sec: T.d8, label: '8 d', caption: 'Moist healing closed the graze about twice as fast.', view: main, highlights: ['scab'] },
     { sec: T.d21, label: '21 d', caption: 'Both halves healed without a scar; the dry side stays a little redder.', highlights: [] },
   ]
 }
 
-const SOURCES = ['winter1962', 'hinman1963', 'field1994', 'smack1996', 'rittie2013', 'ito2005']
+const SOURCES = ['winter1962', 'hinman1963', 'field1994', 'smack1996', 'rittie2013', 'ito2005', 'wester1979', 'weisel2005']
 const LIVE = new WeakMap()
 
 export default {
@@ -226,7 +226,7 @@ export default {
     'Hydrogen peroxide and alcohol harm new skin cells and slow healing; rinse with water.',
     'Island growth from follicles and sweat ducts is illustrative; follicle data are partly from mice.',
     'Plain petrolatum keeps a clean graze moist about as well as antibiotic ointment.',
-    'Blood and inflammatory cells shown are representative subsamples at true size.',
+    'The model estimates immune cell density and shows representative blood cells.',
   ],
   enter(ctx, variants) {
     const along = isAlong(variants)

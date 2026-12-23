@@ -385,6 +385,14 @@ for (const id of IDS) {
       viewOk(k.magnifier ?? null, `${tag} kf '${k.label}' magnifier`)
     }
     ok(kfs.some((k) => k.magnifier), `${tag}: no magnifier keyframe`)
+    ok(kfs.some((k) => k.view?.H <= 0.18), `${tag}: no main camera section close-up`)
+    ok(kfs.some((k) => k.view?.H >= 2), `${tag}: no main camera overview`)
+    // Captions can change faster than the viewer can follow a camera move.
+    for (let i = 1; i < kfs.length; i++) {
+      const prev = kfs[i - 1], next = kfs[i]
+      const gap = (clock.toT(next.sec) - clock.toT(prev.sec)) * def.playSeconds
+      if (gap < 1.25) ok(JSON.stringify(prev.view) === JSON.stringify(next.view), `${tag}: rapid camera move to ${next.label}`)
+    }
   }
 }
 

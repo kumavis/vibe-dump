@@ -14,7 +14,7 @@
 //   properties, no Math.random / Date.now in WP5 files.
 // Browser (--browser): boot without console errors, DOM ids, thumbnail view (only the stop-1 highlights, panels
 //   collapsed at 1280 px), scale bar within 1 px for 20 random H, declutter in the DOM, keyboard-only operation and
-//   the key map, reduced motion, references panel, info card / gauges / magnifier / timeline, touch (390 x 844:
+//   the key map, reduced motion, references panel, info card / gauges / main camera / timeline, touch (390 x 844:
 //   chips >= 44 px, tap opens the info card, tap equivalents), preset screenshots.
 
 import { readFileSync, readdirSync, statSync, mkdirSync } from 'node:fs'
@@ -27,7 +27,7 @@ import { A, val } from '../src/data/anatomy.js'
 import { CELL_NAMES, PRESETS } from '../src/core/contract.js'
 import { parseFace, parseRef } from '../src/core/anchors.js'
 import { createHeadlessContext } from '../src/core/headless.js'
-import { createEngine, stopsCameraBlend, keyframesOf } from '../src/core/engine.js'
+import { createEngine, scenarioCameraBlend, stopsCameraBlend, keyframesOf } from '../src/core/engine.js'
 import { stableStringify } from '../src/core/state.js'
 import { getLayout } from '../src/core/layout.js'
 import { mulberry32 } from '../src/core/rng.js'
@@ -35,7 +35,6 @@ import { registerAll, SCENARIOS, getScenario } from '../src/scenarios/index.js'
 import tour, { TOUR_STOPS } from '../src/scenarios/anatomy-tour.js'
 import { chooseScaleBar, scaleLabel, SCALE_STEPS_MM, fovText } from '../src/ui/scalebar.js'
 import { declutter, chipCap, bandOpacity, labelForPick, MAX_BARE_DOTS, CONTEXT_CHIPS } from '../src/ui/labels.js'
-import { magnification } from '../src/ui/magnifier.js'
 import { tickPositions, tickTarget } from '../src/ui/timeline.js'
 import { sourcesForView, alphabeticalSources } from '../src/ui/references.js'
 import { gaugeText, gaugeFrac } from '../src/ui/gauges.js'
@@ -260,7 +259,6 @@ for (let i = 0; i < 20; i++) {
 ok(scaleLabel(10) === '10 mm' && scaleLabel(0.5) === `500 ${MICRO}m` && scaleLabel(0.001) === `1 ${MICRO}m` && scaleLabel(0.002) === `2 ${MICRO}m`, 'labels 10 mm, 500 µm, 2 µm, 1 µm')
 ok(SCALE_STEPS_MM[0] === 10 && SCALE_STEPS_MM.at(-1) === 0.001 && SCALE_STEPS_MM.length === 13, 'steps run 10 mm ... 1 µm (13 steps)')
 ok(fovText(0.75) === `Field 750 ${MICRO}m` && fovText(20) === 'Field 20 mm', `field readout (${fovText(0.75)}, ${fovText(20)})`)
-for (const [m, mag, n] of [[20, 0.1, 200], [9, 0.18, 50], [20, 2, 10], [1, 0.4, 2], [1.5, 0.3, 5]]) ok(magnification(m, mag) === n, `magnifier badge x${magnification(m, mag)} for H ${m} / ${mag} (1-2-5)`)
 ok(nearestPreset(PRESETS.layers * 1.05) === 'layers' && nearestPreset(2) === null, 'preset highlight follows H')
 
 // =================================================================================================
@@ -495,13 +493,35 @@ ok(/hair-stream direction varies/i.test(tour.caveats.join(' ')) && /touch dome a
   e2.setScenario('care-wash')
   ok(e2.leaks.length === 0 && ctx.micro.pins().every((pp) => pp.id !== 'anatomy-tour'), 'tour exit releases its brick pins')
   for (let k = 1; k < 13; k++) {
-    const b1 = stopsCameraBlend(tour, {}, k + 0.1)
-    const b2 = stopsCameraBlend(tour, {}, k + 0.6)
-    ok(b1.stop === k && b1.alpha > 0 && b1.alpha < 1 && b1.from === tour.keyframes[k - 1].view && b1.to === tour.keyframes[k].view && b2.alpha === 1, `stops camera: stop ${k + 1} flies during its first 25 % then holds`)
+    const arrival = tour.keyframes[k].view.arrival ?? 0.25
+    const crossing = stopsCameraBlend(tour, {}, k + arrival / 2)
+    const holding = stopsCameraBlend(tour, {}, k + arrival + 1e-6)
+    ok(crossing.stop === k && Math.abs(crossing.alpha - 0.5) < 1e-8 && crossing.from === tour.keyframes[k - 1].view && crossing.to === tour.keyframes[k].view && holding.alpha === 1, `stops camera: stop ${k + 1} flies for its first ${arrival * 100} % then holds`)
   }
 }
 
 // =================================================================================================
+// Every continuous clock, including log time and variant-specific segments,
+// must settle by its next caption even if the next tick ends playback.
+for (const d of SCENARIOS) {
+  if (d.mode === 'anatomy') continue
+  for (const v of combos(d)) {
+    const frames = keyframesOf(d, v)
+    const clock = clockOf(d, v)
+    for (let i = 1; i < frames.length; i++) {
+      const a = clock.toT(frames[i - 1].sec)
+      const b = clock.toT(frames[i].sec)
+      if (a >= b || frames[i].sec > clock.endSec) continue
+      const blend = t => scenarioCameraBlend(d, frames, clock, i - 1, t)
+      const hold = blend(a + 0.25 * (b - a))
+      const land = blend(b)
+      const next = scenarioCameraBlend(d, frames, clock, i, b)
+      ok(hold?.alpha === 0 && land?.alpha === 1 && land.to === next?.from && next?.alpha === 0,
+        `${d.id} ${frames[i].label} holds the preceding shot and arrives on the caption tick`)
+    }
+  }
+}
+
 section('6. Markup, CSS custom properties, timeline / gauge helpers, purity')
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8')
 const ids512 = [...new Set([...specSection('### 5.12', '### 5.13').matchAll(/#([a-z][a-z0-9-]*)/g)].map((m) => m[1]))]
@@ -520,7 +540,10 @@ ok(/prefers-reduced-motion/.test(css) && /html\.reduced-motion/.test(css), 'redu
 ok(/@media \(pointer: coarse\)[\s\S]*\.chip \{ min-height: var\(--touch\)/.test(css) && /--touch: 44px/.test(css), 'chips >= 44 px on touch')
 const ticks = tickPositions(tour, {})
 ok(ticks.length === 13 && ticks.every((t, i) => Math.abs(t.t - i / 13) < 1e-12), 'tour timeline: 13 stop ticks')
-ok(Math.abs(tickTarget(tour, {}, ticks[5]) - 5.25 / 13) < 1e-12, 'tick jump on a stop lands after its 25 % flight')
+ok(ticks.every((tick) => {
+  const arrival = tour.keyframes[tick.index].view.arrival ?? 0.25
+  return Math.abs(tickTarget(tour, {}, tick) - (tick.index + arrival) / 13) < 1e-12
+}), 'tick jump on every stop lands after its authored arrival')
 const lac = getScenario('cut-laceration')
 const lacV = combos(lac)[0]
 const tk = tickPositions(lac, lacV)
@@ -578,6 +601,11 @@ function walk(dir) {
 }
 
 async function loadPlaywright() {
+  try {
+    return await import('playwright')
+  } catch {
+    // The browser suite can also use the shared global installation.
+  }
   const { createRequire } = await import('node:module')
   const { execSync } = await import('node:child_process')
   const roots = []
@@ -609,7 +637,7 @@ async function browserChecks(buildDir) {
   const strictAnchors = process.argv.includes('--strict-anchors')
   if (shots) mkdirSync(shots, { recursive: true })
   const srv = await serve(buildDir, { port })
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
   const errorsOf = (page, url) => {
     const errors = []
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
@@ -645,22 +673,22 @@ async function browserChecks(buildDir) {
     const missing = await ev(page, (ids) => ids.filter((id) => !document.getElementById(id) && id !== 'boot'), ids512)
     ok(missing.length === 0, `all §5.12 DOM ids exist after boot${missing.length ? ` (missing ${missing.join(', ')})` : ''}`)
     ok(await ev(page, () => !document.getElementById('boot') && document.documentElement.classList.contains('ready')), '#boot removed, html.ready')
-    const scn = await ev(page, () => [...document.querySelectorAll('#scenario-list [data-scenario]')].map((b) => b.dataset.scenario))
-    ok(eq(scn, ['anatomy-tour']), `anatomy mode lists its scenarios (${scn.join(', ')})`)
+    const stops = await ev(page, () => [...document.querySelectorAll('#chapters #scenario-list [data-stop]')].map((button) => Number(button.dataset.stop)))
+    ok(eq(stops, TOUR_STOPS.map((_, index) => index)), `Anatomy chapter lists its ${stops.length} stops`)
 
     // thumbnail view (acceptance 6)
     const thumb = await ev(page, () => ({
       vis: window.__skin.labelsVisible(),
       cur: window.__skin.current(),
       leftHidden: getComputedStyle(document.getElementById('panel-left')).display === 'none',
-      listHidden: document.querySelector('#panel-right .panel-scenarios').offsetParent === null,
+      listVisible: document.querySelector('#chapters #scenario-list').offsetParent !== null,
       moreHidden: document.getElementById('info-more').offsetParent === null,
     }))
     const stop1 = tour.keyframes[0].highlights
     ok(thumb.cur.id === 'anatomy-tour' && thumb.cur.t === 0, 'default: anatomy tour at t = 0 (stop 1)')
     ok(thumb.vis.length > 0 && thumb.vis.length <= 5 && thumb.vis.every((id) => stop1.includes(id)), `thumbnail chips are only the stop-1 highlights (${thumb.vis.join(', ')})`)
     if (thumb.vis.length < 5) warn(`thumbnail shows ${thumb.vis.length}/5 stop-1 chips (${stop1.filter((id) => !thumb.vis.includes(id)).join(', ')}: anchor not published yet or occluded)`)
-    ok(thumb.leftHidden && thumb.listHidden && thumb.moreHidden, 'panels collapsed at 1280 px (View panel, scenario list, card details)')
+    ok(thumb.leftHidden && thumb.listVisible && thumb.moreHidden, 'View and Details collapsed while the chapter list stays visible at 1280 px')
     if (shots) await page.screenshot({ path: join(shots, 'thumbnail-1280.png') })
 
     // scale bar within 1 px for 20 random H (acceptance 2)
@@ -723,17 +751,30 @@ async function browserChecks(buildDir) {
       if (f) seen.push(f)
     }
     const seenIds = new Set(seen.map((s) => s.id))
-    for (const want of ['refs-button', 'index-button', 'help-button', 'toggle-panel-right', 'toggle-panel-left', 'anatomy', 'play', 'scrub', 'block', 'layers', 'cell', 'scalebar']) ok(seenIds.has(want), `Tab reaches ${want}`)
+    for (const menu of ['more-menu', 'zoom-menu']) {
+      await page.locator('#' + menu + ' summary').focus()
+      await page.keyboard.press('Enter')
+      for (let i = 0; i < 5; i++) {
+        await page.keyboard.press('Tab')
+        seenIds.add(await ev(page, () => document.activeElement.id || document.activeElement.dataset.preset))
+      }
+      await page.keyboard.press('Escape')
+      ok(await ev(page, (id) => !document.getElementById(id).open, menu), 'Esc dismisses ' + menu)
+    }
+    for (const want of ['refs-button', 'index-button', 'help-button', 'toggle-panel-right', 'toggle-panel-left', 'anatomy', 'play', 'next-section', 'scrub', 'block', 'layers', 'cell']) ok(seenIds.has(want), `Tab reaches ${want}`)
     ok(seen.every((s) => s.name.length > 0), `every focusable control has an accessible name${seen.filter((s) => !s.name).map((s) => ` ${s.id}`).join('')}`)
     // open the View panel by keyboard and reach its controls
     await ev(page, () => document.getElementById('toggle-panel-left').focus())
     await page.keyboard.press('Enter')
+    await page.locator('#toggle-microtome').press('Enter')
+    await page.locator('#toggle-panel-left').focus()
     const seen2 = []
     for (let i = 0; i < 80; i++) {
       await page.keyboard.press('Tab')
       seen2.push(await ev(page, () => document.activeElement?.id || ''))
     }
     for (const want of ['toggle-glass', 'toggle-microtome', 'microtome-slider', 'toggle-palette', 'hypodermis-slider', 'toggle-rare', 'toggle-autocam']) ok(seen2.includes(want), `Tab reaches #${want} in the View panel`)
+    await page.locator('#toggle-microtome').press('Enter')
     await ev(page, () => document.getElementById('toggle-panel-left').click())
     // key map
     await ev(page, () => document.activeElement?.blur())
@@ -851,45 +892,18 @@ async function browserChecks(buildDir) {
     const ten = await ev(page, () => [...document.querySelectorAll('#gauges .gauge[data-gauge-id="tensile"] .g-mark')].map((m) => m.style.left))
     ok(ten.length === 1 && Math.abs(parseFloat(ten[0]) - 100) < 1e-6, `tensile gauge carries the grey 100 % tick (${ten.join(', ')})`)
 
-    // magnifier (badge, own scale bar, rect, toggle, close / reopen)
+    // Every close-up lives in the main view, including a paused seek.
     await ev(page, () => {
       window.__skin.setScenario('care-wash')
-      window.__skin.setTime(0.5)
+      window.__skin.setTime(1)
     })
     await settle(page)
-    const mg = await ev(page, () => {
-      const info = window.__skin.viewInfo()
-      const host = document.getElementById('canvas-host').getBoundingClientRect()
-      const v = document.getElementById('magnifier-view').getBoundingClientRect()
-      return {
-        shown: !document.getElementById('magnifier').hidden,
-        badge: document.getElementById('magnifier-badge').textContent,
-        mainH: info.H,
-        mag: info.magnifier,
-        rect: { x: Math.round(v.left - host.left), y: Math.round(v.top - host.top), w: Math.round(v.width), h: Math.round(v.height) },
-        sb: document.querySelector('#magnifier-scalebar .sb-label')?.textContent,
-        toggles: [...document.querySelectorAll('#magnifier-toggle button')].map((b) => b.textContent),
-        opts: JSON.parse(window.__skin.getState()).props?.magnifierToggle?.options?.length ?? 0,
-      }
-    })
-    ok(mg.shown && !!mg.mag, 'care-wash: magnifier shown and rendered')
-    if (mg.mag) {
-      ok(mg.badge === `\u00d7${magnification(mg.mainH, mg.mag.H)}`, `badge ${mg.badge} = main H / inset H rounded to 1-2-5`)
-      ok(eq(mg.rect, mg.mag.rect), `magnifier:rect matches #magnifier-view (${JSON.stringify(mg.rect)})`)
-    }
-    ok(/^\d+ (mm|\u00b5m)$/.test(mg.sb ?? ''), `magnifier has its own scale bar (${mg.sb})`)
-    ok(mg.toggles.length === mg.opts && mg.opts > 0, `magnifier side toggle (LR-6): ${mg.toggles.join(' / ')}`)
-    if (mg.toggles.length > 1) {
-      await ev(page, () => document.querySelectorAll('#magnifier-toggle button')[1].click())
-      ok((await ev(page, () => document.querySelectorAll('#magnifier-toggle button')[1].getAttribute('aria-pressed'))) === 'true', 'toggle switches the magnifier side')
-    }
-    await ev(page, () => document.getElementById('magnifier-close').click())
-    await ev(page, () => window.__skin.frame(1))
-    const closed = await ev(page, () => ({ hidden: document.getElementById('magnifier').hidden, active: !!window.__skin.viewInfo().magnifier, reopen: !document.getElementById('magnifier-reopen').hidden }))
-    ok(closed.hidden && !closed.active && closed.reopen, 'close hides the magnifier (camera inactive) and offers re-open')
-    await ev(page, () => document.getElementById('magnifier-reopen').click())
-    await ev(page, () => window.__skin.frame(1))
-    ok(await ev(page, () => !document.getElementById('magnifier').hidden && !!window.__skin.viewInfo().magnifier), 're-open restores it')
+    const close = await ev(page, () => ({
+      height: window.__skin.getView().H,
+      secondary: window.__skin.viewInfo().magnifier,
+      insetControls: document.querySelectorAll('#magnifier, #toggle-magnifier, #magnifier-reopen').length,
+    }))
+    ok(!close.secondary && !close.insetControls && close.height < 0.5, 'Care wash ends on a single-camera view of barrier repair')
 
     // references panel (acceptance 5)
     await ev(page, () => document.getElementById('refs-button').click())
@@ -1064,17 +1078,9 @@ async function browserChecks(buildDir) {
       const tc = await ev(tp, () => ({ pick: window.__skin.lastPick(), mode: document.getElementById('info-card').dataset.mode, title: document.getElementById('info-title').textContent }))
       ok(!!tc.pick && tc.mode === 'structure', `touch: tap on the tissue (${target.layer}) opens its info card (${tc.title})`)
     } else warn('touch: no tissue under the test taps (3D builders not landed)')
-    // tap equivalents of hover: scale-bar ghosts, label dots
     await ev(tp, () => document.getElementById('info-back').click())
-    const ghost0 = await ev(tp, () => document.querySelector('#scalebar .sb-ghosts').hidden)
-    const sbr = await ev(tp, () => {
-      const r = document.querySelector('#scalebar .sb-row').getBoundingClientRect()
-      return { x: r.left + 10, y: r.top + r.height / 2 }
-    })
-    await tp.touchscreen.tap(sbr.x, sbr.y)
-    await tp.waitForTimeout(200)
-    const ghost1 = await ev(tp, () => ({ hidden: document.querySelector('#scalebar .sb-ghosts').hidden, text: document.querySelector('#scalebar .sb-ghosts').textContent }))
-    ok(ghost0 && !ghost1.hidden && /hair 45/.test(ghost1.text) && /red blood cell 7.8/.test(ghost1.text), `touch: tapping the scale bar shows the true-size ghosts (${ghost1.text.slice(0, 60)})`)
+    ok(await ev(tp, () => !document.querySelector('#scalebar[tabindex], #truescale-badge, #notice-truescale, #scalebar .sb-ghosts')),
+      'touch scale is read-only, with no badge or expansion')
     // collapse the sheet to its peek height, then tap a dot-only label (its dot is the topmost element there)
     for (let i = 0; i < 3 && (await ev(tp, () => document.getElementById('sheet').dataset.state)) !== 'peek'; i++) await ev(tp, () => document.getElementById('sheet-grip').click())
     await tp.waitForTimeout(400)
@@ -1094,7 +1100,12 @@ async function browserChecks(buildDir) {
       const r = x.getBoundingClientRect()
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
       return top && !x.contains(top) && !top.closest('#labels')
-    }).map((x) => x.dataset.dotId ?? x.dataset.labelId))
+    }).map((x) => {
+      const r = x.getBoundingClientRect()
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      return `${x.dataset.dotId ?? x.dataset.labelId} (${x.className} under ${top.id || top.className} at ${r.x}, ${r.y})`
+    }))
+    if (covered.length && shots) await tp.screenshot({ path: join(shots, 'touch-covered.png') })
     ok(covered.length === 0, `touch: no label dot or chip sits under a panel${covered.length ? ` (${covered.join(', ')})` : ''}`)
     if (dot) {
       await tp.touchscreen.tap(dot.x, dot.y)
@@ -1105,8 +1116,8 @@ async function browserChecks(buildDir) {
     const states = []
     for (let i = 0; i < 4; i++) {
       states.push(await ev(tp, async () => {
-        await new Promise((r) => setTimeout(r, 250)) // height transition
         const sh = document.getElementById('sheet')
+        await Promise.all(sh.getAnimations().map(a => a.finished))
         return { st: sh.dataset.state, h: Math.round(sh.getBoundingClientRect().height) }
       }))
       if (states.at(-1).st === 'half' && shots) await tp.screenshot({ path: join(shots, 'touch-sheet-half.png') })
@@ -1115,7 +1126,7 @@ async function browserChecks(buildDir) {
     const order = ['peek', 'half', 'full']
     const hOf = (st) => states.find((x) => x.st === st)?.h
     ok(states.every((x, i) => i === 0 || order.indexOf(x.st) === (order.indexOf(states[i - 1].st) + 1) % 3), `bottom sheet: the grip cycles peek -> half -> full (${states.map((x) => `${x.st} ${x.h}`).join(', ')})`)
-    ok(hOf('peek') < 230 && hOf('half') > 300 && hOf('full') > hOf('half'), 'bottom sheet heights: peek = caption strip + timeline + mode tabs (QC UX-6), half, full')
+    ok(hOf('peek') < 300 && hOf('half') > 300 && hOf('full') > hOf('half'), `bottom sheet heights: peek ${hOf('peek')}, half ${hOf('half')}, full ${hOf('full')}`)
     ok(errT.length === 0, `touch run without console errors${errT.length ? `: ${errT.slice(0, 3).join(' | ')}` : ''}`)
     await tctx.close()
   } finally {

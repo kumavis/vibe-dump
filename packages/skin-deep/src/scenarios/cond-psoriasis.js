@@ -90,25 +90,26 @@ const RACE_HALF_BOX = 0.0005 // spawn box half size in x / y (mm): the cell stay
 // Keyframes (§4.2.1 captions verbatim)
 
 const DIR_FACE = [-0.35, -0.82, 0.45]
-const VIEW = { target: 'face:-y:x=1:d=0.3', dir: DIR_FACE, H: 6 }
+const VIEW = { target: 'face:-y:x=1:d=0.15', dir: DIR_FACE, H: 2 }
 const MAG_DIR = [0, -0.97, 0.24]
+const plaque = (d, H) => ({ target: `face:-y:x=0.55:d=${d}`, dir: [0, -0.9988, 0.05], H, minWidth: 0.65 })
 const magPlaque = (d, H) => ({ target: `face:-y:x=-2:d=${d}`, dir: MAG_DIR, H })
 // face-on to the radial face, nearly level, centred between the two cells and on the height they travel through (from
 // the plaque's rete, ~0.2 mm below the baseline surface, to the top of its 0.3 mm scale)
-const RACE_VIEW = { target: [1, -5, 0.04], dir: [0, -0.9988, 0.05], H: 0.7 }
+const RACE_VIEW = { target: [1, -5, 0.04], dir: [0, -0.9988, 0.05], H: 0.7, minWidth: 1.05 }
 
 const KF_DEV = [
   { sec: 0, label: 'Week 0', caption: 'Immune cells gather around vessels before anything shows.', view: VIEW, magnifier: magPlaque(0.15, 0.4), highlights: ['papillary-dermis'] },
-  { sec: 1 * W, label: 'Week 1', caption: 'The earliest change: capillaries widen.', magnifier: magPlaque(0.15, 0.4), highlights: ['capillary-loop'] },
-  { sec: 4 * W, label: 'Week 4', caption: 'Cells are now pushed up too fast to mature.', magnifier: magPlaque(0.2, 0.5), highlights: ['parakeratosis', 'dej'] },
+  { sec: 1 * W, label: 'Week 1', caption: 'The earliest change: capillaries widen.', view: plaque(0.12, 0.76), magnifier: magPlaque(0.15, 0.4), highlights: ['capillary-loop'] },
+  { sec: 4 * W, label: 'Week 4', caption: 'Cells are now pushed up too fast to mature.', view: plaque(0.15, 1.05), magnifier: magPlaque(0.2, 0.5), highlights: ['parakeratosis', 'dej'] },
   { sec: 8 * W, label: 'Week 8', caption: 'Regular, elongated rete ridges; capillaries reach to just below the scale.', magnifier: magPlaque(0.3, 0.8), highlights: ['parakeratosis', 'munro', 'capillary-loop'] },
   // the race view frames both tagged cells on the radial face, face-on (QC F6); the magnifier keeps the plaque one
   { sec: RACE_FROM, label: 'Race', caption: 'Same journey: 28 days in normal skin, 4 days in the plaque.', view: RACE_VIEW, magnifier: { target: 'face:-y:x=0.65:d=0.1', dir: MAG_DIR, H: 0.3 }, highlights: ['basal-cell', 'parakeratosis'] },
 ]
 const KF_TREATED = [
-  { sec: 14 * W, label: 'Week 14', caption: 'With treatment, neutrophils leave first...', view: VIEW, magnifier: magPlaque(0.3, 0.8), highlights: ['munro'] },
+  { sec: 14 * W, label: 'Week 14', caption: 'With treatment, neutrophils leave first...', view: plaque(0.15, 1.05), magnifier: magPlaque(0.3, 0.8), highlights: ['munro'] },
   { sec: 17 * W, label: 'Week 17', caption: '...then normal maturation and the granular layer return...', highlights: ['granular-cell', 'parakeratosis'] },
-  { sec: 22 * W, label: 'Week 22', caption: '...then the thickening settles...', magnifier: magPlaque(0.15, 0.5), highlights: ['dej'] },
+  { sec: 22 * W, label: 'Week 22', caption: '...then the thickening settles...', view: VIEW, magnifier: magPlaque(0.15, 0.5), highlights: ['dej'] },
   { sec: 28 * W, label: 'Week 28', caption: '...and widened capillaries normalise last.', highlights: ['capillary-loop'] },
 ]
 // The untreated variant holds the week-8 plaque (§4.2.1); this caption ends the race caption at week 14.
@@ -119,6 +120,7 @@ const KF_UNTREATED = [{ sec: 14 * W, label: 'Week 14', caption: 'Untreated, a ch
 // the race and treatment captions return and the cut is lifted: the y = 0 cut would remove the radial face the
 // tagged cells ride on, and the week-14 "neutrophils leave first" caption must not be hidden (§7.6 order).
 const SCRAPE_KF = {
+  view: { target: pointBelow(...SCRAPE.c, -0.03), dir: MAG_DIR, H: 1.5, minWidth: 1.3 },
   caption: 'Scrape the scale: pinpoint bleeds mark each capillary loop.',
   magnifier: { target: pointBelow(SCRAPE.c[0], SCRAPE.c[1], -0.03), dir: MAG_DIR, H: 0.3 },
   overrides: { microtome: { axis: 'y', pos: SCRAPE.c[1] } },
@@ -161,11 +163,12 @@ export default {
     { key: 'scrape', label: 'Scrape the scale', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On (Auspitz sign)' }], default: 'off' },
   ],
   keyframes: (v) => (KEYFRAMES[v.course] ?? KEYFRAMES.treated)[v.scrape === 'on' ? 'on' : 'off'],
-  sources: ['lowes2007', 'weinstein1965', 'weinstein1984', 'weedon', 'bolognia', 'braverman1997'],
+  sources: ['lowes2007', 'weinstein1965', 'weinstein1984', 'weedon', 'bolognia', 'braverman1997', 'man2023'],
   caveats: [
+    'The spacing of bends in the enlarged capillaries is illustrative.',
     'Epidermal thickness, papilla height and capillary loop lumen are medium- to low-confidence morphometry.',
     '"4 days" is the transit time from basal layer to surface, not the cell-cycle time (about 37 h versus 311 h).',
-    'Neutrophils and immune cells are a representative subsample at true size.',
+    'The number and arrangement of neutrophils in each small cluster are model estimates.',
     'The same plaque looks different on darker skin: less pink, more violet or brown, with more lasting pigment change.',
   ],
 

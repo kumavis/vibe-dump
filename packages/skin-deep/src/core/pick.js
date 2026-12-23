@@ -7,7 +7,7 @@
 import { Ray, Vector3, Vector2 } from 'three'
 import { EVENTS } from './contract.js'
 import { layerStack, layerAt } from './layers.js'
-import { woundCavity } from './wound.js'
+import { woundColumn } from './wound.js'
 import { LAYER_NAMES } from './contract.js'
 
 const HALF = 5
@@ -23,7 +23,8 @@ export function microtomeRemoved(p, microtome) {
 /**
  * createSolid(getState, getDisplay) -> solid tests on the current state:
  *   zTop(x, y)             local surface (analytic layer stack)
- *   inside(x, y, z)        point in tissue (block minus wound cavity minus microtome half-space)
+ *   surfaceZ(x, y)        visible surface including the wound bed and clot
+ *   inside(x, y, z)        point in tissue (block minus unfilled cavity minus microtome half-space)
  *   zTopMax                bound on the surface height over the block (recomputed by refresh())
  *   crossing(o, d, t0, t1, wantInside, step) first t in [t0, t1] where inside() == wantInside (march + bisect)
  */
@@ -36,14 +37,18 @@ export function createSolid(getState, getDisplay) {
     zTop(x, y) {
       return layerStack(x, y, getState()).zTop
     },
+    surfaceZ(x, y) {
+      const s = getState()
+      return s.wound ? woundColumn(x, y, s).surfaceZ : layerStack(x, y, s).zTop
+    },
     inside(x, y, z) {
       if (x < -HALF || x > HALF || y < -HALF || y > HALF || z < BOTTOM || z > zTopMax) return false
       const s = getState()
       const micro = getDisplay()?.microtome
       if (micro && (micro.axis === 'y' ? y : x) < micro.pos) return false // microtomeRemoved, inlined (hot path)
-      if (z > layerStack(x, y, s).zTop) return false
-      if (s.wound && woundCavity(x, y, z, s) < 0) return false
-      return true
+      const stack = layerStack(x, y, s)
+      if (z > stack.zTop) return false
+      return !s.wound || z <= woundColumn(x, y, s, null, stack).surfaceZ
     },
     /** recompute the surface bound after a state change (zones/wound/settings dirty) */
     refresh() {
@@ -150,8 +155,9 @@ export function intersectSolid(solid, o, d, { step = 0.005, maxT = Infinity, mic
   if (!normal) {
     // top surface (or wound bed): gradient of zTop by central differences
     const e = Math.max(1e-4, step * 0.5)
-    const gx = (solid.zTop(p[0] + e, p[1]) - solid.zTop(p[0] - e, p[1])) / (2 * e)
-    const gy = (solid.zTop(p[0], p[1] + e) - solid.zTop(p[0], p[1] - e)) / (2 * e)
+    const height = solid.surfaceZ ?? solid.zTop
+    const gx = (height(p[0] + e, p[1]) - height(p[0] - e, p[1])) / (2 * e)
+    const gy = (height(p[0], p[1] + e) - height(p[0], p[1] - e)) / (2 * e)
     const n = Math.hypot(gx, gy, 1)
     normal = [-gx / n, -gy / n, 1 / n]
     if (p[2] < solid.zTop(p[0], p[1]) - 1e-4) kind = 'wound'
