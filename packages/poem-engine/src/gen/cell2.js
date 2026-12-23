@@ -13,23 +13,24 @@ import { textPolys, textWidth } from './font.js'
 /** fixed sizes: all that is not computed from the budget. wall: thinnest wall that carries something; land: what must still touch when everything went wrong */
 export const FIXED = { play: .4, relief: .7, rib: 2.2, padA: 3.2, land: .4, tooth: 1.6, toothX: 1.2, toothB: 1.95, bone: 3.2, bone2: 1.8, foot: .4, inset: .25, floor: 3, hA: 5, gap: .8, eng: 4.6, hB: 5.4, roof: 1.6, wallC: 1.2, over: 7, leaf: .8, leafH: 7, leafGap: .8, tongue: 2.4, air: .8, g0: .6, spine: 10, post: 4, tail: 9, hook: .4, strain: .00475, bed: 250 }
 const up = x => Math.ceil(x * 10 - 1e-6) / 10
+/** design: ways to take errors out of the stacks, compared in size.js, not drawn. against, middle: see stacks(). capped: guides have lids of their own, so a loaded bar leans less. cutOutside: the board is cut beside the grid while the grid fits a tile */
 /** sizes of a cell for R inputs, H hidden bars and V words in one module, so that every play and overlap is M times its worst stack */
-export function cellFor({ R = 21, H = 10, V = 14, M = 2, P = PRINTER, seams = null, o = {} } = {}) {
+export function cellFor({ R = 21, H = 10, V = 14, M = 2, P = PRINTER, seams = null, o = {}, design = {} } = {}) {
   const F = { ...FIXED, ...o }, t = F.tooth, tB = F.toothB; let pA = 10, pC = 14, py = 22, c, S, e, d = {}
   for (let k = 0; k < 60; k++) {
-    const X = Math.max(R * pA, V * pC), Y = H * py, far = F.bed - 28, nx = seams ?? Math.max(0, Math.ceil(X / far) - 1), ny = Math.ceil((Y + 110) / F.bed) - 1, jy = Y > 280 ? Math.ceil(Y / 280) - 1 : 0
-    c = { play: F.play, near: { long: X, seams: nx, joints: nx }, far: { long: X, seams: nx, joints: nx }, up: { long: Y + 60, seams: ny, joints: jy, pressed: true }, setA: F.setA || 'card', foot: 0 }
-    const wA = pA - F.padA - 2 * F.play; c.lean = Math.min(2 * F.play / F.hA, F.gap / wA) * 3; c.leanB = Math.min(2 * F.play / F.hB, F.gap / (py - 3)) * 3
+    const X = Math.max(R * pA, V * pC), Y = H * py, far = F.bed - 28, nx = seams ?? Math.max(0, Math.ceil(X / far) - 1), ny = Math.ceil((Y + (design.cutOutside ? 24 : 110)) / F.bed) - 1, jy = Y > 280 ? Math.ceil(Y / 280) - 1 : 0
+    c = { play: F.play, near: { long: X, seams: nx, joints: nx }, far: { long: X, seams: nx, joints: nx }, up: { long: Y + 60, seams: ny, joints: jy, pressed: true }, setA: F.setA || 'card', foot: 0, against: design.against, middle: design.middle }
+    const wA = pA - F.padA - 2 * F.play; c.lean = Math.min(2 * F.play / F.hA, F.gap / wA) * 3; c.leanB = Math.min(2 * F.play / F.hB, F.gap / (py - 3)) * 3; if (design.capped) { c.lean = Math.min(c.lean, P.cap / wA * 3); c.leanB = Math.min(c.leanB, P.cap / (py - 3) * 3) }
     S = stacks(c, P); e = n => total(S[n]) * M
     d.sA = up(up(e('laneAB')) + up(e('holdAB')) + F.land); d.gB = up(e('frontB')); d.sB = up(d.gB + up(e('blockedB')) + up(e('movedB')) + F.land); d.gC = up(e('frontC')); d.sC = up(d.gC + up(e('blockedC')) + up(e('movedC')) + F.land)
     d.eA = up(e('laneAB')) - d.sA / 2 + t                       // edge of a wall of B, from the middle of the row: + on one side for 1, mirrored for 0
-    d.hub = up(d.sA / 2 + t + e('laneAB'))
+    d.hub = up(Math.max(d.sA / 2 + t + e('laneAB'), Math.abs(d.eA) + 1.6))
     d.e1 = -(d.sB - d.gB) / 2 + tB + up(e('blockedB')); d.e2 = (d.sB - d.gB) / 2 - tB - up(e('movedB')) // edges of the walls of C, from the middle of the word
-    d.wC = up(2 * ((d.sB - d.gB) / 2 - tB + F.land + up(Math.max(e('movedB'), e('blockedB')))))
+    d.wC = up(2 * ((d.sB - d.gB) / 2 - tB + F.land + up(Math.max(e('movedB'), e('blockedB'))))); d.wC = Math.max(d.wC, up(2 * (Math.max(d.e1, -d.e2) + 1.6))) // and a wall is never thinner than 1.6
     d.home = pC - (d.sB + d.gB) / 2 - tB - up(e('movedB')); d.wB = 2 * d.hub + F.bone + F.bone2
     const a = up(Math.max(2 * (F.toothX + d.gB) + 2.4, d.sB)), b = up(Math.max(d.wC + 2 * F.play + F.wallC, d.wC / 2 + (d.sB - d.gB) / 2 + tB + up(e('movedB')))), q = up(d.wB + 2 * F.relief + F.rib)
     if (a === pA && b === pC && q === py) break; pA = a; pC = b; py = q }
-  Object.assign(d, F, { pA, pC, py, wA: up(pA - F.padA - 2 * F.play), R, H, V, M, ctx: c, stacks: S })
+  Object.assign(d, F, { design, pA, pC, py, wA: up(pA - F.padA - 2 * F.play), R, H, V, M, ctx: c, stacks: S })
   d.hC = d.eng + 1 + d.roof; d.TA = d.gap + d.eng; d.TB = d.gap + d.eng
   d.zA = d.floor + .1; d.zB = d.zA + d.hA + d.gap; d.zC = d.zB + d.hB + d.gap; d.top = d.zC + d.hC
   d.pullB = d.sB + d.over + 2 * d.hook; d.pullC = d.sC + d.over + 2 * d.hook
@@ -43,7 +44,7 @@ export const CELL2 = cellFor({ seams: 0 })
 export function modules(m, n = CELL2.V) { const V = m.vocab.length, k = Math.ceil(V / n), out = []; for (let q = 0; q < k; q++) { const vs = m.vocab.map((_, v) => v).filter(v => Math.floor(v * k / V) === q), hs = m.W2.map((_, h) => h).filter(h => vs.some(v => m.W2[h][v])); out.push({ words: vs, hidden: hs, vocab: vs.map(v => m.vocab[v]), W1: m.W1.map(r => hs.map(h => r[h])), W2: hs.map(h => vs.map(v => m.W2[h][v])), R: m.W1.length, H: hs.length, V: vs.length, e: m.e }) } return out }
 
 /** layout of one module. split: the drive (spine, springs, tongues) is a part of its own that hooks into the bars; false: comb in one piece */
-export function layout(q, c = CELL2, split = null) { const D = { c, q, X: Math.max(q.R * c.pA, q.V * c.pC), Y: q.H * c.py }, ax = (D.X - q.R * c.pA) / 2, cx = (D.X - q.V * c.pC) / 2
+export function layout(q, c = CELL2, split = null) { const D = { c, q, X: Math.max(q.R * c.pA, q.V * c.pC) + (c.shift || 0), Y: q.H * c.py }, ax = (D.X - q.R * c.pA + (c.shift || 0)) / 2, cx = (D.X - q.V * c.pC - (c.shift || 0)) / 2 // shift: A stands this much to the side, so that walls between words miss its necks
   D.xa = i => ax + (i + .5) * c.pA; D.xc = v => cx + (v + .5) * c.pC; D.xaEdge = i => ax + i * c.pA; D.xcEdge = v => cx + v * c.pC
   D.row = h => (h + .5) * c.py - (c.bone - c.bone2) / 2                // middle of the way of the teeth of A
   D.yT = h => D.row(h) + c.hub + c.bone / 2                             // where the tooth of B stands, on its strong rail

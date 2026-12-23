@@ -1,5 +1,5 @@
 // The second cell in real shapes: every bar tried against the teeth, both stops of every bar, no part inside another, everything one clean solid that can be laid in from above.
-//   node tools/check-cell2.mjs [model.json] [situations] [split|whole|auto] [situations to skip]     the 28-word machine: at most 3 at a time, or the geometry library runs out of memory
+//   node tools/check-cell2.mjs [model.json] [situations] [split|whole|auto] [situations to skip] [trial: smaller pitches of docs/size.md]     the 28-word machine: at most 3 at a time, or the geometry library runs out of memory
 import fs from 'node:fs'
 import Module from 'manifold-3d'
 import { toolkit } from '../src/gen/parts.js'
@@ -10,8 +10,8 @@ const K = await Module(); K.setup(); const T = toolkit(K), rng = rngOf(3); let b
 const at = (s, z) => s.translate([0, 0, z]), stops = (w, on) => w === 1 ? on : w === 2 ? !on : false
 const clash = (name, list) => { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const q = list[i][1].intersect(list[j][1]), v = q.volume(); if (v > .05) { const b = q.boundingBox(); fail(`${name}: ${list[i][0]} x ${list[j][0]} ${v.toFixed(2)} mm3 at ${b.min.map(x => x.toFixed(1))} .. ${b.max.map(x => x.toFixed(1))}`) } } }
 const one = (name, s, k = 1) => { const c = s.decompose().length; if (s.status() !== 'NoError' || c !== k) fail(`${name}: ${s.status()}, ${c} pieces instead of ${k}`) }
-const mods = C2.modules(m), ctx = m.contexts ? m.contexts.map(c => c[0]) : null, skip = +(process.argv[5] || 0), sit = Array.from({ length: n + skip }, () => ctx ? ctx[Math.floor(rng() * ctx.length)] : Array.from({ length: m.W1.length / m.e }, () => Math.floor(rng() * (m.vocab.length + 1)))).slice(skip)
-mods.forEach((q, qi) => { const D = C2.layout(q, C2.CELL2, split), { c } = D, base = C2.board(T, D), sp = D.split, ones = k => Array(k).fill(1), A = x => at(T.sum(x.map((b, i) => C2.stickA(T, D, i, b))), c.zA)
+const cell = process.argv[6] === 'trial' ? (await import('../src/gen/size.js')).trial() : C2.CELL2, mods = C2.modules(m), ctx = m.contexts ? m.contexts.map(c => c[0]) : null, skip = +(process.argv[5] || 0), sit = Array.from({ length: n + skip }, () => ctx ? ctx[Math.floor(rng() * ctx.length)] : Array.from({ length: m.W1.length / m.e }, () => Math.floor(rng() * (m.vocab.length + 1)))).slice(skip)
+mods.forEach((q, qi) => { const D = C2.layout(q, cell, split), { c } = D, base = C2.board(T, D), sp = D.split, ones = k => Array(k).fill(1), A = x => at(T.sum(x.map((b, i) => C2.stickA(T, D, i, b))), c.zA)
   // all of B and C, as bars and drive
   const both = (f, y, s) => sp ? [f(T, D, y, s, 'bars'), f(T, D, y, s, 'drive')] : [f(T, D, y, s)], straps = [C2.strap(T, D), C2.strap(T, D, true)]
   console.log(`module ${qi + 1}: ${q.R} inputs, ${q.H} hidden, ${q.V} words, board ${(D.x1 - D.x0).toFixed(0)} x ${(D.y1 - D.y0).toFixed(0)} mm${sp ? ', combs in two parts' : ', combs in one part'}`)

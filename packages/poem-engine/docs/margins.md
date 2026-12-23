@@ -78,11 +78,11 @@ The latches of the crank (`src/gen/crank.js`) fail in 7 of 10 places: gates 0.31
 | 0.5 | 75 | 34 | 0 | 0 |
 | 1 | 200 | 94 | 0 | 0 |
 | 2 | 200 | 198 | 0 | 0 |
-| 2.5 | 200 | 200 | 80 | 18 |
-| 3 | 200 | 200 | 187 | 44 |
+| 2.5 | 200 | 200 | 72 | 18 |
+| 3 | 200 | 200 | 178 | 44 |
 
 - The new cell fails first by sticking in its guides, not by a wrong word.
-- Worst-case sums are strict: random errors rarely all point one way. **A margin of 1.5 is a credible smaller machine** once the coupon confirms the model.
+- Worst-case sums are strict: random errors rarely all point one way. **A margin of 1.5 is a credible smaller machine** once the coupon confirms the model. What that saves, and what saves more: [size.md](size.md).
 - An earlier version left out the bevels of the old teeth and was unfair to the old cell (all 200 wrong at a quarter of the errors). The table is from the corrected one.
 - It is geometry only: no forces, friction or wear.
 
@@ -132,7 +132,7 @@ Computed, margin 2 unless noted. Hidden is the number of hidden bars.
 | 28 / 20 | 2 | 2 x 4 | 757 x 872 mm | 29 N |
 | 60 / 40 | 5 | 3 x 10 | 2971 x 2337 mm | 17 N |
 
-For comparison, the grid of the old 28-word machine is 248 x 243 mm. Margin 1.5 is deeper, not shallower, because springs in narrower bars must be longer. **60 words with 40 hidden bars is not sensible this way**: it needs another way to split the logic, not a better cell.
+For comparison, the grid of the old 28-word machine is 248 x 243 mm. Margin 1.5 is deeper, not shallower, because springs as drawn have legs no longer than the pitch and become very long; [size.md](size.md) arranges them better. **60 words with 40 hidden bars is not sensible this way**: it needs another way to split the logic, not a better cell.
 
 Sliced, solid material and time at ordinary speeds:
 

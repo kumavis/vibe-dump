@@ -18,27 +18,31 @@ export const PRINTER = {
   layer: .1,      // error of a height
   string: .12,    // a thread left in a lane
   drag: .1,       // N, burrs and threads
+  seat: .1,       // a bar that is pushed against one wall stands this far off it (a crumb, a burr)
+  cap: .25,       // height a bar can lift inside a short guide with its own cap
   mu: .35, muBad: .5, E: [1900, 3000], strength: 55, layerStrength: 25, yield: .02 }
 const P0 = PRINTER, sum = a => a.reduce((x, [, y]) => x + y, 0)
 export const total = sum
 /** the parts of a stack that come from a bar standing sideways in its guides */
-const side = (P, name, g, n = 2) => [[`${name}: play`, g], [`${name}: its wall and the guide's`, n * P.rnd], [`${name}: not straight`, P.straight]]
+// g: play each side, or 'wall': the bar is always pushed against the same wall. Then its own fat side and that of the wall move it
+const side = (P, name, g, n = 2) => [...g === 'wall' ? [[`${name}: not quite at its wall`, P.seat], [`${name}: it and the wall fat`, 2 * P.sys]] : [[`${name}: play`, g]], [`${name}: its wall and the guide's`, n * P.rnd], [`${name}: not straight`, P.straight]]
 const edge = (P, name) => [[name, P.rnd + P.corner]]
 const ways = (P, x) => [...x.seams ? [[`${x.seams} seam${x.seams > 1 ? 's' : ''} of the board`, x.seams * P.seam]] : [], ...x.joints ? [[`${x.joints} joint in the bar`, x.joints * (x.pressed ? P.press : P.joint)]] : [], [`shrinkage over ${x.long.toFixed(0)} mm`, x.long * P.scale]]
 const some = a => a.filter(q => q[1] > 0)
 /** the stacks of a cell whose bars have hard stops. c: play; lean: how far the top of a loaded tooth of A leans; X, Y: half and full lengths with seams and joints on the way.
- *  soft: no hard stop, a spring stops this far short.   setA 'card' or 'stop': what holds a bar of A */
-export function stacks(c, P = P0) { const { far, near, up } = c, stop = c.soft ? [['spring stops short of home', c.soft]] : [['stop: two walls', 2 * P.rnd], ['stop: a crumb', P.blob]], tilt = up.seams ? [['C guided on two tiles', P.aside]] : [], foot = c.foot ? [['squashed first layer', c.foot]] : []
+ *  soft: no hard stop, a spring stops this far short.   setA 'card' or 'stop': what holds a bar of A.
+ *  against: every bar runs along one wall instead of between two.   middle: stops stand in the middle of the grid, so shrinkage counts over half the length */
+export function stacks(c0, P = P0) { const half = q => c0.middle ? { ...q, long: q.long / 2 } : q, c = { ...c0, far: half(c0.far), near: half(c0.near), up: half(c0.up), side: c0.against ? 'wall' : c0.play }, { far, near, up } = c, stop = c.soft ? [['spring stops short of home', c.soft]] : [['stop: two walls', 2 * P.rnd], ['stop: a crumb', P.blob]], tilt = up.seams ? [['C guided on two tiles', P.aside]] : [], foot = c.foot ? [['squashed first layer', c.foot]] : []
   const setA = c.setA === 'stop' ? stop : [['bar of A set by the card', P.card]]
   return {
-    laneAB: [...edge(P, 'tooth of A'), ...setA, ...ways(P, up), ...side(P, 'B sideways', c.play), ...edge(P, 'pocket of B'), ...foot],
-    holdAB: [...edge(P, 'tooth of A'), ...setA, ...ways(P, up), ...side(P, 'B sideways', c.play), ...edge(P, 'pocket of B'), ['everything thin', 4 * P.sys]],
-    frontB: [...edge(P, 'tooth of A'), ...side(P, 'A sideways', c.play), ...edge(P, 'wall of B'), ...stop, ['bars not all home', P.miss], ...ways(P, near), ['everything fat', 2 * P.sys], ...foot],
-    blockedB: some([['tooth of A', P.rnd], ...side(P, 'A sideways', c.play), ['A leans', c.lean], ['wall of B', P.rnd], ...ways(P, far), ...edge(P, 'tooth of B'), ...side(P, 'C sideways', c.play), ...tilt, ...edge(P, 'pocket of C'), ['everything thin', 4 * P.sys], ...foot]),
-    movedB: [...stop, ...ways(P, near), ...edge(P, 'tooth of B'), ...side(P, 'C sideways', c.play), ...tilt, ...edge(P, 'pocket of C'), ['everything thin', 4 * P.sys], ...foot],
-    frontC: [...edge(P, 'tooth of B'), ...side(P, 'B sideways', c.play), ...edge(P, 'wall of C'), ...stop, ['bars not all home', P.miss], ...ways(P, up), ['everything fat', 2 * P.sys], ...foot],
-    blockedC: some([['tooth of B', P.rnd], ...side(P, 'B sideways', c.play), ['B leans', c.leanB], ['wall of C', P.rnd], ...ways(P, up), ...edge(P, 'reader'), ...side(P, 'reader sideways', c.play), ['everything thin', 4 * P.sys]]),
-    movedC: [...stop, ...ways(P, up), ...edge(P, 'reader'), ...side(P, 'reader sideways', c.play), ['everything thin', 4 * P.sys]],
+    laneAB: [...edge(P, 'tooth of A'), ...setA, ...ways(P, up), ...side(P, 'B sideways', c.side), ...edge(P, 'pocket of B'), ...foot],
+    holdAB: [...edge(P, 'tooth of A'), ...setA, ...ways(P, up), ...side(P, 'B sideways', c.side), ...edge(P, 'pocket of B'), ['everything thin', 4 * P.sys]],
+    frontB: [...edge(P, 'tooth of A'), ...side(P, 'A sideways', c.side), ...edge(P, 'wall of B'), ...stop, ['bars not all home', P.miss], ...ways(P, near), ['everything fat', 2 * P.sys], ...foot],
+    blockedB: some([['tooth of A', P.rnd], ...side(P, 'A sideways', c.side), ['A leans', c.lean], ['wall of B', P.rnd], ...ways(P, far), ...edge(P, 'tooth of B'), ...side(P, 'C sideways', c.side), ...tilt, ...edge(P, 'pocket of C'), ['everything thin', 4 * P.sys], ...foot]),
+    movedB: [...stop, ...ways(P, near), ...edge(P, 'tooth of B'), ...side(P, 'C sideways', c.side), ...tilt, ...edge(P, 'pocket of C'), ['everything thin', 4 * P.sys], ...foot],
+    frontC: [...edge(P, 'tooth of B'), ...side(P, 'B sideways', c.side), ...edge(P, 'wall of C'), ...stop, ['bars not all home', P.miss], ...ways(P, up), ['everything fat', 2 * P.sys], ...foot],
+    blockedC: some([['tooth of B', P.rnd], ...side(P, 'B sideways', c.side), ['B leans', c.leanB], ['wall of C', P.rnd], ...ways(P, up), ...edge(P, 'reader'), ...side(P, 'reader sideways', c.side), ['everything thin', 4 * P.sys]]),
+    movedC: [...stop, ...ways(P, up), ...edge(P, 'reader'), ...side(P, 'reader sideways', c.side), ['everything thin', 4 * P.sys]],
     play: [['two walls', 2 * P.rnd], ['everything fat', 2 * P.sys], ...foot] } }
 
 /** zigzag spring of n legs, l long, t thick, h high: rate in N/mm for a stiffness E, and strain at a stretch d. Beams clamped at both ends; tools/spring.py solves the whole frame and gives 4 % less force and 5 % more strain for the old spring, 9 % and 8.5 % less for the springs of cell2.js, whose turns are 1.2 thick (frame) */
