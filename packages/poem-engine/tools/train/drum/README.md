@@ -19,7 +19,108 @@ Can the drum machine learn real old rhymes better than counting neighbours of wo
 - **On paper the drum just beats bigram counts, by about 0.06 bits. The machine as drawn does not: it loses by 0.1 to 0.2 bits.** With a chance wheel of as many places as the drum it is level with them. So the drums win back nearly all that the combs lost, and no more than that.
 - **The chance wheel is the cheapest thing to improve.** Eleven starting places instead of 36 cost 0.13 to 0.23 bits at 28 words. 18 places cost 0.05 (2 runs).
 - **None of these texts is a poem.** At 14 and 28 words they are word salad with the right neighbours. Bits per word do not change that.
+- **One small machine can carry both voices: 7 hidden units, 1 disc.** 98 % good tales, as many different ones as the hand-worked machine; rhymes 0.16 bits worse than bigram counts. Next section.
 - **On a text that fits the machine it is very good.** *London Bridge* with 24 rows and 3 discs: 97.5 % of the texts are whole verses. The made-up tales with 28 rows, 10 hidden units and 2 discs: 100 % good, **but only after the training tales were cut down to what a disc can know**. On all tales the best drum reaches 29 % good poems, where the hand-worked machine has 96 %.
+
+## How small can one machine be that carries both voices?
+
+**7 hidden units, 1 disc, 27 rows on 28 places, chance start counted from a fixed place.** Both voices have this geometry: `drum-tales-small.json` and `drum-rhymes-small.json`. By `src/gen/drum2.js` it has 28 places, 11 turns of the crank a word, no margin below 1.5. Three hidden units fewer than `drum-tales.json` make the word drum 65 mm shorter.
+
+| | hidden / discs / places | good | different of 20,000 | words a poem | rows read a word | pegs |
+|---|---|---|---|---|---|---|
+| **`drum-tales-small`** | 7 / 1 / 28 | **98.3 %** | **15,264** | 18.6 | 5.6 | 281 |
+| `drum-tales-short` | 7 / 1 / 28 | 99.9 % | 12,422 | 13.2 | 6.8 | 294 |
+| `drum-tales-refrain` | 8 / 2 / 28 | 96.1 % | 13,569 | 18.8 | 8.3 | 351 |
+| `drum-tales` | 10 / 2 / 30 | 100.0 % | 7,555 | 10.5 | 9.6 | 428 |
+| `attention.json`, worked by hand | | 95.8 % | 14,889 | 16.3 | | |
+
+What the small one gives up, plainly:
+- **No refrains.** "still the fox sings" needs a second disc, for the verb. `still`, `the` and `.` have no row at all, so 25 words are left. With refrains: 8 hidden units and 2 discs.
+- **It recalls the newest pair only.** The verb of the question is the word before `who`; the disc has to keep one creature for three words. The hand-worked machine picks among all pairs told.
+- The 1.7 % that are not good have no end within 60 words. None recalls anything wrong.
+- **It is the best of 12 runs.** The search is a lottery, see below. A drum is found once and then printed, so this costs computing time only, but "7 is enough" means "a drum with 7 exists", not "training gives one every time".
+
+### What made it smaller and more varied
+
+- **All 1,500 tales are read, but not everything in them is learned** (`free`, `plain` in `data.py`). Not learned: the names in a recall of an older pair, and a full stop after a refrain. A disc cannot know these. Before, a tale with such a place was left out whole, which kept 590 short tales.
+- **`plain`: nor is a refrain learned.** Then one disc is enough.
+- **`--who .5`: only half of the turns to the question are learned.** Poems get longer: 18.6 words instead of 13.2.
+- **Only words that need the disc ask it.** Discs set by hand: creatures are stored, verbs ask (with refrains also: verbs are stored, creatures ask, `the` asks for the creature). The search for discs lets nearly every word ask, which only adds situations.
+- **A higher price on impossible words and a hotter start** (`--leak 8 --heat 3`). With 7 hidden units, three seeds each: leak 2 gave 100, 82, 1 % good (heat 1) and 100, 89, 50 % (heat 3); leak 8 gave 100, 97, 29 % (heat 1) and 100, 100, 99 % (heat 3). The same setting run again for the sweep gave 100, 99, 32 %: runs stop by the clock, so even one seed does not repeat. The gain is likely, not proven.
+
+### The sweep
+
+27 rows, 28 places, 11 chance places from the row of the newest word, discs by hand, 45 s, seeds 1 to 3, 20,000 poems each. Good poems in %, every run:
+
+| hidden | short tales, 2 discs (`who`) | all tales with refrains, 2 discs (`free`) | without refrains, 1 disc (`plain`) |
+|---|---|---|---|
+| 10 | 100.0, 100.0, 98.9 | 96.5, 90.7, 85.5 | 100.0, 99.9, 99.9 |
+| 8 | 99.7, 98.2, 88.5 | 90.1, 79.5, 46.8 | 94.0, 80.9, 76.7 |
+| 7 | 99.7, 98.9, 96.5 | 93.8, 78.2, 69.4 | 100.0, 99.3, 31.7 |
+| 6 | 69.7, 38.4, 38.2 | 46.5, 45.0, 36.4 | 95.1, 82.8, 77.9, 65.3, 65.1, 49.3, 45.2, 45.0, 44.2 (9 seeds) |
+| 5 | 46.7, 19.7, 14.8 | 50.8, 19.8, 12.2 | 57.5, 24.3, 16.1 |
+| 4 | 13.3, 12.8, 8.3 | 7.0, 5.2, 3.7 | 23.0, 20.8, 16.7 |
+| different of 20,000 at 7 | 3,300 to 6,800 | 12,000 to 13,900 | 11,100 to 12,800 |
+| words a poem at 7 | 9.4 | 17.4 | 12.0 |
+| rows read a word at 7 | 10.1 | 8.2 | 6.9 |
+
+- **1 disc with refrains fails** (28 rows on 30 places, discs by search, leak 2, one run each, 10 / 8 / 6 / 5 / 4 hidden): short tales 78 / 61 / 17 / 6 / 5 %, all tales 38 / 43 / 19 / 10 / 2 %.
+- **6 hidden units: one run of nine reached 95.1 %.** Six more with an even start from the newest word: 27 to 86 %; six from a fixed place: 41 to 80 %; two of those with 200 s: 36 and 68 %. I do not recommend it.
+- **More time does not cure a bad run, another seed does:** 7 hidden with 200 s instead of 45 s, two seeds: 61 and 74 %. With refrains and 150 s: 7 hidden 45 to 90 % (4 runs), 8 hidden 76 to 98 % (4 runs).
+- That 8 hidden units come out below 7 in the last column is luck of three seeds: a drum with 8 can do all that one with 7 can.
+- The settings of the shipped files, start from a fixed place: `drum-tales-short` 2 of 9 runs above 95 % (22 to 99.9 %), `drum-tales-small` 2 of 12 (37 to 98.3 %), `drum-tales-refrain` 1 of 6 (73 to 96.1 %).
+
+### The start of the search
+
+(a) 11 even steps from the row of the newest word. (b) Every place alike, counted from the newest word. (c) Every place alike, counted from a fixed place (`from: "fixed"` in the file: from the first empty place). The rhymes: each group trained for its rule, 7 hidden, 1 disc `after`, 4 seeds, 120 s, bits per word on real rhymes.
+
+| | rhymes, dev | rhymes, test (best to worst) | `drum-rhymes-small`, dev | `drum-tales-small`, good | `drum-tales-short`, good | `drum-tales-refrain`, good |
+|---|---|---|---|---|---|---|
+| (a) 11, newest word | 3.63 | 3.71 (3.64 to 3.81) | 3.54 | 98.4 % | 100.0 % | 96.9 % |
+| 18, newest word | 3.51 | 3.60 (3.56 to 3.74) | 3.41 | 98.3 % | 99.9 % | 95.2 % |
+| (b) 28, newest word | 3.44 | 3.50 (3.44 to 3.55) | 3.34 | 98.2 % | 99.9 % | 96.4 % |
+| **(c) 28, fixed place** | **3.41** | **3.49 (3.47 to 3.51)** | 3.34 | 98.3 % | 99.9 % | 96.1 % |
+
+The four columns on the right are finished drums, trained for (c) and put under another rule.
+
+- **(c) costs nothing.** It is level with (b) and 0.2 bits better than (a). The model needs no memory of where the last word stood.
+- **What costs is a wheel with too few places:** 11 instead of 28 costs 0.2 bits, 18 costs 0.1.
+- Tales do not care, **if the drum was trained for the even start.** One trained for (a), 8 hidden with refrains, fell from 97.9 to 89.9 % under (c). `drum-tales` keeps 99.5 %.
+
+### The rhymes on it
+
+| real rhymes, bits per word, 4 runs each | dev | test (best to worst) |
+|---|---|---|
+| bigram counts | 3.09 | 3.34 |
+| bigram counts rounded to 28 rows | 3.18 | 3.46 |
+| **7 hidden, 1 disc `own`, start (c)** | **3.37** | **3.49 (3.46 to 3.51)** |
+| 10 hidden, 2 discs `own`, start (c) | 3.40 | 3.50 (3.49 to 3.54) |
+| 7 hidden, 1 disc `own`, start (a) | 3.60 | 3.65 (3.58 to 3.68) |
+| 7 hidden, 2 discs `after`, start (a) | 3.59 | 3.69 (3.64 to 3.78) |
+| 10 hidden, 2 discs `after`, start (a) | 3.61 | 3.68 (3.65 to 3.70) |
+| 7 hidden, no disc, start (a) | 3.56 | 3.60 (3.56 to 3.63) |
+
+- **The small machine is worse than bigram counts,** by 0.16 bits (95 %: 0.07 to 0.25) for `drum-rhymes-small`, chosen on dev: 3.50 on test. The large one (35 rows, 20 hidden, 6 discs, every start) had 3.32.
+- 3 hidden units and a disc more bring nothing. **On rhymes the disc is of no use to the hidden units;** the group without one is as good or better.
+- `night` and `tree` have no row and are never written: 27 rows for 28 words, the search chose which.
+- The texts are word salad, as before, and 27 % have no end after 32 words.
+
+## On paper: write the word on the disc itself, by chance
+
+`node direct.mjs 14|28 [drum.json] [--side dev]`. Nothing was trained. When the newest word asks and finds a word, that word is written with chance w; else the machine goes on as usual. Which words store and ask was searched on the training texts, w on dev (one number for the whole machine). Real test rhymes, bits per word:
+
+| | bigram counts, 14 words | bigram counts, 28 words | `drum-rhymes-small`, 28 words |
+|---|---|---|---|
+| without | 2.65 | 3.33 | 3.50 |
+| 1 disc, `own` / `after` | 2.52 / 2.55 | 3.23 / 3.22 | 3.41 / 3.40 |
+| **2 discs, `own` / `after`** | 2.59 / 2.55 | 3.19 / **3.10** | 3.36 / **3.28** |
+| 4 discs, `own` / `after` | 2.53 / 2.53 | 3.26 / 3.09 | 3.40 / 3.23 |
+| a disc for every word, `after` | 2.43 | 2.98 | 3.13 |
+
+- **Two discs, `after`, are worth about 0.2 bits** (28 words: 0.22, 95 % 0.11 to 0.35, on test; 0.18 on dev). That is as much as the better chance start, and would bring the small drum to 3.28, just past bigram counts. **Four discs bring hardly more.** Nearly all of the gain is in the disc `after`: the found word is right in 72 % of the cases there, in 27 % with `own` (dev). `w` is then .6 to .7.
+- It is an estimate: the drum was not trained for it, and could spend its rows better if it were.
+- **What the machine must do:** decide by chance before the search; if it hits, press the lever of the asked disc once more with the axle free, so that the axle turns to the remembered row, lock, and skip the search. The read is the one it already makes. New are the decision, a lever that skips the search, and the case "nothing found": then the search must run.
+- **A guess that I like better, not computed:** no chance device, but *one row on the word drum that means "the word on the disc"*. The hidden units allow it or not, like any row, and the start of the search gives its chance. For the tales this could be worth more than for the rhymes: most of the 7 hidden units are there to tell 8 creatures and 8 verbs apart, and that would no longer be needed for whatever is read from a disc.
 
 ## The model, exactly (`src/drumpoet.js`)
 
@@ -29,13 +130,13 @@ Can the drum machine learn real old rhymes better than counting neighbours of wo
 2. **First layer.** Three tables, V + 1 rows by H, on or off: the units that a word blocks as the newest, as the one before, as the word found. The last row is "no word". A unit nobody blocks is alive. No code bits.
 3. **Second layer.** Every row of the word drum has a word and, per unit, no peg (0), a peg that blocks if the unit is alive (1) or if it is dead (2).
 4. **Pick.** The drum starts at a chance place, turns one way, and the first allowed row is the word. No row allowed: the full stop. The chance of a row is the share of starting places from which it is the first allowed one. This is the output distribution, for training and scoring alike.
-5. **Start.** Runs called `drum…` start anywhere, every row alike. Runs called `m…` start as the drawn machine does (`src/gen/drum-machine.js`): 28 places for 27 rows, 36 for 35, and from the row of the newest word 1 + floor(j · places / 11) places on, j by chance.
+5. **Start.** (The three rules compared above; this is what the older groups used.) Runs called `drum…` start anywhere, every row alike. Runs called `m…` start as the drawn machine does (`src/gen/drum-machine.js`): 28 places for 27 rows, 36 for 35, and from the row of the newest word 1 + floor(j · places / 11) places on, j by chance.
 
 **Zero chance** is scored as on the older board: all words with chance zero share e, the rest gets 1 - e, e is chosen on dev. Count tables have no zeros, so nothing changes for them. In the drawn machine the chance of the next word depends on *which* row the last word stood on; the scorer keeps account of that along the text (`follow`), the trainer counts the rows of a word alike.
 
 ## File format
 
-`src/models/drum14-rhymes.json`, `drum28-rhymes.json`, `drum14-even.json`, `drum28-even.json`, `drum-tales.json`, `drum-bridge24.json`. The same fields as the test tables of the mechanism's branch, and a few more.
+`src/models/drum14-rhymes.json`, `drum28-rhymes.json`, `drum14-even.json`, `drum28-even.json`, `drum-tales.json`, `drum-bridge24.json`, `drum-tales-small.json`, `drum-tales-short.json`, `drum-tales-refrain.json`, `drum-rhymes-small.json`. The same fields as the test tables of the mechanism's branch, and a few more.
 
 `src/models/drum14.json` and `drum28.json` are those test tables: untrained, kept for the checks of the mechanism. The trained runs called `drum14` and `drum28` in the tables below are stored as `drum14-rhymes.json` and `drum28-rhymes.json`.
 
@@ -47,7 +148,10 @@ Can the drum machine learn real old rhymes better than counting neighbours of wo
 | `pegs` | per row, per unit: 0, 1 (blocks if alive), 2 (blocks if dead) |
 | `look` | `kind` (own, after), `discs`, `stores[word]`, `asks[word]`: disc 1.., 0 = none |
 | `places`, `starts` | places of the drum with the empty ones; places of the chance wheel |
+| `from` | `fixed`: the start is counted from the first empty place. Without it: from the row of the newest word |
 | `made` | settings of the run |
+
+A word may have no row; then it is never written. A full stop needs none: "no row allowed" writes it. This happens only with fewer rows than words, or with `--freestop 1`.
 
 The older generator (`pegRows` in `src/gen/drum.js`) takes the pegs from `W2`, one column per word. That cannot say that two rows of one word have different pegs, and they do. `DrumMachine` reads `pegs` and is right.
 
@@ -56,12 +160,12 @@ The older generator (`pegRows` in `src/gen/drum.js`) takes the pegs from `W2`, o
 - `data.py`: texts and splits of `../rhymes`, unchanged. Weights: real 1, written .3 together, little-repeating .3 each, chosen on dev with free networks.
 - `discs.c`: which disc a word stores on and asks for, by annealing on how well counting then predicts the training texts.
 - four small free networks see newest, before and found word; their mean is the teacher.
-- `drum.c`: annealing over tables, pegs, words of rows and their order, on the exact pick distribution. Every word keeps at least one row.
+- `drum.c`: annealing over tables, pegs, words of rows and their order, on the exact pick distribution. Every word keeps at least one row, except with fewer rows than words: then the search decides which go without.
 - 60 s of search at 14 words, 120 s at 28, one core, the same for drums and combs; the `long` runs have four or five times as much. Seeds 1 to 4 for the main groups, 1 and 2 for the sweeps.
 
-**Checks.** `check.mjs`: chances against texts written by the mechanical rule, the memory worked out a second way, and the trainer's own score worked out again. `machine.mjs`: `DrumMachine` of the mechanism's branch and this model get the same chance places; for all six files hidden units, row and word are the same in every one of 21,000 to 53,000 words. For the two `-even` files it was given a chance wheel of 28 or 36 places, which nobody has drawn.
+**Checks.** `check.mjs`: chances against texts written by the mechanical rule, the memory worked out a second way, and the trainer's own score worked out again. `machine.mjs`: `DrumMachine` of the mechanism's branch and this model get the same chance places; for all six files hidden units, row and word are the same in every one of 21,000 to 53,000 words. For the two `-even` files it was given a chance wheel of 28 or 36 places, which nobody has drawn. The four newer files were compared the same way with both drawings (`machine.mjs MODEL ../../../src/gen/drum2.js`), 26,000 to 40,000 words each, all the same. **Their start is not drawn:** the check works out for each word the step from the newest word that leads to the same place.
 
-**Looks at the test texts.** Settings and choices were made on dev. Test was read for the older models at the start (to see that the board gives the published numbers: it does), once for all groups below, and once more for the two groups marked *, which were trained after that. All six files were chosen on dev.
+**Looks at the test texts.** Settings and choices were made on dev. Test was read for the older models at the start (to see that the board gives the published numbers: it does), once for all groups below, and once more for the two groups marked *, which were trained after that. All six files were chosen on dev. For the small machine test was read once more, for all its groups together, and once for the paper estimate. `drum-rhymes-small` was chosen on dev; the tales files by their good poems, because the tales have a rule to judge them by.
 
 ## What each change gives
 
@@ -83,7 +187,7 @@ So: **rows are worth it, repeats most of all.** The order of the rows can replac
 
 **Where the bits go** (28 words, 42 rows, 6 discs, on the teacher's odds, one run of 40 s, `gap.mjs`): teacher 2.54; this drum if its units could do anything 2.77; the machine 2.97. Half of the loss is 42 rows and one order for all situations, half is 20 units and their ANDs. Five times the search time wins 0.02 to 0.03 of it. So the gap is mostly structure, not search.
 
-**What would beat bigram counts clearly:** more rows than the bed allows, or the memory itself as a second chance: counts mixed with "what came after this word last time" reach 2.37 and 2.89. For the machine this means: *sometimes write the word that is on the disc*, decided by the chance wheel, without asking the hidden units. Not tried.
+**What would beat bigram counts clearly:** more rows than the bed allows, or the memory itself as a second chance: counts mixed with "what came after this word last time" reach 2.37 and 2.89. For the machine this means: *sometimes write the word that is on the disc*, decided by the chance wheel, without asking the hidden units. Not trained; worked out on paper above.
 
 ## Rows, hidden units, discs (real test, drawn start)
 
@@ -209,7 +313,7 @@ Judged as in `tools/check-attend.mjs`, 20,000 texts (`tales.mjs`).
 
 Why the fall: in the tales a refrain may name *any* earlier pair. The hand-worked machine draws one by chance. A disc holds the newest only, so a drum trained on all tales learns to guess. The first cut removes that. The second is needed because a verb can ask only one disc, and so cannot tell "a verse was just told" from "a refrain was just told"; it put full stops after bare statements.
 
-`drum-tales.json` is therefore a smaller language: 590 of 1,500 training tales, 10.5 words a poem instead of 16.3, and it always recalls the newest pair. Without discs the same training gives 13 % good, so the look-up does the work. 8 hidden units give 93 and 96 %. These tales were trained with `--leak 2`: a price on chance given to impossible words. Without it, one run on the newest-pair tales had 75.6 instead of 79.2 %.
+`drum-tales.json` is therefore a smaller language: 590 of 1,500 training tales, 10.5 words a poem instead of 16.3, and it always recalls the newest pair. Without discs the same training gives 13 % good, so the look-up does the work. 8 hidden units give 93 and 96 % (newer settings do better, see above). These tales were trained with `--leak 2`: a price on chance given to impossible words. Without it, one run on the newest-pair tales had 75.6 instead of 79.2 %.
 
 ## Cost for the person at the crank
 
@@ -217,9 +321,9 @@ By the numbers of `DrumMachine`; three rows of the first layer are in the fixed 
 
 | file | rows / hidden / discs | pegs, word drum + first drums | rows read a word, mean / most | turns a word: search stops the crank / whole cycle |
 |---|---|---|---|---|
-| `drum14` | 27 / 10 / 4 | 112 + 153 | 4.7 / 28 | 7.7 / 14 |
+| `drum14-rhymes` | 27 / 10 / 4 | 112 + 153 | 4.7 / 28 | 7.7 / 14 |
 | `drum14-even` | 27 / 10 / 4 | 99 + 149 | 5.4 / 28 | 7.8 / 14 |
-| `drum28` | 35 / 20 / 6 | 264 + 709 | 4.1 / 36 | 7.6 / 16 |
+| `drum28-rhymes` | 35 / 20 / 6 | 264 + 709 | 4.1 / 36 | 7.6 / 16 |
 | `drum28-even` | 35 / 20 / 6 | 235 + 715 | 4.7 / 36 | 7.7 / 16 |
 | `drum-tales` | 28 / 10 / 2 | 134 + 294 | 9.6 / 30 | 8.8 / 14 |
 | `drum-bridge24` | 24 / 16 / 3 | 167 + 392 | 13.2 / 26 | 9.7 / 13 |
@@ -286,8 +390,13 @@ python3 train.py 28 out-1.json --look after --discs 6 --rows 35 --hidden 20 --st
 python3 train.py who out-1.json --look own --discs 2 --rows 28 --hidden 10 --starts 11 --places 30 --seconds 60 --seed 1 --decay 1e-5 --cut .02 --leak 2      # drum-tales
 python3 train.py bridge24 out-1.json --look after --discs 3 --rows 24 --hidden 16 --starts 11 --places 26 --seconds 60 --seed 1      # drum-bridge24
 python3 train.py 28 out-1.json --look after --rows 42 --hidden 20 --seconds 120 --seed 1                                         # a drum42 run
+python3 train.py plain out-1.json --who .5 --look DISCS.json --rows 27 --hidden 7 --starts 28 --places 28 --fixed 1 --seconds 45 --decay 1e-5 --cut .02 --leak 8 --heat 3 --seed 9      # drum-tales-small; without --who .5, seed 3: drum-tales-short. DISCS.json: any model file with the wanted look, for instance drum-tales-small.json itself
+python3 train.py free out-1.json --look DISCS.json --rows 27 --hidden 8 --starts 28 --places 28 --fixed 1 --seconds 150 --decay 1e-5 --cut .02 --leak 8 --heat 3 --seed 2      # drum-tales-refrain, discs from drum-tales-refrain.json
+python3 train.py 28 out-1.json --look own --discs 1 --rows 27 --hidden 7 --starts 28 --places 28 --fixed 1 --seconds 120 --seed 3      # drum-rhymes-small
 python3 export.py out-1.json ../../../src/models/drum14-rhymes.json 'note'
 node score.mjs 14 ../../../src/models/drum14-rhymes.json [--side dev]
 node tales.mjs ../../../src/models/drum-tales.json ../../../src/models/attention.json
-node check.mjs MODEL        node machine.mjs MODEL [path to drum-machine.js]
+node tales.mjs MODEL --starts 11 --from newest        # the same drum under another start; score.mjs too
+node direct.mjs 28 ../../../src/models/drum-rhymes-small.json
+node check.mjs MODEL        node machine.mjs MODEL [../../../src/gen/drum2.js]
 ```
