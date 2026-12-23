@@ -25,7 +25,7 @@ export function layout(q) { const d = q.d, W = d.W, L = { W, sheet: S.sheet }; L
   L.O = [0, d.Zd]; L.Q = add2(L.O, q.Q); L.aQ = Math.atan2(q.Q[0], q.Q[1]); const cam = L.cam = { rf: 56, roller: 8, base: 50 }, psi = q.store + 32 * rad; L.F = add2(L.Q, [cam.rf * Math.sin(psi), -cam.rf * Math.cos(psi)]); L.G = add2(L.F, [cam.base + cam.roller, 0]); L.dir = -1
   { const v = add2(L.G, L.O, -1), w = 80, f = 50, Rc = 83; L.lockR = q.lockR; const k = Math.max(w, Math.sqrt(Math.max(0, (Math.hypot(...v) + 2 - Math.hypot(Rc, f)) ** 2 - L.lockR ** 2))), a = Math.hypot(L.lockR, k), b = Math.hypot(Rc, f), l = Math.hypot(...v), t = (a * a - b * b + l * l) / 2 / l, h = Math.sqrt(Math.max(0, a * a - t * t)), e = v.map(x => x / l); L.K = add2(add2(L.O, e, t), [e[1], -e[0]], -h)
     const tip = a => Math.atan2(a[1], a[0]); L.lockA = tip(add2(L.K, L.O, -1)) - Math.atan2(k, L.lockR); L.FK = add2(L.G, ray(Rc, tip(add2(L.K, L.G, -1)) + Math.atan2(f, Rc))); L.lockArm = k }
-  const o = L.O, r = q.codeR + q.bump; L.floor = o[1] - r - 4; const low = r + S.tieBody + 3; L.TL = [add2(o, ray(low, 336 * rad)), add2(o, ray(low - 21, 336 * rad))]; L.TR = [add2(L.G, ray(90, 250 * rad)), add2(L.G, ray(92, 262 * rad))]; L.TQ = [L.Q]; V.places(q, L); return L }
+  const o = L.O, r = q.codeR + q.bump; L.floor = o[1] - r - 4; const low = r + S.tieBody + 3; L.TL = [add2(o, ray(low, 336 * rad)), add2(o, ray(low - 16, 336 * rad))]; L.TR = [add2(L.G, ray(90, 250 * rad)), add2(L.G, ray(92, 262 * rad))]; L.TQ = [L.Q]; V.places(q, L); return L }
 
 // ---------------------------------------------------------------- word axle
 /** one ring of the word drum: the pegs of one hidden unit. Printed on its left face; every peg begins there */
