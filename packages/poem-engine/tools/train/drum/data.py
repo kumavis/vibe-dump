@@ -10,9 +10,9 @@ torch.set_num_threads(1)
 TALES = ('tales', 'newest', 'who', 'free', 'plain')
 class Text(list): skip = frozenset() # places that are read but not learned
 def places(x, V): skip = getattr(x, 'skip', ()); return [i for i in all_places(x, V) if i not in skip]
-def tale(w, cut, who, rnd):
+def tale(w, cut, who, rnd, more=1.):
     """One tale (words), cut to what a disc can know; None: left out.  tales: as it is.  newest: only if it recalls nothing but the newest pair.  who: and ends with a question.
-    free: every tale is read, but three things are not learned: the names in a recall of an older pair, a full stop after a refrain, and (who < 1) some of the turns to the question, which makes poems longer.  plain: free, and no refrains (still ...) either"""
+    free: every tale is read, but three things are not learned: the names in a recall of an older pair, a full stop after a refrain, and (who < 1) some of the turns to the question, which makes poems longer, or (more < 1) some of the and, while, but, which makes them shorter.  plain: free, and no refrains (still ...) either"""
     B = 'sleeps sings waits falls fades calls burns drifts'.split(); pair, skip, older = None, set(), False
     for i in range(2, len(w)):
         told = {w[i - 1], w[i]}
@@ -26,10 +26,11 @@ def tale(w, cut, who, rnd):
         if not ends: skip.add(len(w) - 1)
         for i, x in enumerate(w):
             if x == 'who' and rnd.random() >= who: skip.add(i)
+            if more < 1 and x in ('and', 'while', 'but') and rnd.random() >= more: skip.add(i)
             if x == 'still' and cut == 'plain': skip |= {i, i + 1, i + 2, i + 3}
     else: skip = ()
     t = Text(w); t.skip = frozenset(skip); return t
-def load(size, who=1.):
+def load(size, who=1., more=1.):
     """vocab, {part: [numbers of a text]}; parts: real.train real.dev real.test written.* more"""
     if size in TALES:
         import random
@@ -37,7 +38,7 @@ def load(size, who=1.):
         for a in ('train', 'dev', 'test'):
             L = out['real.' + a] = []
             for t in d[a]:
-                t = tale(t.split(), size, who, rnd)
+                t = tale(t.split(), size, who, rnd, more)
                 if t is not None: n = Text(no[w] for w in t); n.skip = t.skip; L.append(n)
         return v, out
     if size.startswith('bridge'): size = here + '/../rhymes/' + size + '.json'

@@ -14,7 +14,7 @@ An audit of the earlier machines found that none met the whole goal.
 | crank with two million poems ([crank.md](crank.md)) | no, grammar written by hand | two fixed memories | yes | no: fails at the play its own drawing allows |
 | small crank that looks back ([crank-attention.md](crank-attention.md)) | yes, 14 pieces of text | yes | yes, no picker | thin |
 
-Their print times were also wrong. They came from a volume formula. A slicer gives about 680 g and 46 hours for the hand-worked attention machine, where the old text said 860 g and 21 hours.
+Their print times were also wrong. They came from a volume formula. A slicer gives about 680 g and 46 hours at fast speeds (82 hours at the ordinary speeds used for the drum machine) for the hand-worked attention machine, where the old text said 860 g and 21 hours.
 
 Four pieces of work led to the machine below.
 
@@ -38,7 +38,7 @@ The weights are fixed pegs on drums. One row of feelers reads them a row at a ti
 3. **The word before** is read from its disc and presents its row, then the **newest word**. The look-up drum carries three sets of pegs side by side, one per role, and slides 7.4 mm along its axle to change set. A hidden unit lives unless one of the three rows blocks it.
 4. **Store.** The newest word becomes the word before, and is stored on the memory disc it belongs to.
 5. **Chance.** Near the end of the fifth turn the axle is free and nothing touches the discs. The word drum is spun by hand, and the lock drops into the nearest of its 28 notches. There is no chance wheel.
-6. **Search, at rest.** Each turn of the left handle steps the axle one row, drops the lock and lets the feelers down on that row of the word drum. At the first row where no peg meets a living feeler the carriage falls below a line and the left handle stops. That row's word shows in a window. At a full stop both handles are blocked: the poem has ended.
+6. **Search, at rest.** Each turn of the left handle steps the axle one row, drops the lock and lets the feelers down on that row of the word drum. At the first row where no peg meets a living feeler the carriage falls below a line and the left handle stops. That row's word shows in a window. At a row of the full stop both handles are blocked: the poem has ended. (The files ending in `-stop` have such a row; the earlier tales files do not.)
 
 (In the first drawing the three first drums sat on a turret and the word drum turned steadily under a falling foot. Both were given up: see below.)
 
@@ -47,7 +47,7 @@ The weights are fixed pegs on drums. One row of feelers reads them a row at a ti
 | part of a model | in the machine |
 | --- | --- |
 | embedding of a word, one table per position | a row of pegs on each of the three first drums |
-| attention | memory discs: every word is stored on one disc and asks for one, both learned |
+| attention | memory discs: every word is stored on one disc and asks for one. For the rhymes both were learned; for the tales they were set by hand (creatures are stored, verbs ask) and only the pegs were learned |
 | hidden units | feelers |
 | output layer | rows of the word drum |
 | probabilities | a word may own several rows, and a row's chance is the share of starting places from which it is the first allowed row |
@@ -57,18 +57,36 @@ What it is not: sums and weights with many levels. A hidden unit is an AND, and 
 
 ## Where it stands
 
-**A complete machine is drawn and passes its designer's checks as solids. An independent review of it is under way, and the drawing before it passed its own checks too and then failed review.** So read the table as "not yet broken", not as "works". Detail, and the runs that failed on the way, are in [drum.md](drum.md).
+**No drawing of the whole machine has passed an independent review yet.** Two have been drawn; each passed its designer's checks and then failed a reader who had not designed it. The logic, the pegs and the margins of the geometry have held both times. What failed is the mechanics around them. Detail is in [drum.md](drum.md), [drum-review.md](drum-review.md) and [drum-review2.md](drum-review2.md).
+
+**The second drawing (165 parts) would not write correct words as drawn** ([drum-review2.md](drum-review2.md)). A third round is curing these:
+
+| | what the review found | how sure |
+| --- | --- | --- |
+| stops it | the pawl of the search holds the axle from turning back, and about 9 words in 10 need a read that turns back. The disc then clicks round and the memory is lost without a sign | solids; run again by the lead |
+| stops it | the axle with its drums is heavy, and a read drags it by a click: a disc slips as soon as the right handle goes faster than about one turn in 5 to 12 seconds | simulated from estimated click forces |
+| stops it | gears, code plates and staves go on in 80, 28 and 7 ways and nothing is marked; one tooth off gives 193 of 200 wrong machines | solids |
+| stops it | fits of 0.05 mm a side without bevels: in about half the machines a ring does not go on | computed |
+| may stop it | cam followers on a web 1.3 mm thin; latches that fall with a thousandth of a newton; a cam 70 mm beyond its bearing; twist of the programme shaft | computed from estimated forces |
+| unpleasant | the tales models have no row for the full stop, so the left handle never stops at the end; uneven spins favour some rows 1.4 to 2.1 times; mistakes of the hand that spoil the memory unseen | counted, simulated |
+| holds | 0 of about 20,000 words differ between the solids and the model; margins of the geometry at 1 and 1.5 times the assumed errors | solids, simulated |
+
+Of 200 simulated machines (geometry only, the faults above left out) the reviewer finds 0 wrong at the assumed errors, 0 to 1 at 1.5 times and 25 to 46 at 2 times, where the designer had 0 or 1 at 2 times. Most of the gap is a step the designer's throw left out: feelers being pushed over and reset.
+
+**Why the designer's checks did not see it:** they put each part where the plan says it is and ask whether parts collide. They do not ask what pushes a part there. With the hook of the pawl cut off, or a gear touching no tooth, they still pass. The third round has to change that, and the same reviewer reads the result.
+
+**The designer's own results for the second drawing follow.** They are right as far as they go.
 
 **The first drawing (264 parts) fails.** Its checks left out the play of parts on their square axles. With that play counted, 191 of 200 simulated machines write a wrong word at the assumed errors ([drum-review.md](drum-review.md)). Do not print it.
 
-**The second drawing is the whole machine: 165 parts** for 28 words on 28 places, with 8 feelers and 2 memory discs, carrying the model `drum-tales-refrain`. Parts that must keep an angle are one piece or held by dogs far from the middle; every part is stopped along its axle; the frame is tied by rods with shoulders; the word is searched at rest.
+**The second drawing is the whole machine: 165 parts** for 28 words on 28 places, with 8 feelers and 2 memory discs, carrying the model `drum-tales-refrain`. As drawn it fails, see above. Parts that must keep an angle are one piece or held by dogs far from the middle; every part is stopped along its axle; the frame is tied by rods with shoulders; the word is searched at rest.
 
 | | result | how |
 | --- | --- | --- |
 | margins | 1.5 or more with every play counted, with one exception. Most are set by the program, which enlarges a part until 1.5 is reached, so they cannot fail; the lowest that could have failed is 1.51 | computed from the error budget |
 | the exception | a feeler swinging down between pegs has 1.04 times the worst sum. A touch there rubs but does not change the row read | computed |
-| 200 machines, 30 words, search included | 0 wrong at 1, 1.5 and 2 times the assumed errors, 46 at 2.5 times, 177 at 3 times. Errors are thrown per part and per cause | simulated, geometry only |
-| the same, a tip's errors thrown as one number | 0 at 1.5 times, all 200 at 2 times. How errors are grouped decides the result at 2 times; the reviewer is asked for an own grouping | simulated |
+| 200 machines, 30 words, search included | 0 wrong at 1, 1.5 and 2 times the assumed errors, 46 at 2.5 times, 177 at 3 times. Errors are thrown per part and per cause. **The reviewer's throw gives 25 to 46 at 2 times** | simulated, geometry only |
+| the same, a tip's errors thrown as one number | 0 at 1.5 times, all 200 at 2 times. How errors are grouped decides the result at 2 times | simulated |
 | it writes what the model writes | 0 words wrong in 5,011, against a second reading of the model; the two smaller models likewise | simulated |
 | solids against the model | a bump, peg or hollow wherever the model wants one, 1,204 places; five altered copies are all noticed | solids |
 | reading as solids | every feeler leans as the model says (672 looked at); 2,000 searched words end at the right row | solids |
@@ -95,7 +113,7 @@ Each hidden unit costs about 22 mm of length, because the look-up drum carries t
 
 ## Open
 
-- **The review.** Until it is in, nothing here should be printed as a whole.
+- **The third round:** the cures for what the second review found, checks that ask what moves each part, and a second reading by the reviewer. Until then nothing here should be printed as a whole.
 - **Chance depends on the hand.** If a person's spins vary by 0.2 of a turn, one row can be 91 % too likely; at 0.5 of a turn 1.4 % (computed). About one spin in six stops on a ridge between two notches and needs a nudge.
 - **Two handles and a spin are not one crank.** Nothing stops a person from turning the left handle between words. One crank that does all three is a later step.
 - **The memory rests on a click** whose force is an estimate. No memory that holds by shape and can be written from a turning axle was found. One disc, its sleeve, one lever and its roller are the print that would settle it.
@@ -134,6 +152,15 @@ A second round looked for the smallest drum that still writes good tales (20,000
 | `drum-tales-refrain` | 8 / 2 / 28 | 96.1 % | 13,569 | 18.8 |
 | `drum-tales` (the first one) | 10 / 2 / 30 | 100 % | 7,555 | 10.5 |
 | the comb model with learned look-up | | 95.8 % | 14,889 | 16.3 |
+
+**A full stop that owns a row.** In the files above the end of a poem is "no row fits", and the machine cannot see that: the left handle would turn for ever. Replacements were trained in which the full stop has a row and some row always fits (0 exceptions in 20,000 poems, and in every state that can be reached at all):
+
+| file | hidden / discs / places | good poems | different | good with an uneven spin (one side 1.4, 2.1 times as likely) |
+| --- | --- | --- | --- | --- |
+| `drum-tales-small-stop` | 7 / 1 / 28 | 99.8 % | 13,059 | 99.2 %, 96.6 % |
+| `drum-tales-refrain-stop` | 8 / 2 / 28 | 99.2 % | 11,189 | 95.5 %, 77.0 % |
+
+These are the files to build. An uneven spin makes their poems longer, never wrong: no wrong recall in any run. The rhymes file already had a row for the full stop; an uneven spin costs it up to 0.26 bits.
 
 - **Seven feelers and one disc are enough** for tales without refrains, and the variety of the comb model is back. With refrains ("still the fox sings") it takes 8 feelers and 2 discs.
 - **Training is a lottery at this size:** 2 of 12 runs of the shipped setting passed 95 % (37 to 98.3 %). Six hidden units passed once in nine runs; five and four never.

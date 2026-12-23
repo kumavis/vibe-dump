@@ -1,5 +1,5 @@
 {
-"note": "Short tales on the same machine as drum-tales-small.json: 7 hidden units, 1 disc, 27 rows on 28 places. The start is counted from a fixed place. It has no refrains: still, the and the full stop have no row, no row allowed is the full stop. Trained by tools/train/drum, best of 9 runs.",
+"note": "NOT FOR BUILDING: the full stop has no row, the search would never stop at the end of a poem; take drum-tales-small-stop.json. Short tales on the same machine as drum-tales-small.json: 7 hidden units, 1 disc, 27 rows on 28 places. The start is counted from a fixed place. It has no refrains: still, the and the full stop have no row, no row allowed is the full stop. Trained by tools/train/drum, best of 9 runs.",
 "kind": "drum",
 "lang": "plain",
 "vocab": ["old","gray","small","pale","lost","quiet","fox","crow","moth","owl","hare","wolf","frog","sleeps","sings","waits","falls","fades","calls","burns","drifts","and","while","but","still","the","who","."],

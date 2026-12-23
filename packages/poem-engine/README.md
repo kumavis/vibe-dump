@@ -8,13 +8,14 @@ Inspired by Ethan Mollick's simulated [Answering Machine](https://www.oneusefult
 
 ## Where this stands
 
-An audit found that none of the machines below meets the whole goal: the ones that learned from text are worked by hand, the ones with a crank run on a grammar written by hand, and none has margin for a real printer. Their print times were about half the truth. **The current proposal is one new machine, with the weights as pegs on drums: [docs/proposal.md](docs/proposal.md).** A first whole drawing (264 parts) failed an independent review and should not be printed. A second drawing is a whole machine of 165 parts for 28 words (457 x 465 x 391 mm, 3.0 kg, 263 hours sliced) and passes its designer's checks as solids; a second independent review of it is under way. Nothing is printed.
+An audit found that none of the machines below meets the whole goal: the ones that learned from text are worked by hand, the ones with a crank run on a grammar written by hand, and none has margin for a real printer. Their print times were about half the truth. **The current proposal is one new machine, with the weights as pegs on drums: [docs/proposal.md](docs/proposal.md).** A first whole drawing (264 parts) failed an independent review and should not be printed. A second drawing is a whole machine of 165 parts for 28 words (457 x 465 x 391 mm, 3.0 kg, 263 hours sliced). It passed its designer's checks, and a second independent review found that as drawn it would not write correct words either: a pawl blocks the reads that turn the axle back, and the axle is too heavy for the clicks that drag it. Logic, pegs and margins held. A third round is under way. Nothing is printed.
 
 | | |
 | --- | --- |
 | [docs/proposal.md](docs/proposal.md) | the one machine, what is checked and what is open |
 | [docs/drum.md](docs/drum.md) | the drum machine: reading station, the whole machine, every check and what is not checked |
 | [docs/drum-review.md](docs/drum-review.md) | an independent review of the drum machine: what would stop it working as drawn |
+| [docs/drum-review2.md](docs/drum-review2.md) | the review of the second drawing: what stops it, what may, and what held |
 | [docs/margins.md](docs/margins.md), [docs/size.md](docs/size.md) | the printer error budget, a bar cell with margin, and what it costs in size |
 | [docs/coupon.md](docs/coupon.md) | a 15-minute print that measures what the budget assumes |
 | [docs/pick.md](docs/pick.md) | picking one of several offered words |
@@ -23,7 +24,7 @@ An audit found that none of the machines below meets the whole goal: the ones th
 | `tools/train/drum/README.md` | models in the drum's form, scored the same way |
 | [docs/crank-attention.md](docs/crank-attention.md) | a small crank that looks back, kept as a study |
 
-The app still shows the earlier machines.
+The app opens on the drum machine and its model, with the review's verdict at the top; the earlier machines are under "Earlier studies".
 
 ## The model
 
