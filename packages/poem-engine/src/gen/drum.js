@@ -126,8 +126,8 @@ export function feeler(T, d, h = 0) { const q = d.slotW / 2, c = Math.cos(d.th),
   const wall = r => r * Math.sin(d.stop - d.th) + d.baseW / 2 + .1, r1 = d.rTip, r2 = d.rTip + d.toothH
   const win = both([[0, r1], P(r2, -q), P(d.rRoot, -q), P(d.rRoot, q), P(r2 + d.enter, q), P(r1, wall(r1)), P(d.web, wall(d.web) + .3)]), tooth = [[0, r1], P(r2, -q), P(d.rRoot + 1, -q)]
   const window = new T.C([win]), ring = window.offset(3, 'Miter', 2).add(new T.C([[...tooth, ...[...tooth].reverse().slice(0, 2).map(([y, z]) => [-y, z])]]))
-  const n = d.pressArm, w = d.pegZ / 2, half = [[0, 0], [-1.8, -.9], [-3.4, -1.75], [-3.4, -5], [0, -5]], hole = [...half.slice(1, 4), ...half.slice(1, 4).reverse().map(([y, z]) => [-y, z]), [0, 0]]
-  const body = [[-n - w, d.zn], [-n + w, d.zn], [-n + w + .4, -.6], [-9, .8], [-9, 8], [9, 8], [9, .8], [n - w - .4, -.6], [n - w, d.zn], [n + w, d.zn], [n + w, -4], [n - 4, -6], [9, -6], [6.4, -8.4], [d.tip / 2, -d.tail + 5], [d.tip / 2, -d.tail], [-d.tip / 2, -d.tail], [-d.tip / 2, -d.tail + 5], [-6.4, -8.4], [-9, -6], [-n + 4, -6], [-n - w, -4]]
+  const slim = d.rest ? 3.2 : 6.4, n = d.pressArm, w = d.pegZ / 2, half = [[0, 0], [-1.8, -.9], [-3.4, -1.75], [-3.4, -5], [0, -5]], hole = [...half.slice(1, 4), ...half.slice(1, 4).reverse().map(([y, z]) => [-y, z]), [0, 0]]
+  const body = [[-n - w, d.zn], [-n + w, d.zn], [-n + w + .4, -.6], [-9, .8], [-9, 8], [9, 8], [9, .8], [n - w - .4, -.6], [n - w, d.zn], [n + w, d.zn], [n + w, -4], [n - 4, -6], [9, -6], [slim, -8.4], [d.tip / 2, -d.tail + 5], [d.tip / 2, -d.tail], [-d.tip / 2, -d.tail], [-d.tip / 2, -d.tail + 5], [-slim, -8.4], [-9, -6], [-n + 4, -6], [-n - w, -4]]
   return ex(T, new T.C([body]).add(ring).subtract(window).subtract(new T.C([hole])), X(d, h) - d.thick / 2, X(d, h) + d.thick / 2) }
 /** the rod with the knife edge all feelers hang on */
 export const edge = (T, d) => ex(T, [[[0, 0], [2, -2], [2, -4.5], [-2, -4.5], [-2, -2]]], -6.9, d.W + 6.9)
