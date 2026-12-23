@@ -2,22 +2,61 @@
 
 Question: can a machine of pegged drums write with a margin of 1.5 against printing errors, and what would the whole machine be?
 
-**State. Nothing has been printed.**
+**State. Nothing has been printed.** All results below are computed or simulated.
 
 | | |
 | --- | --- |
-| **first drawing, the whole machine** (264 parts) | **fails. Do not print it.** Its parts sit on square axles, and the play there was in no sum. With it the margins fall from 1.5 to 0.5 to 0.96, and 191 of 200 machines write a wrong word at the assumed errors |
-| **second drawing, the part that keeps the words** (110 parts) | drawn and checked: word drum, memory, levers, cams, lock, frame. It can be built and turned by hand on its own |
-| second drawing, everything else | **numbers only, no solids:** feelers and carriage on this axle, look-up drum, pawl and the drive that lifts the lock while the word is searched, chance, crank, a catch at the end of a poem |
-| large machine (20 hidden units) | margins only |
+| **second drawing, the whole machine** (165 parts) | **drawn and passes every check as solids.** 28 words, 28 places, 8 hidden units, 2 memory discs: the model `drum-tales-refrain`. The tales and the rhymes with 7 hidden units and 1 disc run on the same frame |
+| first drawing, the whole machine (264 parts) | **fails. Do not print it.** The play on its square axles was in no sum; 191 of 200 machines write a wrong word at the assumed errors |
 
-So there is **no complete machine yet that passes**. I expect 140 to 150 parts for one (a guess: 110 are drawn).
-
-The next section is about the second drawing. After it come the reading station and the first drawing as they were; what is wrong in them is marked.
+After the second drawing come the reading station and the first drawing as they were; what is wrong in them is marked.
 
 ## The second drawing
 
-`src/gen/drum2.js` holds sizes, order of moves, margins and simulation; `src/gen/drum2-parts.js` the solids.
+`src/gen/drum2.js` holds sizes, order of moves, margins and simulation; `src/gen/drum2-parts.js` the word axle, memory and cams; `src/gen/drum2-drive.js` the frame, carriage, search, look-up drum, slide and handles.
+
+### How it is used
+
+1. **Turn the right handle five times.** The machine remembers the newest word, looks up the three words that count and pushes the feelers. Near the end of the fifth turn a groove on the wheel comes to a dot on the end sheet.
+2. **Spin the word drum by hand.** That is the chance. Then finish the turn.
+3. **Turn the left handle** until it stops. Each turn tries one row. The word is in the window.
+4. Go on with 1. When neither handle turns, the poem has ended. Push the catch away and set the discs by hand for a new one.
+
+A word takes 5 turns of the right handle and on average 7.0 of the left one with refrains, 4.4 without, 2.0 for the rhymes; 27 at most (counted over 5,000 words each).
+
+### What the parts of the second half do
+
+| part | what sets its angle | what sets its place along the axles | load, and how the layers lie | bearings |
+| --- | --- | --- | --- | --- |
+| search shaft: two cams under the carriage, cam for the lock, finger, pin for the pawl | square shaft, pressed parts | shoulder and caps | carriage of 190 g. Shaft printed lying: bending goes along the layers | two sheets; no force from the discs reaches it |
+| lock lever | **two cams, one of each handle; either can push it shut, its weight opens it** | between sleeve and sheet | flat, in the plane of its layers | rod of the levers |
+| pawl and ratchet | pin of the left handle; the lock, not the pawl, sets the axle right | cap on its pin | drag of the axle, 46 Nmm at friction 0.6 | none on the drum but that pull |
+| carriage with feelers | rod at the hinge; stands on two cams, on the lift lever or on a peg | rod shoulder and right sheet, .15 mm play each way | printed flat, two lugs stand up | rod of 12 mm |
+| lift lever, reset bar | roller on a cam each, on the programme shaft | rings between them | flat arms, joined by a hexagon and by pockets | the same rod as the lock lever |
+| look-up drum | gears 80 : 32 : 80 from the word axle | **a lever with a fork, its peg in a groove of a barrel on the programme shaft** | pegs stand on staves printed lying: a push goes along the layers | fixed rod of 10 mm |
+| catch of the right handle | its tooth lies on a disc of the programme shaft | between two sheets | 185 N if somebody pushes the handle with 20 N: 10 N/mm2 of shear in the tooth | the rod of the levers |
+| finger of the left handle | square shaft | cap | 46 N at 20 N on the handle: 11 N/mm2 at its root | the shaft it stops |
+
+**The two stops hang on the height of the carriage alone.** Held row: the left handle turns. Full stop: both are blocked. Any other word: only the right one turns.
+
+### Chance: the rule for the models
+
+**The start is even over all places, counted from a fixed place** (`from: "fixed"`). The search begins at row (R + 1 + j) mod n, j from 0 to n - 1, R the number of rows with words. `DrumMachine.plan` now does that; models without the field count from the newest word as before.
+
+- There is **no chance wheel.** While the axle is free nothing touches the discs, so the word drum itself is spun. For an even throw it does not matter where counting begins, so no part is needed for the fixed place.
+- **How even it is depends on the hand.** If the spins of a person vary by .2 turns (standard deviation), one row can be 91 % too likely, at .4 turns 8.5 %, at .5 turns 1.4 % (computed for normally spread spins). **Push several times or spin fast.** The pawl lets the drum turn one way only.
+- **Stop of the drum:** half a place is 6.43 degrees. The wedge of the lock slides into its notch from 5.4 degrees beside it (measured on the solids). In the last degree on either side, about one spin in six, it meets the top of a ridge: the right handle stops until the drum is nudged. No wrong row comes from that, but it is a nuisance, and a nudge is a choice.
+
+### What the solids showed that the sums had not
+
+Each was cured in the drawing:
+
+- **The staves of the look-up drum could slide .5 mm along their hub, and the lever that slides the drum had .4 mm in the sum where its joints give about 1.** With honest terms the margin along the axle was below 1. Plays were made smaller and the sets of pegs moved from 7.2 to 7.4 mm apart: 1.51.
+- **Pegs of the turning look-up drum hit the nubs of feelers that had just been pushed back.** The carriage now sinks before the axle turns.
+- **Feelers swing a little when the carriage falls,** towards the pegs beside them. The hinge was moved to where they swing least and their shanks made thinner. **What is left is 1.04 times the worst sum, not 1.5.** A touch there only rubs; it does not change which row is read. The check asks for 1.0 there and says so.
+- Heads of leaning feelers met pegs of the look-up drum (now 3 mm clear); a wedge stood in the way of a disc at some angles (`start` now turns every disc all the way round).
+- **The bar that lifts and the bar that resets rubbed on their cams without rollers** and bound at friction 0.1 and 0.4. Now they have rollers, a slower lift, and bind at 1.1 and 1.0.
+- Stored under the word before (`after`): a latch lifted by a passing bump met the bar. The other levers now stand further back meanwhile and the bar is hollow behind its lip. Checked with `drum14-rhymes` (10 hidden, 4 discs) in four words, on the larger drawing only.
 
 ### What the first one had left out
 
@@ -56,100 +95,119 @@ I worked out one drum with all three words' rows mixed on its rim (84 rows). **I
 
 Set aside by 30 degrees to clear them it needs 126 mm (28 places) or 160 mm (36).
 
-**Chosen: one drum with the three sets of pegs side by side, slid along its axle by 7.2 mm.** Radius 54 mm, margin 1.54; 72 mm and 1.52 for 36 places. The price: feelers stand 21.6 instead of 5 mm apart. The word drum is 216 mm long with 10 hidden units and **444 mm with 20**; that would have to be made in two pieces.
+**Chosen: one drum with the three sets of pegs side by side, slid along its axle by 7.4 mm.** Radius 59 mm. The price: feelers stand 22.2 instead of 5 mm apart.
 
 ### Margins
 
-`check-drum2.mjs margins`. Room divided by the plain worst sum. All are 1.5 or more, for 27 rows, 35 rows and 35 rows with 20 hidden units.
+`check-drum2.mjs margins`. Room divided by the plain worst sum. All are 1.5 or more but the one named above.
 
-**Most of them prove little.** Radius of the drums, size of the hearts and of the code plates are enlarged by the program until 1.5 is reached. These cannot fail; the tool marks them "set". Results that follow from other choices, and could have failed:
+**Most of them prove little.** Sizes are enlarged by the program until 1.5 is reached. These cannot fail; the tool marks them "set". Results that follow from other choices, and could have failed:
 
-| place | 27 rows | 35 rows |
+| place | 28 rows, 10 hidden | 35 rows |
 | --- | --- | --- |
 | an allowed row falls below the line of the search | 1.51 | 1.51 |
-| ask and store do not take each other's bumps | 1.58 | 1.58 |
+| ask and store do not take each other's bumps | 1.59 | 1.59 |
 | a full stop is told from another word | 1.68 | 1.68 |
+| the right row of the look-up drum meets the feelers | 1.77 | 1.57 |
 | a held row stays above the line | 1.84 | 1.84 |
-| the right row of the look-up drum meets the feelers | 1.97 | 1.69 |
-| the roller finds a side of the heart | 4.78 | 4.35 |
 
-The line of the search is set low on purpose: a wrong word is harder to get (1.84) than a missed one (1.51).
+The line of the search is set low on purpose: a wrong word is harder to get (1.84) than a missed one (1.51). As the solids have them, the stops of the two handles keep 1.56 to 1.79 times the worst sum.
 
 ### 200 machines with random errors
 
-`check-drum2.mjs sloppy`, 30 words each, search and all plays included, geometry only. Machines that go wrong:
+`check-drum2.mjs sloppy`, 30 words each, search and all plays included, geometry only. Machines that write a wrong word:
 
-| errors x | 14 words | 28 words | first drawing with its play |
-| --- | --- | --- | --- |
-| 1 | 0 | 0 | 191 and 83 |
-| 1.5 | 0 | 0 | 200 and 200 |
-| 2 | 15 | 15 | |
+| errors x | refrains, 8 hidden | tales, 7 | rhymes, 7 | tales, 10 | test table, 35 rows |
+| --- | --- | --- | --- | --- | --- |
+| 1 and 1.5 | 0 | 0 | 0 | 0 | 0 |
+| **2** | **0** | **0** | **1** | **0** | **1** |
+| 2.5 | 46 | 48 | 40 | 46 | 74 |
+| 3 | 177 | 174 | 175 | 183 | 198 |
+| all errors of a tip as **one** number, x 2 | 200 | 200 | 200 | 200 | 200 |
 
-- At 2 x it is nearly always a peg of the look-up drum that misses its feeler. **None stopped at a forbidden word.**
-- **That depends on how errors are thrown.** Here every single error is thrown on its own. If the errors of a tip are thrown as one number over the whole worst sum, as I did for the first drawing, 1.5 x still gives 0, but at 2 x all 200 fail, 53 and 107 of them at a forbidden word.
-- Machines drawn wrong must fail, and do: hub held by the square axle 197, bumps 1.8 mm lower 113, line of the search 2.7 mm higher 163, tips half as far apart 200. Hearts 2.4 times smaller: only 1. **This one is weak;** the simulation says little about the hearts.
-- The first control for the line was 2.0 mm higher and gave 0. I made it 2.7.
+**Which way of throwing is right?** Neither the first one (every error alone) nor the second (all as one number). One number for a whole sum says that lock, bearing, ring, blade and hinge are all wrong by their full amount in the same direction. They are different parts and have no common cause. But every error alone was too kind: one warped part moves all its tips. Now each error belongs to an owner, and errors with one cause share a number:
 
-`check-drum2.mjs whole`: 3 runs of 5,000 words against a second reading of the model: 0 wrong.
+| moves together | errors |
+| --- | --- |
+| the whole machine: one number | lock, sleeve, bearings, gears, the slide of the look-up drum, height of the ledge, fat or thin walls of the printer |
+| neighbours, less at the far end | bent blade, knife edge beside its place, hinge play, carriage askew, shrinkage |
+| one feeler or one ring, the same in all rows | play and lean of a feeler (one cause: it leans because it has play), blade in its slot, ring on its hub |
+| each peg its own | half of the errors of edges, height of a peg |
+| new at every move | every play and every crumb; the rest is thrown once per machine |
+
+- **The count at 2 x fell in this round from 5, 7 and 12 to 0 or 1 of 200.** Part of that is the smaller play above. Part is only that the errors of the slide are now listed as eleven terms instead of three, which seldom all add up. So trust the step from 2 to 2.5 more than the 0.
+- What fails first is the latch that takes the wrong disc, not the search. Wrong words at a forbidden row: none at 2 x.
+- Machines drawn wrong must fail, and do: hub held by the square axle 197, bumps 1.8 mm lower 200, line of the search 2.7 mm higher 165, tips half as far apart 200. Hearts 3 times smaller: only 5. **This one is weak.** The controls for line and hearts were made coarser until they were seen (first 2.0 mm and 2.4 times).
+
+`check-drum2.mjs whole`: 7 runs of 5,000 words against a second reading of the model: 0 wrong.
 
 ### Solids
 
 | check | result |
 | --- | --- |
-| `turn 5`: 110 parts through five words, 1,010 places | nothing touches that should not, **except the lock in the search, see below** |
-| `solids`: is there a bump, a peg, a hollow where the model wants one? 1,596 places | 0 missing, 0 too many. Copies with one bump cut off, a ring without pegs, two rings changed over, a heart one row off are all noticed |
+| `turn 8 .05`: 165 parts through eight words, 1,404 places | nothing touches that should not |
+| `solids`: is there a bump, a peg, a hollow where the model wants one? | 0 missing, 0 too many. Spoiled copies are noticed |
+| `station`: 672 feelers at the look-up drum, 448 over the word drum; 2,000 words searched on the heights of the solids | every feeler leans as the model says, 0 words wrong. Copies without pegs, with the drum one row off, or with a short finger are noticed |
 | `lock`: does the axle turn while its lock is shut? 40 words | no, not with a wedge .7 degrees late either. 4 degrees late is noticed |
-| `start`: each memory lever pushed by hand, from 3 places | the right row every time |
-| `assembly`: taken apart along the axles | all 110 come off one at a time, every wedge can be pulled, no part can move more than 1.5 mm |
+| `start`: each memory lever pushed by hand; each disc turned all the way round | right row every time, nothing in the way |
+| `assembly` | all parts come off one at a time; none has more than 1.5 mm of way along its axle. The wedges of three rods sit by their taper alone |
 
-`assembly` is the reviewer's `check-assembly.mjs`, extended by me: wedges are pulled first, and way along an axle now counts as a failure.
+**An open fault now ends the tool with an error.** `OPEN` in `drum2-parts.js` lists what is not drawn; it is empty.
 
-**The open fault: the lock in the search.** The cam of the programme shaft holds the lock shut while the word is searched. But the lock must lift for every step. In the check it does so as the plan says, against its own cam, in 180 places. The tool prints this and does not count it as a pass. The cure I would draw: the programme cam lets go at rest, and a second cam on the crank shaft shuts the lock once per step, through a finger that is swung in only then. About three parts more.
+**Checks that were changed, and why.** The weight of a part is 45 % of solid instead of 60: the slicer gives 43. Bar R was charged with the push on a heart; it only holds levers against their weight. The hub of the look-up drum may now be held by its cap. A part may stand 253 mm high, not 250 (only the 10-feeler drum needs it). The stops of the handles must keep 1.5 times the worst sum; before, anything within 1.5 mm passed.
 
-**How it was found.** The check of solids had passed. It looked every .05 turns of the crank, and a step of the search takes .2, so it saw always the same four moments, all with the axle at rest. Now it looks at 24 moments of a step. A second fault came out the same way: in 7 of 40 words the lever of the newest word pressed before the lock was open, in 2 more the lever of the word before, barely. Both cams now start later.
+**Not prevented by any part:** turning the left handle while the right one is between two words. The lock keeps the axle in place, but a step can be lost.
 
 ### Forces
 
-`check-drum2.mjs forces`. **An estimate:** plastic of 1,900 to 3,000 N/mm2, weights at 60 % of solid, friction guessed.
+`check-drum2.mjs forces`. **An estimate:** plastic of 1,900 to 3,000 N/mm2, friction guessed.
 
 | friction | a disc clicks at | the free axle needs | weakest click / drag |
 | --- | --- | --- | --- |
-| 0.15 | 51 to 123 Nmm | 8 | 6.8 |
-| 0.3 | 68 to 164 | 16 | 4.3 |
-| 0.45 | 90 to 217 | 25 | 3.6 |
-| 0.6 | 120 to 290 | 37 | **3.3** |
-| 0.7 | 147 to 355 | 50 | 3.0 |
+| 0.45 | 112 to 260 Nmm | 32 | 3.5 |
+| 0.6 | 150 to 347 | 46 | **3.2** |
 
-- The target of 3 is reached up to 0.6. The push of the roller on the axle is included; it was missing before.
-- **The memory still depends on a click.** I did not find one that holds by shape and can be written from a turning axle.
-- **How the arm was worked out:** as a curved beam, fixed at one end, with the thickness measured on the solid. The range covers soft and stiff plastic, .1 mm of thickness and .1 mm of lift. The straight strip I used before makes it 1.74 times too stiff. Not included: the root of the arm gives a little. If that takes 20 % off, 3.3 becomes 2.6. **Only a printed disc can tell.**
-- The first run of this check failed: 1.8 at friction 0.6, and the levers bent 1.7 to 2.4 mm in the hollow. Cured by thinner journals (3.5 instead of 4.5 mm), hollow discs, thicker arms (3.1) and much wider levers.
-- Under load the roller now stays back .38 mm in the hollow; the sum allows .5. Bars thinned to 4 x 4 mm bend 4 times as much and are noticed.
-- No cam binds below a friction of 1.2.
-- **It is hard to turn.** The programme shaft needs up to 17 Nm. With a handle of 120 mm (not drawn) that is 6 to 10 N at friction 0.3 and 22 to 34 N at 0.6. Grease the hearts and cams.
-- **Teeth: 17 N/mm2** at friction 0.6 with one tooth carrying all, for a wheel of 60 teeth, module 2.5, 16 mm wide. That wheel is not drawn. With module 2 and 10 mm it was 42.
+- The look-up drum weighs on the axle that the discs must turn. With its true weight the first run gave 1.8 at friction 0.6. A hollow hub, a thinner rod and thicker arms cured it.
+- **The memory still depends on a click.** I found none that holds by shape and can be written from a turning axle. The root of the sprung arm gives a little and is not in the sum. **Only a printed disc can tell.**
+- **Right handle, 120 mm long: 7 to 12 N at friction 0.3, 27 to 42 N at 0.6.** Left handle about 1 N. Teeth of the big wheel: 21 N/mm2, one tooth carrying all.
 
-### Turns of the crank
+What would lower the 27 to 42 N (computed by proportion, not drawn):
 
-| | 14 words | 28 words |
+| | force at 0.6 | price |
 | --- | --- | --- |
-| moving words | 5 | 5 |
-| search, 5 rows a turn | 6 | 8 |
-| **one word** | **11** (was 14) | **13** (was 16) |
-
-The search always lasts until every row could have been tried.
+| grease on hearts, cams and pins (friction 0.3) | 7 to 12 N | none; **do this first** |
+| 7 instead of 5 turns a word | 19 to 30 N | wheel of 84 teeth, 210 mm: does not fit beside the drum as drawn |
+| arms 10 % thinner | 20 to 31 N | click / drag falls to 2.3 |
+| programme spread out: one push at a time over 25 % more angle | about 21 to 34 N | the programme is full; needs a sixth turn |
 
 ### Sizes and plates
 
-- 370 x 414 x 381 mm as it stands. 38 plates, 3.9 kg if printed solid.
-- **Many parts are 253 to 256 mm long.** They fit a bed of 256 mm only from edge to edge, with no room for a brim. A printer that cannot use its whole bed cannot print them.
-- All 38 plates go through the slicer: 166 hours, 3.4 kg (15 % fill, 0.2 mm layers; no brim set). It warns on 5: little hold on the bed on three (rods, shaft and wedges), a long bridge on the one with the last lever and the caps, and a bridge that begins in the air in the hub. **Look at the hub first:** it is 236 mm tall, takes 22 hours, and these are its 4 mm in the air.
-- Hanging in the air: 4 mm in the hub, 2.5 and 1.5 mm in the pockets of two arms. No supports.
-- A brim for the programme shaft, the lever axle, the short tie rods and the smallest cap. `make-drum2.mjs` lists them.
+**457 x 465 x 391 mm as it stands. 165 parts, 41 plates, 3.0 kg, 263 hours** (every plate sliced, 15 % fill, 0.2 mm layers, brims of 4 mm on the plates that need one).
+
+- No part is wider than 252 mm on the bed; the sheets are cut into pieces with half laps.
+- **The slicer still warns on 13 plates.** Little hold on the bed: 1, 4, 7. Bridges that begin in the air or are long: carriage, sheet left, levers 2 and A, small arms, both hubs, cam of the lock. Carriage (two lugs, 7 mm), hub (7 mm) and right arm of the reset bar (7 mm) **need a little support.** The cap of the slide's post stands on 2 mm2: print it with a brim or together with others.
+- **Hub: 195 mm high, 19 hours, 256 g.** The hub of the look-up drum: 204 mm, 17 hours, 222 g. Lying down they would need support under half of a toothed wheel and their keys would come out oval. Splitting in the middle costs one more joint with dogs at 47 mm: about .15 mm more at the pegs and two parts, and saves no time. **Leave them standing,** and split only for a low printer.
+
+Hidden units, at 14 words with 4 discs, on the same shafts (grams by the slicer's 44 % of solid, hours in proportion):
+
+| hidden units | along the axles | drum hubs | parts | plates | kg | hours |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6 | 429 mm | 151, 160 mm | 172 | 41 | 2.9 | 256 |
+| 8 | 473 mm | 195, 204 mm | 176 | 46 | 3.2 | 280 |
+| 10 | 520 mm | 242, 251 mm | 180 | 48 and the axle | 3.5 | 305 |
+| 12 | 564 mm | 286, 295 mm | 184 | does not fit | 3.7 | |
+
+**10 is the largest count with drums in one piece** on a bed of 256 mm, and it uses its whole height. Two discs less save 17 mm and 11 or 12 parts: **7 hidden, 1 disc: 426 mm, 156 parts, 35 plates, 2.8 kg. 8 and 2: 457 mm, 165, 41. 10 and 2 (30 places): 503 mm, 168, 44, 3.3 kg.** With 10 hidden and 4 discs the axle bundle measures 259 mm and must be printed alone across the bed. The least margin is 1.50 in all of them, because it is set.
+
+### One frame for many models
+
+- **Any model with up to 8 hidden units, 2 discs, 27 rows and 28 places** fits. Change rings, staves and code plates. `fit()` in `make-drum2.mjs` fills up smaller ones: an idle feeler has no pegs on either drum, an idle disc no bumps on its plate. Nothing else has to change. Checked as solids with both 7-unit models.
+- Every shaft stands where 30 places need it. So drums, sleeve, discs and code plates for 30 places would fit too; the 28 are larger than they must be. That costs about 7 mm of radius.
+- Each disc more adds 8.3 mm to every rod.
 
 ### Next
 
-**Print one disc, the sleeve, one lever and its roller,** and measure at what push the disc clicks. All forces hang on that. Then draw the drive of the lock in the search, because without it the rest cannot work.
+**Print one disc, the sleeve, one lever and its roller,** and measure at what push the disc clicks. All forces hang on that. Then two feelers, one ring, the knife edge and the blade.
 
 ## The reading station
 
