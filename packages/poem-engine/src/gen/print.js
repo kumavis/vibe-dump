@@ -3,9 +3,14 @@ const TURN = { y: [-90, 0, 0], '-y': [90, 0, 0], y0: [90, 0, 0], '-x': [0, -90, 
 /** the part as it lies on the bed, touching z = 0 */
 export function laid(solid, lay) { const s = TURN[lay] ? solid.rotate(TURN[lay]) : solid, b = s.boundingBox(); return s.translate([-b.min[0], -b.min[1], -b.min[2]]) }
 export const sizeOf = s => { const b = s.boundingBox(); return b.max.map((v, i) => v - b.min[i]) }
-/** two 0.42 mm walls all round and 15 % infill: grams of PLA and hours at 9 mm3 per second. A rough guide, not a slicer */
-export function estimate(solid) { const v = solid.volume(), used = Math.min(v, solid.surfaceArea() * .8 + v * .15); return { grams: used * 1.24e-3, hours: used / 9 / 3600 } }
-
+/** Grams of PLA and hours, estimated from sliced plates: a line in surface A (mm2) and volume V (mm3), never more than solid.
+ *  Fitted by least relative error to 95 plates of 8 machines (the 41 of the drum machine, 54 of the earlier ones), each sliced with PrusaSlicer 2.7.2: 0.4 mm nozzle, 0.2 mm layers, 2 walls, 15 % fill, no support, ordinary speeds (40 / 60 / 100 mm/s for outer walls, inner walls, fill).
+ *  Against the slicer: whole machines 0.92 to 1.05 of its grams and 0.94 to 1.03 of its hours; single plates 0.80 to 1.13 and 0.75 to 1.18. Thin parts cost time: the plates give 8 to 11 g an hour.
+ *  The formula used before (surface * 0.8 + volume * 0.15, 9 mm3 a second) gave 1.14 to 1.40 times the grams and 0.27 to 0.32 of the hours.
+ *  Fast speeds (160 / 200 / 250 mm/s) take a little over half the time: the attention machine needs 46 hours instead of 82 */
+export function estimate(solid) { const v = solid.volume(), a = solid.surfaceArea(); return { grams: Math.min(v * 1.24e-3, a * 6.01e-4 + v * 2.64e-4), hours: a * 8.8e-5 + v * 8.9e-6 } }
+/** what the slicer itself says, for the machines as the app opens them, same settings: grams, hours */
+export const SLICED = { attention: { grams: 681, hours: 81.8 }, locks: { grams: 412, hours: 46.8 }, wheels: { grams: 1016, hours: 97.4 }, balls: { grams: 1768, hours: 170.9 }, crank: { grams: 215, hours: 23.3 }, 'crank big': { grams: 1042, hours: 114.2 } }
 /** shelves of parts on plates. items: { id, size:[x,y,z], qty }. Long thin parts lie across the corner on a plate of their own */
 export function plates(items, bed = 256, gap = 3) {
   const m = bed - 6, all = items.flatMap((it, i) => Array.from({ length: it.qty }, () => { let [w, d] = it.size; const turn = d > w && w <= m && d <= m && d > w * 1.01; return { i, w: turn ? d : w, d: turn ? w : d, turn } })), out = [], diag = []

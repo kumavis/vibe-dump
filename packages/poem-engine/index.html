@@ -4,33 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Poem Engine</title>
-<meta name="description" content="Pick a mechanism for every calculation and assemble a 3D-printable machine that writes small poems.">
+<meta name="description" content="A proposal for a small language model as a hand-cranked, 3D-printable machine that writes poems. Turn the handles and watch each word being chosen.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23E0752D' d='M3 6h26v5H3zM3 14h17v5H3zM3 22h22v5H3z'/></svg>">
-<link rel="stylesheet" href="./src/app/style.css">
+<link rel="stylesheet" href="./src/app/base.css">
+<link rel="stylesheet" href="./src/app/page.css">
 </head>
-<body class="busy">
-<main id="stage">
-  <canvas id="view" aria-label="3D view of the machine. Drag to turn it."></canvas>
-  <header><h1>Poem Engine</h1><p id="what"></p></header>
-  <div id="wait" role="status"><b>Cutting the parts</b><span>Every shape is made from the trained weights, here in your browser.</span></div>
-  <div id="notice" role="status" hidden></div>
-  <label id="apart">Take apart<input type="range" min="0" max="1" step=".01" value="0" aria-label="Take the machine apart"></label>
-  <section id="desk" aria-label="The poem">
-    <p id="phase" aria-live="polite"></p>
-    <p id="poem" aria-live="polite"></p>
-    <div id="choice"></div>
-    <div id="hands"></div>
-    <div id="crank">
-      <button id="next" class="main">Next word</button><button id="auto">Write a poem</button><button id="new">Start again</button>
-      <label class="check"><input type="checkbox" id="quick">Skip the motion</label>
-    </div>
+<body>
+<header id="top"><b>Poem Engine</b><nav aria-label="Pages"><a href="#proposal" data-page="proposal">The proposal</a><a href="#studies" data-page="studies">Earlier studies</a></nav></header>
+
+<main id="proposal">
+  <section class="intro">
+    <h1>A small language model you can crank by hand</h1>
+    <p>It learned to write short poems. Its weights are pegs on drums, like the pins of a musical box. Turn the handles and it writes one word at a time.</p>
+    <div id="status" role="note"></div>
   </section>
+  <div class="bench">
+    <section id="model">
+      <h2>1. The model</h2>
+      <div id="sets" role="group" aria-label="Choose a set of drums"></div>
+      <p id="setnote" class="soft"></p>
+      <div class="desk">
+        <p id="verse" aria-label="The poem"></p>
+        <p id="now" aria-live="polite"></p>
+        <div class="acts"><button id="turn" class="main">Turn the handle</button><button id="word">One word</button><button id="auto">Write a poem</button><button id="fresh">Start again</button><label><input type="checkbox" id="fast">Fast</label></div>
+      </div>
+      <div class="heads" aria-hidden="true"><span>In the machine</span><span>As a language model</span></div>
+      <ol id="steps"></ol>
+      <p id="isnot" class="soft"></p>
+    </section>
+    <section id="machine">
+      <h2>2. The machine <mark id="drawing"></mark></h2>
+      <p id="picture" class="soft"></p>
+      <div id="show"><canvas id="drum" aria-label="3D view of the whole drum machine. Drag to turn it."></canvas><div id="making" role="status"><b>Cutting the parts</b><progress max="1" value="0"></progress><span></span></div><div class="zoom"><button id="flip">Other end</button><button id="closer" aria-label="Closer">+</button><button id="further" aria-label="Further away">−</button></div></div>
+      <div class="acts mirror"><button id="turn2" class="main">Turn the handle</button><span id="now2"></span></div>
+      <div id="legend" role="group" aria-label="Show or hide parts"></div>
+      <p class="soft">Built here from the same drawing the print files come from, and moved by its real motion. Press a name to hide or show those parts: without the frame you see more.</p>
+    </section>
+  </div>
+  <section id="facts"></section>
+  <section id="earlier"></section>
 </main>
-<aside id="panel">
-  <nav role="tablist"></nav>
-  <div id="body" role="tabpanel"></div>
-  <div id="picker" hidden></div>
-</aside>
-<script type="module" src="./src/app/main.js"></script>
+
+<div id="studies" class="busy" hidden>
+  <div id="stage">
+    <canvas id="view" aria-label="3D view of the machine. Drag to turn it."></canvas>
+    <header><h1>Earlier studies</h1><p id="what"></p></header>
+    <div id="wait" role="status"><b>Cutting the parts</b><span>Every shape is made from the trained weights, here in your browser.</span></div>
+    <div id="notice" role="status" hidden></div>
+    <label id="apart">Take apart<input type="range" min="0" max="1" step=".01" value="0" aria-label="Take the machine apart"></label>
+    <section id="desk" aria-label="The poem">
+      <p id="phase" aria-live="polite"></p>
+      <p id="poem" aria-live="polite"></p>
+      <div id="choice"></div>
+      <div id="hands"></div>
+      <div id="crank">
+        <button id="next" class="main">Next word</button><button id="play-on">Write a poem</button><button id="new">Start again</button>
+        <label class="check"><input type="checkbox" id="quick">Skip the motion</label>
+      </div>
+    </section>
+  </div>
+  <aside id="panel">
+    <p id="why"></p>
+    <div id="tabs" role="tablist"></div>
+    <div id="body" role="tabpanel"></div>
+    <div id="picker" hidden></div>
+  </aside>
+</div>
+<script type="module" src="./src/app/page.js"></script>
 </body>
 </html>

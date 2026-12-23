@@ -1,0 +1,10 @@
+/* what the proposal and the earlier studies share */
+:root { --bench: #E3E7E4; --paper: #F7F8F5; --ink: #1B2A2B; --soft: #566364; --line: #CBD2CE; --petrol: #14606F; --orange: #B9531A; --yellow: #F0C24B; --red: #B23A2E; font: 15px/1.45 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", sans-serif; color: var(--ink); background: var(--bench); -webkit-text-size-adjust: 100%; }
+* { box-sizing: border-box } [hidden] { display: none !important } body { margin: 0 }
+h1, h2, h3, p { margin: 0 } button, input, select { font: inherit; color: inherit }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--paper); border-radius: 7px; padding: .5em .85em; min-height: 40px }
+button:hover { border-color: var(--petrol) } button:disabled { opacity: .5; cursor: default } button.main { background: var(--petrol); border-color: var(--petrol); color: #fff; font-weight: 600 } button.main:hover { background: #0F4C58 }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px }
+input[type=range], input[type=checkbox], progress { accent-color: var(--petrol) } input[type=checkbox] { width: 18px; height: 18px } .soft { color: var(--soft) }
+#top { display: flex; align-items: center; gap: 24px; height: 48px; padding: 0 26px; background: var(--ink); color: #fff } #top b { font-size: 16px; letter-spacing: -.01em } #top nav { display: flex; gap: 4px; margin-left: auto } #top a { color: #C9D3D1; text-decoration: none; padding: 12px 12px 9px; border-bottom: 3px solid transparent } #top a:hover { color: #fff } #top a[aria-current] { color: #fff; border-color: var(--orange) }
+@media (max-width: 460px) { #top { padding: 0 6px 0 16px; gap: 8px } #top a { padding: 12px 8px 9px } }
