@@ -254,13 +254,14 @@ At 1.5 turns a second the parts of the read carry 5 to 24 N/mm2 (a key alone: 24
 
 ### Sizes and plates
 
-**457 x 465 x 391 mm as it stands. 165 parts, 41 plates, 3.0 kg, 263 hours** (every plate sliced, 15 % fill, 0.2 mm layers, brims of 4 mm on the plates that need one).
+**519 x 562 x 381 mm as it stands. 190 parts on 48 plates.** Sliced with 15 % fill, 0.2 mm layers and brims where needed: 3.6 kg and 325 hours. **82 parts are marked SOLID in `parts.txt`** (shafts, levers, keys, cams, wedges); filled up they bring it to about 5.5 kg and, my estimate, 420 hours. The drawing before had 165 parts, 41 plates, 3.0 kg and measured 457 x 465 x 391.
 
-- No part is wider than 252 mm on the bed; the sheets are cut into pieces with half laps.
-- **The slicer still warns on 13 plates.** Little hold on the bed: 1, 4, 7. Bridges that begin in the air or are long: carriage, sheet left, levers 2 and A, small arms, both hubs, cam of the lock. Carriage (two lugs, 7 mm), hub (7 mm) and right arm of the reset bar (7 mm) **need a little support.** The cap of the slide's post stands on 2 mm2: print it with a brim or together with others.
-- **Hub: 195 mm high, 19 hours, 256 g.** The hub of the look-up drum: 204 mm, 17 hours, 222 g. Lying down they would need support under half of a toothed wheel and their keys would come out oval. Splitting in the middle costs one more joint with dogs at 47 mm: about .15 mm more at the pegs and two parts, and saves no time. **Leave them standing,** and split only for a low printer.
+- No part is wider than 256 mm on the bed. **Carriage and sheets use the whole bed:** no room for a skirt. The sheets are cut into pieces with half laps.
+- **The slicer warns on 16 plates.** Little hold on the bed: 4, 5, 6, 8, 9, 11, 13. Bridges that begin in the air or are long: carriage, sheets, levers 0 and 1, shaft of the search, a stave, both hubs, cam of the lock. Carriage (two lugs, 7 mm), hub (7 mm), right arm of the reset bar (7 mm) and the pivot of the rocker on the end sheet (12 mm) **need a little support.**
+- Thin cams have their nave on one side only and lie flat; a ring of its own fills the other side.
+- **Hub: 198 mm high, 21 hours, 267 g.** The hub of the look-up drum: 206 mm, 17 hours, 217 g. Lying down they would need support under half of a toothed wheel and their keys would come out oval. Splitting in the middle costs one more joint with dogs at 47 mm: about .15 mm more at the pegs and two parts, and saves no time. **Leave them standing,** and split only for a low printer.
 
-Hidden units, at 14 words with 4 discs, on the same shafts (grams by the slicer's 44 % of solid, hours in proportion):
+**From before this round, not done again:** hidden units, at 14 words with 4 discs, on the same shafts (grams by the slicer's 44 % of solid, hours in proportion). Add 60 mm, 25 parts and 7 plates:
 
 | hidden units | along the axles | drum hubs | parts | plates | kg | hours |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -271,15 +272,33 @@ Hidden units, at 14 words with 4 discs, on the same shafts (grams by the slicer'
 
 **10 is the largest count with drums in one piece** on a bed of 256 mm, and it uses its whole height. Two discs less save 17 mm and 11 or 12 parts: **7 hidden, 1 disc: 426 mm, 156 parts, 35 plates, 2.8 kg. 8 and 2: 457 mm, 165, 41. 10 and 2 (30 places): 503 mm, 168, 44, 3.3 kg.** With 10 hidden and 4 discs the axle bundle measures 259 mm and must be printed alone across the bed. The least margin is 1.50 in all of them, because it is set.
 
+### Putting it together
+
+`check-assembly.mjs stand` prints a full order, taken apart from right to left. What a builder has to know besides:
+
+- **Drums first, on the bench.** Rings go on the hub in the order of their numbers of dots, wide key to wide slot, and are pressed until their tongues sit. The same for the code plates (0, 1, 2 dots) on the sleeve. Hub and sleeve go together one way; then drive in the three gibs.
+- **Discs, then the ring that keeps them:** turn it half a row in the neck of the sleeve. The keys with their comb, rocker, barrel and bolt go in together before the end sheet.
+- **Gears of the drums: one hole of the hub beside one hole of the gear between, two beside two.** Half a turn off fits as well and writes nonsense.
+- Levers and cams have letters: a, b, 0, 1, 2, ml, mr, rl, rr. A cam and its lever have the same.
+- Every wedge goes in until it sits by its taper; nothing else holds it.
+
 ### One frame for many models
 
-- **Any model with up to 8 hidden units, 2 discs, 27 rows and 28 places** fits. Change rings, staves and code plates. `fit()` in `make-drum2.mjs` fills up smaller ones: an idle feeler has no pegs on either drum, an idle disc no bumps on its plate. Nothing else has to change. Checked as solids with both 7-unit models.
+- **Any model with up to 8 hidden units, 2 discs, 27 rows and 28 places** fits. Change rings, staves and code plates. `fit()` in `src/gen/drum2.js` fills up smaller ones: an idle feeler has no pegs on either drum, an idle disc no bumps on its plate. Nothing else has to change. Checked as solids with both 7-unit models.
 - Every shaft stands where 30 places need it. So drums, sleeve, discs and code plates for 30 places would fit too; the 28 are larger than they must be. That costs about 7 mm of radius.
 - Each disc more adds 8.3 mm to every rod.
 
 ### Next
 
-**Print one disc, the sleeve, one lever and its roller,** and measure at what push the disc clicks. All forces hang on that. Then two feelers, one ring, the knife edge and the blade.
+**Print one disc, the sleeve, the four keys with their comb and the rocker.** Do the keys go in and out by themselves, and how strongly does the rocker brake? Then two feelers, one ring, the knife edge and the blade.
+
+What is still open:
+
+- Nothing has been printed. Friction, stiffness and all errors are assumed values.
+- The spin is as even as the brake makes it; the hearts are heavy on one side.
+- The look-up drum can be put on half a turn round. Only marks tell. **After building, compare the first word with the app.**
+- A forgotten spin and a poem begun without setting the discs are not noticed.
+- `holds` looks at one part at a time and at rest. How the parts swing at speed is computed for the axle only.
 
 ## The reading station
 
@@ -559,6 +578,9 @@ Not tried, not even on the screen. In about 30 steps: lay the left sheet flat, s
 ```
 node tools/check-drum2.mjs                   # second drawing: everything but the slow last one
 node tools/check-drum2.mjs turn 5            # its solids through five words
+node tools/check-drum2.mjs holds marks       # what holds each part; which parts go on wrong. 5 minutes
+node tools/check-drum2.mjs speed spin pawl guard
+node tools/review2-errors.mjs 200            # the reviewer's throw of the errors
 node tools/check-assembly.mjs stand          # taking it apart, in full
 node tools/make-drum2.mjs FOLDER             # its plates, and which parts want a brim
 node tools/check-drum.mjs joints             # the first drawing with its play: fails
