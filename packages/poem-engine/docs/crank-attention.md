@@ -1,5 +1,62 @@
 # A crank for the attention head
 
+One turn of a crank writes one line of a poem: a place and a creature, or a question and its answer. The answer is looked up in what the poem has said before. **Nothing here has been printed.** The poems are computed, the motion and the tolerances are simulated, the shapes are checked as solids, forces, grams and hours are estimates.
+
+```
+in the reeds a newt
+in the reeds a duck
+who is low? a duck
+by the pond a frog
+who is low? a duck
+in the reeds a frog
+```
+
+## The machine
+
+Nine prints on three plates, nothing to buy, no clips, no screws, no glue. It has 14 pieces of text: 4 places, 2 questions, 8 creatures. `src/gen/crank-attend.js` takes all sizes from the model, `src/models/crank-attention.json`.
+
+| part | what it does |
+| --- | --- |
+| Comb S, four sleds | The memory. Every sled is a **key** and holds one creature, spelled by a fixed tooth and two sliding pegs that are printed in place |
+| Comb T | 4 places, 2 questions, 2 bars that settle ties, 2 forks that write the pegs |
+| Comb V | 3 bars that feel the pegs |
+| Comb C | 8 creatures, and a finger that keeps the other openings back |
+| Chance drum | 12 positions. Holes let bars of comb T through |
+| 2 cam wheels, 1 crank wheel | One turn moves the four combs in order |
+
+**The look-up.** Each opening has a learned pattern of walls, its question, that lets some sleds pass and stops others. A place fits one sled. A question fits two, because it asks for high or low and two places are high. A tie bar, set by the drum, picks one of the two. The chosen sled slides out and shows its pegs to comb V; comb V frees exactly one creature.
+
+**Writing.** After a place the sled runs on, 11.2 mm, into the forks. The forks stand where the drum has put them and push the pegs to the new creature. After a question a wall stops the sled at 4.2 mm, where a strip on the board still holds the pegs. They are read and stay as they are.
+
+**What may follow what.** The last creature stays out until the next opening is chosen and blocks the openings that do not go with it. So the poem stays high or low until a question changes it.
+
+The turn, in degrees: comb V goes back 0–24, S 20–100, T 84–126; **pause, spin the drum** 126–142; T out 142–184, last creature home 180–208, S out 206–286, V 284–312, new creature out 312–342.
+
+**What a person still does.** Turn the crank. Spin the drum once per line, in the pause: chance is not driven by the crank. Read the line and write it down if it is to be kept: the machine shows one line at a time. If you like, push the pegs before the first turn; they decide who is where when the poem begins.
+
+## Is it attention?
+
+It is a small and hard kind. Query, keys and values are there, the match is learned, and the value goes on to choose the word. What is missing compared with a real head: matches count as yes or no, the keys are four places and not vectors, and for each key only the newest line is kept. The last point is a choice, measured below. 16,000 lines agree with a separately written attention over the whole poem in which the newest line per key counts.
+
+The weights were learned from 4,000 poems of a small grammar, without being told which place belongs to which sled or what a question means:
+
+```
+node tools/train/crank-attention/train.mjs src/models/crank-attention.json 4000 1
+```
+
+6 of 40 random starts reach the best score, the best is kept. With the look-up a creature gets a log-likelihood of −1.147 on 1,000 unseen poems, without it −1.311.
+
+## How good are the poems?
+
+| | hand-operated machine | this machine |
+| --- | --- | --- |
+| words / pieces of text | 28 | 14 |
+| 20,000 poems written alone: keep the form and recall only true things | 95.8 % | 100 % |
+| different poems among them | 14,882 | 20,000 |
+| stuck | 0.0 % | cannot happen |
+
+**These numbers do not mean that its poems are better.** Its language is far smaller: there are 24 different lines, there is no rhyme and no ending, and the rules it can break are few. It was trained on a grammar written for it, not on real poems. The poems are endless and differ mostly because they are long. 33 % of the lines are questions, and half of those turn the poem from high to low or back. 8.5 % of the lines repeat the line before.
+
 ## What a mechanism may do to the look-up
 
 In the hand-operated machine a person lays the strips, moves the card and picks one of the places where it falls. A mechanism would like an easier rule. The weights stay the same, the rule changes, and the test is the one of `tools/check-attend.mjs`: 20,000 poems written alone, a poem is good if it keeps its form and recalls only true things (`node tools/attend-rules.mjs`).
@@ -19,3 +76,94 @@ In the hand-operated machine a person lays the strips, moves the card and picks 
 | last 4 | 95.5 % | 3.5 % | 1.0 % | 14,037 |
 
 So a mechanism may keep only the newest word for every key, and a memory of four places is enough. A window that ends in the middle of a phrase (10, 6) is worse than a shorter one.
+
+## Routes compared
+
+Scores from 1 to 5 are my judgement, except for the chosen one, which was built as solids and simulated.
+
+| route | printing | reliability | assembly | done by the crank | why not |
+| --- | --- | --- | --- | --- | --- |
+| Crank moves the card along the strips, a person lays strips and picks | 5 | 4 | 4 | 2 | the look-up is still done by hand |
+| Crank does the look-up, a person lays the tile of the found word | 4 | 4 | 3 | 3 | one loose tile per word |
+| Every earlier word kept in latched bars | 1 | 2 | 1 | 5 | hundreds of bars |
+| Wheel with peg bits and a head that hops from line to line | 3 | 2 | 2 | 5 | pegs all around a wheel, a head that must find its place 24 times |
+| Word pieces that fall back into a magazine by their keys | 2 | 2 | 2 | 5 | falling pieces are hard to simulate and to trust |
+| Records in order of time, the oldest is overwritten | 2 | 3 | 2 | 5 | needs a chain that passes on whose turn it is |
+| **One sled per key, only the newest line kept** | 3 | 4 | 4 | 4 | chosen. The drum is spun by hand |
+
+## Margin
+
+`fit` is the air on each side of a moving bar, .20 mm. It is the one number to change for a printer. Usable are **.15 to .30**. At .10 some solids overlap, above .30 the simulated machine starts to go wrong.
+
+@@TOL@@
+
+The small crank of [crank.md](crank.md) goes wrong in 30 of 40 at .25 mm of play with teeth .1 mm too fat, the large one in 18 of 24 at .22. (Those runs had 10 and 30 words; these have 20 lines.)
+
+What it cost: 14 pieces of text instead of 28, a pitch of 9 and 11.4 mm instead of 7.3, strokes of 4.2 and 4.8 mm instead of 2.8, teeth of 1.6 mm instead of 1.3, and one memory per key.
+
+**Gauge.** `gaugeParts` makes a plate of 96 × 44 mm and a bar, about 19 g and half an hour. It has six slots and six captive feet, marked 15 to 40 (hundredths of a millimetre). Print it with the settings meant for the machine. Take the smallest number at which the bar drops through under its own weight and the foot can be pushed over with a fingertip, and set `fit` to it. If that is more than 30, improve the printer settings first. The rule itself is a guess until someone has tried it.
+
+## Forces
+
+Beam formula for the zigzag springs, PLA with 3.3 GPa, stretches from the simulation, friction as a factor 1.6 (a guess).
+
+| | S | T | V | C |
+| --- | --- | --- | --- | --- |
+| one bar, at most | 0.9 N | 1.1 N | 1.1 N | 1.2 N |
+| whole comb, at most | 3.5 N | 10.4 N | 3.4 N | 8.5 N |
+| strain in the leaf | 0.9 % | 1.2 % | 1.2 % | 1.4 % |
+
+The crank needs about 0.2 Nm, 6 N at the handle. **There is no crank angle at which all springs rest**: at every angle some leaf is bent by 1.2 to 1.4 %. PLA creeps under such a load, so a machine that stands for weeks may lose the pull of some bars. How much is not known. Longer springs or a parking position would be the cure; neither is designed.
+
+## Printing and assembly
+
+@@PLATES@@
+
+The task was one or two plates. **It is three.** The board fills one. The other parts need about 85,000 mm² and a plate has 62,500. Two plates would take fewer creatures or smaller wheels.
+
+No supports are planned. The longest ceilings are 21 mm (reading bars) and 7 mm (creatures). The drum stands upright, 142 mm tall on 28 mm: use a brim.
+
+1. Board on the table, axles up.
+2. Lower comb S, then T, V and C, each straight down.
+3. Side cam wheel: turn it until its two unequal slots pass the ears of its axle, press it down, turn it on until its dot looks at the axle of the crank wheel.
+4. Top cam wheel the same way, then the crank wheel, all with dot to dot. The ears hold them from now on.
+5. Turn the crank to the pause and lay the drum into its cradle.
+
+The first turn needs no preparation: from an empty machine, 60 of 60 simulated first turns gave one opening and one creature.
+
+## The checks
+
+`node tools/check-crank-attend.mjs logic | motion | shapes`, side by side if you like, each about a minute or two at its standard length.
+
+- **logic**: all 24,576 combinations of memory, last creature and drum position leave exactly one opening, one sled and one creature; 20,000 poems; comparison with full attention.
+- **motion**: table above.
+- **shapes**: @@SHAPES@@
+
+### Faults the checks found
+
+| found by | fault | now |
+| --- | --- | --- |
+| motion | Reading bars drifted to the middle and let go of the old creature | walls hold it until its time |
+| motion | Once the old creature was home, openings it had held back slipped out | a finger on comb C holds them |
+| motion | Sleds that were not chosen crept far enough to touch the reading bars | longer run, zones moved apart |
+| solids | Cam wheels had no groove at all, because an inner and an outer curve were swapped | sorted by area |
+| solids | Sleds ran into the strips that hold the pegs; comb T hit the board and the drum | cleared |
+| solids | Wheels could be lifted off at 180° | two ears of different width |
+| solids | The drum cradle, a 20-sided cut, had lost its clearance | cut larger |
+| solids | The simulation left out one contact between fork and peg, so a peg stood 0.3 mm wrong for 2° | contact added |
+| solids | Ceilings of 43 mm in the reading bars | wider pitch, a pillar between sleds. A first version put pillars where a sled tooth passes while the old creature holds the bars out. A check in steps of 30° passed it, steps of 10° did not |
+
+One check of mine was wrong too: the first ceiling measure cut at a fixed height and reported 0 after the ceiling had moved. It now fails if it finds no ceiling.
+
+## Open
+
+- Nothing is printed. First to try: the gauge, then one sled with its pegs and one fork. The pegs are the smallest moving parts and the least certain.
+- 25 mm as limit for ceilings, friction, the looseness of the cam drive (0.4 mm) and the 0.1 mm that springs fall short are guesses.
+- The solids are checked at their nominal size, in steps of 10°. Loose and fat parts are only in the motion simulation, which knows flat boxes and does not know tilting, bending or friction between bars.
+- Springs that never rest (see Forces) are the weakness I would look at first after the pegs. Wear is not covered either.
+- Turning the side wheel into place before the other wheels are on (step 3) is not simulated.
+- The drum could be moved on by the crank, but then chance would be gone: something has to be random, and here it is the hand.
+
+## The full vocabulary
+
+Not designed, only sized: 28 words with this layout need about 45 rows, word bars of 330 to 370 mm that have to be printed in pieces, more than twenty plates and in the order of 45 hours. This is a rough guess. The margin of this machine comes from its coarse pitch, and at that pitch the full one does not fit a table well. I would not build it before the small one works.
