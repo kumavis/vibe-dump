@@ -171,6 +171,7 @@ export function pegAt(T, D, j, b, S = REST) { const { L, P } = D, x = P.sledX(j)
   return T.sum(a).translate([D.pegOf(S, j, b), at0(S, 'S', j), D.zA]) }
 const equip = D => { const { L, P, S } = D, deg = 180 / Math.PI, p = 360 / D.teeth, a = Math.atan2(D.yR - D.yW, D.xR - D.xW) * deg, b = Math.atan2(D.yT - D.yW, D.xT - D.xW) * deg
   D.toothTurn = { crank: a, side: a + 180 + p / 2, top: b + 180 - (a - b) + p / 2 } // so that the three wheels mesh
+  D.mark = { side: a + 180 - DROP.crank, top: b + 180 - DROP.crank, crank: [a + DROP.crank, b + DROP.crank] }
   D.stakes = [9, 12].map(k => k * L.row) // gaps between bars where stakes come up between the word bars
   D.feet = [null, [[-1, 3.7, S.keel(1).y0 + 7.4, S.keel(1).y0 + 11.6], [-1, 3.7, P.V[1].y - 12.4, P.V[1].y - 8.6]], [[-5, 1, P.V[2].y - 3.9, P.V[2].y - 1.4]]]; D.pegOf = (S, j, b) => S.pegs?.[j]?.[b - 1] ?? D.m.code[new AttendPoet(D.m).memory[j]][b] * L.q; return D }
 export const dimsOf = (m, o) => equip(attendDims(m, o))
@@ -228,16 +229,17 @@ export function partC(T, D, S = REST) { const { L, P } = D, { rect, box, C } = T
 function gear(T, D) { const { teeth: n, mod } = D, rp = D.rg, rb = rp * Math.cos(Math.PI / 9), ra = rp + mod * .95, rf = rp - mod * 1.2, inv = a => Math.tan(a) - a, half = Math.PI / (2 * n) - .16 / rp + inv(Math.PI / 9), pts = []
   for (let i = 0; i < n; i++) { const c = 2 * Math.PI * i / n, f = r => half - inv(Math.acos(Math.min(1, rb / r))), rs = [Math.max(rb, rf), rp - .8, rp, rp + .9, ra]; for (const [r, s] of [[rf, -1], ...rs.map(r => [r, -1]), ...[...rs].reverse().map(r => [r, 1]), [rf, 1]]) { const a = c + s * f(Math.max(r, rb)); pts.push([r * Math.cos(a), r * Math.sin(a)]) } }
   return new T.C([pts]) }
-const LUG = [[0, 50], [180, 30]], DROP = 206 // two ears of different width on every axle; a wheel goes over them only at crank angle DROP, and is held down at all others
+export const LUG = [[0, 50], [180, 30]], DROP = { side: 134, top: 210, crank: 210 } // two ears of different width on every axle; a wheel goes over them only at this crank angle, and is held down at all others. At these angles its spines are home and no spring is stretched
 const wedge = (T, r, a, w) => new T.C([[[0, 0], ...Array.from({ length: 13 }, (_, i) => { const t = (a + w * (i / 12 - .5)) * Math.PI / 180; return [r * Math.cos(t), r * Math.sin(t)] })]])
+const dotOn = T => (r, q) => T.M.cylinder(2, 1.2, 1.2, 20).translate([r * Math.cos(q * Math.PI / 180), r * Math.sin(q * Math.PI / 180), 5.2]) // marks: when the crank wheel goes on, the dots of neighbours look at each other
 const bore = (T, D, a) => T.sum([T.M.cylinder(20, 4.5 + D.L.fit, 4.5 + D.L.fit, 40).translate([0, 0, -5]), ...LUG.map(([c, w]) => wedge(T, 7.4, c + a, w + 8).extrude(20).translate([0, 0, -5]))])
 /** middle line of a groove, seen from the wheel. where: direction of the pin from the axle, r0: its distance when the spine is at 0; pulling brings it nearer */
 export const groove = (D, k, r0, where) => Array.from({ length: 720 }, (_, i) => { const a = i / 2, r = r0 - camAt(D.L, k, a), t = (where - a) * Math.PI / 180; return [r * Math.cos(t), r * Math.sin(t)] })
 /** a cam wheel, at crank angle a, at the origin with its underside at 0. which: 'side' drives T and V, 'top' drives S and C */
-export function camWheel(T, D, which, a = 0) { const { M, C } = T, side = which === 'side', tracks = side ? [['V', D.xR - D.pinV, 180], ['T', D.xR - D.pinT, 180]] : [['C', D.yT - D.pinC, 270], ['S', D.yT - D.pinS, 270]], cuts = []
+export function camWheel(T, D, which, a = 0) { const { M, C } = T, dot = dotOn(T), side = which === 'side', tracks = side ? [['V', D.xR - D.pinV, 180], ['T', D.xR - D.pinT, 180]] : [['C', D.yT - D.pinC, 270], ['S', D.yT - D.pinS, 270]], cuts = []
   for (const [k, r0, w] of tracks) { const q = groove(D, k, r0, w), n = q.length, off = d => q.map((_, i) => { const [a, b] = q[(i + n - 1) % n], [x, y] = q[(i + 1) % n], l = Math.hypot(x - a, y - b); return [q[i][0] + d * (y - b) / l, q[i][1] - d * (x - a) / l] }); const [big, small] = [new C([off(2.2)]), new C([off(-2.2)])].sort((a, b) => b.area() - a.area()); cuts.push(big.subtract(small).extrude(3.1).translate([0, 0, -.1])) }
-  return gear(T, D).extrude(6).rotate([0, 0, D.toothTurn[which]]).subtract(T.sum([...cuts, bore(T, D, -DROP)])).rotate([0, 0, a]) }
-export function crankWheel(T, D, a = 0) { return gear(T, D).extrude(6).rotate([0, 0, D.toothTurn.crank]).subtract(bore(T, D, DROP)).add(T.M.cylinder(30, 6, 5, 40).translate([D.rg - 11, 0, 5.9])).rotate([0, 0, -a]) }
+  return gear(T, D).extrude(6).rotate([0, 0, D.toothTurn[which]]).subtract(T.sum([...cuts, bore(T, D, -DROP[which]), dot(D.rg - 3.6, D.mark[which])])).rotate([0, 0, a]) }
+export function crankWheel(T, D, a = 0) { const dot = dotOn(T); return gear(T, D).extrude(6).rotate([0, 0, D.toothTurn.crank]).subtract(bore(T, D, DROP.crank)).subtract(T.sum(D.mark.crank.map(q => dot(D.rg - 5, q)))).add(T.M.cylinder(30, 6, 5, 40).translate([D.rg - 11, 0, 5.9])).rotate([0, 0, -a]) }
 /** the chance drum at position k: at every place of the wheel a hole for each bar that may move */
 export function drum(T, D, k = 0) { const { L, P } = D, { M } = T, n = D.m.drum.length, cuts = [], r = D.dr, e = .3, hole = (pts, y, w, i) => T.alongY(pts, y - w, y + w).rotate([0, -i * 360 / n, 0])
   for (let i = 0; i < n; i++) { for (const q of P.T) if (P.hole(i, q)) cuts.push(hole([[-r - 1, 1.1 + 2 * e], [-r + .6, 1.1 + e], [-r + L.sT - L.near + .1, 1.1 + e], [-r + L.sT - L.near + .1, -.9 - e], [-r - 1, -3.6]], q.y, 1.9, i))
