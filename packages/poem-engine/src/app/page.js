@@ -1,6 +1,6 @@
 // The page opens on the proposal: the drum machine writes, step by step. The 3D view and the earlier studies load later, so that the poem never waits for them.
-import refrain from '../models/drum-tales-refrain.json'
-import small from '../models/drum-tales-small.json'
+import refrain from '../models/drum-tales-refrain-stop.json'
+import small from '../models/drum-tales-small-stop.json'
 import rhymes from '../models/drum-rhymes-small.json'
 import { Writer, STAGES, RIGHT } from './writer.js'
 import { STATUS, DRAWING, PICTURE, FACTS, FRAMES, CHECKS, OPEN, SETS, NOT, STUDIES, STUDIES_INTRO } from './status.js'

@@ -54,16 +54,16 @@ export const CHECKS = [
 export const OPEN = [
   'The printer errors are assumed. A test piece of 15 minutes and 2 g would measure them.',
   'The memory rests on a click whose force is an estimate.',
-  'Chance depends on the hand: a weak spin favours some rows.',
+  'Chance depends on the hand: a weak spin, or discs out of balance, favour some rows.',
   'Two handles and a spin are not yet one crank.',
-  'In the tales the full stop has no row: the left handle would turn on for ever, and you have to notice that the drum has gone round once.',
+  'An uneven spin makes the tales longer, not wrong. With one side of the drum 2.1 times as likely as the mean, 77 % of the tales with refrains still end within 60 words, and 97 % of the small tales (simulated).',
   'The ring where the word should be read is still blank in the drawing.',
 ]
 
 /** the three sets of drums. key: the model file src/models/drum-<key>.json */
 export const SETS = {
-  'tales-refrain': { name: 'Tales with refrains', line: 'The set that is drawn', size: '8 feelers, 2 discs', score: '96.1 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Watch the end: after “who sings” it has to recall which animal sang.' },
-  'tales-small': { name: 'Small tales', line: 'No refrains', size: '7 feelers, 1 disc', score: '98.3 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Watch the end: after “who sings” it has to recall which animal sang.' },
+  'tales-refrain': { name: 'Tales with refrains', line: 'The set that is drawn', size: '8 feelers, 2 discs', score: '99.2 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Watch the end: after “who sings” it has to recall which animal sang.' },
+  'tales-small': { name: 'Small tales', line: 'No refrains', size: '7 feelers, 1 disc', score: '99.8 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Watch the end: after “who sings” it has to recall which animal sang.' },
   'rhymes-small': { name: 'Real rhymes', line: 'Learned from old rhymes', size: '7 feelers, 1 disc', score: 'Worse than a plain table of word pairs: 3.50 against 3.34 bits a word on rhymes it never saw.', discs: 'Which words ask and store was searched on the rhymes too.', hint: 'Real text is harder. The poems are mostly loose words, and the disc brings almost nothing.' },
 }
 export const NOT = 'What it is not: a machine for sums, or for weights with many levels. A hidden unit is an AND, and a word’s chance comes from how many of its rows are allowed and where they stand.'
