@@ -147,23 +147,24 @@ const share = n => [5, 4, 3, 2, 1].find(k => n % k === 0 && (k - 1) * 180 / n <=
 export const wordDrum = d => drumOf(d, d.rows, share(d.rows), d.Rp, d.peg2), inputDrum = d => drumOf(d, d.ins, share(d.ins), d.R1, d.peg1)
 const rib = (f, w, g = 0) => [[-w / 2 - g, f - .5], [w / 2 + g, f - .5], [w / 2 + 1.4 + g, f + 2 + g], [-w / 2 - 1.4 - g, f + 2 + g]]
 /** segment j, standing on top (z up from the axle). pegs(row) gives [angle in the row, x, width in x, length along the rim] */
-function segment(T, d, q, pegs, j) { const a = q.half - .3 / q.body, n = 12, arc = Array.from({ length: n + 1 }, (_, i) => pol(q.body, -a + 2 * a * i / n)), g = q.flat + .1, w = g * Math.tan(q.half) - .3
+export function segment(T, d, q, pegs, j) { const a = q.half - .3 / q.body, n = 12, arc = Array.from({ length: n + 1 }, (_, i) => pol(q.body, -a + 2 * a * i / n)), g = q.flat + .1, w = g * Math.tan(q.half) - .3
   const s = [ex(T, [[...arc, [w, g], [-w, g]]], .3, d.W - .3, [rib(q.flat, q.neck, .1)])]
   for (let r = 0; r < q.k; r++) for (const [da, x, wx, l, run = 0, deep = 0] of pegs(j * q.k + r)) { const an = (r - (q.k - 1) / 2) * 2 * Math.PI / q.n + da, up = q.R * Math.cos(Math.asin(l / 2 / q.R)); s.push(ex(T, [[[-l / 2 - run, q.body - .8], [l / 2, q.body - .8], [l / 2, up - .3], [l / 2 - .3, up], ...run ? [[-l / 2, up], [-l / 2 - run, up - deep]] : [[-l / 2 + .3, up], [-l / 2, up - .3]]].map(([y, z]) => [y * Math.cos(an) + z * Math.sin(an), z * Math.cos(an) - y * Math.sin(an)])], x - wx / 2, x + wx / 2)) }
-  return T.sum(s) }
-const segAngle = (q, j) => 2 * Math.PI / q.n * (j * q.k + (q.k - 1) / 2)
+  const own = new T.C([[...arc.map(([y, z]) => [y * 1.1, z * 1.1]), [0, 0]]]), beside = new T.C([T.circle(0, 0, q.body + .15, 120)]).subtract(own) // a peg may reach over the next segment but not into it
+  return s[0].add(T.sum(s.slice(1)).subtract(ex(T, beside, -1, d.W + 1))) }
+export const segAngle = (q, j) => 2 * Math.PI / q.n * (j * q.k + (q.k - 1) / 2)
 export const about = (s, a) => s.rotate([-a / rad, 0, 0])
 /** the word drum stands with its row 0 under the feelers; rows follow to the right, the top moves left. All its parts are made around their own axle */
 export function wordSegment(T, d, pegs, j) { const q = wordDrum(d), e = -swing(d, -d.dr - d.lost) * d.Rp / d.Rw - d.slack / 2, yT = tipAt(d, true) + e, yF = tipAt(d, false) + e; return about(segment(T, d, q, r => pegs.words[r] ? d_(d, pegs.words[r].one, yT).concat(d_(d, pegs.words[r].zero, yF)) : [], j), segAngle(q, j)) }
 const d_ = (d, on, y) => on.flatMap((p, h) => p ? [[Math.asin(y / d.Rp), X(d, h), d.pegX, d.pegY, d.run, d.chamfer]] : [])
 /** rim with a notch for every row */
-function wheel(T, d) { const p = [], w = 2 * Math.PI / d.rows, at = (y, z) => (a => [a / d.Rw, z])(y), f = d.foot / 2, L = d.ds / Math.tan(d.ramp * rad), y0 = onCarriage(d, -d.df, 0, d.footZ)[0], deep = -d.df - .1
+export function wheel(T, d) { const p = [], w = 2 * Math.PI / d.rows, at = (y, z) => (a => [a / d.Rw, z])(y), f = d.foot / 2, L = d.ds / Math.tan(d.ramp * rad), y0 = onCarriage(d, -d.df, 0, d.footZ)[0], deep = -d.df - .1
   for (let r = 0; r < d.rows; r++) { const pts = [[-f - d.sigma, 0], [-f - d.sigma - .5, deep], [-f, deep], [0, deep], [f, deep], [f, -d.ds], [f + L / 2, -d.ds / 2 - .08], [f + L, 0]], n = 6; for (const [y, z] of pts) { const [a] = at(y + y0); p.push(pol((d.Rw + z) / (z === deep && Math.abs(y) < f + .1 ? Math.cos(y / d.Rw) : 1), a + r * w)) } const a0 = (f + L + y0) / d.Rw, a1 = w + (-f - d.sigma + y0) / d.Rw; for (let i = 1; i < n; i++) p.push(pol(d.Rw, a0 + (a1 - a0) * i / n + r * w)) }
   return p }
-const poly = (q, less = 0) => Array.from({ length: q.sides }, (_, i) => pol((q.flat - less) / Math.cos(q.half), segAngle(q, 0) + (i + .5) * 2 * q.half))
+export const poly = (q, less = 0) => Array.from({ length: q.sides }, (_, i) => pol((q.flat - less) / Math.cos(q.half), segAngle(q, 0) + (i + .5) * 2 * q.half))
 /** hub with the left wheel; the right wheel is a cap. Both sit on a square axle with one corner cut off, so nothing can be put on the wrong way */
-const hubCore = (T, d, q, x0, x1, cut) => ex(T, [poly(q), ...Array.from({ length: q.sides }, (_, j) => rib(q.flat, q.neck).map(([y, z]) => { const a = segAngle(q, j); return [y * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - y * Math.sin(a)] }))], x0, x1, cut)
-const KEY = g => [[-4 - g, -4 - g], [4 + g, -4 - g], [4 + g, 4 + g], [-2, 4 + g], [-4 - g, 2]], AX = 4
+export const hubCore = (T, d, q, x0, x1, cut) => ex(T, [poly(q), ...Array.from({ length: q.sides }, (_, j) => rib(q.flat, q.neck).map(([y, z]) => { const a = segAngle(q, j); return [y * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - y * Math.sin(a)] }))], x0, x1, cut)
+export const KEY = g => [[-4 - g, -4 - g], [4 + g, -4 - g], [4 + g, 4 + g], [-2, 4 + g], [-4 - g, 2]], AX = 4
 export const wordHub = (T, d) => { const q = wordDrum(d); return T.sum([ex(T, [wheel(T, d)], -d.end - .7, -1.2, [KEY(.1)]), hubCore(T, d, q, -1.3, d.W, [KEY(.1)])]) }
 export const wordCap = (T, d) => T.sum([ex(T, [wheel(T, d)], d.W + 1.2, d.W + d.end + .7, [KEY(.1)]), ex(T, [T.circle(0, 0, wordDrum(d).flat, 40)], d.W + .1, d.W + 1.3, [KEY(.1)])])
 /** a square rod with round ends; it is printed lying, so the round is cut flat below */

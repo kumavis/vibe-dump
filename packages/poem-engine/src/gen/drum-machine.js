@@ -10,13 +10,15 @@ const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Ma
 export const GROUP = n => [5, 4, 3, 2, 1].find(k => n % k === 0 && (k - 1) * 180 / n <= 21)
 
 /** chosen sizes. starts: places of the chance wheel; perTurn: rows that pass in one turn of the crank; setTurns: turns of the crank for all but the search */
-export const MPICK = { starts: 11, perTurn: 4.2, setTurns: 6, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 5, apart: 5, hang: 76, codeR: 74, sleeve: 20, groove: 1, park: 5, gearR: 24, flank: 35, valley: 26, vee: 5, muHeart: .6, eOut: 40, cc: 5, gapL: 26, gapR: 17, armT: 3.3, armLong: 95, play0: .15, sheet: 5, tight: .1 }
+export const MPICK = { starts: 11, perTurn: 4.4, setTurns: 6.25, roller: 10, rollerPin: 2.2, heart: 4.6, code: 3, bump: 3.6, apart: 6.1, hang: 76, codeR: 74, sleeve: 20, groove: 1, park: 2, clear: 6, camPin: 3, gearR: 24, flank: 35, valley: 26, vee: 5, muHeart: .6, eOut: 40, cc: 5, gapL: 26, gapR: 17, armT: 3.3, armLong: 95, play0: .15, sheet: 5, tight: .1, bailOut: 3.5 }
 /** what the crank does, in degrees of the programme shaft (one turn a word). The shaft makes this turn in setTurns turns of the crank and then waits while the word drum searches.
  *  Four numbers: starts to go in, is in, starts to go out, is out. M: the bar that pushes the memory levers; R: the bar that holds them off the code (0), at the bumps for "asks" (1) or for "stores" (2) */
-export const PLAN = { A: [[5, 33, 34, 46], [208, 249, 257, 270]], B: [[128, 169, 177, 190], [260, 290, 291, 303]], ask: [40, 88, 96, 109], store: { own: [264, 306, 307, 320], after: [184, 194, 262, 298, 307, 320] },
-  R: { own: [[28, 35, 58, 64, 1], [257, 263, 285, 291, 2]], after: [[28, 35, 58, 64, 1], [177, 183, 197, 203, 2]] },
-  free: [[52, 57, 88, 95], [135, 140, 169, 176], [215, 220, 249, 256], [319, 326, 360, 361]], lift: [[7, 28, 31, 46], [95, 117, 120, 134], [176, 198, 201, 214], [256, 278, 281, 295]],
-  turret: [[50, 95], [135, 180], [215, 260], [296, 341]], arm: [150, 220], kick: [328, 353], drop: [353, 360] }
+const RAW = { A: [[7, 35, 36, 48], [210, 250, 258, 271]], B: [[130, 170, 178, 191], [260, 290, 291, 303]], ask: [40, 88, 96, 109], store: { own: [264, 306, 307, 320], after: [184, 194, 262, 298, 307, 320] },
+  R: { own: [[24, 38, 58, 64, 1], [253, 264, 285, 291, 2]], after: [[24, 38, 58, 64, 1], [177, 183, 197, 203, 2]] },
+  free: [[47, 57, 86, 97], [127, 136, 168, 178], [207, 216, 248, 258], [319, 329, 374, 375]], lift: [[0, 28, 31, 49], [86, 118, 121, 137], [170, 198, 201, 217], [251, 279, 282, 298]],
+  turret: [[49, 95.75], [133.5, 180.25], [214.5, 261.25], [296, 342.75]], arm: [150, 220], kick: [329, 366], drop: [366, 374] }
+const scaled = (x, first = true) => typeof x === 'number' ? x * 360 / 374 : Array.isArray(x) ? x.map((v, i) => i === 4 && x.length === 5 ? v : scaled(v)) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, scaled(v)]))
+export const PLAN = scaled(RAW)
 export const ease = t => { t = Math.max(0, Math.min(1, t)); const e = .22, v = 1 / (1 - e); return t < e ? v * t * t / 2 / e : t > 1 - e ? 1 - v * (1 - t) ** 2 / 2 / e : v * (t - e / 2) } // even speed with soft ends
 const hill = (p, [a, b, c, d, h = 1]) => h * (ease((p - a) / (b - a)) - ease((p - c) / (d - c)))
 export const hills = (p, list) => list.reduce((s, q) => s + hill(p, q), 0)
@@ -30,20 +32,21 @@ function sized({ R = 27, H = 10, discs = 6, kind = 'own', P = PRINTER, o = {} } 
   q.mue = q.muHeart * q.rollerPin / q.roller; q.rho0 = q.valley + q.roller; const v = q.vee * rad, r1 = q.rho0 * (1 + v), e = Math.exp(q.mue * (Math.PI - v)); q.xx = q.cc / q.mue; q.rise = (r1 + q.xx) * (e - 1); q.rho1 = r1 + q.rise // rho = (r1 + xx) e^(mue a) - xx
   q.heartR = q.rho1 - q.roller; q.codeR = Math.max(q.codeR, q.heartR + 7)
   // the hammer levers hang on one axle Q, seen from the axle O of the drum. Angles from straight down, positive away from the hearts. A latch stands on the line from O to Q
-  const hang = q.rho1 + 1.5 + 2 * q.apart * 1.6 + 3; q.Q = [hang, q.codeR + q.hang]; q.L = Math.hypot(hang - q.rho0, q.Q[1]); q.rT = Math.hypot(...q.Q) - q.codeR; const th = y => Math.asin((y - hang) / q.L)
-  q.in = th(q.rho0); q.store = th(q.rho1 + 1.5); q.ask = q.store + q.apart / q.rT; q.off = q.store + 2 * q.apart / q.rT; q.barOff = q.off + 2 / q.rT
+  const hang = q.rho1 + 1.5 + (q.apart + q.clear) * 1.6 + 3; q.Q = [hang, q.codeR + q.hang]; q.L = Math.hypot(hang - q.rho0, q.Q[1]); q.rT = Math.hypot(...q.Q) - q.codeR; const th = y => Math.asin((y - hang) / q.L)
+  q.in = th(q.rho0); q.store = th(q.rho1 + 1.5); q.ask = q.store + q.apart / q.rT; q.off = q.store + (q.apart + q.clear) / q.rT; q.barOff = q.off + 2 / q.rT
   const tip = polar(q, th(q.rho1)); q.tilt = tip.a; const w = 2 * Math.PI / q.n, i = Math.floor((Math.PI + tip.a) / w - .5 + .5) + .5, near = [i - 1, i, i + 1].sort((a, b) => Math.abs(a * w - Math.PI - tip.a) - Math.abs(b * w - Math.PI - tip.a))[0]; q.skew = near * w - Math.PI - tip.a // the tip of the heart stands between two rows
   q.st = copyStack(q, P)
   // first-layer drums: a star on each drum is centred by a wedge on the carriage, so only what lies between star and nub counts
   const probe = D.stationFor({ rows: q.n, ins: q.n, H, P, o: { R1: 29 } }); q.R1 = Math.max(27, q.minR1 || 0, up(probe.uf - probe.uc + (probe.pegZ + 1.5 * total(q.st.nub)) / Math.sin(TAU / q.n)))
   q.d = D.stationFor({ rows: q.n, ins: q.n, H, P, o: { R1: q.R1 } }); const d = q.d; q.eIn = q.R1 - 7
   q.starR = q.R1 - 2; q.c = up((2 * q.R1 + 2.5) / Math.SQRT2); q.turret = [d.yIn + q.c / Math.SQRT2, d.Zi + q.c / Math.SQRT2]
-  q.searchTurns = Math.ceil((q.n + 1) / q.perTurn); q.T = q.setTurns + q.searchTurns; q.perTurnReal = (q.n + 1) / q.searchTurns
+  q.T = Math.ceil(q.setTurns + (q.n + 1) / q.perTurn); q.searchTurns = q.T - q.setTurns; q.teeth = { drum: Math.floor(12 * q.n * q.searchTurns / (q.n + 1)), crank: 12, count: 3 * q.T, pinion: 15, word: 60, sector: 8 * q.T, plan: 8 * q.setTurns }; q.perTurnReal = q.n * 12 / q.teeth.drum
+  const up1 = D.carriage(d, d.uf), nub = a => D.nubAt(d, up1, a, -1); d.bailAt = [q.turret[0] + 32, q.turret[1] - .82 * (q.c + 2 * q.R1 - 15)]; q.press = [d.yIn, d.Zi]; q.starA = 245 * rad; q.noseR = q.c + 15; [q.bailY, q.bailZ] = nub(d.th + d.reset * rad); q.bailZ += .1; q.bailWay = nub(-(d.uf - d.uc - d.half) / d.pressArm)[1] - q.bailZ + 4
   return q }
 
 /** stacks of the word copying, in mm at the hollow of the heart unless said */
 export function copyStack(q, P = PRINTER) { const r2 = 2 * P.rnd
-  return { heart: [['lever on its axle: play and walls', .1 + r2], ['roller on its pin: play and walls', .1 + r2], ['lever axle and drum axle in their plate', P.rnd + .1], ['walls of the heart', P.rnd + P.corner], ['drum axle in its bearing', .15 + r2], ['disc on its sleeve', .1 + r2], ['roller not quite in the hollow: cam, lever, crumb', 2 * P.rnd + P.blob + .15]],
+  return { heart: [['lever on its axle: play and walls', .1 + r2], ['roller on its pin: play and walls', .1 + r2], ['lever axle and drum axle in their plate', P.rnd + .1], ['walls of the heart', P.rnd + P.corner], ['drum axle in its bearing', .15 + r2], ['disc on its sleeve', .1 + r2], ['roller not quite in the hollow: cam, lever, crumb', 2 * P.rnd + P.blob + .15], ['play of a bent bar, lever and axle under load', .2]],
     click: [['tooth and nose', r2 + P.corner], ['a crumb', P.blob]], lock: [['lock lever on its axle, sideways', .1 + r2], ['wedge and notch', r2 + P.corner], ['a crumb', P.blob]],
     link: [['pin and hole, drum to turret', 2 * (q.tight + P.rnd)], ['bearings of both axles', .15 + r2]], linkIn: [['pin and hole, turret to first-layer drum', 2 * (q.tight + P.rnd)], ['bearings', .15 + r2]],
     turn: [['turret lock: gear and arc', .35], ['turret in its bearings', .15 + r2], ['wall of the frame, seam', P.seam]],
@@ -68,7 +71,8 @@ export function copyMargins(q) { const S = q.st, d = q.d, half = Math.PI / q.n, 
     row('heart: with the hollow opposite, the roller still finds a side', tipOff - reach, S.heart.map(([k, v]) => [k, v])),
     row('press: the wedge finds the right notch of a first-layer drum', half * q.starR, [...S.link.map(([k, v]) => [k, v * q.starR / q.eOut]), ...S.linkIn.map(([k, v]) => [k, v * q.starR / q.eIn]), ...S.lock.map(([k, v]) => [k, v * q.starR / lockR]), ...S.turn]),
     row('press: the next row of a first-layer drum misses the nubs', (q.R1 - (d.uf - d.uc)) * Math.sin(TAU / q.n) - d.pegZ, S.nub), row('press: the right row meets the nubs', d.pegZ - d.land, S.nub),
-    row('ask, store: a bump brings the latch in front of the bar', q.bump / 2, S.code), row('ask, store: without a bump the bar passes', q.bump / 2, S.code), row('ask and store do not take each other\'s bumps', q.apart / 2, S.side), row('ask, store: a bump lies under its tail', q.apart / 2, S.side),
+    row('ask, store: a bump brings the latch in front of the bar', q.bump * 1.07 - 2, S.code), row('ask, store: without a bump the bar passes', 2, S.code), // latch.top and the bar, drum-machine-parts.js
+    row('ask, store: a bump lies under its tail', 1.6 + .9, S.side), row('ask and store do not take each other\'s bumps', q.apart - 5.61 - .6 + 1.28 * 1.6, S.side), row('ask, store: nor those of the next row', TAU * q.codeR / q.n - q.clear - 5.61 - .6 + 1.28 * 1.6 - q.apart, S.side),
     row('lever stays on its own disc', (q.heart + .5 - 0) / 2 - 0, S.beside.slice(0, 1).concat(S.beside.slice(2))) ] }
 
 /** the machine as whole numbers and moves. m: model with drumRows, pegs, tables, look, H, vocab */
@@ -90,11 +94,11 @@ export class DrumMachine { constructor(q, m) { Object.assign(this, { q, m }); th
 export function pose(q, p, t, mark) { const { n } = q, g = Math.min(1, t / q.setTurns) * 360, search = Math.max(0, t - q.setTurns), o = { t, g, search }, w = TAU / n, kind = q.kind === 'after' ? 'after' : 'own'
   const mix = (a, b, x) => a + (b - a) * x, lever = x => mix(q.store, q.in, x); o.A = lever(hills(g, PLAN.A)); o.B = lever(hills(g, PLAN.B))
   const hook = (q.barOff - q.store + 2 / q.rT) / (q.barOff - q.in), S = PLAN.store, m = hill(g, PLAN.ask) + (kind === 'own' ? hill(g, S.own) : hook * ease((g - S.after[0]) / 10) + (1 - hook) * ease((g - S.after[2]) / 36) - ease((g - S.after[4]) / 13))
-  o.M = mix(q.barOff, q.in, m); o.R = mix(q.off, q.store, hills(g, PLAN.R[kind]) / 2)
+  o.M = mix(q.barOff, q.in, m); const h = hills(g, PLAN.R[kind]); o.R = h < 1 ? mix(q.off, q.ask, h) : mix(q.ask, q.store, h - 1)
   // memory levers stand at bar R; one whose latch is caught goes with bar M
   const asking = g > PLAN.ask[0] && g < PLAN.ask[3], storing = p.store && g > (kind === 'own' ? S.own[0] : S.after[0]) && g < (kind === 'own' ? S.own[3] : S.after[5])
   o.mem = mark.disc.map((_, k) => asking && k === p.ask || storing && k === p.store ? Math.min(o.R, o.M) : o.R); o.caught = mark.disc.map((_, k) => asking && k === p.ask || storing && k === p.store)
-  o.lock = 1 - hills(g, PLAN.free); if (g < 5) o.lock = ease(g / 5); o.lift = hills(g, PLAN.lift)
+  o.lock = 1 - hills(g, PLAN.free); if (g < 9.6) o.lock = ease(g / 9.6); o.lift = hills(g, PLAN.lift)
   // the axle, in rows: free, it follows whatever roller is pressed on its heart
   let at = p.w; const pull = (to, th) => { at = to + pressed(q, (at - to) * w, th) / w }, last = (h, th) => g >= h[1] ? q.in : th
   if (g > PLAN.free[0][0]) for (let i = 0; i < 1; i++) pull(p.v, last(PLAN.ask, Math.min(o.R, o.M))); if (g > PLAN.free[1][0]) pull(p.b, last(PLAN.B[0], o.B)); if (g > PLAN.free[2][0]) pull(p.w, last(PLAN.A[1], o.A)); at = at - n * Math.round((at - p.w) / n)
@@ -117,12 +121,12 @@ export function sloppyMachine(q, m, rng, { k = 1, words = 30, search = true } = 
   // each term of a stack falls on its own between its limits: once for walls, again in every use for plays
   const fixed = list => { const own = list.filter(([n]) => !/play|crumb|quite|bearing|hole|askew|locked/.test(n)), each = list.filter(([n]) => /play|crumb|quite|bearing|hole|askew|locked/.test(n)), s = sum(own); return () => s + sum(each) }
   const levers = Array.from({ length: q.discs + 3 }, () => fixed(S.heart)), clicks = levers.map(() => fixed(S.click)), lock = fixed(S.lock), link = fixed(S.link), linkIn = [0, 1, 2].map(() => fixed(S.linkIn)), turn = [0, 1, 2].map(() => fixed(S.turn)), nub = [0, 1, 2].map(() => fixed(S.nub)), code = levers.map(() => [fixed(S.code), fixed(S.code), fixed(S.side), fixed(S.side)])
-  const M = new DrumMachine(q, m), pegs = wordRows(q, m), half2 = q.apart / 2
+  const M = new DrumMachine(q, m), pegs = wordRows(q, m)
   const copy = (i, write) => { const a = levers[i]() / q.valley + (write ? lock() / d.Rw : clicks[i]() / q.sleeve); return Math.abs(a) > half }
   for (let w = 0, line = 0; w < words; w++, line++) { if (M.done || line > 30) { M.reset(); line = 0 } const p = M.plan(Math.floor(rng() * q.starts)), bad = what => ({ what, at: w + 1 })
     if (copy(0, true) || copy(1, true) || p.store && copy(2 + p.store, true)) return bad('a disc clicks into the wrong tooth')
     if (copy(2 + p.ask, false) || copy(1, false) || copy(0, false)) return bad('the axle is read one row off')
-    for (let i = 0; i <= q.discs; i++) { if (Math.abs(code[2 + i][0]()) > q.bump / 2 || Math.abs(code[2 + i][1]()) > q.bump / 2) return bad('a latch takes the wrong disc'); if (Math.abs(code[2 + i][2]()) > half2 || Math.abs(code[2 + i][3]()) > half2) return bad('a latch takes the bump of the other question') }
+    for (let i = 0; i <= q.discs; i++) { const h = code[2 + i][0](), s = Math.abs(code[2 + i][2]()), s2 = Math.abs(code[2 + i][3]()), up = x => Math.max(0, Math.min(q.bump, q.bump - (x - 1.6) / 1.28)); if (up(s) * 1.07 - 2 + h < 0 || 2 - up(q.apart - s) * 1.07 + h < 0) return bad('a latch takes the wrong disc when asked'); if (up(s2) * 1.07 - 2 + h < 0 || 2 - up(q.apart - s2) * 1.07 + h < 0) return bad('a latch takes the wrong disc when it should store') }
     for (const r of [0, 1, 2]) { if (Math.abs(link() / q.eOut + linkIn[r]() / q.eIn + lock() / d.Rw + turn[r]() / q.starR) > half) return bad('a first-layer drum shows the wrong row'); const e = Math.abs(nub[r]()); if (e > (q.R1 - d.uf + d.uc) * Math.sin(2 * half) - d.pegZ) return bad('the next row of a first-layer drum touches a nub'); if (e > d.pegZ - d.land) return bad('a peg of a first-layer drum misses its nub') }
     if (search) { const n = d.row * d.Rw / d.Rp, from = (p.from + u() * .25 * k) * n, end = D.sweep(d, pegs, p.y, from, rng, { k }); if (end.wrong) return bad(end.wrong); const got = end.row
       if (got == null ? p.next != null : !M.free(got, p.y)) return bad(got == null ? 'no word found though one is allowed' : 'the word drum stops at a forbidden word')
