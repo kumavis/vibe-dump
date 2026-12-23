@@ -36,9 +36,9 @@ export function stationFor({ rows = 12, ins = 14, H = 4, P = PRINTER, o = {} } =
     d.ds = up(d.dr + d.lost + e('blocked')); d.df = up(d.rest ? d.dr + d.lost + 2 * d.rest.step : d.ds + d.land + e('caught')); d.peg2 = up(Math.max(d.df - d.dr + e('clear'), d.chamfer + 1.2))
     d.slotW = d.blade + 2 * d.slotPlay; const rr = d.rTip + d.toothH || 30; d.toothW = 2 * rr * Math.sin(d.th) - d.slotW; d.toothH = d.toothW / 2 / Math.tan(d.flank * rad)
     d.uu = up(d.toothH + d.enter + e('unlock')); d.uc = up(d.uu + e('early') + (d.rest ? d.reset * rad * d.pressArm : 0)); // second drawing: the feelers are pushed back under the pegs, so their other nub stands higher than when it only leans
-     d.half = d.pressArm * Math.sin(d.th); d.uf = up(d.uc + d.half + e('pushed') + M * total(S.back) * d.pressArm / (d.rTip || 30)) // unlocked; a peg touches; pushed over
+     d.half = d.pressArm * Math.sin(d.th); d.uf = up(d.uc + d.half + e('pushed') + M * total(S.back) * d.pressArm / (d.rTip || 30) + (d.far || 0)) // far: more than the sums ask. unlocked; a peg touches; pushed over
     d.bladeH = up(d.toothH + d.enter + d.df + .8); d.zb = up(d.uf + d.bladeH + d.base + d.web + .8) // top of the blade above the knife edge at level 0
-    d.rTip = d.zb - d.enter - d.toothH; d.hb = d.zb; d.rRoot = d.zb + d.df + .8; d.peg1 = up(d.uf - d.uc + d.reset * rad * d.pressArm + e('pushed')); d.gate = up(d.uf + e('idle'))
+    d.rTip = d.zb - d.enter - d.toothH; d.hb = d.zb; d.rRoot = d.zb + d.df + .8; d.peg1 = up(d.uf - d.uc + d.reset * rad * d.pressArm + e('pushed') + (d.far || 0) / 2); d.gate = up(d.uf + e('idle'))
     if (JSON.stringify([d.pitch, d.hb, d.s, d.uf, (d.rTip || 0).toFixed(3)]) === was) break }
   d.stop = d.th + d.over * rad; d.drag = (d.uf - d.uu) / d.arm; d.Rw = d.Rp + d.dr + d.plateLow; d.stacks = drumStacks(d, P); d.sigma = d.slack * d.Rw / d.Rp
   d.Zd = -(d.tail * Math.cos(d.th) + d.tip / 2 * Math.sin(d.th) + d.dr + d.Rp); d.footZ = d.Zd + d.Rw          // centre of the word drum, bottom of the foot
