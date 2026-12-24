@@ -12,7 +12,7 @@ export const codeLift = (q, x) => 1.07 * Math.max(0, Math.min(q.bump, q.bump - (
 const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Math.PI
 
 export const PICK2 = { perG: 36, roller: 12, rollerPin: 2.8, heart: 7.6, disc: 4.6, rest: 23, code: 3, bump: 4.3, steep: 1.14, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 36, far: .6, reset: 4.5, over: 8.5, arm: 142 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 2.2, armUp: 1.35, play0: .15, sheet: 5,
-  back: [[-5, -10, 15], [-14, -39, 16.5], [-18, -70, 20.5], [-13, -110, 16.5], [-11, -130, 14]], backMem: [[-10, -100, 14], [-10, -130, 14]] /* what makes the levers deep, on the side of the drum; further out the high side of a heart comes */, lockR: 80, gearR: 72, side: 61, pegW: 8.6, strips: true, snug: 0, wheel: { teeth: 140, m: 1.5, wide: 20 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 6.25, line: 3.35 / 6.25, over: [29.8, 22.3], slack: .5, wary: .3, wideX: 8.6, plateLow: 14, tail: 37, bore: .1, journal: 3.5, sleeveDog: 47, axle: 21,
+  back: [[-5, -10, 15], [-14, -39, 16.5], [-18, -70, 20.5], [-13, -110, 16.5], [-11, -130, 14]], backMem: [[-10, -100, 14], [-10, -130, 14]] /* what makes the levers deep, on the side of the drum; further out the high side of a heart comes */, lockR: 80, gearR: 72, side: 61, pegW: 8.6, strips: true, snug: 0, wheel: { teeth: 140, m: 1.5, wide: 23.5 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 6.25, line: 3.35 / 6.25, over: [29.8, 22.3], slack: .5, wary: .3, wideX: 8.6, plateLow: 14, tail: 37, bore: .1, journal: 3.5, sleeveDog: 47, axle: 21,
   hingeZ: -6, beat: [87, 63.1], pin: 12, ratR: 70, lugY: 87, idler: 40 } // beat: the shaft of the search, from the axle of the drum; pin: throw of its crank, which pulls the pawl; ratR: ratchet; lugY: where cams and lever lift the carriage
 
 /** sizes. R rows with words, H hidden units, discs of the model */
@@ -94,7 +94,7 @@ export const PLAN2 = { A: [[8, 38, 46, 60], [218, 266, 279, 291]], B: [[140, 188
   free: [[45, 53, 113, 121], [137, 145, 193, 201], [216, 224, 271, 279], [322, 330, 345, 352], [354.5, 359.5, 360, 368]], keys: [[2, 10, 38, 46], [280, 288, 314, 322]], brake: [[47, 55, 270, 278], [332, 340, 345, 351, 2.5]], climb: [1, 28], bail: [28, 43, 46, 92], bailReady: [305, 340], sink: [46, 53], lift: [[104, 136, 137, 148], [185, 214, 215, 226], [262, 294, 297, 309]],
   ready: [[1, 14], [246, 260]], shift: [[305, 347], [148, 177], [226, 256]], start: 12, set: [10, 14], spin: [338, 345], cliff: [352, 355] }
 /** how a roller goes in while the axle is read: fast at first, where it only comes near, and slow where the heart is about to stop the axle */
-const LAW = (() => { const n = 400, c = [0]; for (let i = 0; i < n; i++) { const u = (i + .5) / n; c.push(c[i] + u ** .3 * (1 - u) ** .5) } return c.map(v => v / c[n]) })()
+const LAW = (() => { const n = 400, c = [0]; for (let i = 0; i < n; i++) { const u = (i + .5) / n; c.push(c[i] + u ** .1 * (1 - u) ** .7) } return c.map(v => v / c[n]) })()
 export const readLaw = x => { x = Math.max(0, Math.min(1, x)) * 400; const i = Math.min(399, Math.floor(x)); return LAW[i] + (LAW[i + 1] - LAW[i]) * (x - i) }
 const readHill = (p, [a, b, c, d]) => p < c ? readLaw((p - a) / (b - a)) : 1 - ease((p - c) / (d - c))
 const hill = (p, [a, b, c, d, h = 1], law = ease) => h * (law((p - a) / (b - a)) - ease((p - c) / (d - c))), mix = (a, b, x) => a + (b - a) * x
