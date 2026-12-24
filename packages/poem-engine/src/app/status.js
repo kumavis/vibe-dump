@@ -9,7 +9,8 @@ export const STATUS = {
   lines: [
     'Nothing here has been printed. Friction, stiffness and printer errors are assumed.',
     'Two drawings failed an independent review. The second was reworked and has been read twice more: the reviewer found nothing that makes it write a wrong word at one turn of the handle a second, and asked for three small changes. Those are drawn now.',
-    'The round that made those changes also redrew rings, strips and frame. No independent reading of that round is in yet; one is under way.',
+    'The round that made those changes also redrew rings, strips and frame. A fourth reading of that round found nothing that makes the machine of 24 places, or that of 28, write a wrong word at one turn a second (solids, simulated). It says: test sets 1, 5 and 6 now, the whole machine only after all six.',
+    'It also found the claimed speed limits too high, the handle too heavy at high friction, two parts that rub, and five planted faults that no check saw. A round on those is under way.',
     'The logic and the pegs have held every time: 0 of about 60,000 words differ between the solids and the model.',
   ],
   ask: 'What changed in the last round',
@@ -21,11 +22,11 @@ export const STATUS = {
     'A sixth set of test pieces: two feelers over two rings. It tests the part that chooses the word.',
     'The price: the core of the look-up drum is one print of 206 mm and 19 hours again, and with eight turns the handle is heavier.',
   ],
-  next: 'Still open: the independent reading of this round. Until test set 4 has shown more, one turn of the handle a second is the pace. The smaller machine gives up the refrains and four words.',
+  next: 'One turn of the handle a second is the pace, until test set 4 has shown more; if that set fails under 1.5 turns a second, the reviewer would build the machine of 20 places instead. The machine of 24 places gives up the refrains and four words.',
 }
 /** said wherever the drawn machine or its numbers are shown */
 export const DRAWING = 'Second drawing; test pieces first'
-export const PICTURE = 'This is the second drawing as it stands after four readings by a reviewer and the round that followed the last one. The picture shows every part where the plan wants it, for the set of drums chosen above.'
+export const PICTURE = 'This is the second drawing after its seventh round, the one the reviewer read last. The picture shows every part where the plan wants it, for the set of drums chosen above.'
 
 /** [what, value, label, note] */
 export const FACTS = [
@@ -36,7 +37,7 @@ export const FACTS = [
   ['Printing', 'about 350 hours', 'estimated', 'the same way; the tallest parts are 206 and 198 mm and take 19 and 20 hours. With 24 places: about 300'],
   ['Right handle', '10 turns a word', 'by design', 'it looks up the words and sets the feelers. With 24 places: 8'],
   ['Left handle', '7.5 turns a word on average', 'simulated', 'tales with refrains; 4.3 for small tales, 2.0 for rhymes; 27 at most. With 24 places: 4.0'],
-  ['Force, right handle', '4 to 6 N, or 14 to 22 N', 'estimated', 'at a friction of 0.3 and of 0.6. With 24 places and eight turns: 6 to 9 N, or 21 to 32 N'],
+  ['Force, right handle', '4 to 6 N, or 14 to 22 N', 'estimated', 'at a friction of 0.3 and of 0.6. With 24 places and eight turns: 6 to 9 N, or 21 to 32 N. The reviewer: 32 N is too much, since 23 N at the grip lifts that machine off the table and 15 N slides it (computed). Grease, a clamp, or ten turns'],
   ['Force, left handle', 'about 1 N', 'estimated', ''],
 ]
 
@@ -56,19 +57,20 @@ export const FRAMES = {
 export const CHECKS = [
   ['The pegs say what the model says', '0 of about 20,000 words differ', 'solids, simulated'],
   ['Parts running into each other, through 3 words', 'no unwanted contact, in the largest machine and in the one of 24 places', 'solids'],
-  ['What holds each moving part', 'every moving part and bearing pushed a little at some 3,000 moments of a word: each is stopped by the part the plan names. All planted faults are noticed, among them a strip without its tongues and keys set too low, which the reviewer had got past every check', 'solids'],
-  ['200 machines with print errors, 30 words each', 'none writes a wrong word at the assumed errors or at 1.5 times them. At 2 times: 1 of 200 in the largest machine and none with 24 places by the designer’s count, 2 to 4 by the reviewer’s stricter one', 'simulated'],
-  ['A read at speed', 'the lock finds the right notch up to 1.95 turns of the handle a second in the largest machine and 2.1 with 24 places, at the worst friction tried. That is a limit of the simulation, not a pace: plan with one turn a second', 'simulated, from estimated stiffness'],
+  ['What holds each moving part', 'every moving part and bearing pushed a little at some 3,000 moments of a word: each is stopped by the part the plan names. The faults planted before are all noticed. Of 12 new ones the reviewer planted in the last round the checks together notice 7: a missing spring of the cap, a missing cap, a missing collar of the axle and thin roller pins get past all', 'solids'],
+  ['200 machines with print errors, 30 words each', 'none writes a wrong word at the assumed errors or at 1.5 times them. At 2 times: 1 of 200 in the largest machine and none with 24 places by the designer’s count; by the reviewer’s own sums 2 and 1, or 4 and 8 with its extra terms', 'simulated'],
+  ['A read at speed', 'the lock finds the right notch up to 1.7 turns of the handle a second in the largest machine and 1.8 with 24 places at the worst friction tried, and 1.3 and 1.4 if the lock comes 4 degrees early (the reviewer; the designer’s 1.95 and 2.1 left out part of the bending of the lever). That is a limit of the simulation, not a pace: plan with one turn a second', 'simulated, from estimated stiffness'],
 ]
 
 export const OPEN = [
   'The printer errors are assumed. A test piece of 15 minutes and 2 g would measure them.',
   'Friction and the stiffness of printed arms are estimates. The returns that fall by their own weight have ten times the friction against them only if friction is 0.3; at 0.6 some have 5.5 times.',
-  'No independent reading of the last round is in yet. Four checks were changed in it by the designer; the reviewer is asked to judge each.',
-  'The stops of the rings must print true to about 0.2 mm on a hub that stands 198 mm high. The margin of 1.53 under the feelers rests on that.',
+  'What the fourth reading asked for is not drawn yet: two parts of the 24-place machine rub (0.5 mm to cut away), the handle is too heavy at high friction, and no check sees a missing cap, spring or collar.',
+  'Test set 6 shows that the feelers choose the right row, not how much room they have: it notices a ring one row round, but not one 8 mm aside. No set has the look-up drum pushing a feeler over.',
+  'The stops of the rings stand on a hub 198 mm high. If one prints 0.2 mm off, the margin under the feelers is 1.39 instead of 1.51; at 0.3 mm 1.34 (computed).',
   'The springs of the cap that holds the strips stay bent for good. Whether printed springs keep their force over years is not in any sum; nor is a strip that warps.',
   'Two tall prints: the core of the look-up drum (206 mm, 19 hours) and the hub of the word drum (198 mm, 20 hours). Versions in two halves exist, with more parts and a seam.',
-  'Chance depends on the hand. A brake evens it out, and the spin check passes just at its line. The discs are still out of balance.',
+  'Chance depends on the hand. A brake evens it out; the spin check is clear with 24 places and just at its line with 28. The discs are still out of balance.',
   'Nothing notices a forgotten spin, or a new poem begun without setting the discs back.',
   'Two handles and a spin are not yet one crank. A sketch says: about 16 to 20 more parts, 4 cm, and 12 turns a word; the spin would stay by hand. Better after a first print.',
   'An uneven spin makes the tales longer, not wrong. With one side of the drum 1.4 times as likely as the mean, 98 % of the tales on 24 places still keep their form; at 2.1 times 92 % (simulated).',
