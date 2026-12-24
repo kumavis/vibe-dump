@@ -19,10 +19,10 @@ Each machine stands on a frame that is worked out for its own drums.
 | feet stand on, mm deep | 478 | 478 | 468 | 465 | 468 | 468 | 468 |
 | parts, plates | 213, 55 | 205, 49 | 201, 46 | 201, 45 | 209, 51 | 195, 35 | 191, 34 |
 | tallest part, mm | 216 | 192 | 192 | 192 | 216 | 169 | 169 |
-| axle, g m2 | 5.1 | 4.5 | 2.8 | 2.8 | 3.1 | 1.8 | 1.2 |
+| axle, g m2 | 5.1 | 4.5 | 2.9 | 2.8 | 3.1 | 1.8 | 1.2 |
 | turns a word | 10 | 10 | 10 | 8 | 10 | 10 | 10 |
-| limit, turns a second | 2.0 | 2.25 | **2.75** | 2.2 | 2.45 | 3.45 | 4.65 |
-| fastest word, s | 5.0 | 4.4 | 3.6 | 3.6 | 4.1 | 2.9 | 2.2 |
+| limit, turns a second | 2.0 | 2.25 | **2.75** | 2.2 | 2.45 | 3.7 | 4.65 |
+| fastest word, s | 5.0 | 4.4 | 3.6 | 3.6 | 4.1 | 2.7 | 2.2 |
 | least margin | 1.50 | 1.50 | 1.50 | 1.50 | 1.50 | 1.50 | 1.50 |
 | steps | 212 | 204 | 200 | 200 | 208 | 194 | 190 |
 | kg, hours (estimated) | 6.1, 367 | 5.7, 343 | 5.4, 323 | 5.3, 318 | 5.8, 343 | 5.1, 294 | 4.9, 280 |
@@ -105,7 +105,7 @@ Drawn: two real feelers, rings 1 and 2, a short hub that can be held in each row
 - **Why not as drawn:** the second disc and the eighth unit buy refrains. They cost 12 parts, 9 plates, 33 mm of length, 22 mm more height for both drums, and an axle 1.75 times as heavy, and the heaviest load is on exactly the thing that is least sure: the read by a heart.
 - **Why not 20 or 16:** they are hardly easier to build (6 or 10 parts less, 23 mm shorter, else the same frame) and tell less. The trainer counts 165 statements told with 24 places, 96 with 20, 45 with 16.
 - **What it gives up:** refrains, and four rows of words. 13,594 different poems of 20,000, 99.5 % good (trainer's count).
-- **When I would change my mind.** If test set 4 with the weight for 24 places fails below 1.5 turns a second, take **20 / 6 / 1, now a checked fallback:** its axle is lighter by two fifths and its limit is 3.45. If the owner wants refrains, 24 / 8 / 2 costs 8 parts and 33 mm; for that a model is needed which nobody has trained yet; the trainer's trials at 24 places with 2 discs told 180 statements with 7 units.
+- **When I would change my mind.** If test set 4 with the weight for 24 places fails below 1.5 turns a second, take **20 / 6 / 1, now a checked fallback:** its axle is lighter by two fifths and its limit is 3.7. If the owner wants refrains, 24 / 8 / 2 costs 8 parts and 33 mm; for that a model is needed which nobody has trained yet; the trainer's trials at 24 places with 2 discs told 180 statements with 7 units.
 
 **How the frame is chosen.** By the model file: a model with fewer than 28 places gets its own frame, everything else runs on the machine as drawn. `own:` before a name gives a model of 28 places its own frame too. The machine of 28 / 8 / 2 stays the default of every tool.
 

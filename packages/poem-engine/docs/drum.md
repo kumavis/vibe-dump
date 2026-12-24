@@ -110,7 +110,7 @@ The reviewer read the drawing of the sixth round; what that asked for, and what 
 | | fault or wish | now | shown by |
 | --- | --- | --- | --- |
 | 1 | levers too soft | deeper on the side of the drum, as far as the high side of a heart allows; the corner beside the cam roller is rounded with 11 mm. Lever A gives 30 mm (24) and 35 (28); stress in the sharpest place halved. **Limits 2.75 and 2.0** | `speed` |
-| 2 | 32 N at the right handle, dry and rough, 24 places | **ten turns a word at 24 places as well,** a crank of 120 mm instead of 105, disc B and the memory disc stored at even speed: 22 N at friction .6, 6 N at .3 **(without the bearings; 48 and 8 with them, see the ninth round).** A ledge for a clamp at the foot under the handle | `forces` |
+| 2 | 32 N at the right handle, dry and rough, 24 places | **ten turns a word at 24 places as well,** a crank of 120 mm instead of 105, disc B and the memory disc stored at even speed: 22 N at friction .6, 6 N at .3 **(without the bearings; 50 and 9 with them, see the ninth round).** A ledge for a clamp at the foot under the handle | `forces` |
 | 3 | bar R rubbed on its cam, the lift lever on the left cam and the finger | both arms go round. **New check `close`: any two parts that move against each other and come within .2 mm.** It found two more rubs at 28 places (two wedges at lever A and its roller), and the arms of bar M at .1 mm; all cured | `close` |
 | 4 | parts of the checks ran on the machine of 28 places without saying so | every part gets the model, and every log begins with the machine it is about | first line of a log |
 | 5 | springs, cap, collar, roller pins: faults nobody saw | `holds` asks also what must press, bear, or be as thick as the sums say, and moves each ring, flange and cap along the axle | `holds` |
@@ -150,7 +150,7 @@ A rim of 2.3 mm put back into today's drawing gives 109 / 146 by the same sum, s
 
 **Two rings are cut to measure.** Push the row of cams together to the left and measure the gap in front of the barrel of the keys. The ring drawn is .83 mm thick; print it as thick as the gap less .1 mm. The same for the row of levers, in front of the end sheet (.8 mm drawn, gap less .1 to .2). It is one height in the slicer. These are the only two parts set by measure; without them the cams wander up to 1 mm and the rims carry less.
 
-**The right handle, greased and dry** (computed, stiff plastic, most over a word): friction .3: 9 N. Friction .6: 48 to 50 N at 24 places, 55 at 28. The reviewer's own sum gives 7.5 and 48. The machine slides from 15.8 N and lifts at 22.9. What each change would buy at 24 places, dry and stiff, none of them drawn:
+**The right handle, greased and dry** (computed, stiff plastic, most over a word): friction .3: 9 N. Friction .6: 50 N at 24 places, 48 at 28, 55 at 20. The reviewer's own sum gives 7.5 and 48. The machine slides from 15.8 N and lifts at 22.9. What each change would buy at 24 places, dry and stiff, none of them drawn:
 
 | | N |
 | --- | --- |
@@ -414,21 +414,21 @@ What raised it in the round before: wider pegs and longer feelers, three heights
 
 | | 24 / 7 / 1, friction .3 | friction .6 | 28 / 8 / 2, friction .3 | friction .6 |
 | --- | --- | --- | --- | --- |
-| right handle, 120 mm long, turned slowly | 4 to 6 N | 14 to 22 N | 4 to 6 N | 14 to 22 N |
-| programme shaft, most | | 22.7 Nm, 22 N/mm2 | | 22.3 Nm, 22 N/mm2 |
-| teeth of its wheel, one carrying all | | 21 N/mm2 | | 20 N/mm2 |
+| right handle, 120 mm long, turned slowly, with its bearings | 5 to 9 N | 32 to 50 N | 5 to 8 N | 31 to 48 N |
+| programme shaft, most | | 23.4 Nm, 18 N/mm2 | | 23.1 Nm, 18 N/mm2 |
+| teeth of its wheel, one carrying all | | 18 N/mm2 | | 18 N/mm2 |
 | left handle | .8 N | 1.0 N | .8 N | 1.0 N |
 
 The span is from soft to stiff plastic. At speed the weight of the drums counts. Worst over all starts of the heart, soft and stiff plastic, friction .15 to .6, at **1.5 turns a second:**
 
 | N/mm2 (25 allowed) | 24 / 7 / 1 | 28 / 8 / 2 |
 | --- | --- | --- |
-| pin of a heart roller | 17 | 24 |
-| web beside it | 18 | 22 |
-| pin of a cam roller | 18 | 23 |
-| lever A, sharpest corner | 19 | 24 |
-| a key between its layers, two thirds of the load on one | 14 | 19 |
-| **a key, all of the load on one** | **20; 10 at one turn a second** | **28; 18 at one turn a second** |
+| pin of a heart roller | 15 | 22 |
+| web beside it | 15 | 20 |
+| pin of the roller of cam A | 15 | 21 |
+| lever A, sharpest corner | 15 | 22 |
+| a key between its layers, two thirds of the load on one | 11 | 17 |
+| **a key, all of the load on one** | **17; 7 at one turn a second** | **25; 14 at one turn a second** |
 | programme shaft | 12 | 14 |
 
 A published test gives 25.7 for the shear between layers of PLA (the reviewer's source). `holds` shows that two keys touch in every row.
