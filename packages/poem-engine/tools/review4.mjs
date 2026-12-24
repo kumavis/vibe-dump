@@ -1,6 +1,6 @@
 // The reviewer's checks of the sixth round (docs/drum-review4.md): shifted plan, handles, strength of a key, strips, spoiled copies.   node tools/review4.mjs mode ...
 //   handle    which way does the left handle turn in use, and how far may it stand from its rest while the right one works?
-//   plan      each cam 4 and 14 degrees early or late against all others, all solids of the mechanism through the right handle's turns of a word (about 20 minutes)
+//   plan      each cam 4 and 14 degrees early or late against all others, all solids of the mechanism through the right handle's turns of a word (about 20 minutes; numbers after it: only these degrees)
 //   speed     where the axle stands when the lock comes in, with the lock early against the roller; and the test bench with more or less weight on it
 //   keys      how many keys carry in each row, and what a wider or a further key gives
 //   strips    does a strip go in where it should not, or turned end for end?
@@ -11,11 +11,12 @@ import * as B from '../src/gen/drum2-parts.js'
 import * as D from '../src/gen/drum.js'
 import { STRIP } from '../src/gen/drum2-strips.js'
 import { rngOf } from '../src/poet.js'
-import { stand, SOLID } from './make-drum2.mjs'
+import { stand as built, SOLID, DRAWN } from './make-drum2.mjs'
 import { holds } from './holds2.mjs'
 import { readMove } from './review3.mjs'
 import { axleOf, brakeOf } from './speed2.mjs'
-const args = process.argv.slice(2), rad = Math.PI / 180, TAU = 2 * Math.PI, P = M.PLAN2, log = console.log, run = {}
+const MODEL = (process.argv.find(a => /^model=/.test(a)) || `model=${DRAWN}`).slice(6), stand = (f = MODEL) => built(f) // model=NAME: another machine
+const args = process.argv.slice(2).filter(a => !/^model=/.test(a)), rad = Math.PI / 180, TAU = 2 * Math.PI, P = M.PLAN2, log = console.log, run = {}
 const get = (st, n) => st.parts.find(p => p.name === n).s, part = (st, n) => st.parts.find(p => p.name === n), vol = (a, b) => { const x = a.intersect(b), v = x.volume(); x.delete(); return v }
 const edit = (st, re, f) => ({ ...st, parts: st.parts.flatMap(p => re.test(p.name) ? (s => s ? [{ ...p, s }] : [])(f(p.s, p)) : [p]) })
 /** strip i as it lies when it is turned end for end (half a turn about the line outwards through its middle) and put into slot j */
@@ -30,7 +31,7 @@ run.plan = async () => { const st = await stand(), { q, L, m } = st, keep = stru
   const shift = (x, d) => { for (let i = 0; i < x.length; i++) if (Array.isArray(x[i])) shift(x[i], d); else if (x[i] > 3 && x[i] < 359) x[i] += d }, copy = (a, b) => { for (const k in b) if (typeof b[k] === 'object') copy(a[k], b[k]); else a[k] = b[k] }
   const look = (skip, follow) => { const mo = new B.Motion(q, L, m), seen = new Map(); mo.begin(3); for (let i = 0; i < 40 && !(mo.p.store && mo.p.ask); i++) { mo.end(); if (mo.M.done) mo.M.reset(); mo.begin(5 + i) } // a word that asks and stores
     for (let t = 0; t < q.T; t += .1) { const o = mo.state(t), pl = parts.map(p => { const s = B.placed(p, o); return [p.name, s, s.boundingBox()] }); for (let i = 0; i < pl.length; i++) for (let k = i + 1; k < pl.length; k++) { const [n, a, ba] = pl[i], [e, b, bb] = pl[k]; if (skip?.test(n) || skip?.test(e) || follow && !follow.test(n) && !follow.test(e) || ba.min.some((v, z) => v > bb.max[z]) || bb.min.some((v, z) => v > ba.max[z])) continue; const v = vol(a, b), key = `${n} x ${e}`; if (v > .3 && v > (seen.get(key)?.v || 0)) seen.set(key, { v, g: t * q.perG }) } pl.forEach(p => p[1].delete()) } return seen }
-  const base = look(); for (const d of [-4, 4, -14, 14]) for (const n in who) { const [move, own, follow] = who[n]; for (const x of move) shift(x, d); const bad = [...look(own, follow)].filter(([k, e]) => e.v > (base.get(k)?.v || 0) + .7).sort((a, b) => b[1].v - a[1].v); copy(P, keep); log(`  ${n} ${Math.abs(d)} degrees ${d < 0 ? 'early' : 'late'}: ${bad.slice(0, 2).map(([k, e]) => `${k} ${e.v.toFixed(0)} mm3 at ${e.g.toFixed(0)}`).join('; ') || 'nothing touches'}`) } }
+  const base = look(); for (const d of args.map(Number).filter(Boolean).length ? args.map(Number).filter(Boolean) : [-4, 4, -14, 14]) for (const n in who) { const [move, own, follow] = who[n]; for (const x of move) shift(x, d); const bad = [...look(own, follow)].filter(([k, e]) => e.v > (base.get(k)?.v || 0) + .7).sort((a, b) => b[1].v - a[1].v); copy(P, keep); log(`  ${n} ${Math.abs(d)} degrees ${d < 0 ? 'early' : 'late'}: ${bad.slice(0, 2).map(([k, e]) => `${k} ${e.v.toFixed(0)} mm3 at ${e.g.toFixed(0)}`).join('; ') || 'nothing touches'}`) } }
 
 run.speed = async () => { const st = await stand(), { q } = st, I0 = axleOf(st, SOLID).I, br = (E, mu) => mu * brakeOf({ ...st, keyRim: B.KEY.rim }, E, M.PRESSED * B.KEY.go).moment, reads = [[P.ask, 0], [P.B[0], 1], [P.A[1], 2]]; log(`inertia ${I0.toFixed(2)} g m2`)
   const worst = (o, lag, list = reads) => { let e = 0, T = 0; for (const [mv, k] of list) for (let r = -13.98; r < 14; r++) { const x = readMove(q, mv, [P.free[k][2] + 2 - lag], r, { play: .05, damp: .05, ...o }); e = Math.max(e, x.at[0]); T = Math.max(T, x.T) } return { e, T } }
