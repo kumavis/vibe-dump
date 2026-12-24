@@ -20,10 +20,158 @@ Can the drum machine learn real old rhymes better than counting neighbours of wo
 - **The chance wheel is the cheapest thing to improve.** Eleven starting places instead of 36 cost 0.13 to 0.23 bits at 28 words. 18 places cost 0.05 (2 runs).
 - **None of these texts is a poem.** At 14 and 28 words they are word salad with the right neighbours. Bits per word do not change that.
 - **One small machine can carry both voices: 7 hidden units, 1 disc.** 98 % good tales, as many different ones as the hand-worked machine; rhymes 0.16 bits worse than bigram counts. Next section.
+- **Smaller still: 20 places and 6 hidden units tell the made-up tales with 99.9 % good poems,** from 18 words instead of 26. At 16 places the voice gets dull. First part of the next section.
 - **For building: `drum-tales-small-stop`, `drum-tales-refrain-stop`, `drum-rhymes-small`.** In the other tales files the machine cannot find the end of a poem.
 - **On a text that fits the machine it is very good.** *London Bridge* with 24 rows and 3 discs: 97.5 % of the texts are whole verses. The made-up tales with 28 rows, 10 hidden units and 2 discs: 100 % good, **but only after the training tales were cut down to what a disc can know**. On all tales the best drum reaches 29 % good poems, where the hand-worked machine has 96 %.
 
 ## How small can one machine be that carries both voices?
+
+### Smaller drums: what a poem costs in places and hidden units
+
+The word drum has one place for every row and one empty one, so its diameter grows with the number of rows. This is how good the made-up tales stay when it gets smaller. All numbers are of simulated machines; the scorer is the one of the tables below (`tales.mjs`, 20,000 poems a drum).
+
+**In short: 20 places and 6 hidden units are enough. A smaller drum is easier to train, not harder.** With fewer creatures and verbs the hidden units have less to tell apart. What is lost is words, not sense: every pick has 99.5 % good poems or more and no wrong recall.
+
+| the picks, 1 disc, no refrains | hidden / discs / places | good | different of 20,000 | of 100 poems in a row, different | words a poem | rows read a word | words kept, with the full stop | statements told, of all possible |
+|---|---|---|---|---|---|---|---|---|
+| `drum-tales-small-stop` (older) | 7 / 1 / 28 | 99.8 % | 13,059 | 97.5 | 14.2 | 5.4 | 26 | 270 of 336 |
+| **`drum-tales-small-stop-24`** | 7 / 1 / 24 | **99.5 %** | 13,594 | 96.3 | 15.5 | 5.0 | 22 | 165 of 210 |
+| **`drum-tales-small-stop-20`** | 6 / 1 / 20 | **99.9 %** | 11,406 | 91.3 | 13.2 | 4.7 | 18 | 96 of 100 |
+| **`drum-tales-small-stop-16`** | 6 / 1 / 16 | **99.9 %** | 8,977 | 85.9 | 13.1 | 4.4 | 14 | 45 of 48 |
+
+- **"Good" and "different of 20,000" hide a dull voice.** A drum that knows 45 statements still makes thousands of poems by putting them in another order. So `voice.mjs` counts what a reader notices: how many statements ("lost wolf burns") there are at all, and how soon a whole poem comes back.
+- Rows read a word are the turns of the left handle. The right handle turns 10 times a word at every size.
+- The poems that are not good are longer than 60 words. In every state that can be reached some row is allowed (`states.mjs`: 474, 309 and 151 states, no exception, and none in 20,000 poems).
+
+**Which words had to go**
+
+| places | adjectives | creatures | verbs | joining words | besides |
+|---|---|---|---|---|---|
+| 28 | old gray small pale lost quiet | fox crow moth owl hare wolf frog | sleeps sings waits falls fades calls burns drifts | and while but | who (two rows) . |
+| 24 | old small pale lost quiet | fox crow moth owl hare wolf | sleeps sings waits falls calls burns drifts | and while | who (two rows) . |
+| 20 | old pale lost quiet | fox crow moth owl wolf | sings waits falls calls burns | and while | who (two rows) . |
+| 16 | old lost quiet | fox crow moth owl | sings waits falls burns | and | who (two rows) . |
+
+- **Choose the words by what the training tales tell.** They never tell 11 of the 56 pairs of creature and verb (`crow sleeps`, `wolf sings`, `fox drifts` ...), and a drum seldom tells a pair it has not read. My first list for 20 places kept `sleeps` and `drifts`: 68 of 100 statements were told. With `falls` and `calls` in their place it is 96. That costs nothing.
+
+**The whole frontier.** From nothing: full stop with a row, 25 s of search, `--leak 8 --heat 3 --norow .005`. "Passed": 95 % good or more. "Best" is the best drum of the cell, also one that was trained further; *f* marks those.
+
+| places | hidden / discs | runs from nothing | passed | good, every run | best: good | different of 20,000 | words a poem | rows read a word |
+|---|---|---|---|---|---|---|---|---|
+| 28 | 8 / 1 | 4 | 0 | 94, 51, 28, 26 | 94.1 % | 15,331 | 18.7 | 4.9 |
+| 28 | 7 / 1 | 4 (and 24 older) | 0 (2) | 90, 79, 43, 37 | 99.8 % *f*, the older file | 13,059 | 14.2 | 5.4 |
+| 28 | 6 / 1 | 4 | 0 | 43, 38, 37, 32 | 43.0 % | 16,345 | 18.8 | 4.5 |
+| 28 | 8 / 2 | 4 (and 16 older) | 1 (1) | 97, 63, 56, 36 | 99.2 % *f*, the older file | 11,189 | 16.8 | 8.5 |
+| 28 | 7 / 2 | 4 | 0 | 67, 35, 17, 12 | 67.0 % | 11,885 | 15.3 | 7.6 |
+| 28 | 6 / 2 | 4 | 0 | 35, 33, 24, 11 | 34.9 % | 13,107 | 15.5 | 7.2 |
+| 24 | 8 / 1 | 5 | 4 | 99.7, 99.6, 98.6, 98.4, 72 | 99.7 % | 13,329 | 14.9 | 5.1 |
+| **24** | **7 / 1** | 6 | 2 | 99.9, 99.7, 90, 86, 84, 78 | **99.5 %** *f* | 13,594 | 15.5 | 5.0 |
+| 24 | 6 / 1 | 9 | 0 | 85, 82, 70, 68, 63, 61, 47, 26, 21 | 89.7 % *f* | 13,078 | 14.9 | 5.4 |
+| 24 | 5 / 1 | 3 | 0 | 54, 46, 43 | 54.4 % | 13,730 | 14.8 | 4.7 |
+| 24 | 8 / 2 | 5 | 4 | 99.3, 98.6, 97.2, 96.7, 94 | 99.3 % | 10,700 | 16.7 | 7.5 |
+| 24 | 7 / 2 | 6 | 1 | 99.3, 60, 59, 52, 49, 16 | 99.7 % *f* | 9,255 | 15.1 | 7.6 |
+| 24 | 6 / 2 | 6 | 0 | 62, 60, 50, 42, 20, 0 | 62.2 % | 11,603 | 16.6 | 7.4 |
+| 20 | 7 / 1 | 3 | 3 | 99.8, 99.8, 97.8 | 99.8 % | 12,501 | 14.4 | 4.6 |
+| **20** | **6 / 1** | 6 | 3 | 99.9, 99.8, 99.7, 94, 76, 66 | **99.9 %** *f* | 11,406 | 13.2 | 4.7 |
+| 20 | 5 / 1 | 6 | 0 | 74, 73, 58, 52, 47, 30 | 74.0 % | 11,502 | 13.0 | 4.7 |
+| 20 | 8 / 2 | 3 | 1 | 99.4, 93, 71 | 99.4 % | 9,756 | 16.1 | 6.4 |
+| 20 | 7 / 2 | 6 | 3 | 99.4, 95.7, 95.6, 90, 86, 73 | 99.4 % *f* | 9,544 | 16.2 | 6.6 |
+| 20 | 6 / 2 | 6 | 0 | 79, 78, 70, 63, 61, 44 | 92.7 % *f* | 8,496 | 16.2 | 7.1 |
+| **16** | **6 / 1** | 3 | 3 | 100, 100, 100 | **99.9 %** *f* | 8,977 | 13.1 | 4.4 |
+| 16 | 5 / 1 | 3 | 0 | 93, 80, 67 | 95.5 % *f* | 5,187 | 10.1 | 4.9 |
+| 16 | 6 / 2 | 3 | 2 | 99.9, 99.9, 92 | 99.9 % | 5,471 | 13.6 | 5.8 |
+
+The first word lists, kept here so that no run is hidden. At 20 places I had forgotten to take out `but`: with 1 disc no row was left for a second `who`, with 2 discs there were 20 words for 19 rows and the search dropped one of them, once `sleeps`. The lists for 16 places had `sleeps` instead of `falls`.
+
+| places | hidden / discs | runs | passed | good, every run | different, best run |
+|---|---|---|---|---|---|
+| 20 | 8 / 1 | 5 | 4 | 99.3, 98.2, 98.2, 95.3, 94 | 13,516 |
+| 20 | 7 / 1 | 6 | 4 | 99.4, 98.3, 98.2, 96.4, 93, 80 | 13,546 |
+| 20 | 6 / 1 | 6 | 4 | 99.4, 99.3, 98.1, 98.0, 89, 82 | 13,470 |
+| 20 | 5 / 1 | 6 | 0 | 86, 67, 54, 50, 43, 42 | 14,354 |
+| 20 | 4 / 1 | 3 | 0 | 27, 23, 21 | 15,602 |
+| 20 | 8 / 2 | 5 | 4 | 99.4, 99.4, 99.2, 98.2, 88 | 9,939 |
+| 20 | 7 / 2 | 5 | 3 | 99.8, 98.1, 97.4, 93, 73 | 6,915 |
+| 20 | 6 / 2 | 6 | 0 | 92, 78, 77, 70, 52, 31 | 9,143 |
+| 20 | 5 / 2 | 3 | 0 | 46, 38, 27 | 10,660 |
+| 16 | 8, 7, 6 / 1 | 2 each | 6 of 6 | all 100 | 6,300 to 6,500 |
+| 16 | 5 / 1 | 3 | 1 | 100, 94, 93 | 6,533 |
+| 16 | 4 / 1 | 3 | 0 | 56, 45, 40 | 7,313 |
+| 16 | 8, 7 / 2 | 2 each | 4 of 4 | 99.9, 99.8; 99.7, 99.5 | 5,238; 4,497 |
+| 16 | 6 / 2 | 2 | 1 | 99, 84 | 4,423 |
+| 16 | 5 / 2 | 3 | 0 | 79, 78, 72 | 4,356 |
+
+- **The edge is in the hidden units, and it moves with the words.** 1 disc: 7 at 24 places, 6 at 20, 6 at 16 (5 passed there once in 6 runs). One unit fewer and nothing passes: 0 of 9 with 6 at 24 places, 0 of 12 with 5 at 20.
+- **Refrains (2 discs) want one unit more,** 7 at 24 and at 20 places. They also want rows for `still` and `the`, which are then missing for adjectives and verbs: 180 statements at 24 places, 75 at 20, 32 at 16. One run with 6 units at 20 places went from 91.8 to 99.3 % when trained further, but on the first word list and without `sleeps`; on the better list 92.7 % was the most.
+- **Going on from a good drum works, from a middling one mostly not.** Of 21 further runs that began at 99 % or more, 19 stayed there, one fell to 98.6 and one to 91.9. Of eight that began at 79 to 93 %, one reached 99.3 and one 95.5; six stayed below 94. Take another seed instead.
+- 20 places and 25 s of search: a run takes 40 s, so ten seeds are seven minutes.
+- The three steps for 20 places in "Again", run a second time with the same seeds: 99.9 % good, 11,172 different. Not the same drum, for runs stop by the clock, but as good a one.
+
+**When the spin is not even** (`spin.mjs`, as in the table further down; mean of all places / worst place, good in %)
+
+| | even | one place x 2 | smooth 1.4, on the drum | smooth 2.1, on the drum | smooth 1.4, with the word | smooth 2.1, with the word |
+|---|---|---|---|---|---|---|
+| `drum-tales-small-stop` (28) | 99.8 | 99.8 / 99.7 | 99.8 / 99.2 | 99.1 / 96.6 | 99.8 / 99.9 | 99.8 / 99.7 |
+| **`-stop-24`** | 99.5 | 99.5 / 99.4 | 99.2 / 98.1 | 97.4 / **92.4** | 99.5 / 99.5 | 99.6 / 99.5 |
+| **`-stop-20`** | 99.9 | 99.9 / 99.9 | 99.8 / 99.5 | 99.1 / **96.9** | 99.9 / 99.9 | 99.9 / 99.9 |
+| **`-stop-16`** | 99.9 | 99.9 / 99.9 | 99.8 / 99.3 | 97.8 / **90.7** | 99.9 / 99.8 | 99.8 / 99.5 |
+
+No wrong recall anywhere; at the worst place the poems only get longer (21 to 26 words). The second row of `who` does it. **Long poems and a tolerant drum pull against each other** (`--who`): at 24 places `--who .8` gives 99.9 % and 96.7 at the worst place, but 11,775 different poems instead of 13,594; at 16 places `--who .5` gives 100 % and 98.9, but 5,824 instead of 8,977. The drums with refrains have no second `who`: 84.6 at the worst place at 24 places, 80.2 at 20 (4,000 poems).
+
+**Ten poems of each, the first ten, not chosen**
+
+```
+24 places   small moth burns while quiet crow falls while lost fox falls while pale wolf waits and lost fox falls while old wolf falls and old wolf waits who waits wolf .
+            old owl calls and old fox drifts while lost crow falls while quiet moth sleeps and small crow calls who calls crow .
+            quiet fox drifts and lost wolf waits who waits wolf .
+            lost moth waits and lost wolf falls who falls wolf .
+            small crow calls while pale wolf burns while quiet fox falls and lost owl falls while old wolf burns who burns wolf .
+            quiet moth calls while quiet owl sleeps and old hare burns who burns hare .
+            pale hare burns while quiet owl falls and small fox burns who burns fox .
+            lost crow falls who falls crow .
+            pale hare falls who falls hare .
+            quiet wolf burns who burns wolf .
+20 places   pale crow sings who sings crow .
+            lost wolf burns who burns wolf .
+            lost owl waits who waits owl .
+            old crow sings while old moth waits and old crow sings while old fox sings and pale crow waits while pale moth falls who falls moth .
+            lost wolf waits who waits wolf .
+            quiet crow sings and old owl calls who calls owl .
+            pale moth sings who sings moth .
+            quiet moth waits who waits moth .
+            lost fox sings while quiet fox calls and old owl waits who waits owl .
+            old owl calls who calls owl .
+16 places   lost crow sings and quiet moth burns and quiet fox falls and lost owl waits who waits owl .
+            lost fox sings and old fox sings and quiet fox sings and old moth sings who sings moth .
+            lost owl falls and lost fox burns and old crow burns and quiet moth waits and old fox falls who falls fox .
+            lost moth burns and quiet crow burns who burns crow .
+            quiet fox burns and lost moth sings and old fox waits who waits fox .
+            quiet fox waits and lost moth sings who sings moth .
+            lost fox falls and lost fox waits who waits fox .
+            old crow sings and quiet moth falls who falls moth .
+            lost fox burns who burns fox .
+            old crow sings and lost owl sings who sings owl .
+```
+
+The ten of 20 places are an unlucky draw: seven have one statement only, on average it is 39 % (24 places: 32, 16 places: 40).
+
+**What I would build: 20 places, 6 hidden units, 1 disc.** It is the smallest drum that still says enough: 96 statements, two joining words, and of a hundred poems nine have been there before. It is also the pick that minds an uneven spin least. 24 places read like 28 and are the choice if the room is there: twice the statements, 4 repeats in a hundred. **The cliff is between 20 and 16 places.** At 16 the machine is as correct as ever, but it knows four creatures, four verbs and one joining word, half the statements of 20, and of a hundred poems one in seven has been there before. And it saves little: by the drawing the word drum gets 24 mm smaller, the code plate not at all. The other cliff is 5 hidden units. That a reader enjoys 96 statements and tires of 45 is my judgement; nobody has read them at the crank.
+
+**In the drawing.** All three load with `machineFor({ R, H, discs, kind, places, o: { free: true } })` of `src/gen/drum2.js`; without `free` they get the frame of 30 places and nothing shrinks. `machine.mjs` finds the drawn machine and the model the same in every one of 25,000 to 31,000 words each (with the frame of 30 places). **But one margin is too small in the free frame:** "look-up: the row before stays beside the nub that is pushed" is 1.04 at 28 places, 1.09 at 24 and 1.21 at 20, and `machineFor` does not enlarge the drum for it. For 1.5 the look-up drum needs R1 45 instead of 40 at 24 places and 37 instead of 34 at 20: 98 and 82 mm across instead of 88 and 76. At 16 places it is 1.69.
+
+**Real rhymes on fewer places.** 7 hidden units, 1 disc `own`, start (c), 45 s, 3 runs each, bits per word on test:
+
+| | bigram counts, same words | the drum, mean (best to worst) | dev, mean | words without a row |
+|---|---|---|---|---|
+| 28 words on 28 places (`drum-rhymes-small`, 1 file) | 3.34 | 3.50 | 3.34 | 2 |
+| 28 words on 24 places | 3.34 | 3.56 (3.55 to 3.57) | 3.53 | 5 or 6: `lady night tree old sing`, once also `was`, once `day` |
+| 28 words on 20 places | 3.34 | 3.56 (3.53 to 3.60) | 3.51 | 9 or 10: also `was king me day`, once `sea` |
+| 14 words on 20 places | 2.65 | 2.71 (2.64 to 2.79) | 2.46 | none |
+| 14 words on 16 places | 2.65 | 2.79 (2.75 to 2.84) | 2.47 | none |
+
+A negative result, as before: worse than counting neighbours at every size, and still word salad. The run chosen on dev is 0.22 bits worse than counts at 24 places (95 %: 0.13 to 0.31) and 0.26 at 20 (0.15 to 0.37). Fewer places cost little, because the search gives up rare words. A small drum should use the list of 14 words: there no word goes without a row and it is 0.06 bits behind the counts. No file is shipped.
+
+### 28 places
 
 **7 hidden units, 1 disc, 27 rows on 28 places, chance start counted from a fixed place.** (Newer: `drum-tales-small-stop.json`, see further down.) Both voices have this geometry: `drum-tales-small.json` and `drum-rhymes-small.json`. By `src/gen/drum2.js` it has 28 places, 11 turns of the crank a word, no margin below 1.5. Three hidden units fewer than `drum-tales.json` make the word drum 65 mm shorter.
 
@@ -179,7 +327,7 @@ The machine cannot see "no row allowed": the search would go round for ever. In 
 
 ## File format
 
-`src/models/drum14-rhymes.json`, `drum28-rhymes.json`, `drum14-even.json`, `drum28-even.json`, `drum-tales.json`, `drum-bridge24.json`, `drum-tales-small.json`, `drum-tales-short.json`, `drum-tales-refrain.json`, `drum-rhymes-small.json`. The same fields as the test tables of the mechanism's branch, and a few more.
+`src/models/drum14-rhymes.json`, `drum28-rhymes.json`, `drum14-even.json`, `drum28-even.json`, `drum-tales.json`, `drum-bridge24.json`, `drum-tales-small.json`, `drum-tales-short.json`, `drum-tales-refrain.json`, `drum-rhymes-small.json`, the `-stop` files and `drum-tales-small-stop-24.json`, `-20`, `-16`. The same fields as the test tables of the mechanism's branch, and a few more.
 
 `src/models/drum14.json` and `drum28.json` are those test tables: untrained, kept for the checks of the mechanism. The trained runs called `drum14` and `drum28` in the tables below are stored as `drum14-rhymes.json` and `drum28-rhymes.json`.
 
@@ -445,6 +593,16 @@ O="--rows 27 --places 28 --starts 28 --fixed 1 --norow .005 --decay 1e-5 --cut .
 python3 train.py plain a.json $O --who .5 --without still,the --hidden 7 --seconds 45 --leak 8 --heat 3 --look ../../../src/models/drum-tales-small.json --seed 18
 python3 train.py plain b.json $O --who .7 --without still,the --hidden 7 --seconds 60 --leak 8 --heat 2 --spin 2.1 --warm a.json --look ../../../src/models/drum-tales-small.json      # then twice more from its own result with --twice who, last with --who .8: drum-tales-small-stop
 python3 train.py free c.json $O --without but --hidden 8 --seconds 100 --leak 8 --heat 3 --look ../../../src/models/drum-tales-refrain.json --seed 1      # then --warm with --leak 25 --heat 3 (90 s), then --leak 40 --heat 2 --spin 2.1: drum-tales-refrain-stop
+# smaller drums. X: the words without a row. Here 20 places; steps 2 and 3 go on from the result before. Runs stop by the clock, so take a few seeds
+X=still,the,gray,small,frog,hare,fades,sleeps,drifts,but
+O="--rows 19 --places 20 --starts 20 --fixed 1 --norow .005 --decay 1e-5 --cut .02 --leak 8 --hidden 6 --look ../../../src/models/drum-tales-small.json --without $X"
+python3 train.py plain a.json $O --who .5 --heat 3 --seconds 25 --seed 1
+python3 train.py plain b.json $O --who .7 --heat 2 --seconds 45 --seed 1 --spin 2.1 --twice who --warm a.json
+python3 train.py plain c.json $O --who .5 --heat 2 --seconds 45 --seed 2 --spin 2.1 --twice who --warm b.json      # drum-tales-small-stop-20
+#   16: --rows 15 --places 16 --starts 16, X=still,the,gray,small,pale,frog,hare,wolf,fades,sleeps,drifts,calls,while,but, --who .5, then .5, then .3
+#   24: --rows 23 --places 24 --starts 24 --hidden 7, X=still,the,gray,frog,fades,but, seed 5 --who .5, then seed 5 .7, seed 2 .8, seed 3 .5
+#   with refrains: free instead of plain, --look drum-tales-refrain.json, --who 1, then --leak 40 --spin 2.1 without --twice
+node voice.mjs MODEL
 node states.mjs MODEL        node spin.mjs MODEL
 node direct.mjs 28 ../../../src/models/drum-rhymes-small.json
 node check.mjs MODEL        node machine.mjs MODEL [../../../src/gen/drum2.js]
