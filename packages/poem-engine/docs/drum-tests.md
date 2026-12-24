@@ -1,6 +1,6 @@
 # First prints of the drum machine
 
-Print these before anything whole. Five sets, worked by hand on a desk. **Nothing here has been printed.** Grams and hours are from the slicer; forces and times come from the simulation.
+Print these before anything whole. Six sets, worked by hand on a desk. **Nothing here has been printed.** Grams and hours are from the slicer; forces and times come from the simulation.
 
     node tools/make-drum2-tests.mjs FOLDER
 
@@ -8,15 +8,18 @@ writes one stl a plate and `tests.txt` with the list. A name that ends in `solid
 
 | set | tests | parts | plates | grams | hours |
 | --- | --- | --- | --- | --- | --- |
-| 1 | fits | 9 and the coupon | 3 | 58 | 5 |
-| 2 | sleeve, disc, keys, comb | 11 | 4 | 547 | 32 |
-| 3 | rocker and barrel, with the bench | 33 | 8 | 783 | 59 |
-| 4 | heart lever and lock, with the weight of the drums | 22 | 5 | 707 | 43 |
-| 5 | strips of the look-up drum | 11 | 2 | 57 | 6 |
+| 1 | fits | 9 and the coupon | 3 | 61 | 5 |
+| 2 | sleeve, disc, keys, comb | 11 | 4 | 554 | 32 |
+| 3 | rocker and barrel, with the bench | 33 | 8 | 769 | 57 |
+| 4 | heart lever and lock, with the weight of the drums | 22 | 5 | 713 | 43 |
+| 5 | strips of the look-up drum | 8 | 2 | 126 | 12 |
+| 6 | two feelers over two rings | 20 | 6 | 436 | 40 |
 
-**Sets 2 to 4 build on each other;** 1 and 5 stand alone. Parts not marked "test only" are the parts of the machine and can go into it later. A set with two feelers, a ring, the knife edge and the blade is not drawn yet.
+The table is for the machine as drawn (28 places), sliced. For the machine of 24 places the sets take 2 plates less.
 
-The first question is the cheapest: print set 1, and stop if it fails. Then 5, then 2.
+**Sets 2 to 4 build on each other;** 1, 5 and 6 stand alone. Parts not marked "test only" are the parts of the machine and can go into it later. A second argument names another model, for example `drum-tales-small-stop-24`; then all pieces belong to that machine.
+
+The first question is the cheapest: print set 1, and stop if it fails. Then 5 and **6, the set that chooses a word;** then 2, 3 and 4. Print the whole machine only when all six have passed.
 
 ## 1. Fits
 
@@ -42,18 +45,20 @@ The first question is the cheapest: print set 1, and stop if it fails. Then 5, t
 | the comb | 5 N moves it. The simulation says up to 7 N at the comb for 1 N that holds a key back at friction .6, 1.4 N at .3 | the same |
 | disc with keys out | turns **less than .3 mm** at its bore (.18 drawn) in every one of the 28 rows | wider keys (`KEY.wide`) |
 | disc with keys in | clicks from row to row under a finger and stays | the spring arms (`armT`) |
-| flank of a key after 400 times | no dent to be seen. One key can carry alone in 16 of 28 rows | five keys, or thicker discs |
+| **a key under load.** 400 times back and forth load nothing, so do this too: keys in, sleeve held fast, a stout stick through an opening of the disc, 3.5 kg hung on it 200 mm from the axle (7 Nm, more than 1.5 turns a second asks for). Ten times each way, in three rows | no key is cracked, bent or whitened between its layers; the disc stands in the same row | keys with more or wider layers (`KEY.wide`), another material |
 
 ## 3. Rocker and barrel
 
 **Print** the right sheet and the end sheet with their feet, a third sheet, ties, lever axle, programme shaft with a crank, rocker, bolt, barrel. This is the bench for set 4 too.
+
+**Clamp the bench to the table.** It weighs 2.4 kg and tips at about 4 to 5 Nm; the read of set 4 pulls with 5 to 10 Nm for a moment (computed).
 
 **Do.** Build it round the sleeve of set 2, without the disc. **The crank tells the degrees: it hangs straight down at 0 and turns clockwise, seen from its own side; at 90 it points left.** Turn it slowly, 20 turns. Then lay a thread round the flange of the sleeve (radius 80 mm), hang a weight on it, and find the weight that just turns the sleeve while the comb is pressed home.
 
 | look at | passes if | if not |
 | --- | --- | --- |
 | keys | they go out and in twice a turn; none sticks | set 2 again, then the groove of the barrel |
-| drag on the sleeve while the comb is pressed (crank between 60 and 260 degrees) | **50 to 300 Nmm: 65 to 380 g on the thread** | under 50: the axle overshoots its place; press further (`PRESSED`). Over 300: it takes a very strong flick; press less |
+| drag on the sleeve while the comb is pressed (crank between 60 and 260 degrees) | **50 to 300 Nmm: 65 to 380 g on the thread.** 20 to 40 of that is the ends of the keys rubbing on the sheet | under 50: the axle overshoots its place; press further (`PRESSED`). Over 300: it takes a very strong flick; press less |
 | crank | goes round with one hand | look for what rubs |
 
 ## 4. One lever and the lock, with the weight of the drums
@@ -62,7 +67,7 @@ The first question is the cheapest: print set 1, and stop if it fails. Then 5, t
 
 **Print** lever A with its rollers, cam A, the lock lever with its cam, one disc, gibs, and a wheel with four cups. The wheel stands for the drums.
 
-**The weight.** Without it the test says nothing. Both drums and what turns with them have 4.5 g m2; sleeve, disc and empty wheel have 1.6. **Fill 88 g of nuts, screws or small coins into each of the four cups,** weighed on a kitchen scale and packed so that nothing rattles, and close the lids with tape. All four within 2 g, or the wheel turns by itself.
+**The weight.** Without it the test says nothing. Both drums and what turns with them have 4.9 g m2; sleeve, disc and empty wheel have 1.6. **Fill 100 g (49 g for the machine of 24 places; the tool prints it) of nuts, screws or small coins into each of the four cups,** weighed on a kitchen scale and packed so that nothing rattles, and close the lids with tape. All four within 2 g, or the wheel turns by itself.
 
 **Do.**
 
@@ -70,32 +75,61 @@ The first question is the cheapest: print set 1, and stop if it fails. Then 5, t
 2. Turn the wheel by hand by any number of rows and let go.
 3. Turn the crank on through the read (from 215 to 285 degrees) at the pace to be tested, and look at the marks.
 
+4. **Turn faster and faster until it fails:** the wheel stands in a neighbouring row, or the lock knocks hard. Note that pace. **The machine may be run at half of it.**
+
 | pace | crank | through the read |
 | --- | --- | --- |
 | one turn of the machine's handle a second | one turn in 10 s | 2 s |
 | 1.5 | one in 6.7 s | 1.3 s |
 | 2 | one in 5 s | 1 s |
+| 3 | one in 3.3 s | .7 s |
 
 | look at | passes if | if not |
 | --- | --- | --- |
 | marks, at one turn a second | **the wheel comes back to its mark 50 times of 50,** from all sides, and the lock goes in without a knock | one row off: the axle still swings when the lock comes. Close the lock later (`PLAN2.free`), brake more, or make the drums lighter |
-| at 1.5 | the same; a soft knock is allowed (.26 to .34 of a row beside the notch, computed) | the limit is what passed here, not what is computed |
-| at 2 | it should fail now and then (computed .8 of a row). **If it never fails, look whether the weight is in** | the drag is higher than assumed: good |
+| the pace at which it fails | **2 or more.** With slippery plastic about 2 is expected, with rough plastic it may be 2.5 or 3 (computed); that is no fault and no sign of a missing weight | under 2: run the machine at half of what you found, and tell us |
 | lever and pin of the roller | nothing bends to the eye, no white line at the web | a thicker web (`WEB`) |
 | disc | does not slip in its row while the keys are in the sleeve | stiffer spring arms |
 
 ## 5. Strips of the look-up drum
 
-**Print** the foot of the core with three slots, three short strips, both sides of the seam of the core with four bow ties, the middle ring.
+**Print** the foot of the core with three slots, three short strips, one whole strip (number 4), and the right end of the core with its flange and the cap with six springs.
 
-**Do.** Hold a strip over its slot, 3.6 mm too far from the foot, push it straight in and then towards the foot. Number 1 belongs into the first slot, then 2, 3. Then try each strip in the two other slots. Join the seam, press the bow ties in, lay a straight edge along the core across it.
+**Do.** Hold a strip over its slot, 3.6 mm too far from the foot, push it straight in and then towards the foot until it clicks into its pocket. Number 1 belongs into the first slot, then 2, 3. Then try each strip in the two other slots. Lay the whole strip on a flat table and measure it. Put its right end (the end with the number) into the right piece of the core, any slot; then turn the strip end for end and try again. Last put on flange and cap.
 
 | look at | passes if | if not |
 | --- | --- | --- |
 | a strip in its slot | goes in with a finger; the tip of its peg can be moved **less than .6 mm** each way | tight: `STRIP.play` in `drum2-strips.js` from .1 to .15. Loose: .05 |
-| a strip in a wrong slot | **stands out by 3 mm** and does not go further with a thumb | the stops are rounded: `KEYS.stop` higher |
-| seam | no step over **.1 mm**, no turning play to be felt | a step or play: tighter teeth. If that does not help, the core has to be one tall piece |
+| the click | the strip stays when the foot is held upside down, and comes out again with a fingernail | too hard or too soft: the rib in the pocket (.3 mm) |
+| a strip in a wrong slot | **stands out by 3 mm** and does not go further with a thumb | the stops are rounded: raise `stop` in `radii` by .3 |
+| the whole strip turned end for end | **does not go down into any slot** | the same stops |
+| length of the whole strip | the length in `tests.txt`, within .15 mm; all strips will be off alike, and the springs of the cap take that up | more: set the scale in the slicer and print it again |
+| straightness | on its side on the table no more than .5 mm of light under it; in the machine the comb in the middle holds it straight | slower cooling, or a brim |
+| cap | snaps on, and the flange can no longer be shaken | feet (`foot` of `ARM`) |
 | peg | does not break when pushed sideways with a finger (computed: 80 N) | print hotter; look for a gap between the lines |
+
+## 6. Two feelers over two rings
+
+**The one that chooses the word.** Here you can see whether a feeler leans, falls, is held by a peg and comes back.
+
+**Print** two plates, three rods with wedges, feelers 1 and 2, rings 1 and 2 on a short hub, the short carriage, knife edge and blade, and the pin that holds a row. Feelers, rings and rods' wedges are those of the machine. The whole strip of set 5 serves as a tool.
+
+**Do.** Lay the left plate flat. Put in the rods, the blade, the knife edge with the two feelers on it, the carriage on its hinge rod, and the hub with ring 1 and then ring 2, dots towards you. Put the right plate on and drive in the wedges. **The rings reach 16 mm below the plates: stand the bench across two books.** The hub has a hole for every row; the pin goes through the left plate into one of them. Row 1 is the hole with the dot.
+
+1. Lift the carriage with a finger under its front bar. Both feelers must stand up by themselves in the middle or lean lightly on either side.
+2. Press feeler 1 on its left or right nub with the peg of the whole strip, as the look-up drum does it, and let go. It must stay on that side.
+3. Lower the carriage slowly. The steps in the window of the plate show where it stops: first step *held*, second *stop*, third *free*.
+4. Compare with the table at the end of `tests.txt`. It has all rows and all four ways to lean; it was read off the model, and in the drawing the solid feelers let down on the solid rings agree in 112 of 112 places.
+
+| look at | passes if | if not |
+| --- | --- | --- |
+| the table | **all 112 places agree** (28 rows, four ways to lean); the whole table takes about half an hour | always the same feeler or the same row: look for a string or a blob on its peg. A whole ring is off: it is not pressed home on its three stops |
+| a feeler that leans | stays on its side when the table is knocked lightly | the slot on the blade is rough: file the blade. A feeler that falls to the middle: see the knife edge |
+| reset | when the carriage is lifted all the way, a feeler pushed to the wrong side can be brought back by the other nub 50 times of 50 | friction on the knife edge: grease, or sand its line |
+| the sideways way | a feeler does not touch its neighbour or the wall of the carriage; a strip of paper goes through on both sides | the carriage has shrunk: measure from wall to wall, it should be 22.2 mm from lane to lane |
+| "held" and "stop" | can be told apart in the window without looking twice (6 mm between them) | wear or bending of the feeler's foot |
+
+**What this set does not show:** the motion of the look-up drum itself, eight feelers at once, and the force of the lift cam.
 
 The study of the drums has a test of its own for the seam of a **word drum** in two halves (`print-study.mjs parts FOLDER test`). The machine keeps that hub in one piece, so it is needed only if the tall hub fails on your printer.
 
@@ -104,4 +138,5 @@ The study of the drums has a test of its own for the seam of a **word drum** in 
 - **Set 1 fails:** nothing else is worth printing with these settings.
 - **Set 2 or 3 fails:** discs and axle cannot be coupled this way. The drawing needs another coupling; frame, search and look-up stay.
 - **Set 5 fails:** the look-up drum goes back to staves; nothing else changes.
+- **Set 6 fails:** no print of the whole machine. The reading station is the part that every size of the machine shares.
 - **Set 4 passes at one turn a second:** the memory works as drawn, and lighter drums can only help. **It fails also at half a turn:** the read by a heart does not carry these drums; lighter drums come first.
