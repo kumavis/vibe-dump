@@ -2,24 +2,25 @@
 // Labels: sliced (a slicer worked it out), simulated, computed, estimated.
 
 export const STATUS = {
-  head: 'Proposed and drawn whole. The faults of its last independent reading are cured in the drawing, and five sets of test pieces are ready to print. Do not print it whole before those pass.',
+  head: 'Proposed and drawn whole. Its third independent reading says: ready for the test pieces after three small changes, and not to be printed whole before a sixth set with feelers has passed too.',
   lines: [
     'Nothing here has been printed. Friction, stiffness and printer errors are assumed.',
-    'Two drawings failed an independent review. The second was reworked and passed its next reading for slow turning; what that reading found is now cured, and a third reading of the cures is under way.',
+    'Two drawings failed an independent review. The second was reworked and passed its next reading for slow turning; what that reading found is cured, and the third reading found nothing that makes it write a wrong word at one turn of the handle a second.',
     'The logic and the pegs have held every time: 0 of about 60,000 words differ between the solids and the model.',
   ],
-  ask: 'What changed in the last round',
+  ask: 'What the third reading found',
   why: [
-    'The lock now closes 5 degrees after a read has come to rest. Up to 1.5 turns of the handle a second the right row is locked; at 2 a row can be lost (simulated).',
-    'The comb pushes the keys out 0.98 of their way (was about three quarters).',
-    'The look-up drum is 28 numbered flat strips on a core in two short pieces, printed lying, in place of seven staves with free-standing pegs. A strip does not go into a wrong slot.',
-    'The check of what holds each part now notices all six faults that had fooled it.',
-    'At twice the assumed printer errors about 3 to 5 of 200 simulated machines write a wrong word (was 6 to 8); at 1 and 1.5 times, none.',
+    'Cured, by the reviewer\'s own tools: the lock closes 5 degrees after a read has come to rest, the keys come out 0.98 of their way, the look-up drum refuses three wrong places, and the place to set the discs is marked.',
+    'The fault about the left handle never was one: the reviewer had the direction wrong and says so.',
+    'To change before printing: keys 0.7 mm wider. A key that carries alone is sheared between its layers with 16 N/mm² at one turn a second and 24 at 1.5, where PLA holds about 26 (computed). Wider keys give 12 and 18.',
+    'To change: a strip of the look-up drum does not go into a wrong slot, but turned end for end it goes into every one. A stop for the middle ring cures it.',
+    'To change: the bench of test sets 3 and 4 must be clamped to the table, and set 4 should be turned faster until it fails, so the pace can be half of that.',
+    'No test set has feelers in it, and the feelers choose the word. A sixth set is being drawn.',
   ],
-  next: 'Still weak: at 1.5 turns a second one key alone can carry more than the plastic takes, so one turn a second is the pace. Eight rings and the strips are set with paper rings by measure, and two rings swapped write wrong words; only dots tell.',
+  next: 'The three changes are not drawn yet; the designer has them. The pace is one turn a second. Eight rings and the strips are set with paper rings by measure (at twice the allowed error the margins are 1.45 and 1.44, computed), and two rings swapped write wrong words; only dots tell.',
 }
 /** said wherever the drawn machine or its numbers are shown */
-export const DRAWING = 'Second drawing, cured; test pieces first'
+export const DRAWING = 'Second drawing; test pieces first'
 export const PICTURE = 'This is the second drawing as it stands after three rounds of review. The picture shows every part where the plan wants it.'
 
 /** [what, value, label, note] */
@@ -58,7 +59,7 @@ export const OPEN = [
   'Friction and the stiffness of printed arms are estimates. The returns that fall by their own weight have ten times the friction against them only if friction is 0.3; at 0.6 some have 5.5 times.',
   'Chance depends on the hand. A brake evens it out: the likeliest side of the drum comes 1.07 to 1.37 times as often as the mean (simulated). The discs are still out of balance.',
   'Nothing notices a forgotten spin, or a new poem begun without setting the discs back.',
-  'One turn of the right handle a second is the pace, 1.5 the limit, so a word takes about ten seconds of it. At 1.5 a key that carries alone is near what the plastic takes.',
+  'One turn of the right handle a second is the pace, so a word takes about ten seconds of it. At 1.5 the lock still finds its notch, but a key that carries alone has nothing in hand between its layers until the keys are drawn wider.',
   'Eight rings of the word drum and the strips of the look-up drum are set by measure with paper rings. Two rings swapped write wrong words, and only their dots tell.',
   'The hub of the word drum is one print of 198 mm and 20 hours. Split in two it would lose margin (1.40 to 1.43).',
   'Two handles and a spin are not yet one crank.',

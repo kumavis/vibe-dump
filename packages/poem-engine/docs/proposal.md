@@ -57,7 +57,17 @@ What it is not: sums and weights with many levels. A hidden unit is an AND, and 
 
 ## Where it stands
 
-**The drawing is ready for its test pieces, as far as the designer's and the reviewer's tools can tell; a third independent reading of the last changes is under way.** Nothing has been printed, and friction, stiffness and printer errors are still assumed. It is not a drawing to print whole until the test sets pass ([What to print first](#what-to-print-first)).
+**The third independent reading says: ready for the test sets after three small changes, and not to be printed whole even when those pass** ([drum-review4.md](drum-review4.md)). The reader who failed the first two drawings found nothing that would make it write a wrong word at one turn of the handle a second if it is built as drawn. Nothing has been printed, and friction, stiffness and printer errors are still assumed.
+
+The three changes, all handed to the designer and not yet drawn:
+
+1. **Keys 0.7 mm wider.** The weak point of a key is not its flank but shear at its bore, and since the keys were laid flat that shear runs between the layers: 16 N/mm² at one turn a second and 24 at 1.5, where a published test gives about 25.7 for PLA (the reviewer read a summary of it, not the paper). Wider keys give 12 and 18; the whole check sequence passed on the reviewer's copy. **So the pace is one turn a second, and 1.5 is not a limit to rely on.**
+2. **A stop against a strip turned end for end.** A strip in a wrong slot refuses in all 756 cases, but turned round it goes into every slot and the flange still goes on, because the middle ring can slide aside. That row would then read wrong. Holding the middle ring in its place cures it.
+3. **Clamp the bench of test sets 3 and 4 to the table.** It weighs 2.4 kg and tips at about 4 to 5 Nm; a read asks for peaks of 5 to 10.
+
+Why not whole after the test sets: they test the memory and the fits, but not the feelers, and the feelers choose the word. A sixth set with feelers, blade, a ring and strips should come first; it is being drawn. What the reviewer trusts least: friction, the strength between layers in the keys, and whether eight feelers lean and fall as drawn.
+
+The lead ran five of the seven modes of the reviewer's tool again (handle, keys, strips, speed, feelers); every figure agrees with the document. The two long ones (the shifted plan, the new planted faults) are the reviewer's run only.
 
 How it got here: two drawings failed an independent review ([drum-review.md](drum-review.md), [drum-review2.md](drum-review2.md)). The second was reworked and passed its next reading for slow turning ([drum-review3.md](drum-review3.md)): the reader who had failed both found nothing left that stops it at one turn of the handle a second, and listed faults A to H. A sixth round by the designer has now cured those and rebuilt the look-up drum after the printability study ([drum.md](drum.md), [drum-print.md](drum-print.md)).
 
@@ -68,19 +78,24 @@ How it got here: two drawings failed an independent review ([drum-review.md](dru
 | A | the lock began to close 1 to 2 degrees before a read had settled; at 1.5 turns a second the wedge could meet the wrong notch | the lock begins 5 degrees after a roller is home; levers, keys, lift and slide were moved to make room. By the reviewer's simulation the axle is at most 0.14, 0.30 and 0.73 of a row beside its notch at 1, 1.5 and 2 turns a second, with room for 0.41 | simulated, both tools |
 | B | the comb pushed the keys out only 0.67 to 0.78 of their way, on a slope that could lock itself | 0.98 of the way (1.04 pressed home), slope of 20 degrees; at a friction of 0.6 the comb needs 7.4 N for each newton that holds a key back | solids |
 | C | the look-up drum went on in three wrong places | two fat teeth: 78 of 79 wrong places refuse. Half a turn round still fits; two setting pins through the left sheet show it at the start of a poem | solids |
-| D | the left handle, turned back against its guard, was said to be half a degree from blocking the axle | the designer says the reading had the direction wrong: the guard lets the handle stand only forwards (0 to 0.054 of a turn), where the pawl is clear. **Not settled; the reviewer is asked** | solids, disputed |
+| D | the left handle, turned back against its guard, was said to be half a degree from blocking the axle | **never was a fault:** the reviewer had the direction wrong and says so. While the right handle works the left can go 0.056 of a turn on, as in use, and 0.001 back; the pawl would block only at 0.06 back | solids, both tools |
 | E | nowhere was it said where the discs may be set | a double groove on the wheel marks the place (10 to 14 degrees of the programme) | solids |
 | F | at twice the assumed errors 6 to 8 of 200 machines wrote a wrong word, mostly by stopping at a forbidden one | first line of the search 0.35 mm lower, hinge of the carriage from sheet to sheet: about 3 to 5 of 200 (counted over 1,000 by the designer), and one machine in 1,000 stops at a forbidden word. At 1 and 1.5 times: none | simulated |
 | G | keys printed upright; light and solid parts shared plates | keys lie flat; 15 solid and 37 light plates, listed | drawn |
 | H | a weak flick barely turns the braked drum; hearts out of balance | not changed. A flick must be about 3 turns a second at a friction of 0.3, 5 at 0.6 | simulated |
 | check | the check of what holds each part saw none of six new planted faults | it now moves each key against its comb, looks at every heart roller, bolt and bearing, and at whether a part is one piece. All six are noticed, in the designer's run and in the reviewer's | solids |
 
-**Still weak after the round:**
+**What the third reading judged** (its letters; evidence in [drum-review4.md](drum-review4.md)): A, B, C and E cured; D never a fault; G partly (keys lie and plates are sorted, wear of the rocker is unchanged); F and H unchanged.
 
-- **One key alone.** In 16 of 28 rows a single key carries the axle through a read. On its flank the designer computes 28 N/mm² at one turn a second and 41 at 1.5; the reviewer's count for a key not fully home was 42 and 61. PLA breaks near 50. So **one turn a second is the pace**; 1.5 is the limit for the lock, not a speed to use.
-- **Set by measure.** Each of the eight rings is brought to its place along the hub with paper rings (0.1 mm), and so is the play of the strips. The margins 1.52 and 1.50 there rest on a builder doing that well.
-- **Two rings swapped write wrong words,** and only their dots tell. Code plates, cams, strips and gears refuse a wrong place by shape; levers and discs that can be swapped are alike.
-- **A rule of the holds check was loosened** after one false alarm (a feeler may run ahead while a strip pushes it). The reviewer is asked whether that hides anything.
+**Still weak, after the third reading:**
+
+- **One key alone.** In 16 of 28 rows a single key carries the axle through a read. See change 1 above. A fifth or seventh key would share the load but breaks pieces off the code plates, which would have to be drawn anew.
+- **A strip turned end for end** fits everywhere (change 2). And a strip's depth is set by its left end on the gear face; the flange presses only the longest one. That strips differ by 0.05 mm in length is a guess: at 0.15 the margin along the axle is 1.44, not 1.50. Warp of a 178 mm strip is in no sum.
+- **Set by measure, but no knife edge.** A careful person reaches about 0.1 to 0.15 mm with paper rings (estimated). At twice the allowed error the margins are 1.45 for the rings and 1.44 for the strips: the 1.5 is lost, not the word. The reviewer proposes a printed stick with eight steps, printed lying like the carriage, in place of calipers.
+- **Two rings swapped write wrong words,** and only their dots tell. Code plates and the cams A and B cannot be swapped unnoticed after all: one of each pair refuses.
+- **The spin is braked more than counted.** The comb pushes disc A against the right sheet, which adds 75 to 120 Nmm to a brake of 75 to 150 (computed): a flick goes about half as far. No wrong word comes of it.
+- **The holds check is still partly a list.** Its loosened rule is sound (330 of 330 feelers would go to the wanted side). But of eleven new planted faults it saw four, and all checks together nine. Missed by all: a strip without its tongues, and keys 1 mm too low.
+- **The shifted plan:** each of nine groups of cams moved 2 and 4 degrees both ways gave no new touch in 36 runs. The look is blind to some cams in one direction: a control of 14 degrees showed in 10 of 18 runs only.
 
 **The drums after the printability study.** The owner said the drums looked hard to print, and the study agreed for the look-up drum ([drum-print.md](drum-print.md)): seven staves with free-standing pegs, up to 33 loose pieces in a layer. What the designer took from it:
 
@@ -93,7 +108,7 @@ How it got here: two drawings failed an independent review ([drum-review.md](dru
 
 Making the strips showed an older fault: a peg of the row before stood too near the nub of a feeler that is being pushed (1.7 mm of way for a sum of 2.3), and 73 of 212 feelers jammed in the first drum of strips. The nub is cut back and the pegs are 8.6 mm wide: margin 1.81.
 
-**Now under way:** the third reading, and a comparison of whole machines on frames fitted to them. The models for smaller drums are in: [20 places and six hidden units are enough](#smaller-drums) ([What would make the whole machine better](#what-would-make-the-whole-machine-better)).
+**Now under way:** the designer's seventh round, which takes in the three changes and compares whole machines on frames fitted to them. The models for smaller drums are in: [20 places and six hidden units are enough](#smaller-drums) ([What would make the whole machine better](#what-would-make-the-whole-machine-better)).
 
 **What the review before had found, and what the rework did about it:**
 
@@ -165,8 +180,9 @@ Not on that list, and asked for now: a hub with a step for each ring, so that no
 ## Open
 
 - **The test pieces.** Until those are printed and pass, nothing here should be printed as a whole.
-- **The third reading** of the cures, of the drum of strips and of the test sets is not in yet. Finding D is disputed between designer and reviewer.
-- **Speed:** one turn of the right handle a second is the pace, so a word takes about ten seconds of the right handle. At 1.5 the lock still finds its notch, but a key that carries alone is near the strength of the plastic.
+- **Three changes asked by the third reading** are not drawn yet: wider keys, a stop against a turned strip, and the notes in the test sheets.
+- **No test set has feelers in it.** The sixth set is being drawn.
+- **Speed:** one turn of the right handle a second is the pace, so a word takes about ten seconds of the right handle. At 1.5 the lock still finds its notch, but a key that carries alone has nothing in hand between its layers; with wider keys, 1.4 times.
 - **Set by measure:** eight rings and the strips are brought to their places with paper rings, and two rings swapped write wrong words.
 - **Chance depends on the hand.** If a person's spins vary by 0.2 of a turn, one row can be 91 % too likely; at 0.5 of a turn 1.4 % (computed). About one spin in six stops on a ridge between two notches and needs a nudge.
 - **Two handles and a spin are not one crank.** Nothing stops a person from turning the left handle between words. One crank that does all three is a later step.
@@ -256,7 +272,14 @@ Five sets, drawn and exported: `node tools/make-drum2-tests.mjs FOLDER` writes o
 | 3 | rocker and barrel, on a bench of three sheets | 33 | 783 g, 59 h | no key sticks through 20 turns; the drag on the sleeve while the comb is pressed is 50 to 300 Nmm |
 | 4 | one heart lever, the lock, and a wheel with four cups of 88 g that stands for the drums | 22 | 707 g, 43 h | at one turn of the handle a second the wheel comes back to its mark 50 times of 50 and the lock goes in without a knock |
 
-In that order: 1 and 5 are cheap and stand alone; 2 to 4 build on each other, and their parts go into the machine later. **Set 4 matters most:** it asks whether the heavy axle stands still before the lock comes in, and says nothing without the weight in the cups. If set 1 fails, nothing else is worth printing with those settings. A sixth set, two feelers with a ring piece, the knife edge and the blade, is not drawn yet.
+In that order: 1 and 5 are cheap and stand alone; 2 to 4 build on each other, and their parts go into the machine later. **Set 4 matters most:** it asks whether the heavy axle stands still before the lock comes in, and says nothing without the weight in the cups. If set 1 fails, nothing else is worth printing with those settings. A sixth set, two feelers with a ring piece, the knife edge and the blade, is not drawn yet; the third reading wants it printed before the whole machine.
+
+**What the third reading changes in these sets** (asked of the designer, not yet in [drum-tests.md](drum-tests.md)):
+
+- **Sets 3 and 4:** clamp the bench to the table.
+- **Set 4:** do not stop at one turn a second. With ordinary friction the bench will not fail even at 2 (0.34 of a row, simulated), so a pass says little about how near the edge is. Turn faster until it fails, note the pace, and run the machine at half of it. The weight is right: 4.50 g m² against 4.36 in the machine.
+- **Set 2:** "no dent after 400 times" loads nothing. Hold the sleeve and hang 3.5 kg at 200 mm on the disc, in a row where one key carries.
+- **Set 5:** the strips are 66 mm short, so length, warp and flange go untested. Print one full strip and measure it, and try a strip turned end for end.
 
 ## What becomes of the earlier machines
 
