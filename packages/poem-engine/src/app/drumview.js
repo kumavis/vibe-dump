@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 export const GROUPS = [
   ['feelers', 'Feelers', '#C9483B', /^(feeler|carriage|knife|blade)/, 'hidden units'],
   ['rings', 'Word drum', '#E0752D', /^(ring \d|hub$|ratchet with|cap, ratchet|pointer|cap, pointer|stub axle|axle)/, 'output layer'],
-  ['look', 'Look-up drum', '#1F7A8C', /^(hub of the look|stave|flange of the look|cap, look)/, 'embeddings'],
+  ['look', 'Look-up drum', '#1F7A8C', /^(hub of the look|core, right|neck of|middle ring|bow tie|stave|flange of the look|cap, look)/, 'embeddings'],
   ['discs', 'Memory discs', '#F0C24B', /^(disc [AB\d]|code|sleeve|key \d|comb of|gib|ring that keeps)/, 'attention'],
   ['levers', 'Levers and cams', '#8FA7A6', /^(lever|bar |latch|roller|lock lever|left arm|right arm|lift lever|cam |cam,|cap, (lever|cam|last|lock|lift|reset)|ring on the rod|programme shaft|wedge, shaft|wedge \d+, lever axle|barrel|catch|post of|cap, post|cheek|rocker|bolt of|wedge, bolt|bearing beside|tube beside|guard of|disc of the guard)/, 'order of the steps'],
   ['drive', 'Handles and gears', '#5B6770', /^(wheel|pinion|right handle|wedge, right|shaft|left handle|crank|cap, (crank|left|gear)|finger|gear|pawl|ring beside|bank of|cap, bank)/, ''],
@@ -21,11 +21,11 @@ export class DrumView {
     new ResizeObserver(() => this.size()).observe(canvas.parentElement); this.size()
   }
   size() { const b = this.canvas.parentElement.getBoundingClientRect(); if (!b.width || !b.height) return; this.r.setSize(b.width, b.height, false); this.cam.aspect = b.width / b.height; this.cam.updateProjectionMatrix(); this.frame(); this.dirty = true }
-  /** every second part of a group is a little darker, so that a drum shows the rings or staves it is built from */
+  /** every second part of a group is a little darker, so that a drum shows the rings or strips it is built from */
   names(names) { this.list = names; const n = {}; this.odd = names.map(x => { const k = groupOf(x); n[k] = (n[k] || 0) + 1; return n[k] % 2 === 0 }); this.hubOf = names.indexOf('hub of the look-up drum'); this.counts = n }
   part(i, { p, t }) { const old = this.parts[i], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(t, 1)); if (old) { old.geometry.dispose(); old.geometry = g } else { const k = groupOf(this.list[i]), o = new THREE.Mesh(g, (this.odd[i] ? this.shade : this.mats)[k]); o.group = k; o.matrixAutoUpdate = false; o.frustumCulled = false; o.visible = !this.hidden.has(k); this.parts[i] = o; this.root.add(o); if (this.at) this.place(this.at) } this.dirty = true }
   place(at) { this.at = at; this.parts.forEach((o, i) => o.matrix.fromArray(at, i * 16)); if (this.f) this.spread(); this.dirty = true }
-  /** taken apart: every part moves along the axles, away from the middle of the machine, and the staves away from their hub. Only the picture: nothing is checked in this state */
+  /** taken apart: every part moves along the axles, away from the middle of the machine, and the strips of the look-up drum (named stave in the drawing) away from their core. Only the picture: nothing is checked in this state */
   spread() { const f = this.f, c = this.parts.map(o => { if (!o) return null; o.geometry.boundingBox || o.geometry.computeBoundingBox(); return o.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(o.matrix) }), xs = c.filter(Boolean).map(v => v.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2, hub = c[this.hubOf]
     this.parts.forEach((o, i) => { if (!o) return; const e = o.matrix.elements; e[12] += f * 1.5 * (c[i].x - mid); if (hub && /^stave/.test(this.list[i])) { const y = c[i].y - hub.y, z = c[i].z - hub.z, l = Math.hypot(y, z) || 1; e[13] += f * 45 * y / l; e[14] += f * 45 * z / l } }) }
   apart(on) { this.goal = on ? 1 : 0; this.dirty = true }
@@ -35,7 +35,7 @@ export class DrumView {
   /** the machine from its other end, where the other handle is */
   flip() { const d = this.cam.position.clone().sub(this.ctl.target); this.cam.position.set(this.ctl.target.x - d.x, this.ctl.target.y + d.y, this.cam.position.z); this.frame() }
   zoom(f) { this.near = Math.max(.4, Math.min(1.3, this.near * f)); this.frame() }
-  /** whole machine in the picture: 519 x 562 x 381 mm */
+  /** whole machine in the picture: 522 x 562 x 381 mm */
   frame() { const box = new THREE.Box3(new THREE.Vector3(-65, -205, -270), new THREE.Vector3(400, 270, 130)); if (this.parts.length > 160 && this.at) { box.makeEmpty(); for (const o of this.parts) if (o) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix)) } } const c = box.getCenter(new THREE.Vector3()), z = this.held ? this.cam.position.clone().sub(this.ctl.target).normalize() : new THREE.Vector3(...this.turn).normalize(), x = new THREE.Vector3(0, 0, 1).cross(z).normalize(), y = z.clone().cross(x), t = Math.tan(this.cam.fov * Math.PI / 360) * .94; let far = 0
     for (let i = 0; i < 8; i++) { const v = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c), q = v.dot(z); far = Math.max(far, q + Math.abs(v.dot(x)) / (t * this.cam.aspect), q + Math.abs(v.dot(y)) / t) }
     this.held = true; this.ctl.target.copy(c); this.cam.position.copy(c).addScaledVector(z, far * this.near); this.ctl.update(); this.dirty = true }

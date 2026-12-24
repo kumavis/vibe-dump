@@ -4,7 +4,7 @@ import { DrumPoet } from '../drumpoet.js'
 
 /** where the handles stand (in turns) when a stage is over. The right handle makes ten turns, 36 degrees of the programme each (PLAN2 in src/gen/drum2.js); from 10 on it is the left handle, one turn a row */
 export const RIGHT = 10
-export const STAGES = [['remember', 46 / 36], ['ask', 146 / 36], ['before', 218 / 36], ['newest', 293 / 36], ['store', 338 / 36], ['spin', 351 / 36], ['search', RIGHT]]
+export const STAGES = [['remember', 46 / 36], ['ask', 148 / 36], ['before', 226 / 36], ['newest', 309 / 36], ['store', 344 / 36], ['spin', 352 / 36], ['search', RIGHT]]
 
 export class Writer {
   constructor(model) { this.m = model; this.poet = new DrumPoet(model); this.V = model.vocab.length; this.R = model.drumRows.length; this.n = model.places; this.restart() }
