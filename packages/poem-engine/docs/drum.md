@@ -118,7 +118,7 @@ The reviewer read the drawing of the sixth round; what that asked for, and what 
 
 | 7 | (found at the end) every cam stood only .05 mm off either side of the fork it runs in; two cams of the search lay .5 mm over the bed when printed | .25 mm on each side, so the cams are 2.3 mm thick instead of 2.7; the two cams lie flat | solids |
 
-**Both drawings checked again with the reviewer's tools** (`review5.mjs`, unchanged): `speed` gives limits of 3.0 (24) and 2.0 (28), and with the lock 4 degrees early 2.3 and 1.5. `fooled`: `holds` sees 10 of the 12 spoiled copies, it was 2; the two it misses (stops of a slot left out, a feeler turned round) are refused by `marks` and `solids`. So all 12 are seen, it was 7. `close` finds nothing rubbing.
+**Both drawings checked again with the reviewer's tools** (`review5.mjs`, unchanged): `speed` gives limits of 3.0 (24) and 2.0 (28), and with the lock 4 degrees early 2.3 and 1.5. `fooled`: `holds` sees 10 of the 12 spoiled copies, it was 2; the two it misses (stops of a slot left out, a feeler turned round) are refused by `marks` and `solids`. So all 12 are seen, it was 7. `close` found the arms clear, and the .05 mm beside the cams that row 7 cures. These runs were made just before row 7, and not again after it.
 
 **What went wrong on the way.** The first deeper levers gave limits of 2.95 and 2.1 and passed `turn` for one word. They cut 1,100 mm3 into the disc whenever the high side of a heart stood opposite. `start` saw a trace of it. There is now a check of its own, `reads`: every lever against its disc, a word from each place of the drum.
 
