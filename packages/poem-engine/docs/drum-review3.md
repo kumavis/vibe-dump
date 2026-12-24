@@ -4,6 +4,8 @@
 
 Read by the person who wrote [drum-review2.md](drum-review2.md), which stays as the record. My tools: `tools/review3.mjs` (modes for the new parts) and `tools/review2-errors.mjs`. The design files are unchanged. Labels: *solids* = measured on the drawn bodies, *simulated*, *computed* = from sections and forces, *estimated* = by hand, *reasoned* = not tested.
 
+> **Corrected in the fourth reading ([drum-review4.md](drum-review4.md)):** finding D is wrong, I had the direction of the left handle the wrong way round. In finding C, code plates and cams A and B cannot be swapped: one of each pair refuses the other's place. The rest stands as it was written.
+
 ## The twelve findings of the first review
 
 | | first review | now | my evidence |
