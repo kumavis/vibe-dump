@@ -103,7 +103,7 @@ A machine of 16 places, 6 feelers and 1 disc exists as sums only: its solids do 
 - **What it cost.** Each machine is 13 to 14 mm longer (10 mm for the cams, 3.5 for the wheel), has two parts more and about 0.2 to 0.3 kg and 10 hours more. Limits of the simulation: 2.75 turns a second at 24 places, 2.0 at 28, 3.7 at 20.
 - **Test sets.** Sets 1, 5 and 6 for 24 places are the same bodies as in the eighth round, by the designer's file-by-file comparison. Sets 2, 3 and 4 changed and were sliced again. Each cup of set 4 takes 52 g instead of 49.
 - **What went wrong on the way,** as the designer tells it: its first sum for the rims counted a small cheek as a guide and came out too kind; the first full run at 24 places failed on the shaft of the search and on a control that looked too seldom.
-- **What the lead ran on this drawing.** The whole check list for 28, 24 and 20 places: all pass, no problem line. 200 machines at twice the assumed errors: 1, 0 and 0 wrong. Spin: 1.38, 1.21 and 1.26, where 1.4 is allowed. Near parts: none under 0.3 mm at 24 places. The reviewer's guard, fork and handle trials: the figures above.
+- **What the lead ran on this drawing.** The whole check list for 28, 24 and 20 places: all pass, no problem line. 200 machines at twice the assumed errors: 1, 0 and 0 wrong. Spin: 1.38, 1.21 and 1.26, where 1.4 is allowed. Near parts: none under 0.3 mm at 24 places. The reviewer's guard, fork and handle trials: the figures above. The check that moves all solids through three words in steps of a twentieth of a turn, for 24 places: 201 parts at 892 places, no unwanted contact.
 
 ### The fifth reading, of the eighth round
 
