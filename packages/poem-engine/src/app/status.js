@@ -1,6 +1,9 @@
 // Every sentence and number about the state of the project that the app shows. Source: docs/proposal.md. After the review, change it here and nowhere else.
 // Labels: sliced (a slicer worked it out), simulated, computed, estimated.
 
+/** the one sentence under the title */
+export const LEAD = 'Choose a model and turn the handle: the machine writes a poem, one word at a time. A proposal, drawn and simulated: nothing here has been printed.'
+
 export const STATUS = {
   head: 'Proposed and drawn whole, now in several sizes. The size proposed to build has 24 places, 7 feelers and 1 disc: 199 parts, eight turns a word, and no part that is set by measure. Print the six sets of test pieces first.',
   lines: [

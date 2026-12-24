@@ -4,7 +4,7 @@ import small from '../models/drum-tales-small-stop.json'
 import small24 from '../models/drum-tales-small-stop-24.json'
 import rhymes from '../models/drum-rhymes-small.json'
 import { Writer, STAGES } from './writer.js'
-import { STATUS, DRAWING, PICTURE, FACTS, FRAMES, CHECKS, OPEN, SETS, NOT, STUDIES, STUDIES_INTRO } from './status.js'
+import { LEAD, STATUS, DRAWING, PICTURE, FACTS, FRAMES, CHECKS, OPEN, SETS, NOT, STUDIES, STUDIES_INTRO } from './status.js'
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]), q = w => `“${esc(w)}”`, still = matchMedia('(prefers-reduced-motion: reduce)').matches
 const MODELS = { 'tales-refrain': refrain, 'tales-24': small24, 'tales-small': small, 'rhymes-small': rhymes }, LONGEST = 40
@@ -41,7 +41,7 @@ const TURNS = ['', 'The newest word is marked on its disc.', 'The asked disc is 
 function draw() { const s = step || W.steps.at(-1) || null, k = step ? stop : s ? stops(s).length : 0, at = step ? stop : 0
   $('#steps').innerHTML = STEPS.map(([name, hand, f, a, b], i) => { const [m, l] = f(s, k), on = step && stop > a && stop <= b; return `<li class="${on ? 'on' : k > a ? 'past' : ''}"><h3>${name} <small>${typeof hand === 'function' ? hand() : hand}</small></h3>${i === 0 ? discs(s, k) : ''}<div class="two"><div>${m}</div><div>${l}</div></div></li>` }).join('')
   const text = step ? stop < STAGES.length ? TURNS[stop] : stop < stops(step).length ? `${(i => i > 1 ? `${i} rows tried, none fits` : 'That row does not fit')(stop - STAGES.length + 1)}. Turn on.` : '' : W.over ? 'The poem has ended.' : W.ctx.length > LONGEST ? `This page stops a poem after ${LONGEST} words. Start again for a new one.` : s ? `The word is ${q(nameOf(s.word))}. Turn the right handle for the next one.` : 'Turn the handle to begin. Each press does one step.'
-  $('#now').innerHTML = text; $('#now2').innerHTML = text; $('#auto').textContent = auto ? 'Pause' : 'Write a poem'; const end = W.over || W.ctx.length > LONGEST; for (const id of ['#turn', '#turn2', '#word']) $(id).disabled = end && !step; view?.light(step ? LIT[Math.min(stop, 7)] : []); verse(at) }
+  $('#now').innerHTML = text; $('#auto').textContent = auto ? 'Pause' : 'Write a poem'; const end = W.over || W.ctx.length > LONGEST; for (const id of ['#turn', '#word']) $(id).disabled = end && !step; view?.light(step ? LIT[Math.min(stop, 7)] : []); verse(at) }
 /** the poem; the newest word and the one it looks back at are marked */
 function verse(k) { const s = step, v = W.m.vocab, breaks = /^(and|while|but|still|who)$/, tale = key !== 'rhymes-small', back = s && k >= 1 && s.foundAt, out = W.ctx.slice(1).map((w, i) => { const x = v[w], at = i + 1; if (x === '/') return '<br>'; const mark = at === back ? 'back' : s && at === s.at ? 'newest' : !s && at === W.ctx.length - 1 && !W.over ? 'made' : ''; return `${x === '.' ? '' : tale && i && breaks.test(x) ? '<br>' : ' '}<span class="${mark}">${esc(x)}</span>` }).join('')
   $('#verse').innerHTML = (out || '<i>The poem appears here.</i>') + (out && !W.over ? '<span class="gap"></span>' : '') }
@@ -62,17 +62,17 @@ async function one() { const my = halt(); draw(); await advance(my) }
 async function word() { const my = halt(); draw(); do if (!await advance(my, .7)) return; while (step) }
 async function poem() { if (auto) { halt(); return draw() } const my = halt(); if (!step && (W.over || W.ctx.length > LONGEST)) W.restart(); auto = true; draw(); for (;;) { if (fast()) { if (!step) { step = W.next(); t = 0 } stop = stops(step).length; t = stops(step).at(-1); follow(); W.take(); step = null; draw(); if (!await wait(260, my)) return } else { do if (!await advance(my, .45)) return; while (step); if (!await wait(built ? 260 : 420, my)) return } if (W.over || W.ctx.length > LONGEST) break } auto = false; draw() }
 function again() { halt(); W.restart(); step = null; stop = 0; t = 0; follow(); draw() }
-$('#turn').onclick = $('#turn2').onclick = one; $('#word').onclick = word; $('#auto').onclick = poem; $('#fresh').onclick = again
+$('#turn').onclick = one; $('#word').onclick = word; $('#auto').onclick = poem; $('#fresh').onclick = again
 $('#sets').innerHTML = Object.entries(SETS).map(([k, s]) => `<button data-set="${k}"><b>${s.name}</b><span>${s.line}. ${s.size}.</span></button>`).join('')
 /** models of 28 places share the largest frame, where only rings, strips and code plates change; a smaller model has a frame of its own (fit in src/gen/drum2.js) */
 const frameOf = m => (m.places || 28) === 28 && m.H <= 8 && m.look.discs <= 2 ? 'drawn' : `${m.places} ${m.H} ${m.look.discs}`
-function pickSet(k) { const other = k !== key; key = k; for (const b of $('#sets').children) b.setAttribute('aria-pressed', b.dataset.set === k); const s = SETS[k]; $('#setnote').textContent = `${s.hint} ${s.score} ${s.discs}`; if (other) { const was = frameOf(W.m); halt(); W = new Writer(MODELS[k]); step = null; stop = 0; t = 0; cut(frameOf(W.m) !== was) } draw() }
+function pickSet(k) { const other = k !== key; key = k; for (const b of $('#sets').children) b.setAttribute('aria-pressed', b.dataset.set === k); const s = SETS[k]; $('#setnote').innerHTML = `<b>${esc(s.name)}.</b> <span>${esc(s.line)}. ${esc(s.size)}. </span>${esc(`${s.hint} ${s.score} ${s.discs}`)}`; if (other) { const was = frameOf(W.m); halt(); W = new Writer(MODELS[k]); step = null; stop = 0; t = 0; cut(frameOf(W.m) !== was) } draw() }
 $('#sets').onclick = e => { const b = e.target.closest('button'); if (b) pickSet(b.dataset.set) }
 
 // ------------------------------------------------------------------ the text of the page, from status.js
-$('#status').innerHTML = `<b>${STATUS.head}</b><ul>${STATUS.lines.map(l => `<li>${l}</li>`).join('')}</ul><details><summary>${STATUS.ask}</summary><ul>${STATUS.why.map(l => `<li>${l}</li>`).join('')}</ul></details><p>${STATUS.next}</p>`; $('#drawing').textContent = DRAWING; $('#picture').textContent = PICTURE; $('#isnot').textContent = NOT
+$('#lead').textContent = LEAD; $('#status').innerHTML = `<b>${STATUS.head}</b><ul>${STATUS.lines.map(l => `<li>${l}</li>`).join('')}</ul><details><summary>${STATUS.ask}</summary><ul>${STATUS.why.map(l => `<li>${l}</li>`).join('')}</ul></details><p>${STATUS.next}</p>`; $('#drawing').textContent = DRAWING; $('#picture').textContent = PICTURE; $('#isnot').textContent = NOT
 const tag = l => `<em>${l}</em>`
-$('#facts').innerHTML = `<h2>3. Size, printing and force <mark>${DRAWING}</mark></h2><div class="cols"><div><table class="facts">${FACTS.map(([a, b, l, n]) => `<tr><th>${a}</th><td><b>${b}</b> ${tag(l)}${n ? `<small>${n}</small>` : ''}</td></tr>`).join('')}</table></div>
+$('#facts').innerHTML = `<h2>Size, printing and force <mark>${DRAWING}</mark></h2><div class="cols"><div><table class="facts">${FACTS.map(([a, b, l, n]) => `<tr><th>${a}</th><td><b>${b}</b> ${tag(l)}${n ? `<small>${n}</small>` : ''}</td></tr>`).join('')}</table></div>
   <div><h3>${FRAMES.title}</h3><table class="frames"><tr>${FRAMES.head.map(h => `<th>${h}</th>`).join('')}</tr>${FRAMES.rows.map(r => `<tr>${r.slice(0, 5).map((c, i) => `<td>${c}${i === 4 ? ' ' + tag(r[5]) : ''}</td>`).join('')}</tr>`).join('')}</table><p class="soft">${FRAMES.note}</p>
   <h3>What was checked</h3><table class="facts">${CHECKS.map(([a, b, l]) => `<tr><th>${a}</th><td>${b} ${tag(l)}</td></tr>`).join('')}</table></div></div><h3>Still open</h3><ul class="open">${OPEN.map(o => `<li>${o}</li>`).join('')}</ul>`
 $('#earlier').innerHTML = `<h2>Earlier studies</h2><p>${STUDIES_INTRO}</p><div class="cards">${Object.entries(STUDIES).map(([k, s]) => `<a href="#${k === 'count' ? 'click' : k}"><b>${s.name}</b><span>${s.line}</span><small>${s.why}</small></a>`).join('')}</div>`
@@ -89,7 +89,7 @@ async function start3d() { try { const { DrumView, GROUPS } = await import('./dr
 
 // ------------------------------------------------------------------ two places: the proposal and the earlier studies
 let studies = null, begun = false
-async function route() { const h = location.hash.slice(1), home = !h || ['proposal', 'model', 'machine', 'facts', 'earlier'].includes(h); $('#proposal').hidden = !home; $('#studies').hidden = home; alive = home; for (const a of document.querySelectorAll('#top a')) a.toggleAttribute('aria-current', (a.dataset.page === 'proposal') === home); document.title = home ? 'Poem Engine' : 'Earlier studies, Poem Engine'
+async function route() { const h = location.hash.slice(1), home = !h || ['proposal', 'model', 'how', 'stands', 'machine', 'facts', 'earlier'].includes(h); $('#proposal').hidden = !home; $('#studies').hidden = home; alive = home; for (const a of document.querySelectorAll('#top a')) a.toggleAttribute('aria-current', (a.dataset.page === 'proposal') === home); document.title = home ? 'Poem Engine' : 'Earlier studies, Poem Engine'
   if (home) { studies?.leave(); view?.size(); if (!begun) { begun = true; requestAnimationFrame(() => setTimeout(start3d, 60)) } if (h && h !== 'proposal') $('#' + h).scrollIntoView(); else if (h) scrollTo(0, 0); return } if (auto || step) { halt(); draw() } scrollTo(0, 0); studies ||= await import('./main.js'); studies.enter(h === 'studies' ? '' : h) }
 addEventListener('hashchange', route)
 pickSet(key); route(); performance.mark('poem-ready')
