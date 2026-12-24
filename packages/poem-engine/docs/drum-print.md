@@ -1,5 +1,7 @@
 # Can the drums be printed easily?
 
+**Read this as the study it was.** It describes the drums as they were drawn before the sixth round (seven staves, a look-up hub of 206 mm). The machine has since taken its strips: the look-up drum is now a core in two pieces with 28 flat strips, the slope of the word-drum hub is turned, and the word-drum hub stays in one piece because two halves do not hold a margin of 1.5. What was taken and what was not is in [drum.md](drum.md), section "The drum of strips". `tools/print-study.mjs` still draws the drum of staves, so its figures stay as published here.
+
 **The owner is right about the look-up drum and half right about the word drum.** The staves with their loose pegs are the hardest parts of the family. The two tall hubs are not wobbly, but each is one print of 17 to 21 hours that must not fail. The rings, the sleeve and the discs are easy on a filament printer. In resin the drums are the wrong parts to make.
 
 **Recommended:** cut both hubs in two short halves, keep the rings as they are, and replace the seven staves by 28 flat strips printed lying on their side. Nothing is then higher than 116 mm, no part needs support, and no peg stands free on the bed. It costs 35 more parts, 8 hours and 0.1 kg.
