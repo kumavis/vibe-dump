@@ -57,37 +57,53 @@ What it is not: sums and weights with many levels. A hidden unit is an AND, and 
 
 ## Where it stands
 
-**After the seventh round there is a whole machine for each size of model, and the designer proposes to build the one with 24 places, 7 feelers and 1 memory disc** ([drum-variants.md](drum-variants.md)). The three changes the third reading asked for are drawn, and no part is set by measure any more. **A fourth independent reading of this round is in ([drum-review5.md](drum-review5.md)): by solids and by simulation it found nothing that would make the machine of 24 places, or that of 28, write a wrong word at one turn of the handle a second.** It says to print test sets 1, 5 and 6 for the 24-place machine now, and the whole machine only after all six. It also found the claimed speed limits too high, the handle too heavy at high friction, two parts that rub, and faults the checks cannot see; those are set out under the table, and an eighth round on them is under way. Nothing has been printed, and friction, stiffness and printer errors are still assumed.
+**After the eighth round there is a whole machine for each size of model, and the designer proposes to build the one with 24 places, 7 feelers and 1 memory disc** ([drum-variants.md](drum-variants.md)). No part is set by measure. A fourth independent reading ([drum-review5.md](drum-review5.md)) found nothing that would make the machine of 24 places, or that of 28, write a wrong word at one turn of the handle a second, and said to print test sets 1, 5 and 6 now and the whole machine only after all six. It also found the claimed speed limits too high, the handle too heavy at high friction, two parts that rub, and faults the checks could not see. **The eighth round takes all of that in: the heart levers are deeper and reckoned honestly, the machine of 24 places has ten turns a word like the largest, the rubs are cut away, and the fallback of 20 places is cured and checked in full.** The lead ran the designer's whole check list again on all three sizes and the reviewer's own speed, frame and handle trials on the new drawing; the results stand under "The eighth round" below. The reviewer has not read this round yet. Nothing has been printed, and friction, stiffness and printer errors are still assumed.
 
 | places / feelers / discs | 28 / 8 / 2 | 28 / 7 / 1 | **24 / 7 / 1** | 20 / 6 / 1 | |
 | --- | --- | --- | --- | --- | --- |
 | model | `drum-tales-refrain-stop` | `drum-tales-small-stop` | `drum-tales-small-stop-24` | `drum-tales-small-stop-20` | |
 | poems | with refrains; 99.2 % good | 270 statements; 99.8 % | 165 statements; 99.5 % | 96 statements; 99.9 % | simulated |
-| size, mm | 522 x 501 x 376 | 489 x 501 x 376 | 489 x 483 x 360 | 466 x 483 x 360 | solids |
-| parts, plates | 211, 53 | 203, 44 | 199, 44 | 193, 36 | counted |
-| tallest part, mm | 206 | 184 | 184 | 162 | solids |
-| what the axle carries, g m² | 4.9 | 4.3 | 2.8 | 1.7 | solids |
-| turns of the right handle a word | 10 | 10 | 8 | 8 | by design |
-| limit of the lock, turns a second, designer | 1.95 | 2.15 | 2.1 | 2.75 | simulated; not a pace |
-| the same by the reviewer, who also bends the lever between pivot and cam | 1.7 | 1.8 | 1.8 | 2.3 | simulated, soft end of the stiffness |
-| the same with the lock 4 degrees early | 1.3 | 1.4 | 1.4 | 2.1 | simulated |
-| right handle, friction 0.3 / 0.6 | 4 to 6 N / 14 to 22 N | | 6 to 9 N / 21 to 32 N | | estimated |
-| pull at the grip that lifts the machine; that slides it | 25 to 29 N; 18 N | | 23 to 25 N; 15 N | | computed by the reviewer |
-| plastic, printing | 5.7 kg, 350 h | 5.3 kg, 325 h | 5.0 kg, 300 h | 4.6 kg, 273 h | estimated from eleven parts sliced |
+| size, mm | 532 x 503 x 378 | 497 x 503 x 378 | 497 x 490 x 378 | 473 x 490 x 378 | solids |
+| parts, plates | 211, 55 | 203, 49 | 199, 46 | 193, 36 | counted |
+| tallest part, mm | 216 | 192 | 192 | 169 | solids |
+| what the axle carries, g m² | 5.1 | 4.5 | 2.8 | 1.8 | solids |
+| turns of the right handle a word | 10 | 10 | 10 | 10 | by design |
+| limit of the lock, turns a second, designer, levers as plates | 2.0 | 2.25 | 2.75 | 3.45 | simulated; not a pace |
+| the same by the reviewer's tool on this drawing | 2.0 | | 3.0 | | simulated, soft end of the stiffness; run by the designer and again by the lead |
+| the same with the lock 4 degrees early | 1.5 | | 2.3 | | simulated |
+| right handle, friction 0.3 / 0.6 | 4 to 6 N / 14 to 22 N | | 4 to 6 N / 14 to 22 N | 4 to 7 N / 16 to 24 N | computed |
+| pull at the grip that lifts the machine; that slides it | 25 to 29 N; 18 N | | 23 to 25 N; 15 N | | computed by the reviewer for the seventh round |
+| plastic, printing | 5.9 kg, 357 h | 5.4 kg, 332 h | 5.2 kg, 312 h | 4.8 kg, 284 h | estimated from eleven parts sliced |
 | least margin | 1.50 | 1.50 | 1.50 | 1.50 | computed |
 | steps set by measure | 0 | 0 | 0 | 0 | 36 before |
-| how far checked | every check | most; not what holds each part, nor taking apart | every check | **four small faults open** | |
+| how far checked | every check | most; not what holds each part, nor taking apart | every check | every check; no test set sliced | |
 
 A machine of 16 places, 6 feelers and 1 disc exists as sums only: its solids do not go together, and its poems are dull.
 
-- **Why 24 places.** Against the largest machine: 12 parts and 9 plates fewer, an axle little more than half as heavy, two turns fewer a word, the same margins. It gives up the refrains, one disc and four rows of words. Below 24 places the machine hardly shrinks, because the sleeve and its keys need their room inside the discs, and the poems lose more: 96 statements at 20 places.
+- **Why 24 places.** Against the largest machine: 12 parts and 9 plates fewer, an axle little more than half as heavy (2.8 against 5.1 g m²), a limit of 2.75 turns a second against 2.0, the same margins and the same ten turns a word. It gives up the refrains, one disc and four rows of words. Below 24 places the machine hardly shrinks, because the sleeve and its keys need their room inside the discs, and the poems lose more: 96 statements at 20 places.
 - **What is new in every size.** Each ring of the word drum stands on three stops of its own on the hub and passes the stops of the others through grooves: no paper, and two rings cannot change places. The strips of the look-up drum click into pockets and a cap with six springs holds them: no paper, and a strip turned end for end is refused in all 784 cases (solids). Keys 0.7 mm wider, two carrying in every row. The comb's push ends on a small collar instead of on a disc. Stiffer heart levers. A frame fitted to the drums instead of one drawn for 30 places.
-- **What it costs.** The core of the look-up drum is one piece again: 206 mm high and 19 hours, beside the hub of the word drum with 198 mm and 20 hours (sliced; no support, no warning). The printability study had cut it in two; one piece saves seven parts, the bow ties and a seam. With eight turns instead of ten the handle is heavier: up to 32 N at a friction of 0.6, where the largest machine asks 22.
-- **What did not work.** Lighter rings, hub and code plates gain an eighth, not the 1.4 times guessed before. 28 places with eight turns fail (limit 1.5, a cam pin at 26 to 27 N/mm²). Lighter sheets would save 0.3 kg and are not drawn.
-- **Four checks were changed by the designer in this round,** and the reviewer is asked to judge each: the strength of a key now counts two keys, one taking two thirds; the control "lock 6 degrees early" runs at the limit instead of at 1.5; the spin check failed at 1.50 until the drag of the new collar was counted and now stands at 1.40, exactly on its line; flange and cap may overlap by 35 mm³.
-- **What the lead ran.** The designer's whole check sequence for the largest machine (10 min 57 s) and for the one of 24 places (9 min 3 s): all pass. In it, taking the machine apart was not run on the 24-place machine though the log said so (the tool fell back to the largest); run by itself it passes too. The check that moves all solids through whole words is the designer's run only.
+- **What it costs.** The core of the look-up drum is one piece again: 216 mm high in the largest machine and 192 mm with 24 places, beside the hub of the word drum with 207 and 184 mm (solids; sliced for 24 places: 16 hours each, no support). The printability study had cut the core in two; one piece saves seven parts, the bow ties and a seam. The slicer must be told the height of the printer: with no entry it assumes 200 mm and refuses the core of the largest machine.
+- **What did not work.** Lighter rings, hub and code plates gain an eighth, not the 1.4 times guessed before. Eight turns a word: at 28 places they fail, and at 24 places, where the seventh round had drawn them, they ask 28 N at the handle at a friction of 0.6 and bring a lever corner to 25 N/mm² at 1.5 turns a second (computed); ten are drawn now. Lighter sheets would save 0.3 kg and are not drawn.
+- **Checks the designer changed in the seventh and eighth rounds** are listed with their reasons in [drum.md](drum.md); the fourth reading judged those of the seventh (below), and nobody but the designer has judged those of the eighth.
 
-### The fourth reading, of this round
+### The eighth round
+
+**The designer took in the fourth reading. The machine of 24 places stays the proposal, now with ten turns a word; the machines of 28, 24 and 20 places all pass the whole check list** ([drum.md](drum.md), [drum-variants.md](drum-variants.md)). Nobody independent has read this round yet; a fifth reading is under way.
+
+- **Levers.** The reviewer was right: the load check had bent a heart lever only from its cam to its heart roller. Each lever is now worked out as a flat plate from its solid. Lever A of the seventh round bends 68 mm for 1 N at a plastic of 1 N/mm² (24 places), not 37. It is drawn deeper on the side of the drum, with its corner rounded: 30 mm, and 35 at 28 places. Limits of the simulation at the worst friction tried: 2.75 turns a second at 24 places, 2.0 at 28, 3.45 at 20.
+- **Ten turns at 24 places.** Eight asked 28 N at the handle at a friction of 0.6 and brought a lever corner to 25 N/mm² at 1.5 turns a second. With ten turns and a crank of 120 mm instead of 105: 4 to 6 N at a friction of 0.3 and 14 to 22 N at 0.6 (computed). The foot under the handle has a ledge for a clamp.
+- **The handle is still not safe from a rough, dry machine.** By the reviewer's trial on the new drawing (run by the lead) the 24-place machine weighs 5.4 kg, slides on the table from 16 N at the grip and lifts from 23 N. So 22 N stays under what lifts it but over what slides it: grease the hearts and cams, or clamp the foot.
+- **Rubs.** Both are cut clear. A new check looks at every pair of parts that move against each other and lists any that come within 0.3 mm across the axles; 0.2 is asked. It found two more rubs at 28 places and one near miss, all cured. Late in the round it turned out that every cam stood only 0.05 mm off the fork it runs in; now 0.25 mm on each side, so the cams are 2.3 mm thick instead of 2.7.
+- **Checks that take the named machine.** Every part of the check list now gets the model, and every log begins with the machine it is about.
+- **Faults nobody saw.** The check of what holds each part now also moves rings, flange and cap along the axle and asks what must press and bear. Of the reviewer's 12 planted faults it sees 10 where it saw 2; the other two are refused by the checks of marks and of solids, so all 12 are noticed where 7 were (the designer's run of the reviewer's trial).
+- **Tired springs.** The 0.13 mm by which slack springs let the look-up drum hang back are in the sum along the axle. The feelers stand 23.4 mm apart instead of 22.2 to keep that margin at 1.5, which makes each machine about a centimetre longer.
+- **20 / 6 / 1, the fallback,** is cured of its four small faults and of two more that came to light, and has been through the whole list. No test set has been sliced for it.
+- **The largest machine has little reserve.** At 1.5 turns a second its pins and lever corner carry 22 to 24 N/mm² where 25 is allowed, a key that carried everything alone 28, and the spin check stands at 1.39 where 1.4 is allowed (1.21 at 24 places). At one turn a second a key alone carries 18.
+- **What went wrong on the way,** as the designer tells it: the first deeper levers cut up to 1,100 mm³ into the discs in some words and still passed the check of one word, so there is now a check of every lever against its disc from every place of the drum. At 20 places a threshold was lowered for an hour to let a weak fork pass; that was taken back and the fork made longer.
+- **Checks the designer changed:** the spin check takes the mean of five draws and rubs the collar at 11 mm radius instead of 13; the load check reports a key carrying everything alone and limits the stress in the lever's corner. Reasons are in [drum.md](drum.md); the reviewer is asked to judge them.
+- **What the lead ran on this drawing.** The designer's whole check list for 28, 24 and 20 places: all pass (about 40 minutes with the three running side by side). The reviewer's speed trial: limits of 3.0 turns a second at 24 places and 2.0 at 28, and 2.3 and 1.5 with the lock 4 degrees early, the same as the designer reports. The reviewer's frame trial: the two rubs are gone, and the nearest parts it lists stand 0.33 mm apart. The reviewer's handle trial: the figures above.
+
+### The fourth reading, of the seventh round
 
 **It said: print sets 1, 5 and 6 for the machine of 24 places now, after laying two parts of set 6 on their sides; the whole machine only after all six sets, with set 4 failing no earlier than 1.8 turns a second and two rubs cut away** ([drum-review5.md](drum-review5.md)). The lead ran nine modes of the reviewer's tool again on both machines (`speed`, `handle`, `goal`, `frame`, `rings`, `strips`, `springs`, `tests`, `table`); all match the report.
 
@@ -155,7 +171,7 @@ How it got here: two drawings failed an independent review ([drum-review.md](dru
 
 Making the strips showed an older fault: a peg of the row before stood too near the nub of a feeler that is being pushed (1.7 mm of way for a sum of 2.3), and 73 of 212 feelers jammed in the first drum of strips. The nub is cut back and the pegs are 8.6 mm wide: margin 1.81.
 
-**Now under way:** an eighth round by the designer on what the fourth reading found: the bending of the lever in the load check and the limits that follow, the handle force at 24 places, the two rubs, checks that take the named machine, the faults no check saw, and the sheets of sets 4 and 6.
+**Now under way:** a fifth independent reading, of the eighth round: the deeper levers and the limits claimed for them, the thinner cams, ten turns and the handle at 24 places, the new and changed checks, the machine of 20 places, and the test sets as they now stand.
 
 **What the review before had found, and what the rework did about it:**
 
@@ -170,7 +186,7 @@ Making the strips showed an older fault: a peg of the row before stood too near 
 
 **Why the designer's checks did not see the faults:** they put each part where the plan says it is and asked whether parts collide. They did not ask what pushes a part there. A new check does: it pushes each moving part and bearing a little (173 of them by now, at about 3,300 moments of a word) and names what stops it. It found five more real faults, now cured, and every fault the reviewer has planted (hook cut off, a gear touching no tooth, keys that nothing pushes, a missing bolt, and so on) now fails the suite.
 
-**The designer's own results for the largest machine as it stands follow** (run again by the lead after the seventh round: 10 min 57 s, all pass; the machine of 24 places passes the same list). They are right as far as they go.
+**The designer's own results for the largest machine as it stands follow** (run again by the lead after the eighth round: all pass; the machines of 24 and of 20 places pass the same list). They are right as far as they go.
 
 **The first drawing (264 parts) fails.** Its checks left out the play of parts on their square axles. With that play counted, 191 of 200 simulated machines write a wrong word at the assumed errors ([drum-review.md](drum-review.md)). Do not print it.
 
@@ -180,30 +196,32 @@ Making the strips showed an older fault: a peg of the row before stood too near 
 | --- | --- | --- |
 | margins | 1.5 or more with every play counted, with one exception. Most are set by the program, which enlarges a part until 1.5 is reached, so they cannot fail; of those that follow from other choices the lowest are 1.50 (a feeler sliding between its walls) and 1.53 (a peg of the word drum under its feeler, with the rings on their stops) | computed from the error budget |
 | the exception | a feeler swinging down between pegs has 1.01 times the worst sum. A touch there rubs but does not change the row read | computed |
-| 200 machines, 30 words, search included | 0 wrong at 1 and 1.5 times the assumed errors, 1 at 2 times, 40 at 2.5 times, 154 at 3 times (with 24 places: 0, 0, 0, 37, 157). Errors are thrown per part and per cause. **The reviewer's throw gives 2 to 4 at 2 times** in both machines | simulated, geometry only |
+| 200 machines, 30 words, search included | 0 wrong at 1 and 1.5 times the assumed errors, 1 at 2 times, 33 at 2.5 times, 157 at 3 times (with 24 places: 0, 0, 0, 41, 144; with 20 places: 0, 0, 0, 21, 122). Errors are thrown per part and per cause. **With the extra terms the reviewer adds, 5 of 200 are wrong at 2 times** in the machines of 28 and of 24 places, 2 in that of 20 (the reviewer's throw, which is part of the check list now) | simulated, geometry only |
 | the same, a tip's errors thrown as one number | 0 at 1.5 times, all 200 at 2 times. How errors are grouped decides the result at 2 times | simulated |
 | it writes what the model writes | 0 words wrong in 5,005, against a second reading of the model; the two smaller models likewise | simulated |
 | solids against the model | a bump, peg or hollow wherever the model wants one, 1,204 places; five altered copies are all noticed | solids |
 | reading as solids | every feeler leans as the model says (672 looked at); 2,000 searched words end at the right row | solids |
 | the parts do not run into each other | all solids through 3 words in steps of a twentieth of a turn: no unwanted contact (the designer's run) | solids |
-| what holds each moving part | 229 movers at 3,368 moments of a word (208 at 2,755 with 24 places): each is stopped by the part the plan names; the planted faults are all noticed, the two that got past the reviewer among them | solids |
-| a read at speed | the discs do not slip, and the lock finds its notch up to 1.95 turns of the right handle a second (2.1 with 24 places) at the worst friction tried. (The fourth reading corrects these to 1.7 and 1.8: part of the lever's bending was left out.) With the lock 6 degrees earlier, as it once was, the axle is 0.42 to 0.85 of a row off at that limit | simulated from estimated stiffness |
+| what holds each moving part | 246 movers at 3,504 moments of a word (223 at 3,228 with 24 places, 211 at 3,132 with 20): each is stopped by the part the plan names. Since the eighth round it also moves every ring, the flange and the cap along the axle and asks what must press and bear; the faults planted by the reviewer are all noticed by this check or by those of marks and solids | solids |
+| a read at speed | the discs do not slip, and the lock finds its notch up to 2.0 turns of the right handle a second (2.75 with 24 places, 3.45 with 20) at the worst friction tried, with the levers bent as plates. The reviewer's tool gives 2.0 and 3.0, and 1.5 and 2.3 with the lock 4 degrees early. (Before the eighth round 1.95 and 2.1 were claimed, and 1.7 and 1.8 were right.) | simulated from estimated stiffness |
 | assembly | every part comes off along its axle, one at a time; none can move more than 1.5 mm | solids |
-| right handle | 4 to 6 N at friction 0.3, 14 to 22 N at 0.6 (with 24 places and eight turns: 6 to 9 and 21 to 32 N) | estimated |
+| parts that move against each other | about 9,400 pairs at 120 places of a word: none nearer than 0.2 mm across the axles, except those meant to touch. Along the axles the checks of assembly and of whole words look | solids |
+| levers against their discs | 12,740 places in 28 words, a word from each place of the drum: none touch | solids |
+| right handle | 4 to 6 N at friction 0.3, 14 to 22 N at 0.6, on a crank of 120 mm, in the largest machine and with 24 places; 4 to 7 and 16 to 24 N with 20 places | computed |
 | left handle | about 1 N | estimated |
-| strength | at 1.5 turns a second the pins and webs carry up to 22 N/mm², one of two keys 16 to 17 between its layers if it takes two thirds (PLA: about 50 along the layers, about 26 between them) | computed |
-| turns for a word | 10 of the right handle; of the left one 7.5 on average with refrains, 4.3 for the tales without, 2.0 for the rhymes; 27 at most. With 24 places: 8 and 4.0, 23 at most | simulated over 5,000 words each |
-| printing | 53 plates, 16 solid and 37 light; about 5.7 kg and 350 hours. **An estimate** from eleven parts sliced one by one; no machine of this round was sliced whole. The estimate of the round before (430 hours) was cruder |estimated; eleven parts sliced |
+| strength | at 1.5 turns a second the pins, webs and the corner of lever A carry up to 24 N/mm² (19 with 24 places), where 25 is allowed; one of two keys 19 between its layers if it takes two thirds (14 with 24 places), and 28 if it carried everything alone (20 with 24 places; 18 and 10 at one turn a second). PLA: about 50 along the layers, about 26 between them | computed |
+| turns for a word | 10 of the right handle in every size; of the left one 7.5 on average with refrains, 4.3 for the tales without, 2.0 for the rhymes; 27 at most. With 24 places: 4.0, 23 at most | simulated over 5,000 words each |
+| printing | 55 plates, 17 solid and 38 light; about 5.9 kg and 357 hours (with 24 places: 46 plates, 15 and 31; about 5.2 kg and 312 hours). **An estimate** from eleven parts sliced one by one; no machine was sliced whole |estimated; eleven parts sliced |
 
 ## Size
 
-**522 x 501 x 376 mm, 211 parts and two setting pins, 53 plates for the largest machine; 489 x 483 x 360 mm, 199 parts, 44 plates for the one proposed** (the drawing before the reviews: 457 x 465 x 391 mm, 165 parts). Since the seventh round every model stands on a frame worked out for its own drums. Models of 28 places with up to 8 feelers and 2 discs can still share the largest frame: only rings, strips and code plates change.
+**532 x 503 x 378 mm, 211 parts and two setting pins, 55 plates for the largest machine; 497 x 490 x 378 mm, 199 parts, 46 plates for the one proposed** (the drawing before the reviews: 457 x 465 x 391 mm, 165 parts). Since the seventh round every model stands on a frame worked out for its own drums. Models of 28 places with up to 8 feelers and 2 discs can still share the largest frame: only rings, strips and code plates change.
 
 Where the size comes from (computed; [drum-variants.md](drum-variants.md), [drum-print.md](drum-print.md)):
 
 - **Diameters follow the number of places,** but only down to 24. The hollows of the hearts must stay 32.5 mm from the axle, because sleeve and keys lie inside; so discs, code plates and sheets are the same at 24, 20 and 16 places, and only the drums get lighter.
 - **The look-up drum has a radius of 58.5, 54 and 49.5 mm for 28, 24 and 20 places.** That is more than the sums of an earlier round said: the fault the trainer found in fitted frames (a margin of 1.04 to 1.21 where 1.5 is asked) is cured by a larger drum, and the line now stands at 2.07 or more (computed again by the lead for 28 and 24 places in the check sequence).
-- **Length follows the feelers:** about 22 mm each, because the look-up drum carries three sets of pegs side by side. Each memory disc adds about 8 mm and 6 parts.
+- **Length follows the feelers:** 23.4 mm each, because the look-up drum carries three sets of pegs side by side. Each memory disc adds about 8 mm and 6 parts.
 - **Wedges and caps are the largest group of parts left:** more than 50 in the machine of 24 places.
 
 ## What would make the whole machine better
@@ -212,27 +230,27 @@ The list of levers from the sixth round, and what the seventh made of each ([dru
 
 | lever | what was guessed | what came of it |
 | --- | --- | --- |
-| lighter rings, hub and code plates | up to 1.4 times the speed | **an eighth.** They are thin walls already. Stiffer heart levers did more: the limit went from 1.5 to 1.95 turns a second at the same weight (simulated by the designer; 1.7 by the reviewer's count), at the price of higher forces |
-| 24 places instead of 28 | the largest cut in size | **the proposal.** An axle of 2.8 instead of 4.9 g m², eight turns a word instead of ten, 12 parts fewer. The frame shrinks by 33 x 18 x 16 mm only |
+| lighter rings, hub and code plates | up to 1.4 times the speed | **an eighth.** They are thin walls already. Stiffer heart levers did more: in two rounds the limit of the largest machine went from 1.5 to 2.0 turns a second at the same weight (simulated, with the levers bent as plates; the 1.95 claimed after the first of them was 1.7), at the price of higher forces |
+| 24 places instead of 28 | the largest cut in size | **the proposal.** An axle of 2.8 instead of 5.1 g m², a limit of 2.75 instead of 2.0 turns a second, 12 parts fewer. The frame shrinks by 35 x 13 mm only and is as high |
 | lighter sheets and frame | 70 hours of printing | **not drawn:** about 0.3 kg. The frame is at least 35 times stiffer than the levers it holds (estimated by hand) |
 | one memory disc instead of two | 17 mm, 12 parts | part of the proposal: no refrains |
 | a smaller look-up drum | a little | **the other way:** it had to grow for a margin that the sums had missed |
 | rings told apart by shape | no swap possible | **drawn,** with stops instead of steps: nothing is set by measure, and no two rings can change places |
-| fewer turns a word | seven instead of ten | **eight, at 24 places and fewer.** With 28 places eight turns fail |
+| fewer turns a word | seven instead of ten | **no: ten in every size.** Eight were drawn at 24 places for one round; they ask a quarter to a third more of the hand (28 N at a friction of 0.6) and of every pin, for two seconds a word. With 28 places eight turns fail |
 
 **One crank in place of two handles and a spin** (a sketch with costs, not drawn): a differential could drive both sides from one crank, because the stops already decide which side may move. About 16 to 20 more parts, 35 to 45 mm more length, and the turns add up: 12 a word at 24 places. The spin would stay by hand. The main risk is the moment of handover, when both sides are free or both blocked. The designer would do it after a first print; it hangs on the right end sheet and changes no other part. The fourth reading adds: a differential gives both sides the same torque, so the finger of the left handle would take all of it in every word, and with both sides free the search would start before the lock is shut; a cam that locks one side at a time would be better.
 
 ## Open
 
 - **The test pieces.** Until those are printed and pass, nothing here should be printed as a whole.
-- **What the fourth reading asked for is not drawn yet:** honest limits, a lighter or better held handle, two rubs cut away, and checks that see a missing spring, cap or collar.
-- **Two tall prints,** 206 and 198 mm, about 20 hours each. Versions in halves exist, with more parts and a seam.
+- **The eighth round has had no independent reading yet.** It is the round with the deeper levers, thinner cams and several changed checks; a fifth reading is under way.
+- **Two tall prints:** the core of the look-up drum (216 mm, or 192 with 24 places) and the hub of the word drum (207 and 184 mm), 16 to 20 hours each. The slicer must be told the height of the printer. Versions in halves exist, with more parts and a seam.
 - **The stops of the rings** must print true to about 0.2 mm on a standing hub; **the springs of the cap** stay bent for good, and how printed springs keep their force is in no sum.
-- **Speed:** one turn of the right handle a second is the pace, so a word takes about ten seconds of the right handle. The limit of the simulation is 1.7 turns a second in the largest machine and 1.8 with 24 places by the reviewer's count, 1.3 and 1.4 if the lock comes early; the designer's 1.95 and 2.1 left out part of the lever's bending. None of these is a pace. With eight turns a word takes about eight seconds of it.
+- **Speed:** one turn of the right handle a second is the pace, so a word takes about ten seconds of the right handle. The limit of the simulation is 2.0 turns a second in the largest machine and 2.75 with 24 places (3.0 by the reviewer's tool), and 1.5 and 2.3 if the lock comes 4 degrees early. None of these is a pace; test set 4 is there to find the real one.
 - **Chance depends on the hand.** If a person's spins vary by 0.2 of a turn, one row can be 91 % too likely; at 0.5 of a turn 1.4 % (computed). About one spin in six stops on a ridge between two notches and needs a nudge.
 - **Two handles and a spin are not one crank.** Nothing stops a person from turning the left handle between words. One crank that does all three is sketched and costed above, for after a first print.
 - **Friction and the stiffness of printed arms are estimates.** The click now only keeps a disc in its row while the axle is locked; the keys carry the axle through a read. One disc, the sleeve, the keys with their comb and the rocker are the print that would settle it.
-- **Turns against force:** ten of the right handle a word in the largest machine (up to 22 N at a friction of 0.6), eight in the proposed one (up to 32 N, which is more than it takes to lift the machine off the table: see the fourth reading).
+- **Turns against force:** ten of the right handle a word in every size, up to 22 N at a friction of 0.6. That is under the 23 N that lift the 24-place machine off the table but over the 16 N that slide it (computed), so a dry, rough machine wants grease or a clamp on its foot.
 - **Storing a word under the word before it** (`after`) passed as solids only on a larger drawing, before the last changes.
 - **The memory discs are a simpler look-up than the learned one of [attention.md](attention.md):** a disc knows only the newest word stored on it. See the next section for what that costs.
 - **Shaking** while the feelers are loose, wear, warp and dust are not modelled.
@@ -306,20 +324,20 @@ The whole table of runs, the word lists and ten unchosen poems of each are in [t
 
 ## What to print first
 
-Six sets, drawn and exported: `node tools/make-drum2-tests.mjs FOLDER drum-tales-small-stop-24` writes one file a plate and a list, for the machine of 24 places; without the name, for the largest. How to work each set by hand, what passes and what to change if it does not: [drum-tests.md](drum-tests.md). Grams and hours are sliced for the largest machine (the smaller takes two plates fewer); forces and limits are simulated.
+Six sets, drawn and exported: `node tools/make-drum2-tests.mjs FOLDER drum-tales-small-stop-24` writes one file a plate and a list, for the machine of 24 places; without the name, for the largest. How to work each set by hand, what passes and what to change if it does not: [drum-tests.md](drum-tests.md). Grams and hours are sliced for the machine of 24 places as drawn in the eighth round, before its last small change to the cams: six sets on 25 plates, 2.5 kg, 176 hours. For 28 places sets 3, 5 and 6 take a plate more each. Forces and limits are simulated.
 
 | | print | parts | plastic, time | passes if |
 | --- | --- | --- | --- | --- |
-| 1 | fits: the coupon, a board with pegs, one gib, one wedge | 9 and the coupon | 61 g, 5 h | pegs slide at 0.15 mm of play a side; the gib goes in by hand and nothing rocks |
-| 5 | strips: foot of the core with three slots, three short strips and one whole one, the end of the core with flange and sprung cap | 8 | 126 g, 12 h | a strip clicks in with a finger and stays; a wrong strip stands out 3 mm; the whole strip turned end for end goes into no slot, and is as long as the list says within 0.15 mm |
-| 6 | **two feelers over two rings,** with blade, knife edge and a short carriage | 20 | 436 g, 40 h | the carriage stops where the printed table says in all 112 places (28 rows, four ways to lean); a pushed feeler stays, and comes back 50 times of 50 |
-| 2 | sleeve, one disc, four keys, comb | 11 | 554 g, 32 h | the keys come out fully and go back 400 times; with 3.5 kg hung 200 mm from the axle no key cracks or whitens |
-| 3 | rocker and barrel, on a bench of three sheets, clamped to the table | 33 | 769 g, 57 h | no key sticks through 20 turns; the drag on the sleeve while the comb is pressed is 50 to 300 Nmm |
-| 4 | one heart lever, the lock, and a wheel with four cups (49 g each for 24 places, 100 g for 28) that stands for the drums | 22 | 713 g, 43 h | at one turn of the handle a second the wheel comes back to its mark 50 times of 50; then faster until it fails, which should be at 2 or more |
+| 1 | fits: the coupon, a board with pegs, one gib, one wedge | 9 and the coupon | 60 g, 5 h | pegs slide at 0.15 mm of play a side; the gib goes in by hand and nothing rocks |
+| 5 | strips: foot of the core with three slots, three short strips and one whole one, the end of the core with flange and sprung cap | 8 | 112 g, 11 h | a strip clicks in with a finger and stays; a wrong strip stands out 3 mm; the whole strip turned end for end goes home in no slot, and is as long as the list says within 0.15 mm |
+| 6 | **two feelers over two rings,** with blade, knife edge and a short carriage | 20 | 391 g, 34 h | the carriage stops where the printed table says in all 96 places (24 rows, four ways to lean); a pushed feeler stays, and comes back 50 times of 50; three measures with a caliper are within their limits |
+| 2 | sleeve, one disc, four keys, comb | 11 | 488 g, 29 h | the keys come out fully and go back 400 times; with 3.5 kg hung 200 mm from the axle no key cracks or whitens |
+| 3 | rocker and barrel, on a bench of three sheets, clamped to the table | 33 | 745 g, 56 h | no key sticks through 20 turns; the drag on the sleeve while the comb is pressed is 50 to 300 Nmm |
+| 4 | one heart lever, the lock, and a wheel with four cups (49 g each for 24 places, 106 g for 28) that stands for the drums | 22 | 692 g, 42 h | at a pace of one turn of the machine's handle a second (one turn of the bench's crank in 10 s) the wheel comes back to its mark 50 times of 50; then faster until it fails, which should be at 2 or more |
 
 In that order: 1 first, and stop if it fails. 5 and 6 stand alone; **6 is the set that chooses a word,** and the one the third reading asked for. 2 to 4 build on each other, and their parts go into the machine later. **Set 4 decides the pace:** run the machine at half the speed at which it fails. The reviewer's notes on the sets (clamp the bench, a load on a key, a whole strip, faster until it fails) are all in the sheets now, and the fourth reading found them taken as meant.
 
-**What the fourth reading wants changed in the sets,** not yet done: in set 6 the short knife edge and the rods are set to print standing (58 and 89 mm high on a small foot, with slicer warnings) and should lie, as in the machine. Set 6 notices a ring one row round or pegs 7 mm short, but not a ring 8 mm aside or pegs 5 mm short, so passing it shows the principle and not the margin; three measures are to be added. The pace table of set 4 is for ten turns a word: with eight, one turn a second is a crank turn in 8 seconds, not 10. With 49 g in each cup set 4 stands for the 24-place machine exactly (2.80 against 2.79 g m²), and should fail near 1.8 turns a second in the worst case (simulated).
+**What the fourth reading wanted changed in the sets is done in the eighth round:** the short knife edge and the rods of set 6 print lying down, as in the machine. Set 6 has three measures to take with a caliper (from a let-down tip to the peg beside it: drawn 4.3 mm, at least 3.0; the way of a tip from one lean to the other: drawn 9.2, at least 7.9; from the pegs of ring 1 to those of ring 2: drawn 23.4, within 0.4), because its table can agree although half of the room is gone. The pace table of set 4 is for ten turns a word. With slippery, soft plastic set 4 is expected to fail at about 2.75 turns a second (2 with the pieces of the 28-place machine), with rough plastic at 3.5 or more (simulated); under 2, run the machine at half of what it showed. The reviewer has not yet looked at these changes.
 
 **What no set shows:** the look-up drum in motion with its gears and slide (so no set has a peg of the look-up drum pushing a feeler over), all feelers at once, the force of the lift cam, the search with pawl and lock, the sprung cap after months, and wear.
 

@@ -2,8 +2,8 @@
 // The arithmetic is src/drumpoet.js; this file only keeps the account that the page and the 3D view show.
 import { DrumPoet } from '../drumpoet.js'
 
-/** turns of the right handle a word: ten, or eight for a drum of 24 places or fewer, which is light enough (perG in sized() of src/gen/drum2.js) */
-export const rightOf = m => (m.places || 28) <= 24 ? 8 : 10
+/** turns of the right handle a word: ten in every size (360 / perG in sized() of src/gen/drum2.js) */
+export const rightOf = () => 10
 /** degrees of the programme at which a stage is over (PLAN2 in src/gen/drum2.js) */
 const PLAN = [['remember', 46], ['ask', 148], ['before', 226], ['newest', 309], ['store', 344], ['spin', 352]]
 /** where the handles stand (in turns) when a stage is over. After the turns of the right handle it is the left one, one turn a row */
