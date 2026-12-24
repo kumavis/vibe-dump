@@ -1,12 +1,15 @@
-// Plates of the word axle with its memory, second drawing (docs/drum.md).   node tools/make-drum2.mjs <folder> [model, else the one that is drawn]
+// Plates of the word axle with its memory, second drawing (docs/drum.md).   node tools/make-drum2.mjs <folder> [model, else the one that is drawn; see load]
 import fs from 'node:fs'
 import Module from 'manifold-3d'
 import * as M from '../src/gen/drum2.js'
 import * as B from '../src/gen/drum2-parts.js'
 import { toolkit } from '../src/gen/parts.js'
 import { stl } from './export-cell2.mjs'
-import { hanging, load } from './make-drum.mjs'
-export { load }
+import { hanging, load as read } from './make-drum.mjs'
+/** a model by name. 'own:<name>': on a frame of its own size, not on the shared one. 'plain-24-7-1': no model but a plain test table for 24 places, 7 hidden units and 1 disc, for the sizes that have no trained model yet. It writes nonsense, but its bumps and pegs are as many and as mixed as those of a model */
+export const load = n => n.startsWith('plain-') ? plain(...n.split('-').slice(1).map(Number)) : n.startsWith('own:') ? { ...read(n.slice(4)), own: true } : read(n)
+export function plain(places, H, discs) { let s = 7; const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, of = n => Math.floor(r() * n), real = read('drum-tales-refrain-stop'), vocab = [...real.vocab.slice(0, places - 1), '.'], V = places, table = p => Array.from({ length: V + 1 }, () => Array.from({ length: H }, () => +(r() < p)))
+  const disc = (i, k) => i === V - 1 ? 0 : (i + k) % 3 % (discs + 1), rows = Array.from({ length: places - 1 }, (_, i) => (i * 5 + 1) % V); return { note: 'plain test table', own: true, plain: true, kind: 'drum', lang: 'free', vocab, H, drumRows: rows, pegs: rows.map((_, i) => Array.from({ length: H }, () => { const x = r(); return x < (i % 3 ? .5 : .75) ? 0 : x < .85 ? 1 : 2 })), tables: { newest: table(.4), before: table(.3), found: table(.3) }, look: { kind: 'own', discs, stores: Array.from({ length: V }, (_, i) => disc(i, 0)), asks: Array.from({ length: V }, (_, i) => disc(i, 1)) }, starts: places, places, from: 'fixed' } }
 const BED = 256, GAP = 7, FREE = 246 // FREE: what a part may measure and still have its brim
 /** the machine that is drawn, the frame that other models share, and how a smaller model is put on it: src/gen/drum2.js */
 export const { DRAWN, FRAME, fit, machineOf } = M

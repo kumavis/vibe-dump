@@ -15,10 +15,10 @@ const made = (name, s, more = {}) => ({ name: `${name} (test only)`, s, at: () =
 const X = L.bridge, WEIGHT = { r: 90, in: 15, wall: 1.6, deep: 34, n: 4 }, TARGET = 4.5 // g m2: axle with both drums, check-drum2 speed
 
 // ---- set 1: fits. Two boards and the pegs that belong in them
-const PLAY = [.05, .1, .15, .2, .25], board = T.sum([ex([box(-13, 5 * 30 - 13, -16, 44)], 0, 6)]).subtract(T.sum(PLAY.flatMap((g, i) => [ex([B.square(q.axle, g).map(([y, z]) => [y + i * 30, z])], -1, 7), ex([circ([i * 30, 28], S.end + g, 64)], -1, 7), ex(Array.from({ length: i + 1 }, (_, k) => circ([i * 30 - 6 + k * 3, 14.5], .7, 12)), 5, 7)])))
+const PLAY = [.05, .1, .15, .2, .25], board = T.sum([ex([box(-13, 5 * 30 - 13, -16, 44)], 0, 6)]).subtract(T.sum(PLAY.flatMap((g, i) => [ex([B.axleLine(q, g).map(([y, z]) => [y + i * 30, z])], -1, 7), ex([circ([i * 30, 28], S.end + g, 64)], -1, 7), ex(Array.from({ length: i + 1 }, (_, k) => circ([i * 30 - 6 + k * 3, 14.5], .7, 12)), 5, 7)])))
 const cutOf = (s, r0, r1, half, x0, x1) => s.intersect(T.box(x0, x1, -half, half, r0, r1)), stood = s => s.translate([0, ...L.O.map(v => -v)]).rotate([-90, 0, 0]), get = n => parts.find(p => p.name === n).s
 const raw = n => get(n), turned = s => s.rotate([90, 0, 0]) // the first dog stands to the side: turned up
-const set1 = [made('board with five squares and five round holes', board, { solid: false }), made('square peg', ex([B.square(q.axle)], 0, 25)), made('round peg', ex([circ([0, 0], S.end, 64)], 0, 25)),
+const set1 = [made('board with five squares and five round holes', board, { solid: false }), made('square peg', ex([B.axleLine(q)], 0, 25)), made('round peg', ex([circ([0, 0], S.end, 64)], 0, 25)),
   made('sleeve, the piece round one gib', cutOf(turned(raw('sleeve')), 34, 60, 17, L.lock[0] - .1, L.lock[1])), made('hub, the piece with its dog', cutOf(turned(raw('hub')), 34, 60, 17, L.lock[0] - 16, L.lock[1]), { first: [0, 0, 90] }), ...real('gib 1, hub and sleeve'),
   made('end of a tie', B.tie(T, [0, 0], [-46, -40], [-6, 0], S.rodEnd, S.rod).trimByPlane([1, 0, 0], -26)), made('piece of sheet', ex([box(-14, 14, -20, 20)], -6, 0, [circ([0, 0], S.rodEnd + .06, 64)]), { solid: false }), { ...parts.find(p => p.name === 'wedge 2, tie at the hinge'), real: true }]
 
