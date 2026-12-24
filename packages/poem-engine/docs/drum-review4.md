@@ -1,5 +1,7 @@
 # Third reading of the second drawing (sixth round, `b3d9b4e7`)
 
+> **Corrected in the next reading ([drum-review5.md](drum-review5.md)):** the levers were taken too stiff here (19 and 30 N for 1 mm), so the results over one turn a second are a little too kind.
+
 **Verdict, to quote:** *The drawing is ready for the test sets to be printed, after three small changes: keys .7 mm wider (the suite passes with them), one stop that a strip turned end for end cannot pass, and a note to clamp the bench of sets 3 and 4. I found nothing that would make it write a wrong word at one turn a second if it is built as drawn. If all five sets pass I would still not print it whole. They test the memory and the fits, but not the feelers, and it is the feelers that choose the word. I would print a sixth set with feelers, blade, ring and strips first, and then the machine. What I trust least: friction, the strength between layers in the keys, and whether eight feelers lean and fall as drawn.*
 
 **Nothing has been printed.** Labels: *solids* = measured on the drawn bodies, *simulated*, *computed* = from forces and sections, *estimated* = by hand, *guessed*, *reasoned* = not tested. Tool: `tools/review4.mjs`, and `tools/review3.mjs` as before. The design files are unchanged; trials were made on copies.
