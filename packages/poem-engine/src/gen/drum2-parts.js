@@ -29,7 +29,7 @@ export function layout(q) { const d = q.d, W = d.W, L = { W, sheet: S.sheet }; L
   L.O = [0, d.Zd]; L.Q = add2(L.O, q.Q); L.aQ = Math.atan2(q.Q[0], q.Q[1]); const cam = L.cam = { rf: 56, roller: 8, base: 50 }, psi = q.store + 32 * rad; L.F = add2(L.Q, [cam.rf * Math.sin(psi), -cam.rf * Math.cos(psi)]); L.G = add2(L.F, [cam.base + cam.roller, 0]); L.dir = -1; L.restM = q.ask + 5 / q.rT; L.restR = q.ask - 7 / q.rT // where bar M and bar R stand when their rollers are cam.base from the shaft
   { const v = add2(L.G, L.O, -1), w = 80, f = 50, Rc = 83; L.lockR = q.lockR; const k = Math.max(w, Math.sqrt(Math.max(0, (Math.hypot(...v) + 2 - Math.hypot(Rc, f)) ** 2 - L.lockR ** 2))), a = Math.hypot(L.lockR, k), b = Math.hypot(Rc, f), l = Math.hypot(...v), t = (a * a - b * b + l * l) / 2 / l, h = Math.sqrt(Math.max(0, a * a - t * t)), e = v.map(x => x / l); L.K = add2(add2(L.O, e, t), [e[1], -e[0]], -h)
     const tip = a => Math.atan2(a[1], a[0]); L.lockA = tip(add2(L.K, L.O, -1)) - Math.atan2(k, L.lockR); L.FK = add2(L.G, ray(Rc, tip(add2(L.K, L.G, -1)) + Math.atan2(f, Rc))); L.lockArm = k }
-  const o = L.O, r = q.codeR + q.bump; L.floor = o[1] - r - 4; const low = r + S.tieBody + 3; L.TL = [add2(o, ray(low, 336 * rad)), add2(o, ray(low - 16, 336 * rad))]; L.TR = [add2(L.G, ray(92, 262 * rad)), add2(L.G, ray(94, 274 * rad))]; L.TQ = [L.Q]; V.places(q, L); return L }
+  const o = L.O, r = q.codeR + q.bump; L.floor = o[1] - r - 4; const low = r + S.tieBody + 3; L.TL = [add2(o, ray(low, 336 * rad)), add2(o, ray(low - 16, 336 * rad))]; L.TR = [add2(L.G, ray(92, 262 * rad)), add2(L.G, ray(91, 273 * rad))]; L.TQ = [L.Q]; V.places(q, L); return L }
 
 // ---------------------------------------------------------------- word axle
 /** one ring of the word drum: the pegs of one hidden unit. Printed on its left face; every peg begins there */
@@ -81,7 +81,7 @@ export function keeper(T, q, L) { const K = keyWay(q, L), h = deep(q), w = h / M
   return ex(T, new T.C([circ([0, 0], 34, 90)]).subtract(new T.C([circ([0, 0], q.sleeve + .15, 144)])).add(T.C.union(teeth.map(p => cs(T, p)))).subtract(T.C.union(ways.map(p => cs(T, p)))), ...K.ring) }
 // ---------------------------------------------------------------- keys: disc and axle turn as one while the axle is free, by shape. Four bars lie in slots of the sleeve; a comb pushes them along a slope, so that they come out of the sleeve into the notches of all discs at once, or go in again
 /** go: way of the comb along the axle, rise: how far a key comes out by that, top: how far out it stands in a disc, wide: half its width, high: its height, nose: end of the sleeve on which the comb slides, rim: ring of the comb that the rocker holds; at: row beside which the first key stands. Keys stand between two grooves, where the nose of an arm never rests */
-export const KEY = { go: 6.2, rise: 2.3, top: 28, wide: 1.15, high: 7, nose: 15.6, rim: 46, play: .15, n: 4, side: 1.4 }
+export const KEY = { go: 6.2, rise: 2.3, top: 28, wide: 1.4, high: 7, nose: 15.6, rim: 46, play: .15, n: 4, side: 1.4 }
 const keyShape = (g = 0, up = 0, low = 0) => [[-KEY.wide - g, KEY.top - KEY.high - low], [-KEY.wide - g, 26.1], [-.9 - g, 27.6 + g], [-.5 - g, KEY.top + up], [.5 + g, KEY.top + up], [.9 + g, 27.6 + g], [KEY.wide + g, 26.1], [KEY.wide + g, KEY.top - KEY.high - low]].map(([t, r]) => [r, t]) // [out from the axle, sideways]
 /** solid from an outline [x, out], as thick as t0 to t1 sideways */
 const side = (T, p, t0, t1) => T.alongY(p, -t1, -t0).rotate([-90, 0, 0])

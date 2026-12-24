@@ -11,7 +11,7 @@ export { DrumMachine, startAt, polar, rho, angleAt, pressed, ease, hills }
 export const codeLift = (q, x) => 1.07 * Math.max(0, Math.min(q.bump, q.bump - (Math.abs(x) - 1.6) / q.steep))
 const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Math.PI
 
-export const PICK2 = { perG: 36, roller: 12, rollerPin: 2.9, heart: 7.6, disc: 4.6, rest: 23, code: 3, bump: 4.3, steep: 1.14, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 36, far: .6, reset: 4.5, over: 8.5, arm: 142 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 2.2, armUp: 1.35, play0: .15, sheet: 5,
+export const PICK2 = { perG: 36, roller: 12, rollerPin: 2.7, heart: 7.6, disc: 4.6, rest: 23, code: 3, bump: 4.3, steep: 1.14, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 36, far: .6, reset: 4.5, over: 8.5, arm: 142 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 2.2, armUp: 1.35, play0: .15, sheet: 5,
   lockR: 80, gearR: 72, side: 61, pegW: 8.6, strips: true, snug: 0, wheel: { teeth: 140, m: 1.5, wide: 20 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 6.25, line: 3.35 / 6.25, over: [29.8, 22.3], slack: .5, wary: .3, wideX: 8.6, plateLow: 14, tail: 37, bore: .1, journal: 3.5, sleeveDog: 47, axle: 21,
   hingeZ: -6, beat: [87, 63.1], pin: 12, ratR: 70, lugY: 87, idler: 40 } // beat: the shaft of the search, from the axle of the drum; pin: throw of its crank, which pulls the pawl; ratR: ratchet; lugY: where cams and lever lift the carriage
 
@@ -19,9 +19,10 @@ export const PICK2 = { perG: 36, roller: 12, rollerPin: 2.9, heart: 7.6, disc: 4
 /** The frame fits the drums: every shaft stands where the number of places, hidden units and discs puts it. (Until the seventh round it was drawn for 30 places, and every smaller model stood on that) */
 export function machineFor(a = {}) { const o = { ...a.o }; o.valley = Math.max(o.valley || 0, 32.5); /* nearer to the sleeve the hollow of a heart would break into the ways of the keys */ let q; for (let k = 0; k < 160; k++) { q = sized({ ...a, o }); const bad = margins2(q).filter(r => r.ratio < 1.5).map(r => r.name); let done = false
     if (bad.some(x => /^(write|read|heart)/.test(x))) { o.valley = q.valley + .5; done = true } if (bad.some(x => /^look-up: the (next|row before)/.test(x)) || q.strips && q.R1 < leastR(q.n)) { o.R1 = q.R1 + .5; done = true } if (bad.some(x => /next row$/.test(x) && /^ask/.test(x))) { o.codeR = q.codeR + 2; done = true } if (!done) return q } return q }
-function sized({ R = 27, H = 10, discs = 6, kind = 'own', places, P = PRINTER, o = {} } = {}) { const q = { ...PICK2, ...o, R, H, discs, kind, P }
+function sized({ R = 27, H = 10, discs = 6, kind = 'own', places, P = PRINTER, o = {} } = {}) { const q = { ...PICK2, ...o, R, H, discs, kind, P }; if (o.perG) q.wheel = { ...q.wheel, teeth: Math.round(14 * 360 / q.perG), m: q.perG > 40 ? 1.75 : q.wheel.m }
   q.n = o.n || places || [...Array(9).keys()].map(k => R + 1 + k).find(n => n % 4 === 0); q.starts = q.n; // the drum is spun by hand: every place can be the first
   q.step = 360 / q.n; q.armRow = Math.min(Math.round(170 / q.step), q.n / 2 - 1); q.armLong = q.armRow * q.step - 90 /* so half the bore is left whole for the keys */; q.R1 = Math.max(30, q.R1 || 0); q.pegW *= Math.max(1, q.n / 30) ** .7 /* more places than the frame is made for: a larger drum */
+  if (q.n < 28) q.rollerPin = 2.9; // a small drum turns faster and its sheets have room
   q.mue = q.muHeart * q.rollerPin / q.roller; q.rho0 = q.valley + q.roller; const v = q.vee * rad, r1 = q.rho0 * (1 + v), e = Math.exp(q.mue * (Math.PI - v)); q.xx = q.cc / q.mue; q.rise = (r1 + q.xx) * (e - 1); q.rho1 = r1 + q.rise
   q.heartR = q.rho1 - q.roller; q.codeR = Math.max(q.codeR, q.heartR + 7)
   const hang = q.rho1 + 1.5 + (q.apart + q.clear) * 1.6 + 3; q.Q = [hang, q.codeR + q.hang]; q.L = Math.hypot(hang - q.rho0, q.Q[1]); q.rT = Math.hypot(...q.Q) - q.codeR; const th = y => Math.asin((y - hang) / q.L)

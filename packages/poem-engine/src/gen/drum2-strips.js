@@ -24,7 +24,7 @@ export function strip(T, q, r, set, textAt = q.d.W - 24) { const d = q.d, W = d.
   const n = `${r + 1}`, px = .9, text = T.M.extrude(cs(T, textPolys(n, px, 0, 0, true)), 2).translate([textAt, G.r0 + 4, t - STRIP.thick - 1.5]).rotate([a / rad, 0, 0])
   return T.sum([bar(G.r0, body, [.05, W - .05]), bar(...G.tab, [.05 - STRIP.long, W - .05 + STRIP.long]), ...keys, ...pegs]).subtract(text) }
 /** a cap with six springs: it holds the flange on the ends of the strips, so that nothing between them has play and nothing is set with paper. Printed with its small feet up */
-const ARM = { n: 6, from: 16, to: 30, wide: 5, foot: .45 }
+const ARM = { n: 6, from: 16, to: 30, wide: 8.5, foot: .45 }
 export const springCap = (T, end, pin) => T.sum([B.cap(T, end, pin, 17), ex(T, Array.from({ length: ARM.n }, (_, i) => turn(box(ARM.from, ARM.to, -ARM.wide / 2, ARM.wide / 2), TAU * (i + .5) / ARM.n)), end - 1, end), ex(T, Array.from({ length: ARM.n }, (_, i) => turn(box(ARM.to - 1.6, ARM.to, -ARM.wide / 2, ARM.wide / 2), TAU * (i + .5) / ARM.n)), end - 1 - ARM.foot, end - .9)])
 /** how far the feet are pressed back, and what one of them then gives, N; the stress at its root, N/mm2 */
 export const springOf = E => { const l = ARM.to - .8 - 17, x = ARM.foot - .1; return { way: x, N: E * ARM.wide * x / (4 * l ** 3), all: ARM.n * E * ARM.wide * x / (4 * l ** 3), stress: 1.5 * E * x / l ** 2 } }
