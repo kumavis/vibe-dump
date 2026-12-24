@@ -168,9 +168,9 @@ const anyWord = q => ({ w: 0, v: 0, b: 0, ask: 0, store: 1, j: q.starts - 1, fro
 export const program = (q, L, g) => { const o = M.pose2(q, anyWord(q), M.tOf(q, Math.min(359.999, g)), none(q)); return { ...o, lockT: o.free * lockOff(L, q) } }
 export function cams(T, q, L) { const at = Array.from({ length: 481 }, (_, i) => program(q, L, i * .75)), of = f => g => f(at[Math.round(g / .75)]); return { A: camLine(T, q, L, of(o => o.A), q.store), B: camLine(T, q, L, of(o => o.B), q.store), M: camLine(T, q, L, of(o => o.M), L.restM), R: camLine(T, q, L, of(o => o.R), L.restR), lock: camLine(T, q, L, of(o => o.lockT), 0, L.FK, L.K) } }
 /** thin: only as wide as the roller, with room for both sides of its fork */
-export const camSolid = (T, line, x, from, to, thin) => { const h = progLine(T, FIT), nave = cs(T, circ([0, 0], S.progR + 5, 60)).subtract(h); return T.sum([ex(T, line.subtract(h), ...thin ? [thinFrom(x), x[1] - .2 - CHEEK - .05] : [from, x[1] - .1]), ex(T, nave, thin ? thinFrom(x) : from, to)]) }
+export const camSolid = (T, line, x, from, to, thin) => { const h = progLine(T, FIT), nave = cs(T, circ([0, 0], S.progR + 5, 60)).subtract(h); return T.sum([ex(T, line.subtract(h), ...thin ? [thinFrom(x), x[1] - .2 - CHEEK - SIDE] : [from, x[1] - .1]), ex(T, nave, thin ? thinFrom(x) : from, to)]) }
 /** a thin cam has its nave on one side only, so that it lies flat on the bed; the room on the other side is filled by a ring */
-const thinFrom = x => x[0] + WEB + .05
+const SIDE = .25 /* so much a cam stands off either side of the fork it runs in. It was .05 before, less than any printer holds */, thinFrom = x => x[0] + WEB + SIDE
 export const SLOT = { w: 4, t: 4 } // slot for a wedge: width along x, thickness
 /** which cam is it? Two grooves run along the programme shaft, one from the place of cam B to the right end, one from the first cam M on. Cam B and the cams M have a rib that needs its groove, so no cam goes further in than its place; the two cams M are the same part */
 const SPLINE = { B: 3, M: 1 } /* quarter turns: the face that lies on the bed and the one on top */, splineAt = (i, g = 0) => turn([[S.prog / 2 - 1.5 - g, -1.2 - g], [S.prog / 2 + 1, -1.2 - g], [S.prog / 2 + 1, 1.2 + g], [S.prog / 2 - 1.5 - g, 1.2 + g]], -i * Math.PI / 2)
@@ -204,7 +204,7 @@ export function machine(T, q, m) { const L = layout(q), O = L.O, Q = L.Q, parts 
   const ties = [['lever axle', L.TQ[0], 'right', 'end', S.end, S.lever], ['tie below the drum, right', L.TL[0], 'right', 'end', S.tie, S.tieBody], ['tie below the cams, right', L.TR[0], 'right', 'end', S.tie, S.tieBody]]
   for (const [n, c, a, b, e, body] of ties) { add(n, tie(T, c, L[a], L[b], e, body)); add(`wedge 1, ${n}`, wedge(T, c, L[a][0], -1, n === 'tie below the cams, right' ? -1 : 1)); add(`wedge 2, ${n}`, wedge(T, c, L[b][1], 1)) }
   // parts that look alike and are not: their name is cut into the right face
-  { const face = L.Q.map((v, i) => v + WEIGHT.at[i]), high = add2(L.Q, [-88, 56]), camFace = x => x[1] - .25 - CHEEK, sign = (name, w, x, c, size = 1.6) => { const p = parts.find(p => p.name === name), t = V.stamp(T, w, c, size); p.s = p.s.subtract(ex(T, t, x - .6, x + .3)) }
+  { const face = L.Q.map((v, i) => v + WEIGHT.at[i]), high = add2(L.Q, [-88, 56]), camFace = x => x[1] - .2 - SIDE - CHEEK, sign = (name, w, x, c, size = 1.6) => { const p = parts.find(p => p.name === name), t = V.stamp(T, w, c, size); p.s = p.s.subtract(ex(T, t, x - .6, x + .3)) }
     for (const [n, w, x, c] of [['lever A', 'a', L.A, face], ['lever B', 'b', L.B, face], ...L.mem.map((x, k) => [`lever ${k}`, `${k}`, x, face]), ['bar M, left arm', 'ml', L.ML, face], ['bar M, right arm', 'mr', L.MR, face], ['bar R, left arm', 'rl', L.RL, high], ['bar R, right arm', 'rr', L.RR, high]]) sign(n, w, x[1] - .2, c)
     for (const [n, w, x] of [['cam A', 'a', L.A], ['cam B', 'b', L.B], ['cam M, left', 'ml', L.ML], ['cam M, right', 'mr', L.MR], ['cam R', 'rl', L.RL]]) sign(n, w, camFace(x), [0, 32], 1.3) }
   return { L, parts } }

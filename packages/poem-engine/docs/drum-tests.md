@@ -8,14 +8,16 @@ writes the pieces of the machine that is proposed (24 places, 7 hidden units, 1 
 
 | set | tests | parts | plates | grams | hours |
 | --- | --- | --- | --- | --- | --- |
-| 1 | fits | 9 and the coupon | 3 | 61 | 5 |
-| 2 | sleeve, disc, keys, comb | 11 | 4 | 554 | 32 |
-| 3 | rocker and barrel, with the bench | 33 | 8 | 769 | 57 |
-| 4 | heart lever and lock, with the weight of the drums | 22 | 5 | 713 | 43 |
-| 5 | strips of the look-up drum | 8 | 2 | 126 | 12 |
-| 6 | two feelers over two rings | 20 | 6 | 436 | 40 |
+| 1 | fits | 9 and the coupon | 3 | 60 | 5 |
+| 2 | sleeve, disc, keys, comb | 11 | 4 | 488 | 29 |
+| 3 | rocker and barrel, with the bench | 33 | 7 | 745 | 56 |
+| 4 | heart lever and lock, with the weight of the drums | 22 | 5 | 692 | 42 |
+| 5 | strips of the look-up drum | 8 | 1 | 112 | 11 |
+| 6 | two feelers over two rings | 20 | 5 | 391 | 34 |
 
-The table is for the machine as drawn (28 places), sliced. For the machine of 24 places the sets take 2 plates less.
+The table is for the machine that is proposed, **24 places,** sliced as drawn after the eighth round: 2.5 kg, 176 hours. For 28 places sets 3, 5 and 6 take one plate more each; sliced a round ago they were about a tenth heavier.
+
+**Where the slicer warns** (24 places): bridges that begin in the air on set 1 plate 1, set 2 plates 1 and 3, set 3 plates 4 and 5, set 4 plate 4, set 6 plates 2 and 5: look at the preview, and turn on supports from the bed for the end sheet (12 mm in the air) and the short carriage (7 mm). Little hold on the bed on set 3 plate 2 and set 6 plate 1, small solid parts: a brim. The knife edge and the rods of set 6 lie down as in the machine since the eighth round.
 
 **Sets 2 to 4 build on each other;** 1, 5 and 6 stand alone. Parts not marked "test only" are the parts of the machine and can go into it later. A second argument names another model, for example `drum-tales-small-stop-24`; then all pieces belong to that machine.
 
@@ -51,7 +53,7 @@ The first question is the cheapest: print set 1, and stop if it fails. Then 5 an
 
 **Print** the right sheet and the end sheet with their feet, a third sheet, ties, lever axle, programme shaft with a crank, rocker, bolt, barrel. This is the bench for set 4 too.
 
-**Clamp the bench to the table.** It weighs 2.4 kg and tips at about 4 to 5 Nm; the read of set 4 pulls with 5 to 10 Nm for a moment (computed).
+**Clamp the bench to the table.** It weighs 2.1 kg (2.5 kg with the pieces of the 28 places) and tips at about 4 to 5 Nm; the read of set 4 pulls with 5 to 10 Nm for a moment (computed).
 
 **Do.** Build it round the sleeve of set 2, without the disc. **The crank tells the degrees: it hangs straight down at 0 and turns clockwise, seen from its own side; at 90 it points left.** Turn it slowly, 20 turns. Then lay a thread round the flange of the sleeve (radius 80 mm), hang a weight on it, and find the weight that just turns the sleeve while the comb is pressed home.
 
