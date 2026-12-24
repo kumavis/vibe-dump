@@ -93,7 +93,7 @@ How it got here: two drawings failed an independent review ([drum-review.md](dru
 
 Making the strips showed an older fault: a peg of the row before stood too near the nub of a feeler that is being pushed (1.7 mm of way for a sum of 2.3), and 73 of 212 feelers jammed in the first drum of strips. The nub is cut back and the pegs are 8.6 mm wide: margin 1.81.
 
-**Now under way:** the third reading; models for drums with 24, 20 and 16 places; and a comparison of whole machines on frames fitted to them ([What would make the whole machine better](#what-would-make-the-whole-machine-better)).
+**Now under way:** the third reading, and a comparison of whole machines on frames fitted to them. The models for smaller drums are in: [20 places and six hidden units are enough](#smaller-drums) ([What would make the whole machine better](#what-would-make-the-whole-machine-better)).
 
 **What the review before had found, and what the rework did about it:**
 
@@ -145,6 +145,8 @@ Where the size comes from (computed in [drum-print.md](drum-print.md) and [drum.
 
 Only this frame is drawn. Frames fitted to smaller models are being drawn and compared in the round now under way.
 
+**The fitted sizes above are too small for the look-up drum.** Found while the smaller models were trained, and computed again here: when the frame is fitted to the model and not shared, the margin "the row before stays beside the nub that is pushed" is 1.04 at 28 places, 1.09 at 24 and 1.21 at 20, and the sizing rule does not enlarge the drum for it. In the shared frame as drawn it is 1.81. By the trainer's estimate, not yet run, the look-up drum needs about 98 mm at 24 places and 82 at 20 instead of 88 and 76. The designer has it.
+
 ## What would make the whole machine better
 
 The designer's ranked list after the sixth round. Savings are estimates unless marked; none of this is drawn yet.
@@ -152,7 +154,7 @@ The designer's ranked list after the sixth round. Savings are estimates unless m
 | | lever | gain | cost or risk |
 | --- | --- | --- | --- |
 | 1 | lighter rings, hub and code plates: they are 2.6 of the 4.4 g m² the axle carries | up to 1.4 times the speed, or seven turns a word instead of ten | stiffness; the lock test (set 4) should come first |
-| 2 | 24 places instead of 28 | the largest cut in size: drums of 136, 86 and 216 mm, about half the inertia | fewer rows, so a model trained for it; what the poems lose is being measured |
+| 2 | 24 places instead of 28 | the largest cut in size: drums of 136, 86 and 216 mm, about half the inertia | fewer rows, so a model trained for it: trained, and the poems lose words, not sense ([smaller drums](#smaller-drums)) |
 | 3 | lighter sheets and frame | about 70 hours of printing | the simulation takes the frame as stiff |
 | 4 | one memory disc instead of two | 17 mm, 12 parts | no refrains (the small tales need only one) |
 | 5 | a smaller look-up drum | little: 110 mm at 28 places, 100 at 24 | none known |
@@ -213,6 +215,26 @@ A second round looked for the smallest drum that still writes good tales (20,000
 | `drum-tales-refrain-stop` | 8 / 2 / 28 | 99.2 % | 11,189 | 95.5 %, 77.0 % |
 
 These are the files to build. An uneven spin makes their poems longer, never wrong: no wrong recall in any run. The rhymes file already had a row for the full stop; an uneven spin costs it up to 0.26 bits.
+
+<a id="smaller-drums"></a>
+**Smaller drums.** The diameters follow the number of places, so the tales were trained again for 24, 20 and 16 places, one disc, no refrains. All simulated, 20,000 poems each, scored a second time after the merge; no wrong recall and no state without an allowed row in any of them.
+
+| file | hidden / discs / places | good poems | different | of 100 poems in a row, different | statements it can tell | words it keeps | good with an uneven spin (1.4, 2.1) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `drum-tales-small-stop` | 7 / 1 / 28 | 99.8 % | 13,059 | 97.5 | 270 | 6 adjectives, 7 creatures, 8 verbs, and while but | 99.2 %, 96.6 % |
+| `drum-tales-small-stop-24` | 7 / 1 / 24 | 99.5 % | 13,594 | 96.3 | 165 | 5, 6, 7, and while | 98.1 %, 92.4 % |
+| `drum-tales-small-stop-20` | 6 / 1 / 20 | 99.9 % | 11,406 | 91.3 | 96 | 4, 5, 5, and while | 99.5 %, 96.9 % |
+| `drum-tales-small-stop-16` | 6 / 1 / 16 | 99.9 % | 8,977 | 85.9 | 45 | 3, 4, 4, and | 99.3 %, 90.7 % |
+
+- **A smaller drum is easier to train, not harder.** With fewer creatures and verbs the hidden units have less to tell apart: at 28 places 1 of 24 new runs passed 95 %, at 20 places with six hidden units 3 of 6.
+- **What is lost is words, not sense.** A statement is "lost wolf burns". At 20 places the machine tells 96 of them, and of a hundred poems in a row nine have been there before; at 24 places it reads like 28.
+- **The cliff is between 20 and 16 places.** At 16 the poems are as correct as ever but there are four creatures, four verbs and only "and", and one poem in seven has been there before. It also saves little: the code plate does not get smaller below 20 places. That 96 statements are enough and 45 are not is a judgement; nobody has read them at the crank.
+- **The other cliff is one hidden unit fewer:** six at 24 places passed 0 of 9 runs, five at 20 places 0 of 12.
+- **Refrains still cost a second disc and a seventh hidden unit** at 24 or 20 places, and rows for "still" and "the" that are then missing for other words: 180 statements at 24 places, 75 at 20. No file is kept for those.
+- **The trainer's pick is 20 places, six hidden units, one disc;** 24 places if there is room. Whether the machine around it is better is what the comparison of whole machines must show.
+- Real rhymes do not get better on a smaller drum: 3.56 bits at 24 and at 20 places against 3.34 for counts, with five to ten words left without a row.
+
+The whole table of runs, the word lists and ten unchosen poems of each are in [tools/train/drum/README.md](../tools/train/drum/README.md).
 
 - **Seven feelers and one disc are enough** for tales without refrains, and the variety of the comb model is back. With refrains ("still the fox sings") it takes 8 feelers and 2 discs.
 - **Training is a lottery at this size:** 2 of 12 runs of the shipped setting passed 95 % (37 to 98.3 %). Six hidden units passed once in nine runs; five and four never.

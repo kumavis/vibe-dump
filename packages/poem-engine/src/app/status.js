@@ -41,7 +41,7 @@ export const FRAMES = {
   rows: [
     ['8 / 2, 28 places, as drawn', '522 mm', '218', '52', '5.4 kg', 'estimated'],
   ],
-  note: 'Only this frame is drawn at present. It takes any model with up to 8 hidden units, 2 discs and 28 places: only the rings, strips and code plates change, and the three sets of drums above all fit it. Each hidden unit costs about 22 mm of length, and the number of places sets the diameters: with 24 places the word drum would be 136 mm across instead of 164 (computed). Smaller frames with models trained for them are being drawn and compared now.',
+  note: 'Only this frame is drawn at present. It takes any model with up to 8 hidden units, 2 discs and 28 places: only the rings, strips and code plates change, and the three sets of drums above all fit it. Each hidden unit costs about 22 mm of length, and the number of places sets the diameters: with 24 places the word drum would be 136 mm across instead of 164 (computed). Models for smaller drums are trained (simulated): 24 places with 7 hidden units give 99.5 % good poems, 20 places with 6 give 99.9 % from 18 words instead of 26; at 16 places the poems stay right but get dull. Frames for them are being drawn and compared now.',
 }
 
 /** [what was checked, result, label] */
