@@ -2,6 +2,7 @@
 import * as D from './drum.js'
 import * as M from './drum2.js'
 import * as B from './drum2-parts.js'
+import { strips } from './drum2-strips.js'
 import { gearLine, belt } from './drum-machine-parts.js'
 const { ex } = D, rad = Math.PI / 180, TAU = 2 * Math.PI, S = { rod: 6, rodEnd: 5, thin: 5, body: 8, edgeR: 1.2 }
 const box2 = (y0, y1, z0, z1) => [[y0, z0], [y1, z0], [y1, z1], [y0, z1]], hyp = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
@@ -12,7 +13,7 @@ export function places(q, L) { const d = q.d, W = d.W; L.Bs = B.add2(L.O, q.beat
   { const r = 72, i = q.idler / 2 * q.mD, a = L.O, b = L.D, l = hyp(a, b), h = Math.sqrt((r + i) ** 2 - l * l / 4), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; L.I = [(a[0] + b[0]) / 2 - u[1] * h, (a[1] + b[1]) / 2 + u[0] * h] } // the gear between hub and look-up drum
   L.lookGear = [-21.5, -15.5]; L.idler = [-28.9, -8.1]; L.crank = [-43.2, -37]; L.pawl = [-49, -43.8]; L.handle = [-55.6, -49.4]; L.flange = [W + 2, W + 6]
   L.liftCam = [W - 55.6, W - 49.6]; L.liftArm = [W - 49.1, W - 44.1]; L.barrel = [W - 42.6, W - 15.4]; L.bailArm = [W - 14.8, W - 10]; L.bailCam = [W - 9.5, W - 3.5]; L.gate = [W + 7.4, W + 11.6]; L.guard = [W + 12.2, W + 17.4]; L.bridge = [W - 66.4, W - 60.6]; L.slot = [W - 29, W + 6] // slot: middle of the groove of the slide on the programme shaft; middle of its lever's axle
-  { const v = B.add2(L.G, L.O, -1), l = Math.hypot(...v); L.rock = { u: v.map(x => x / l), l, s: 130, x: L.comb[0] + 3.4, tail: l - 35 } } // the rocker lies along the line from the word axle to the programme shaft; s: where it is held
+  { const v = B.add2(L.G, L.O, -1), l = Math.hypot(...v); L.rock = { u: v.map(x => x / l), l, s: 130, x: L.comb[0] + 3.48, tail: l - 35 } } // the rocker lies along the line from the word axle to the programme shaft; s: where it is held
   L.point = B.add2(L.O, [79 * Math.cos(150 * rad), 79 * Math.sin(150 * rad)]) // pointer beside the ring of words
   { const r = (q.wheel.teeth + 14) * q.wheel.m / 2; L.H = B.add2(L.G, [r * Math.cos(-52 * rad), r * Math.sin(-52 * rad)]) } L.key = box2(L.R1[0] - 2.6, L.R1[0] + 2.6, L.R1[1] + 9, L.R1[1] + 14) // hole that keeps the post of the slide upright
   return L }
@@ -46,13 +47,14 @@ const TOOTH = [96, 102] // the tooth that a wall of the cam stops
 /** the lugs stand on the plates between the feelers, where no peg of the word drum passes. cams: they rest on the cams of the left handle; stop: a finger of the shaft stands before its tooth; lever: lifted by the right handle */
 export const lugLanes = q => { const p = q.d.pitch, H = q.H, at = (h, w = 2.95) => [h * p - 3.45 - w, h * p - 3.45 + w]; return { cams: [at(1), at(H - 1)], stop: at(3), lever: [at(2), at(H - 2)] } }
 const HIGH = 8.4 // the lugs of the lever are this much higher, so that its arms pass over the shaft of the search
+const HINGE = 7.7 // the hinge is thinner where the gear of the look-up drum passes it and slides
 export function carriage(T, q, L) { const d = q.d, b = BOT(d), zC = D.hingeZ(d), wide = d.pitch - d.thick - 2 * d.play, top = 3, g = [], hole = [[0, .15], [2.15, -2], [2.15, -4.65], [-2.15, -4.65], [-2.15, -2]], slot = [[-.5, .5], ...hole.slice(1), [.5, .5]]
   for (let h = 0; h <= d.H; h++) { const x = h * d.pitch, o = [[-42, b], [42, b], [42, -3], [15, top], [-34, top], [-42, -4]]; if (h && h < d.H) g.push(ex(T, [o], x - wide / 2, x + wide / 2, [hole, [[-34, b + 7], [-20, b + 7], [-15, 0], [-34, 0]], [[34, b + 6], [20, b + 6], [16, -1], [34, -5]]])) }
   const end = [[-d.arm - 9, b], [42, b], [42, -6.5], [15, top], [-34, top], [-46, -16], [-106, -16], [-126, zC + 9], [-d.arm - 9, zC + 9]], cut = [B.circ(L.H1, HR, 48), [[-d.arm + 14, b + 6], [-50, b + 6], [-50, -20.8], [-102, -20.8], [-d.arm + 14, zC - 2]]]
   g.push(ex(T, [end], -d.end - .9, -.9, [hole, ...cut]), ex(T, [end], d.W + .9, d.W + d.end - .6, [hole, ...cut]), ex(T, [end], d.W + d.end - .7, d.W + d.end + .9, cut)) // on the right the pocket of the knife edge is closed
   for (const [y0, y1, h] of [[-42, -38, 5], [-20, -16, 5], [18, 22, 5], [37, 42, 4]]) g.push(T.box(-1, d.W + 1, y0, y1, b, b + h))
   // the hinge is one long tube at each end and reaches from sheet to sheet: that sets the place of the carriage along its axle, and the longer it is the less askew the carriage hangs
-  const ends = [L.left[1] + .15, L.right[0] - .15]; if (-ends[0] < q.over[0] || ends[1] - d.W < q.over[1]) throw Error('the hinge is shorter than the sums say'); g.push(ex(T, [B.circ(L.H1, 10, 48)], d.W + d.end + .8, ends[1], [B.circ(L.H1, HR, 48)]), ex(T, [B.circ(L.H1, 10, 48)], ends[0], -d.end - .8, [B.circ(L.H1, HR, 48)]))
+  const ends = [L.left[1] + .15, L.right[0] - .15]; if (-ends[0] < q.over[0] || ends[1] - d.W < q.over[1]) throw Error('the hinge is shorter than the sums say'); g.push(ex(T, [B.circ(L.H1, 10, 48)], d.W + d.end + .8, ends[1], [B.circ(L.H1, HR, 48)]), ex(T, [B.circ(L.H1, 10, 48)], ends[0], -d.end - .8, [B.circ(L.H1, HR, 48)]).subtract(ex(T, [B.circ(L.H1, 11, 48)], L.lookGear[0] - d.sub - 1.5, L.lookGear[1] + d.sub + 1.5, [B.circ(L.H1, HINGE, 48)])))
   const lug = z => [[36, b + (z ? z : 0)], [104, b + z], [104, b + 8 + z], [98, b + 22.5], [36, b + 22.5]], l = lugLanes(q); g.push(...l.cams.map(x => ex(T, [lug(0)], ...x)), ...l.lever.map(x => ex(T, [[[36, b], [42, b], [48, b + HIGH], [75, b + HIGH], [78, b + HIGH + 9], [98, b + 22.5], [36, b + 22.5]]], ...x)), ex(T, [[[36, b], [49, b], [49, b + 18.5], [TOOTH[0], b + 18.5], [TOOTH[0], b], [TOOTH[1], b], [TOOTH[1], b + 22.5], [36, b + 22.5]]], ...l.stop), ex(T, [[[30, b], [96, b], [96, b + 7], [87, b + 20], [30, b + 20]]], d.W + d.end + .8, L.gate[1] - .1))
   return T.sum(g).subtract(T.sum([ex(T, [slot], -9, d.W + .8)])) }
 /** the rod with the knife edge goes to the left sheet, which keeps it in */
@@ -74,12 +76,13 @@ function noseCam(T, at, angle, r, n = 480) { return new T.C([Array.from({ length
 /** arm of the lock lever over the shaft of the search */
 export const lockNose = (q, L) => [L.Bs[0] - 1, L.Bs[1] + 23]
 export const lockAt = (q, L, f, N = lockNose(q, L)) => B.add2(B.spin2(N, L.K, M.beatAt(q, f).free * B.lockOff(L, q)), L.Bs, -1)
+const CAMS = .9 // so much narrower than their lugs on either side: the fins of the rings pass beside them (drum2.js, fins)
 export function search(T, q, L, add, m) { const l = lugLanes(q), [l1, l2] = l.cams, key = [shaftLine(B.FIT)], nave = B.circ([0, 0], 8.6, 48), on = c => o => [c(o), ...L.Bs], turnB = on(o => o.beat), flat = flatCam(T, q, L), lk = L.lock, last = L.right[0] - .3
   const tube = (a, b) => ex(T, [nave], a, b, key), w = L.crank, shaft = T.sum([ex(T, [shaftLine()], L.left[1] + .35, last), ex(T, [B.circ([0, 0], 5, 48).map(([y, z]) => [y, Math.max(z, -4.4)])], L.right[0] - .35, L.right[1] + .5), ex(T, [B.circ([0, 0], 5, 48).map(([y, z]) => [y, Math.max(z, -4.4)])], L.left[0] - .4, L.left[1] + .4), ex(T, [shaftLine(-1.2)], w[0] + 1.5, L.left[0] - .3), B.pinOf(T, [0, 0], 3.2, w[0] + .3, w[0] + 1.6, -1)])
   add('shaft of the search', shaft, turnB)
-  add('ring beside the left cam', tube(L.left[1] + .4, l1[0] + .35), turnB); add('cam, carriage, left', T.sum([ex(T, flat, l1[0] + .4, l1[1] - .4, key), tube(l1[0] + .4, l.stop[0] + .5)]), turnB)
+  add('ring beside the left cam', tube(L.left[1] + .4, l1[0] + .35), turnB); add('cam, carriage, left', T.sum([ex(T, flat, l1[0] + CAMS, l1[1] - CAMS, key), tube(l1[0] + .4, l.stop[0] + .5)]), turnB)
   add('finger that stops the left handle', T.sum([ex(T, [finger(T, q, L)], l.stop[0] + .6, l.stop[1] - .6, key), tube(l.stop[0] + .6, l2[0] + .3)]), turnB)
-  add('cam, carriage, right', T.sum([ex(T, flat, l2[0] + .4, l2[1] - .4, key), tube(l2[0] + .4, lk[0] + .15)]), turnB)
+  add('cam, carriage, right', T.sum([ex(T, flat, l2[0] + CAMS, l2[1] - CAMS, key), tube(l2[0] + .4, lk[0] + .15)]), turnB)
   add('cam, lock of the search', T.sum([ex(T, noseCam(T, f => lockAt(q, L, f), beatAngle, NOSE), lk[0] + .2, lk[1] - .3, key), tube(lk[0] + .2, L.guard[0])]), turnB)
   // left handle: a crank on the end of the shaft, the pawl on its pin, the handle on the end of the pin. The hook hangs on the other side of the shaft, so nothing may stand there but the pin
   const a = q.hook.a0 + TAU * M.BEAT.bdc * -q.hook.dir, pin = [q.pin * Math.cos(a), q.pin * Math.sin(a)], g = [-60 * Math.cos(a), -60 * Math.sin(a)], c = L.handle, x = L.pawl, onPin = h => move(turn(box2(-h, h, -h, h), a), pin)
@@ -127,7 +130,7 @@ export const catchTurn = (q, L, u) => u >= letsGo(q) ? 0 : bisect(a => overLug(q
 /** where the tooth stands on its disc: there its pull goes through the rod */
 const toothAt = L => { const l = hyp(L.K, L.G), a = Math.atan2(L.G[1] - L.K[1], L.G[0] - L.K[0]) + Math.asin((CATCH.disc + 3) / l), t = Math.sqrt(l * l - (CATCH.disc + 3) ** 2); return { at: B.add2(L.K, B.ray(t, a)), along: a } }
 export function levers(T, q, L, add) { const K = L.K, d = q.d, bore = B.circ(K, HR, 48), l = lugLanes(q), about = f => o => ({ about: K, a: f(o) }), hub = (a, b, r = 10) => ex(T, [B.circ(K, r, 60)], a, b, [bore]), W = d.W, u = B.cs
-  const tip = liftTip(q, L), nose = B.add2(K, LIFT.nose), lv = (x, p, r0, r) => ex(T, T.C.union([u(T, belt([K, 9], [B.add2(K, [-31, -6.2]), 5.2])), u(T, belt([B.add2(K, [-31, -6.2]), 5.2], [p, r]))]), ...x, [bore])
+  const tip = liftTip(q, L), nose = B.add2(K, LIFT.nose), lv = (x, p, r0, r) => ex(T, T.C.union([u(T, belt([K, 9], [B.add2(K, [-31, -7.8]), 5.2])), u(T, belt([B.add2(K, [-31, -7.8]), 5.2], [p, r]))]), ...x, [bore])
   const follow = (n, c, x, dir, f) => { add(`roller, ${n}`, B.roller(T, [x[0] - 1.05, x[1] + .9], 8, 3, 1.3, 1.3).translate([0, ...c]), about(f)); add(`cap, ${n}`, B.cap(T, dir > 0 ? x[1] + 1 : x[0] - 1, 3, 5.6, dir).translate([0, ...c]), about(f)) }
   const six = g => Array.from({ length: 6 }, (_, i) => B.add2(K, B.ray(10 + g / Math.cos(Math.PI / 6), TAU * i / 6))), [e1, e2] = l.lever, mid = e1[1] - .4
   add('left arm of the lift lever', T.sum([hub(-.7, e1[0] + .4, 11.6), lv([e1[0] + .4, mid], tip, 9, LIFT.r), ex(T, [B.circ(K, 11.6, 60)], e1[0] + .3, mid)]).subtract(ex(T, [six(.05)], -9, mid + 9)), about(o => o.liftT))
@@ -147,17 +150,19 @@ const gateR = i => i < 7 ? CATCH.bump : i < 20 ? CATCH.bump - (CATCH.bump - CATC
 export function gateDisc(T, q, L) { const { at } = toothAt(L), a = Math.atan2(at[1] - L.G[1], at[0] - L.G[0]), p = []; for (let i = 0; i < 360; i++) { const k = i * rad; p.push(B.ray(gateR(i), a + .012 + k)) } p.push(B.ray(CATCH.disc, a + .010)); return ex(T, [p], L.gate[0], L.gate[1], []).subtract(ex(T, B.progLine(T, B.FIT), L.gate[0] - 1, L.gate[1] + 1)) }
 
 // ---------------------------------------------------------------- look-up drum
-const FLANGE = 57
+export const FLANGE = 57
 const staves = q => [6, 5, 4, 3, 2].find(k => q.n % k === 0 && (k - 1) * 180 / q.n <= 24.5)
 export function lookShape(q) { const k = staves(q), sides = q.n / k, half = Math.PI / sides, R = q.R1, tall = q.d.peg1, body = R - tall, flat = (body - 1) * Math.cos(half) - 4.6; return { n: q.n, k, R, tall, body, sides, half, flat, neck: 5 } }
 /** angle by which the hub is turned so that row 0 stands over the feelers */
 export const lookTurn = q => { const a = q.side * rad; return Math.atan2(-Math.cos(a), Math.sin(a)) - Math.PI / 2 }
 export function lookRows(m, q) { const t = m.tables, V = m.vocab.length; return Array.from({ length: q.n }, (_, r) => { const w = r < q.R ? m.drumRows[r] : V; return [t.found[w], t.before[w], t.newest[w]] }) }
-export function look(T, q, L, m, add) { const d = q.d, s = lookShape(q), W = d.W, a0 = lookTurn(q), at = o => [o.ax, ...L.D], x = L.lookGear, F = L.flange, bore = B.circ([0, 0], S.thin + .15, 60), hole = s.flat - 5, slid = { x: o => -o.shift * d.sub }, rows = lookRows(m, q)
+export function look(T, q, L, m, add) { if (q.strips) { strips(T, q, L, m, add); return idler(T, q, L, add) } // below: the drum of seven staves with standing pegs, as it was before; kept for the study in drum2-print.js
+  const d = q.d, s = lookShape(q), W = d.W, a0 = lookTurn(q), at = o => [o.ax, ...L.D], x = L.lookGear, F = L.flange, bore = B.circ([0, 0], S.thin + .15, 60), hole = s.flat - 5, slid = { x: o => -o.shift * d.sub }, rows = lookRows(m, q)
   const tag = j => [(j - (s.sides - 1) / 2) * 4, s.flat + 6.3]; /* a pin for each stave, each at another place: a stave goes home only where it belongs */ const gear = oddGear(T, q, L, 'look'), hubS = T.sum([ex(T, [gear], ...x, [bore, ...marks(q, L).look, setHole(q, L).look]), D.hubCore(T, d, s, x[1] - .1, F[1], []).rotate([a0 / rad, 0, 0]).intersect(T.sum([ex(T, [B.circ([0, 0], 90, 60)], x[1] - .2, W), ex(T, [B.circ([0, 0], 14, 60)], W - .1, F[1])])), ex(T, [B.circ([0, 0], s.flat + s.neck + 3.5, 90)], -6.2, -.15), ex(T, [B.circ([0, 0], 12, 60)], F[1] - .1, F[1] + 1.1).subtract(ex(T, [B.circ([0, 0], 13, 60)], F[1] + .25, F[1] + .7, [B.circ([0, 0], 11.75, 60)]))]).subtract(ex(T, [bore], x[0] - 1, F[1] + 9)).subtract(T.sum([T.M.cylinder(W - 48, hole, hole, 90).rotate([0, 90, 0]).translate([-2, 0, 0]), T.M.cylinder(hole - 9.95, hole, 9.95, 90).rotate([0, 90, 0]).translate([W - 50.1, 0, 0])])) // hollow, and closed again by a slope that prints without support; it turns on its two ends
   add('hub of the look-up drum', T.sum([hubS, ...Array.from({ length: s.sides }, (_, j) => ex(T, [B.circ(tag(j), 1.4, 24)], -.3, 2.7).rotate([(a0 - (j * s.k + (s.k - 1) / 2) * q.sub) / rad, 0, 0]))]), at, slid)
   for (let j = 0; j < s.sides; j++) { const c = a0 - (j * s.k + (s.k - 1) / 2) * q.sub, base = D.segment(T, d, s, () => [], 0).subtract(ex(T, [B.circ(tag(j), 1.7, 24)], -1, 3.4)).rotate([c / rad, 0, 0]), pegs = []; for (let i = 0; i < s.k; i++) { const row = j * s.k + i; rows[row].forEach((set, k) => set.forEach((on, h) => { if (on) { const X = D.X(d, h) + (k - 1) * d.sub; pegs.push(ex(T, [M.lookPeg(q, -row)], X - d.pegX / 2, X + d.pegX / 2)) } })) } add(`stave ${j + 1} of the look-up drum`, T.sum([base, ...pegs]), at, { ...slid, stave: c }) }
-  add('flange of the look-up drum', T.sum([ex(T, [B.circ([0, 0], s.flat + s.neck, 90)], W + .15, F[0] + .1, [B.circ([0, 0], 14.15, 60)]), ex(T, [B.circ([0, 0], FLANGE, 160)], ...F, [B.circ([0, 0], 14.15, 60), ...Array.from({ length: 6 }, (_, i) => B.circ(B.ray(33, TAU * i / 6), 12, 40))])]).subtract(ex(T, Array.from({ length: 6 }, (_, i) => B.circ(B.ray(33, TAU * i / 6), 12, 40)), W, F[1] + 1)), at, slid); add('cap, look-up drum', B.cap(T, F[1] + 1.1, 12, 17), at, slid)
+  add('flange of the look-up drum', T.sum([ex(T, [B.circ([0, 0], s.flat + s.neck, 90)], W + .15, F[0] + .1, [B.circ([0, 0], 14.15, 60)]), ex(T, [B.circ([0, 0], FLANGE, 160)], ...F, [B.circ([0, 0], 14.15, 60), ...Array.from({ length: 6 }, (_, i) => B.circ(B.ray(33, TAU * i / 6), 12, 40))])]).subtract(ex(T, Array.from({ length: 6 }, (_, i) => B.circ(B.ray(33, TAU * i / 6), 12, 40)), W, F[1] + 1)), at, slid); add('cap, look-up drum', B.cap(T, F[1] + 1.1, 12, 17), at, slid); idler(T, q, L, add) }
+function idler(T, q, L, add) {
   const i = L.idler; add('gear between', ex(T, [oddGear(T, q, L, 'idler')], ...i, [B.circ([0, 0], 5.15, 60), ...marks(q, L).idler]).subtract(ex(T, Array.from({ length: 6 }, (_, k) => B.circ(B.ray(19, TAU * k / 6), 6.5, 30)), i[0] - 1, i[1] + 1)), o => [o.idle, ...L.I]); add('cap, gear between', B.cap(T, i[1] + 1.1, 5, 11).translate([0, ...L.I])) }
 /** Two teeth of each large gear are fatter, FAT teeth apart, and the gear between has a wider gap for each of them; anywhere else a fat tooth jams. The gear between turns twice for one turn of the others and so meets the same teeth again half a turn on: no shape of teeth can tell those two places apart. Setting pins do (setHole): each goes through the left sheet into a hole of a large gear, which is there once in a turn */
 const FAT = { hub: [0, 11], look: [0, 7] }

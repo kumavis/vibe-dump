@@ -1,6 +1,6 @@
 # First prints of the drum machine
 
-Print these before anything whole. Four sets, each a bench that stands on a desk and is worked by hand. **Nothing here has been printed.** Grams and hours are from the slicer; forces and times come from the simulation.
+Print these before anything whole. Five sets, worked by hand on a desk. **Nothing here has been printed.** Grams and hours are from the slicer; forces and times come from the simulation.
 
     node tools/make-drum2-tests.mjs FOLDER
 
@@ -13,9 +13,9 @@ writes one stl a plate and `tests.txt` with the list. A name that ends in `solid
 | 3 | rocker and barrel, with the bench | 33 | 8 | 783 | 59 |
 | 4 | heart lever and lock, with the weight of the drums | 22 | 5 | 707 | 43 |
 
-**Each set uses the ones before.** Parts not marked "test only" are the parts of the machine and can go into it later. A fifth set (two feelers, ring, knife edge, blade) is not drawn yet: it depends on how a ring is built, and that is being changed.
+**Sets 2 to 4 build on each other;** 1 and 5 stand alone. Parts not marked "test only" are the parts of the machine and can go into it later. A set with two feelers, a ring, the knife edge and the blade is not drawn yet.
 
-The first question is the cheapest: print set 1, and stop if it fails.
+The first question is the cheapest: print set 1, and stop if it fails. Then 5, then 2.
 
 ## 1. Fits
 
@@ -83,8 +83,24 @@ The first question is the cheapest: print set 1, and stop if it fails.
 | lever and pin of the roller | nothing bends to the eye, no white line at the web | a thicker web (`WEB`) |
 | disc | does not slip in its row while the keys are in the sleeve | stiffer spring arms |
 
+## 5. Strips of the look-up drum
+
+**Print** the foot of the core with three slots, three short strips, both sides of the seam of the core with four bow ties, the middle ring.
+
+**Do.** Hold a strip over its slot, 3.6 mm too far from the foot, push it straight in and then towards the foot. Number 1 belongs into the first slot, then 2, 3. Then try each strip in the two other slots. Join the seam, press the bow ties in, lay a straight edge along the core across it.
+
+| look at | passes if | if not |
+| --- | --- | --- |
+| a strip in its slot | goes in with a finger; the tip of its peg can be moved **less than .6 mm** each way | tight: `STRIP.play` in `drum2-strips.js` from .1 to .15. Loose: .05 |
+| a strip in a wrong slot | **stands out by 3 mm** and does not go further with a thumb | the stops are rounded: `KEYS.stop` higher |
+| seam | no step over **.1 mm**, no turning play to be felt | a step or play: tighter teeth. If that does not help, the core has to be one tall piece |
+| peg | does not break when pushed sideways with a finger (computed: 80 N) | print hotter; look for a gap between the lines |
+
+The study of the drums has a test of its own for the seam of a **word drum** in two halves (`print-study.mjs parts FOLDER test`). The machine keeps that hub in one piece, so it is needed only if the tall hub fails on your printer.
+
 ## What each result changes
 
 - **Set 1 fails:** nothing else is worth printing with these settings.
 - **Set 2 or 3 fails:** discs and axle cannot be coupled this way. The drawing needs another coupling; frame, search and look-up stay.
-- **Set 4 passes at one turn a second:** the memory works as drawn, and the lighter drums under study can only help. **It fails also at half a turn:** the read by a heart does not carry these drums; lighter drums come first.
+- **Set 5 fails:** the look-up drum goes back to staves; nothing else changes.
+- **Set 4 passes at one turn a second:** the memory works as drawn, and lighter drums can only help. **It fails also at half a turn:** the read by a heart does not carry these drums; lighter drums come first.
