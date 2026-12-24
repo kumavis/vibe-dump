@@ -11,8 +11,8 @@ export { DrumMachine, startAt, polar, rho, angleAt, pressed, ease, hills }
 export const codeLift = (q, x) => 1.07 * Math.max(0, Math.min(q.bump, q.bump - (Math.abs(x) - 1.6) / q.steep))
 const up = x => Math.ceil(x * 10 - 1e-6) / 10, rad = Math.PI / 180, TAU = 2 * Math.PI
 
-export const PICK2 = { perG: 36, roller: 12, rollerPin: 2.85, heart: 7.6, disc: 4.6, rest: 23, code: 3, bump: 4.3, steep: 1.14, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 36, far: .6, reset: 4.5, over: 8.5, arm: 142 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 2.2, armUp: 1.35, play0: .15, sheet: 5,
-  back: [[-5, -10, 15], [-14, -39, 16.5], [-26, -78, 27], [-20, -120, 22], [-14, -140, 16]], backMem: [[-26, -95, 20], [-22, -125, 20], [-14, -140, 16]], lockR: 80, gearR: 72, side: 61, pegW: 8.6, strips: true, snug: 0, wheel: { teeth: 140, m: 1.5, wide: 20 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 6.25, line: 3.35 / 6.25, over: [29.8, 22.3], slack: .5, wary: .3, wideX: 8.6, plateLow: 14, tail: 37, bore: .1, journal: 3.5, sleeveDog: 47, axle: 21,
+export const PICK2 = { perG: 36, roller: 12, rollerPin: 2.8, heart: 7.6, disc: 4.6, rest: 23, code: 3, bump: 4.3, steep: 1.14, apart: 8.3, clear: 8.3, st0: { play: .3, pegZ: 3, pressArm: 36, far: .6, reset: 4.5, over: 8.5, arm: 142 }, hang: 53, codeR: 74, sleeve: 26, groove: 1, flank: 35, valley: 26, vee: 5, muHeart: .6, cc: 10, armT: 2.2, armUp: 1.35, play0: .15, sheet: 5,
+  back: [[-5, -10, 15], [-14, -39, 16.5], [-18, -70, 20.5], [-13, -110, 16.5], [-11, -130, 14]], backMem: [[-10, -100, 14], [-10, -130, 14]] /* what makes the levers deep, on the side of the drum; further out the high side of a heart comes */, lockR: 80, gearR: 72, side: 61, pegW: 8.6, strips: true, snug: 0, wheel: { teeth: 140, m: 1.5, wide: 20 }, ratDeep: 2.6, idle: 2, eps: .6, letGo: 14, step2: 6.25, line: 3.35 / 6.25, over: [29.8, 22.3], slack: .5, wary: .3, wideX: 8.6, plateLow: 14, tail: 37, bore: .1, journal: 3.5, sleeveDog: 47, axle: 21,
   hingeZ: -6, beat: [87, 63.1], pin: 12, ratR: 70, lugY: 87, idler: 40 } // beat: the shaft of the search, from the axle of the drum; pin: throw of its crank, which pulls the pawl; ratR: ratchet; lugY: where cams and lever lift the carriage
 
 /** sizes. R rows with words, H hidden units, discs of the model */
@@ -22,6 +22,7 @@ export function machineFor(a = {}) { const o = { ...a.o }; o.valley = Math.max(o
 function sized({ R = 27, H = 10, discs = 6, kind = 'own', places, P = PRINTER, o = {} } = {}) { const q = { ...PICK2, ...o, R, H, discs, kind, P }
   q.n = o.n || places || [...Array(9).keys()].map(k => R + 1 + k).find(n => n % 4 === 0); q.starts = q.n; q.perG = o.perG || 36 /* ten turns a word. Eight (perG 45) are quick enough on a small drum, but ask a third more of the hand and of every pin */; q.wheel = { ...q.wheel, teeth: Math.round(14 * 360 / q.perG), m: q.perG > 40 ? 1.75 : q.wheel.m }; // the drum is spun by hand: every place can be the first
   q.step = 360 / q.n; q.armRow = Math.min(Math.round(170 / q.step), q.n / 2 - 1); q.armLong = q.armRow * q.step - 90 /* so half the bore is left whole for the keys */; q.R1 = Math.max(30, q.R1 || 0); q.pegW *= Math.max(1, q.n / 30) ** .7 /* more places than the frame is made for: a larger drum */
+  if (q.n < 24) q.back = [[-5, -10, 14], [-10, -39, 13.5], [-15, -72, 17], [-13, -110, 16], [-11, -130, 14]]; // the post of the slide stands lower beside its levers
   if (q.n < 28) q.rollerPin = 2.9; // a small drum turns faster and its sheets have room
   q.mue = q.muHeart * q.rollerPin / q.roller; q.rho0 = q.valley + q.roller; const v = q.vee * rad, r1 = q.rho0 * (1 + v), e = Math.exp(q.mue * (Math.PI - v)); q.xx = q.cc / q.mue; q.rise = (r1 + q.xx) * (e - 1); q.rho1 = r1 + q.rise
   q.heartR = q.rho1 - q.roller; q.codeR = Math.max(q.codeR, q.heartR + 7)
@@ -105,7 +106,7 @@ export const PRESSED = .23
 export const keysAt = g => 1 - hills(g, PLAN2.keys) + PRESSED * hills(g, PLAN2.brake)
 /** height that the cam of the programme shaft gives the carriage */
 /** for the lift: even speed with short soft ends, so that its cam is nowhere steeper than it must be */
-const even = x => { x = Math.max(0, Math.min(1, x)); const e = .15, v = 1 / (1 - e); return x < e ? v * x * x / 2 / e : x > 1 - e ? 1 - v * (1 - x) ** 2 / 2 / e : v * (x - e / 2) }, rise = (g, [a, b, c, d]) => g < c ? even((g - a) / (b - a)) : 1 - ease((g - c) / (d - c))
+const even = x => { x = Math.max(0, Math.min(1, x)); const e = .2, v = 1 / (1 - e); return x < e ? v * x * x / 2 / e : x > 1 - e ? 1 - v * (1 - x) ** 2 / 2 / e : v * (x - e / 2) }, rise = (g, [a, b, c, d]) => g < c ? even((g - a) / (b - a)) : 1 - ease((g - c) / (d - c))
 export function liftAt(q, g) { const P = PLAN2, l = levels, d = q.d, low = -d.df - 1; if (g < P.climb[1]) return mix(low, d.uu, even((g - P.climb[0]) / (P.climb[1] - P.climb[0])))
   if (g >= P.cliff[0]) return mix(l.park, low, Math.min(1, (g - P.cliff[0]) / (P.cliff[1] - P.cliff[0]))); if (g < P.lift[0][0]) return mix(d.uu, l.park, ease((g - P.sink[0]) / (P.sink[1] - P.sink[0]))); return P.lift.reduce((s, h) => Math.max(s, mix(l.park, d.uf, rise(g, h))), l.park) }
 /** One beat of the search is one turn of the left handle, f 0 to 1. At rest (0) the last test stands: carriage down, lock out. An allowed row lets the carriage so deep that its lug stands behind a wall of the cam: the handle cannot be turned on.
