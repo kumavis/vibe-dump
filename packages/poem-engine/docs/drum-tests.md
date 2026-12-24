@@ -8,11 +8,14 @@ writes one stl a plate and `tests.txt` with the list. A name that ends in `solid
 
 | set | tests | parts | plates | grams | hours |
 | --- | --- | --- | --- | --- | --- |
-| 1 | fits | 9 and the coupon | 3 | 58 | 5 |
-| 2 | sleeve, disc, keys, comb | 11 | 4 | 547 | 32 |
-| 3 | rocker and barrel, with the bench | 33 | 8 | 783 | 59 |
-| 4 | heart lever and lock, with the weight of the drums | 22 | 5 | 707 | 43 |
-| 5 | strips of the look-up drum | 11 | 2 | 57 | 6 |
+| 1 | fits | 9 and the coupon | 3 | 61 | 5 |
+| 2 | sleeve, disc, keys, comb | 11 | 4 | 554 | 32 |
+| 3 | rocker and barrel, with the bench | 33 | 8 | 769 | 57 |
+| 4 | heart lever and lock, with the weight of the drums | 22 | 5 | 713 | 43 |
+| 5 | strips of the look-up drum | 8 | 2 | 126 | 12 |
+| 6 | two feelers over two rings | 20 | 6 | 436 | 40 |
+
+The table is for the machine as drawn (28 places), sliced. For the machine of 24 places the sets take 2 plates less.
 
 **Sets 2 to 4 build on each other;** 1, 5 and 6 stand alone. Parts not marked "test only" are the parts of the machine and can go into it later. A second argument names another model, for example `drum-tales-small-stop-24`; then all pieces belong to that machine.
 
@@ -64,7 +67,7 @@ The first question is the cheapest: print set 1, and stop if it fails. Then 5 an
 
 **Print** lever A with its rollers, cam A, the lock lever with its cam, one disc, gibs, and a wheel with four cups. The wheel stands for the drums.
 
-**The weight.** Without it the test says nothing. Both drums and what turns with them have 4.8 g m2; sleeve, disc and empty wheel have 1.6. **Fill 88 g of nuts, screws or small coins into each of the four cups,** weighed on a kitchen scale and packed so that nothing rattles, and close the lids with tape. All four within 2 g, or the wheel turns by itself.
+**The weight.** Without it the test says nothing. Both drums and what turns with them have 4.9 g m2; sleeve, disc and empty wheel have 1.6. **Fill 100 g (49 g for the machine of 24 places; the tool prints it) of nuts, screws or small coins into each of the four cups,** weighed on a kitchen scale and packed so that nothing rattles, and close the lids with tape. All four within 2 g, or the wheel turns by itself.
 
 **Do.**
 

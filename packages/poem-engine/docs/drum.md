@@ -118,11 +118,11 @@ The owner found the drums hard to print, and [drum-print.md](drum-print.md) agre
 
 ### What holds each part
 
-The old checks put every part where the plan has it and looked for collisions. They could not see a drive that is missing. `check-drum2.mjs holds` asks the other question: **at 3,312 moments of a word each of 173 moving parts and bearings is pushed a little to one side and to the other, while everything else stays.** Whatever stops it is written down. A side that is open is allowed only if the weight of the part pushes it to the closed side, 5 times stronger than friction .6 can hold it (10 times at .3). Anything else is a fault.
+The old checks put every part where the plan has it and looked for collisions. They could not see a drive that is missing. `check-drum2.mjs holds` asks the other question: **at 3,368 moments of a word each of 229 moving parts, strips and bearings is pushed a little to one side and to the other, while everything else stays.** Whatever stops it is written down. A side that is open is allowed only if the weight of the part pushes it to the closed side, 5 times stronger than friction .6 can hold it (10 times at .3). Anything else is a fault.
 
 - Weakest returns by weight, in multiples of friction .6: levers A and B 5.9, lock 6.0, bar M 8.6, catch 9.5, reset bar 10.7. The memory levers fell to 4.5 when their arms were made wider; their counterweight has a radius of 34.5 mm now, not 30. **That is the rule of ten at friction .3, not at .6.** If the lock does not open the axle stands still, which shows; it is shut by its cams.
 - **Faults it found in this drawing while I made it,** all cured: the lift lever slid off its lug in the last fifth of the lift; the guard fell the wrong way and stopped nothing; the pawl's plan was .4 mm beside the real contact; the ratchet had 3 degrees of play; nothing pushed bar R for a moment.
-- **Copies drawn wrong on purpose, all ten noticed:** the reviewer's dogs of the hub cut off, gear between without teeth, hook of the pawl cut off, look-up drum one tooth off (the fifth, the web of .25 mm, is in `speed`); and no rollers, no keys, no barrel, no weight on the catch, a ring without tongues, bar M without its second edge.
+- **Copies drawn wrong on purpose, all noticed:** the reviewer's dogs of the hub cut off, gear between without teeth, hook of the pawl cut off, look-up drum one tooth off (the fifth, the web of .25 mm, is in `speed`); and no rollers, no keys, no barrel, no weight on the catch, a ring without tongues, bar M without its second edge.
 - **After the third review** it also looks at each key against its comb, at every heart roller (is it home in its hollow within .6 mm?), at what carries each part up and down and back and forth, bolts and bearings included, and whether each part is one piece. The six copies that had fooled it are noticed: ledges of the keys cut off, heads cut off, no bolt of the rocker, no bearing beside the lift cam, heart rollers 2 mm smaller, one key left out. **The first of them passed at first,** because the reviewer's cut leaves a sliver of .15 mm on the longer ledge drawn now; only the comb counts as a push now, and slivers are noticed as loose pieces.
 - **Limits.** One word, single positions, one part at a time, no speed. The copy without keys is noticed only because a listed part is missing; what the keys do is tested by `speed`. Friction is guessed.
 
@@ -265,9 +265,9 @@ What raised it in the round before: wider pegs and longer feelers, three heights
 
 | check | result |
 | --- | --- |
-| `holds` | nothing stands where nothing holds it; ten spoiled copies noticed |
+| `holds` | nothing stands where nothing holds it; 18 spoiled copies noticed |
 | `pawl`, `guard`, `marks` | see above |
-| `turn 6 .05`: 218 parts through six words | nothing touches that should not |
+| `turn 3 .05`: 211 parts through three words | nothing touches that should not |
 | `solids`: is there a bump, a peg, a hollow where the model wants one? Is enough left of each part on the bed? | 0 missing, 0 too many. Spoiled copies are noticed |
 | `station`: 672 feelers at the look-up drum, 448 over the word drum; 2,000 words searched on the heights of the solids | every feeler leans as the model says, 0 words wrong. Copies without pegs, with the drum one row off, or with a short finger are noticed |
 | `lock`: does the axle turn while its lock is shut? 40 words | no, not with a wedge .7 degrees late either. 12 degrees late is noticed |
