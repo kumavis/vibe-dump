@@ -13,9 +13,10 @@ export const KEYS = { n: 8, from: 16, step: 8, wide: 3, tooth: 29.2, stop: 30.2 
 export const patterns = Array.from({ length: 2 ** KEYS.n }, (_, b) => b).filter(b => b.toString(2).replaceAll('0', '').length === KEYS.n / 2).sort((a, b) => a * 37 % 256 - b * 37 % 256) // neighbours look unlike
 const down = q => (q.side - 90) * rad, half = q => q.pegW / 2 * Math.cos(q.side * rad), has = (r, k) => patterns[r] >> k & 1, at = k => KEYS.from + k * KEYS.step
 const slot = (q, r, r0, r1, g = STRIP.play) => turn(box(r0, r1, half(q) - STRIP.thick - g, half(q) + g), down(q) - r * q.sub)
+// a peg leans in the strip: its root goes 5 mm deep, or its lowest layers would lie on the bed beside the strip as islands
 /** strip of row r. set: its three rows of pegs. text: its number, cut into the side that lies up */
 export function strip(T, q, r, set, textAt = q.d.W - 24) { const d = q.d, W = d.W, a = down(q) - r * q.sub, t = half(q), body = q.R1 - d.peg1, bar = (r0, r1, x) => ex(T, [turn(box(r0, r1, t - STRIP.thick, t), a)], ...x), mid = W / 2 - 1, pegs = []
-  set.forEach((s, k) => s.forEach((on, h) => { if (on) { const X = D.X(d, h) + (k - 1) * d.sub; pegs.push(ex(T, [M.lookPeg(q, -r)], X - d.pegX / 2, X + d.pegX / 2)) } }))
+  set.forEach((s, k) => s.forEach((on, h) => { if (on) { const X = D.X(d, h) + (k - 1) * d.sub; pegs.push(ex(T, [M.lookPeg(q, -r, q.pegW / 2, 5)], X - d.pegX / 2, X + d.pegX / 2)) } }))
   const keys = Array.from({ length: KEYS.n }, (_, k) => k).filter(k => has(r, k)).map(k => bar(KEYS.tooth, STRIP.r0 + .1, [at(k), at(k) + KEYS.wide])), beside = [[mid - 7, mid - 3.7], [mid + CORE.mid + .3, mid + CORE.mid + 3.3]].map(x => bar(KEYS.tooth, STRIP.r0 + .1, x)) // beside: they keep the middle ring where it is
   const n = `${r + 1}`, px = .9, text = T.M.extrude(cs(T, textPolys(n, px, 0, 0, true)), 2).translate([textAt, STRIP.r0 + 4, t - STRIP.thick - 1.5]).rotate([a / rad, 0, 0])
   return T.sum([bar(STRIP.r0, body, [.05, W - .05]), bar(...STRIP.tab, [.05 - STRIP.long, W - .05 + STRIP.long]), ...keys, ...beside, ...pegs]).subtract(text) }

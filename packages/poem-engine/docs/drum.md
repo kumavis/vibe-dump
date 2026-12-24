@@ -88,6 +88,7 @@ While the keys are in, the rocker presses the comb a little too far, which brake
 The owner found the drums hard to print, and [drum-print.md](drum-print.md) agreed for the look-up drum. Seven staves with free-standing pegs are gone. Now: gear and left half of the core in one piece (116 mm high), right half (89 mm), neck, middle ring, four bow ties, **28 flat strips printed lying on their side,** flange, cap. A peg lies in the plane of its layers and breaks near 80 N instead of 18 (computed in the study). Another model needs other strips only.
 
 - **A wrong strip does not go in.** Each has four teeth out of eight places at its inner edge; its slot has stops at the other four. A strip goes straight in 3.6 mm too far right and is then pushed left. A wrong one stands out about 3 mm, and the flange does not go on. All 27 wrong places of all 28 strips are tried. The number is cut into the side; a hole in the gear marks slot 1.
+- **A flaw the slicer showed.** A peg leans in its strip. Its root was 1 mm deep, so its lowest 1.5 mm lay on the bed as an island, 3 mm beside the strip, and all plates of strips drew "low bed adhesion". The root is 5 mm deep now, every strip begins as one piece (`solids` looks), and the 28 strips are sliced without a warning: 261 g, 24.5 h.
 - **The bow ties cannot leave:** the strips lie over them.
 - **Paper rings** (.1 mm) between flange and cap take the play of the strips away. By measure: until the flange just turns.
 - **Sums.** Along the axle 1.50: the old play of .15 and the walls are replaced by what the paper leaves (.1), walls (.1) and strips not equally long (.05). The study had 1.44 because it kept the play and added the neck, which no longer sets anything. Sideways 1.54 with four new terms: strip in its slot, strip leaning, seam of the core, neck.
@@ -99,7 +100,7 @@ The owner found the drums hard to print, and [drum-print.md](drum-print.md) agre
 
 ### What holds each part
 
-The old checks put every part where the plan has it and looked for collisions. They could not see a drive that is missing. `check-drum2.mjs holds` asks the other question: **at 2,400 moments of a word each of 72 moving parts is pushed a little to one side and to the other, while everything else stays.** Whatever stops it is written down. A side that is open is allowed only if the weight of the part pushes it to the closed side, 5 times stronger than friction .6 can hold it (10 times at .3). Anything else is a fault.
+The old checks put every part where the plan has it and looked for collisions. They could not see a drive that is missing. `check-drum2.mjs holds` asks the other question: **at 3,312 moments of a word each of 173 moving parts and bearings is pushed a little to one side and to the other, while everything else stays.** Whatever stops it is written down. A side that is open is allowed only if the weight of the part pushes it to the closed side, 5 times stronger than friction .6 can hold it (10 times at .3). Anything else is a fault.
 
 - Weakest returns by weight, in multiples of friction .6: memory levers 5.5, lock 6.0, guard 6.3, levers A and B 6.5, bar M 8.7, catch 9.5, reset bar 10.8, carriage 39. **That is the rule of ten at friction .3, not at .6.** If the lock does not open the axle stands still, which shows; it is shut by its cams.
 - **Faults it found in this drawing while I made it,** all cured: the lift lever slid off its lug in the last fifth of the lift; the guard fell the wrong way and stopped nothing; the pawl's plan was .4 mm beside the real contact; the ratchet had 3 degrees of play; nothing pushed bar R for a moment.
@@ -212,7 +213,7 @@ As the solids have them, the stops of the two handles keep 1.55 to 1.79 times th
 | 2.5 | 40 | 40 | 43 | 48 | 59 | 61 | 65 |
 | 3 | 153 | 159 | 149 | 181 | 181 | 161 | 165 |
 
-The last two columns are `review2-errors.mjs`, unchanged. The last one adds terms that are in our sums as well by now, so they count twice there. Before this round they gave 5 and 7 at 2 x, of which 3 and 2 stopped at a forbidden word; **none does now.** Over more machines (`review3.mjs tail`): TAIL.
+The last two columns are `review2-errors.mjs`, unchanged. The last one adds terms that are in our sums as well by now, so they count twice there. Before this round they gave 5 and 7 at 2 x, of which 3 and 2 stopped at a forbidden word; **none of the 200 does now.** Over 1,000 machines (`review3.mjs tail`): 2.8 of 200 at 2 x (1.6 a peg of the look-up drum misses its nub, .6 a latch takes the wrong disc, .4 a feeler, .2 a disc read one row off), and 5.2 with the terms counted twice, among them one machine in 1,000 that stops at a forbidden word. Lowering the first line by another .3 mm gains nothing and .6 mm loses words, so it stays.
 
 What raised it in the round before: wider pegs and longer feelers, three heights 6.1 instead of 5.7 mm apart, feelers pushed further, the look-up drum turned a little further away. The table below is from before, for the reasons.
 
@@ -309,13 +310,13 @@ At speed the weight of the drums counts. Worst of 28 places of the heart, soft a
 | 1.5 with the old plan, 6 degrees earlier | | | .64 |
 | 1, keys left out | | | the disc slips 13.9 rows |
 
-**The limit is 1.5 turns a second, the pace is one.** The worst case is friction .15 with soft plastic: too little friction to bring the axle to rest. A disc never slips while its keys are in. The reviewer's own simulation (`review3.mjs speed`) gives .13, .22, .34 and .79 at 1, 1.25, 1.5 and 2, and a wrong row only at 2.
+**The limit is 1.5 turns a second, the pace is one.** The worst case is friction .15 with soft plastic: too little friction to bring the axle to rest. A disc never slips while its keys are in. The reviewer's own simulation (`review3.mjs speed`) gives .15, .23, .29 and .73 at 1, 1.25, 1.5 and 2, and a wrong row only at 2.
 
-At 1.5 turns a second the parts carry 5 to 23 N/mm2 in shear and bending. The flank of one key alone takes more: 28 N/mm2 at one turn a second, 41 at 1.5, because in 16 of 28 rows a single key carries. PLA breaks near 50, across its layers earlier. The simulation takes the frame as stiff.
+At 1.5 turns a second the parts carry 5 to 23 N/mm2 in shear and bending. The flank of one key alone takes more: 28 N/mm2 at one turn a second, 41 at 1.5 (the reviewer counts 42 and 61 for a key that is not fully home), because in 16 of 28 rows a single key carries. PLA breaks near 50, across its layers earlier. The simulation takes the frame as stiff.
 
 ### Sizes and plates
 
-**522 x 562 x 381 mm as it stands. 218 parts and 2 setting pins, on 52 plates: 15 solid, 37 light.** About 5.4 kg and 430 hours. **That is an estimate:** 190 parts were sliced before this round (3.6 kg, 325 hours at 15 %; 5.5 kg and 420 hours with the solid ones filled up), and the strips add about 8 hours by the study. This drawing was not sliced as a whole.
+**522 x 562 x 381 mm as it stands. 218 parts and 2 setting pins, on 52 plates: 15 solid, 37 light.** About 5.4 kg and 430 hours. **That is an estimate:** 190 parts were sliced before this round (3.6 kg, 325 hours at 15 %; 5.5 kg and 420 hours with the solid ones filled up), and the strips add about 8 hours by the study. This drawing was not sliced as a whole. Sliced in this round: both drums with their rings, together 1.14 kg and 95 hours on 17 plates, no support and no warning; hub of the look-up drum 11.9 h, its right half 5.5 h, hub of the word drum 20.4 h.
 
 - No part is wider than 256 mm on the bed. **Carriage and sheets use the whole bed:** no room for a skirt. The sheets are cut into pieces with half laps.
 - **In that slicing the slicer warned on 16 plates.** Little hold on the bed: 4, 5, 6, 8, 9, 11, 13. Bridges that begin in the air or are long: carriage, sheets, levers 0 and 1, shaft of the search, a stave, both hubs, cam of the lock. Carriage (two lugs, 7 mm), hub (7 mm), right arm of the reset bar (7 mm) and the pivot of the rocker on the end sheet (12 mm) **need a little support.**

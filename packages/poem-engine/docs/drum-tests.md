@@ -8,10 +8,11 @@ writes one stl a plate and `tests.txt` with the list. A name that ends in `solid
 
 | set | tests | parts | plates | grams | hours |
 | --- | --- | --- | --- | --- | --- |
-| 1 | fits | 9 and the coupon | 3 | 57 | 5 |
+| 1 | fits | 9 and the coupon | 3 | 58 | 5 |
 | 2 | sleeve, disc, keys, comb | 11 | 4 | 547 | 32 |
 | 3 | rocker and barrel, with the bench | 33 | 8 | 783 | 59 |
 | 4 | heart lever and lock, with the weight of the drums | 22 | 5 | 707 | 43 |
+| 5 | strips of the look-up drum | 11 | 2 | 57 | 6 |
 
 **Sets 2 to 4 build on each other;** 1 and 5 stand alone. Parts not marked "test only" are the parts of the machine and can go into it later. A set with two feelers, a ring, the knife edge and the blade is not drawn yet.
 
