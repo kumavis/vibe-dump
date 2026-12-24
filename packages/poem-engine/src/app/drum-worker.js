@@ -20,7 +20,7 @@ function place(throws, t) { const { q, L, m, parts } = now, same = motion && don
   if (!throws.length) motion.begin(0); const o = motion.state(Math.min(t, motion.T)), out = new Float32Array(parts.length * 16); parts.forEach((p, i) => out.set(B.placed({ ...p, s: new Track() }, o).m, i * 16)); if (!throws.length) motion = null; return out }
 const jobs = {
   async build({ model, all }) { const my = ++build, T = toolkit(await library()); if (my !== build) return; const m = fit(model), q = M.machineFor({ R: m.drumRows.length, H: m.H, discs: m.look.discs, kind: m.look.kind, places: m.places }); await pause(); const { L, parts } = B.machine(T, q, m), send = parts.flatMap((p, i) => all || WEIGHTS.test(p.name) ? [i] : []); now = { q, L, m, parts }; motion = null; done = []
-    postMessage({ job: 'names', names: parts.map(p => p.name), of: send.length, at: place([], 0) })
+    postMessage({ job: 'names', all: !!all, names: parts.map(p => p.name), of: send.length, at: place([], 0) })
     for (const [k, i] of send.entries()) { await pause(); if (my !== build) return; const mesh = meshOf(parts[i].s); postMessage({ job: 'part', i, k: k + 1, of: send.length, mesh }, [mesh.p.buffer, mesh.t.buffer]) } postMessage({ job: 'ready' }) },
   place({ throws, t, n }) { if (!now) return; const at = place(throws, t); postMessage({ job: 'at', n, at }, [at.buffer]) },
 }

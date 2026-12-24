@@ -2,74 +2,80 @@
 // Labels: sliced (a slicer worked it out), simulated, computed, estimated.
 
 export const STATUS = {
-  head: 'Proposed and drawn whole. Its third independent reading says: ready for the test pieces after three small changes, and not to be printed whole before a sixth set with feelers has passed too.',
+  head: 'Proposed and drawn whole, now in several sizes. The size proposed to build has 24 places, 7 feelers and 1 disc: 199 parts, eight turns a word, and no part that is set by measure. Print the six sets of test pieces first.',
   lines: [
     'Nothing here has been printed. Friction, stiffness and printer errors are assumed.',
-    'Two drawings failed an independent review. The second was reworked and passed its next reading for slow turning; what that reading found is cured, and the third reading found nothing that makes it write a wrong word at one turn of the handle a second.',
+    'Two drawings failed an independent review. The second was reworked and has been read twice more: the reviewer found nothing that makes it write a wrong word at one turn of the handle a second, and asked for three small changes. Those are drawn now.',
+    'The round that made those changes also redrew rings, strips and frame. No independent reading of that round is in yet; one is under way.',
     'The logic and the pegs have held every time: 0 of about 60,000 words differ between the solids and the model.',
   ],
-  ask: 'What the third reading found',
+  ask: 'What changed in the last round',
   why: [
-    'Cured, by the reviewer\'s own tools: the lock closes 5 degrees after a read has come to rest, the keys come out 0.98 of their way, the look-up drum refuses three wrong places, and the place to set the discs is marked.',
-    'The fault about the left handle never was one: the reviewer had the direction wrong and says so.',
-    'To change before printing: keys 0.7 mm wider. A key that carries alone is sheared between its layers with 16 N/mm² at one turn a second and 24 at 1.5, where PLA holds about 26 (computed). Wider keys give 12 and 18.',
-    'To change: a strip of the look-up drum does not go into a wrong slot, but turned end for end it goes into every one. A stop for the middle ring cures it.',
-    'To change: the bench of test sets 3 and 4 must be clamped to the table, and set 4 should be turned faster until it fails, so the pace can be half of that.',
-    'No test set has feelers in it, and the feelers choose the word. A sixth set is being drawn.',
+    'A machine for each size of model, each on a frame of its own. With 24 places instead of 28, and one disc, the axle carries 2.8 g m² instead of 4.9, so eight turns of the handle do for a word (simulated).',
+    'Every ring of the word drum stands on three stops of its own on the hub. Nothing is set with paper any more, and two rings cannot change places.',
+    'The strips of the look-up drum click into their pockets and a sprung cap holds them. A strip turned end for end is refused in all 784 cases (solids).',
+    'Keys 0.7 mm wider, and two of them carry in every row: 16 to 17 N/mm² between their layers at 1.5 turns a second (computed), where PLA holds about 26.',
+    'A sixth set of test pieces: two feelers over two rings. It tests the part that chooses the word.',
+    'The price: the core of the look-up drum is one print of 206 mm and 19 hours again, and with eight turns the handle is heavier.',
   ],
-  next: 'The three changes are not drawn yet; the designer has them. The pace is one turn a second. Eight rings and the strips are set with paper rings by measure (at twice the allowed error the margins are 1.45 and 1.44, computed), and two rings swapped write wrong words; only dots tell.',
+  next: 'Still open: the independent reading of this round. Until test set 4 has shown more, one turn of the handle a second is the pace. The smaller machine gives up the refrains and four words.',
 }
 /** said wherever the drawn machine or its numbers are shown */
 export const DRAWING = 'Second drawing; test pieces first'
-export const PICTURE = 'This is the second drawing as it stands after three rounds of review. The picture shows every part where the plan wants it.'
+export const PICTURE = 'This is the second drawing as it stands after four readings by a reviewer and the round that followed the last one. The picture shows every part where the plan wants it, for the set of drums chosen above.'
 
 /** [what, value, label, note] */
 export const FACTS = [
-  ['Size', '522 × 562 × 381 mm', 'from the solids', 'along the axles, deep, high'],
-  ['Parts', '218, all printed', 'counted', 'and two setting pins; nothing to buy'],
-  ['Plates', '52', 'counted', 'on a 256 mm bed: 15 printed solid, 37 light'],
-  ['Plastic', 'about 5.4 kg', 'estimated', 'the drawing before was sliced; this one only in part (both drums: 1.14 kg, no support, no warning)'],
-  ['Printing', 'about 430 hours', 'estimated', 'at ordinary speeds; the tallest part is 198 mm and takes 20 hours'],
-  ['Right handle', '10 turns a word', 'by design', 'it looks up the words and sets the feelers'],
-  ['Left handle', '7.5 turns a word on average', 'simulated', 'tales with refrains; 4.3 for small tales, 2.0 for rhymes; 27 at most'],
-  ['Force, right handle', '3 to 5 N, or 13 to 20 N', 'estimated', 'at a friction of 0.3 and of 0.6'],
+  ['Size', '522 × 501 × 376 mm', 'from the solids', 'along the axles, deep, high. With 24 places: 489 × 483 × 360'],
+  ['Parts', '211, all printed', 'counted', 'and two setting pins; nothing to buy. With 24 places: 199'],
+  ['Plates', '53', 'counted', 'on a 256 mm bed: 16 printed solid, 37 light. With 24 places: 44'],
+  ['Plastic', 'about 5.7 kg', 'estimated', 'from eleven parts sliced one by one. With 24 places: about 5.0 kg'],
+  ['Printing', 'about 350 hours', 'estimated', 'the same way; the tallest parts are 206 and 198 mm and take 19 and 20 hours. With 24 places: about 300'],
+  ['Right handle', '10 turns a word', 'by design', 'it looks up the words and sets the feelers. With 24 places: 8'],
+  ['Left handle', '7.5 turns a word on average', 'simulated', 'tales with refrains; 4.3 for small tales, 2.0 for rhymes; 27 at most. With 24 places: 4.0'],
+  ['Force, right handle', '4 to 6 N, or 14 to 22 N', 'estimated', 'at a friction of 0.3 and of 0.6. With 24 places and eight turns: 6 to 9 N, or 21 to 32 N'],
   ['Force, left handle', 'about 1 N', 'estimated', ''],
 ]
 
 export const FRAMES = {
-  title: 'The same machine for other models',
-  head: ['Hidden units / discs', 'Length', 'Parts', 'Plates', 'Plastic'],
+  title: 'Whole machines side by side',
+  head: ['Places / feelers / discs', 'Size, mm', 'Parts, plates', 'Turns a word', 'Plastic, printing'],
   rows: [
-    ['8 / 2, 28 places, as drawn', '522 mm', '218', '52', '5.4 kg', 'estimated'],
+    ['28 / 8 / 2, with refrains', '522 × 501 × 376', '211, 53', '10', '5.7 kg, 350 h', 'estimated'],
+    ['28 / 7 / 1', '489 × 501 × 376', '203, 44', '10', '5.3 kg, 325 h', 'estimated'],
+    ['24 / 7 / 1, proposed', '489 × 483 × 360', '199, 44', '8', '5.0 kg, 300 h', 'estimated'],
+    ['20 / 6 / 1', '466 × 483 × 360', '193, 36', '8', '4.6 kg, 273 h', 'estimated'],
   ],
-  note: 'Only this frame is drawn at present. It takes any model with up to 8 hidden units, 2 discs and 28 places: only the rings, strips and code plates change, and the three sets of drums above all fit it. Each hidden unit costs about 22 mm of length, and the number of places sets the diameters: with 24 places the word drum would be 136 mm across instead of 164 (computed). Models for smaller drums are trained (simulated): 24 places with 7 hidden units give 99.5 % good poems, 20 places with 6 give 99.9 % from 18 words instead of 26; at 16 places the poems stay right but get dull. Frames for them are being drawn and compared now.',
+  note: 'Each machine stands on a frame worked out for its own drums. The first and the third have been through every check of the designer (run again by the lead); the second through most; the one of 20 places still has four small faults. Below 24 places the machine hardly gets smaller, because sleeve and keys need their room, and the poems lose words: 165 different statements at 24 places, 96 at 20, 45 at 16 (simulated). So 24 places are proposed: 12 parts and 9 plates fewer than the largest, an axle little more than half as heavy, the same margins. It gives up the refrains.',
 }
 
 /** [what was checked, result, label] */
 export const CHECKS = [
   ['The pegs say what the model says', '0 of about 20,000 words differ', 'solids, simulated'],
-  ['Parts running into each other, through 6 words', 'no unwanted contact', 'solids'],
-  ['What holds each moving part', '173 moving parts and bearings pushed a little at about 3,300 moments of a word: each is stopped by the part the plan names. All planted faults are noticed, the six of the reviewer that had passed before among them', 'solids'],
-  ['200 machines with print errors, 30 words each', 'none writes a wrong word at the assumed errors or at 1.5 times them. At 2 times about 3 to 5 do, by the reviewer’s stricter count over 1,000 machines (the round before: 6 to 8)', 'simulated'],
-  ['A read at speed', 'up to 1.5 turns of the right handle a second the discs do not slip and the lock finds the right notch (the axle is at most 0.3 of a row beside it, with room for 0.4); at 2 turns a row can be lost. Without the keys the discs slip 14 rows', 'simulated, from estimated stiffness'],
+  ['Parts running into each other, through 3 words', 'no unwanted contact, in the largest machine and in the one of 24 places', 'solids'],
+  ['What holds each moving part', 'every moving part and bearing pushed a little at some 3,000 moments of a word: each is stopped by the part the plan names. All planted faults are noticed, among them a strip without its tongues and keys set too low, which the reviewer had got past every check', 'solids'],
+  ['200 machines with print errors, 30 words each', 'none writes a wrong word at the assumed errors or at 1.5 times them. At 2 times: 1 of 200 in the largest machine and none with 24 places by the designer’s count, 2 to 4 by the reviewer’s stricter one', 'simulated'],
+  ['A read at speed', 'the lock finds the right notch up to 1.95 turns of the handle a second in the largest machine and 2.1 with 24 places, at the worst friction tried. That is a limit of the simulation, not a pace: plan with one turn a second', 'simulated, from estimated stiffness'],
 ]
 
 export const OPEN = [
   'The printer errors are assumed. A test piece of 15 minutes and 2 g would measure them.',
   'Friction and the stiffness of printed arms are estimates. The returns that fall by their own weight have ten times the friction against them only if friction is 0.3; at 0.6 some have 5.5 times.',
-  'Chance depends on the hand. A brake evens it out: the likeliest side of the drum comes 1.07 to 1.37 times as often as the mean (simulated). The discs are still out of balance.',
+  'No independent reading of the last round is in yet. Four checks were changed in it by the designer; the reviewer is asked to judge each.',
+  'The stops of the rings must print true to about 0.2 mm on a hub that stands 198 mm high. The margin of 1.53 under the feelers rests on that.',
+  'The springs of the cap that holds the strips stay bent for good. Whether printed springs keep their force over years is not in any sum; nor is a strip that warps.',
+  'Two tall prints: the core of the look-up drum (206 mm, 19 hours) and the hub of the word drum (198 mm, 20 hours). Versions in two halves exist, with more parts and a seam.',
+  'Chance depends on the hand. A brake evens it out, and the spin check passes just at its line. The discs are still out of balance.',
   'Nothing notices a forgotten spin, or a new poem begun without setting the discs back.',
-  'One turn of the right handle a second is the pace, so a word takes about ten seconds of it. At 1.5 the lock still finds its notch, but a key that carries alone has nothing in hand between its layers until the keys are drawn wider.',
-  'Eight rings of the word drum and the strips of the look-up drum are set by measure with paper rings. Two rings swapped write wrong words, and only their dots tell.',
-  'The hub of the word drum is one print of 198 mm and 20 hours. Split in two it would lose margin (1.40 to 1.43).',
-  'Two handles and a spin are not yet one crank.',
-  'An uneven spin makes the tales longer, not wrong. With one side of the drum 1.4 times as likely as the mean, 95.5 % of the tales with refrains still keep their form; at 2.1 times 77 %, and 97 % of the small tales (simulated).',
+  'Two handles and a spin are not yet one crank. A sketch says: about 16 to 20 more parts, 4 cm, and 12 turns a word; the spin would stay by hand. Better after a first print.',
+  'An uneven spin makes the tales longer, not wrong. With one side of the drum 1.4 times as likely as the mean, 98 % of the tales on 24 places still keep their form; at 2.1 times 92 % (simulated).',
 ]
 
-/** the three sets of drums. key: the model file src/models/drum-<key>.json */
+/** the sets of drums. key: the model file src/models/drum-<key>.json */
 export const SETS = {
-  'tales-refrain': { name: 'Tales with refrains', line: 'The set that is drawn', size: '8 feelers, 2 discs', score: '99.2 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Watch the end: after “who sings” it has to recall which animal sang.' },
-  'tales-small': { name: 'Small tales', line: 'No refrains', size: '7 feelers, 1 disc', score: '99.8 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Watch the end: after “who sings” it has to recall which animal sang.' },
+  'tales-refrain': { name: 'Tales with refrains', line: 'The largest machine: 28 places', size: '8 feelers, 2 discs', score: '99.2 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Watch the end: after “who sings” it has to recall which animal sang.' },
+  'tales-24': { name: 'Small tales, 24 places', line: 'The size proposed to build', size: '7 feelers, 1 disc', score: '99.5 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Five adjectives, six creatures, seven verbs. Eight turns of the right handle a word instead of ten.' },
+  'tales-small': { name: 'Small tales, 28 places', line: 'No refrains', size: '7 feelers, 1 disc', score: '99.8 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Watch the end: after “who sings” it has to recall which animal sang.' },
   'rhymes-small': { name: 'Real rhymes', line: 'Learned from old rhymes', size: '7 feelers, 1 disc', score: 'Worse than a plain table of word pairs: 3.50 against 3.34 bits a word on rhymes it never saw.', discs: 'Which words ask and store was searched on the rhymes too.', hint: 'Real text is harder. The poems are mostly loose words, and the disc brings almost nothing.' },
 }
 export const NOT = 'What it is not: a machine for sums, or for weights with many levels. A hidden unit is an AND, and a word’s chance comes from how many of its rows are allowed and where they stand.'

@@ -1,14 +1,15 @@
 // The page opens on the proposal: the drum machine writes, step by step. The 3D view and the earlier studies load later, so that the poem never waits for them.
 import refrain from '../models/drum-tales-refrain-stop.json'
 import small from '../models/drum-tales-small-stop.json'
+import small24 from '../models/drum-tales-small-stop-24.json'
 import rhymes from '../models/drum-rhymes-small.json'
-import { Writer, STAGES, RIGHT } from './writer.js'
+import { Writer, STAGES } from './writer.js'
 import { STATUS, DRAWING, PICTURE, FACTS, FRAMES, CHECKS, OPEN, SETS, NOT, STUDIES, STUDIES_INTRO } from './status.js'
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]), q = w => `“${esc(w)}”`, still = matchMedia('(prefers-reduced-motion: reduce)').matches
-const MODELS = { 'tales-refrain': refrain, 'tales-small': small, 'rhymes-small': rhymes }, LONGEST = 40
+const MODELS = { 'tales-refrain': refrain, 'tales-24': small24, 'tales-small': small, 'rhymes-small': rhymes }, LONGEST = 40
 let key = 'tales-refrain', W = new Writer(MODELS[key]), step = null, stop = 0, t = 0, run = 0, auto = false
-const stops = s => [...STAGES.map(x => x[1]), ...s.tried.slice(1).map((_, i) => RIGHT + 1 + i)], SPIN = 6, STORE = 5, SET = 4, FOUND = 2 // number of stops passed when the spin, the store, the feelers and the look-back are over
+const stops = s => [...W.stages.map(x => x[1]), ...s.tried.slice(1).map((_, i) => W.right + 1 + i)], SPIN = 6, STORE = 5, SET = 4, FOUND = 2 // number of stops passed when the spin, the store, the feelers and the look-back are over
 const say = w => w === '/' ? 'new line' : w === '.' ? 'full stop' : w, nameOf = w => W.name(w) == null ? 'nothing' : say(W.name(w)), known = w => W.name(w) != null
 
 // ------------------------------------------------------------------ what each step shows
@@ -32,11 +33,13 @@ function search(s, k) { const tried = s ? Math.max(0, k - STAGES.length + 1) : 0
   const m = !tried ? 'Each turn of the left handle lets the feelers down on the next row. The first row where no peg meets a living feeler gives the word.' : end ? s.row < 0 ? `All ${W.n} places tried, and none fits: that is the full stop. The handle would turn on, so you have to notice that the drum has gone round once.` : `${tried === 1 ? 'The row under the feelers fits at once' : `${tried} rows tried`}. Row ${s.row + 1} lets the feelers down: ${q(nameOf(s.word))}.${s.word === W.poet.stop ? ' Both handles block: the poem has ended.' : ''}` : `Row ${last.row + 1} holds them up, ${why(last)}. Turn on.`
   const best = s && k >= SET ? s.chance.slice(0, 7) : [], rest = s && k >= SET ? s.chance.slice(7).reduce((a, c) => a + c.p, 0) : 0, most = Math.max(rest, best[0]?.p || 1), bar = (n, p, on) => `<li class="${on ? 'on' : ''}"><span>${esc(n)}</span><i style="width:${Math.max(2, p / most * 100)}%"></i><b>${(p * 100).toFixed(p < .1 ? 1 : 0)} %</b></li>`
   return [`${m}${ring(s, k)}<p class="key"><i class="may"></i>would fit <i class="no"></i>tried, held up <i class="won"></i>the word</p>`, `The output layer. A word’s chance is the share of the ${W.m.starts} starting places from which its row is reached before any other that fits.<ul class="bars">${best.map(c => bar(nameOf(c.w), c.p, end && c.w === s.word)).join('')}${rest > .0005 ? bar('others', rest) : ''}</ul>`] }
-const STEPS = [['Look back', 'Right handle, turns 1 to 4', look, 0, 2], ['Set the feelers', 'Right handle, turns 5 to 9', feelers, 2, 4], ['Remember', 'Right handle, turns 9 and 10', store, 4, 5], ['Spin', 'By hand', spin, 5, 6], ['Search for the word', 'Left handle, one row a turn', search, 6, 99]]
+/** which turns of the right handle a step takes: ten a word, or eight on a drum of 24 places */
+const turns = (a, b) => () => { const S = W.stages.map(x => x[1]), from = a ? (b > 4 ? Math.ceil(S[a - 1]) : Math.round(S[a - 1]) + 1) : 1, to = b > 4 ? W.right : Math.round(S[b - 1]); return `Right handle, turns ${from} ${to - from > 1 ? 'to' : 'and'} ${to}` }
+const STEPS = [['Look back', turns(0, 2), look, 0, 2], ['Set the feelers', turns(2, 4), feelers, 2, 4], ['Remember', turns(4, 5), store, 4, 5], ['Spin', 'By hand', spin, 5, 6], ['Search for the word', 'Left handle, one row a turn', search, 6, 99]]
 const TURNS = ['', 'The newest word is marked on its disc.', 'The asked disc is read, and its word’s pegs meet the feelers.', 'Now the pegs of the word before.', 'Now the pegs of the newest word. The feelers are set.', 'The newest word is stored.', 'You spin the word drum.'], LIT = [[], ['discs', 'levers'], ['discs', 'look', 'feelers'], ['look', 'feelers'], ['look', 'feelers'], ['discs', 'levers'], ['rings'], ['rings', 'feelers']]
 /** `s` is the word being made or, between two words, the one just made */
 function draw() { const s = step || W.steps.at(-1) || null, k = step ? stop : s ? stops(s).length : 0, at = step ? stop : 0
-  $('#steps').innerHTML = STEPS.map(([name, hand, f, a, b], i) => { const [m, l] = f(s, k), on = step && stop > a && stop <= b; return `<li class="${on ? 'on' : k > a ? 'past' : ''}"><h3>${name} <small>${hand}</small></h3>${i === 0 ? discs(s, k) : ''}<div class="two"><div>${m}</div><div>${l}</div></div></li>` }).join('')
+  $('#steps').innerHTML = STEPS.map(([name, hand, f, a, b], i) => { const [m, l] = f(s, k), on = step && stop > a && stop <= b; return `<li class="${on ? 'on' : k > a ? 'past' : ''}"><h3>${name} <small>${typeof hand === 'function' ? hand() : hand}</small></h3>${i === 0 ? discs(s, k) : ''}<div class="two"><div>${m}</div><div>${l}</div></div></li>` }).join('')
   const text = step ? stop < STAGES.length ? TURNS[stop] : stop < stops(step).length ? `${(i => i > 1 ? `${i} rows tried, none fits` : 'That row does not fit')(stop - STAGES.length + 1)}. Turn on.` : '' : W.over ? 'The poem has ended.' : W.ctx.length > LONGEST ? `This page stops a poem after ${LONGEST} words. Start again for a new one.` : s ? `The word is ${q(nameOf(s.word))}. Turn the right handle for the next one.` : 'Turn the handle to begin. Each press does one step.'
   $('#now').innerHTML = text; $('#now2').innerHTML = text; $('#auto').textContent = auto ? 'Pause' : 'Write a poem'; const end = W.over || W.ctx.length > LONGEST; for (const id of ['#turn', '#turn2', '#word']) $(id).disabled = end && !step; view?.light(step ? LIT[Math.min(stop, 7)] : []); verse(at) }
 /** the poem; the newest word and the one it looks back at are marked */
@@ -61,7 +64,9 @@ async function poem() { if (auto) { halt(); return draw() } const my = halt(); i
 function again() { halt(); W.restart(); step = null; stop = 0; t = 0; follow(); draw() }
 $('#turn').onclick = $('#turn2').onclick = one; $('#word').onclick = word; $('#auto').onclick = poem; $('#fresh').onclick = again
 $('#sets').innerHTML = Object.entries(SETS).map(([k, s]) => `<button data-set="${k}"><b>${s.name}</b><span>${s.line}. ${s.size}.</span></button>`).join('')
-function pickSet(k) { const other = k !== key; key = k; for (const b of $('#sets').children) b.setAttribute('aria-pressed', b.dataset.set === k); const s = SETS[k]; $('#setnote').textContent = `${s.hint} ${s.score} ${s.discs}`; if (other) { halt(); W = new Writer(MODELS[k]); step = null; stop = 0; t = 0; cut(false) } draw() }
+/** models of 28 places share the largest frame, where only rings, strips and code plates change; a smaller model has a frame of its own (fit in src/gen/drum2.js) */
+const frameOf = m => (m.places || 28) === 28 && m.H <= 8 && m.look.discs <= 2 ? 'drawn' : `${m.places} ${m.H} ${m.look.discs}`
+function pickSet(k) { const other = k !== key; key = k; for (const b of $('#sets').children) b.setAttribute('aria-pressed', b.dataset.set === k); const s = SETS[k]; $('#setnote').textContent = `${s.hint} ${s.score} ${s.discs}`; if (other) { const was = frameOf(W.m); halt(); W = new Writer(MODELS[k]); step = null; stop = 0; t = 0; cut(frameOf(W.m) !== was) } draw() }
 $('#sets').onclick = e => { const b = e.target.closest('button'); if (b) pickSet(b.dataset.set) }
 
 // ------------------------------------------------------------------ the text of the page, from status.js
@@ -79,7 +84,7 @@ async function start3d() { try { const { DrumView, GROUPS } = await import('./dr
   $('#legend').innerHTML = GROUPS.map(([k, n, c, , lm]) => `<button aria-pressed="true" data-group="${k}"><i style="background:${c}"></i>${n}${lm ? ` <small>${lm}</small>` : ''}</button>`).join('')
   $('#legend').onclick = e => { const b = e.target.closest('button'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); view.show(b.dataset.group, on) }; $('#flip').onclick = () => view.flip(); $('#apart2').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); view.apart(on) }; $('#closer').onclick = () => view.zoom(.8); $('#further').onclick = () => view.zoom(1.25)
   let whole = false; worker.onerror = e => making('The 3D view did not start: ' + (e.message || 'unknown error'), 0)
-  worker.onmessage = ({ data: d }) => { if (d.job === 'names') { view.names(d.names); for (const b of $('#legend').children) b.title = `${view.counts[b.dataset.group] || 0} parts`; if (!whole) view.place(d.at) } else if (d.job === 'part') { view.part(d.i, d.mesh); making(`Part ${d.k} of ${d.of}`, d.k / d.of) } else if (d.job === 'at') { sent = false; if (built) view.place(d.at); if (wanted) follow() } else if (d.job === 'ready') { built = whole = true; making(''); document.body.classList.add('ready'); performance.mark('machine-ready'); follow() } else making('The 3D view stopped: ' + d.error, 0) }
+  worker.onmessage = ({ data: d }) => { if (d.job === 'names') { if (d.all) { view.clear(); whole = false } view.names(d.names); for (const b of $('#legend').children) b.title = `${view.counts[b.dataset.group] || 0} parts`; if (!whole) view.place(d.at) } else if (d.job === 'part') { view.part(d.i, d.mesh); making(`Part ${d.k} of ${d.of}`, d.k / d.of) } else if (d.job === 'at') { sent = false; if (built) view.place(d.at); if (wanted) follow() } else if (d.job === 'ready') { built = whole = true; making(''); document.body.classList.add('ready'); performance.mark('machine-ready'); follow() } else making('The 3D view stopped: ' + d.error, 0) }
   const loop = () => { if (alive) view.render(); requestAnimationFrame(loop) }; loop(); cut(true); draw() } catch (e) { view = null; making('No 3D view: this browser does not offer WebGL.', 0); $('#legend').hidden = $('.zoom').hidden = true } }
 
 // ------------------------------------------------------------------ two places: the proposal and the earlier studies
