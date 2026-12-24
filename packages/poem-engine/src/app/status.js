@@ -5,41 +5,40 @@
 export const LEAD = 'Choose a model and turn the handle: the machine writes a poem, one word at a time. A proposal, drawn and simulated: nothing here has been printed.'
 
 export const STATUS = {
-  head: 'Proposed and drawn whole, in several sizes. The size proposed to build has 24 places, 7 feelers and 1 disc: 199 parts, ten turns a word, and no part that is set by measure. Print the six sets of test pieces first.',
+  head: 'Proposed and drawn whole, in several sizes. The size proposed to build has 24 places, 7 feelers and 1 disc: 201 parts, ten turns a word, and two rings set by measure. Print the six sets of test pieces first.',
   lines: [
     'Nothing here has been printed. Friction, stiffness and printer errors are assumed.',
-    'Two drawings failed an independent review. The second was reworked and has been read four more times. The last reading, of the eighth round, found nothing that makes the machines of 24, 28 or 20 places write a wrong word at one turn of the handle a second (solids, simulated). It says: test sets 1, 5 and 6 for 24 places may be printed as they stand; the whole machine only after all six sets and five cures.',
-    'The cures it asks for: with 24 places the guard of the handles passes the lever of the slide at a hair, and the fork of the slide holds the look-up drum by 1 mm only (solids). Dry and rough, the right handle needs about 48 N, so grease is a must. The stop of that handle and the rims of the cams carry more than was reckoned (computed). A ninth round is at work on these; the lead ran the trials again and they agree.',
+    'Two drawings failed an independent review. The second was reworked and has been read four more times. The last reading, of the eighth round, found nothing that makes the machines of 24, 28 or 20 places write a wrong word at one turn of the handle a second (solids, simulated). It says: test sets 1, 5 and 6 for 24 places may be printed as they stand; the whole machine only after all six sets and five cures. Those three sets are unchanged since.',
+    'A ninth round has drawn four of the five cures: the slide of the look-up drum stands clear, its fork holds by 3 mm, the stop of the right handle is reckoned for its real load, and the rims of the cams are broad. The lead ran the checks again on three sizes and they pass. Not cured: dry and rough, the right handle needs about 50 N, so grease is a must. The reviewer is reading this round now.',
     'The logic and the pegs have held every time: 0 of about 60,000 words differ between the solids and the model.',
   ],
-  ask: 'What the last reading found',
+  ask: 'What changed in the last round',
   why: [
-    'Confirmed: the deeper heart levers. The reviewer’s own sum agrees within 5 %, and its limit with 24 places is 3.0 turns of the handle a second, so the designer’s 2.75 is on the careful side. The levers clear their discs by at least 1.46 mm in every place they can take (solids).',
-    'Confirmed: about 52,000 words read off the solids of the three machines at one turn a second, none wrong. The machine of 20 places is cured on paper.',
-    'To cure: the guard of the handles and the lever of the slide stand 0.00 to 0.06 mm apart at one moment of a word with 24 places. The check of near parts could not see it, because its list excuses the slide against everything.',
-    'To cure: the fork of the slide holds the look-up drum by 1.02 mm with 24 places. The same fault was cured with 20 places only.',
-    'To cure: with the bearings reckoned the right handle needs up to 7.5 N at a friction of 0.3, but 19 to 48 N at 0.6. The machine slides from 16 N and lifts at 23 N (computed). Grease is a must; the clamp is for the first turns.',
-    'To cure: the stop of the right handle takes 371 N for 20 N on the handle, not 185; the check still reckoned five turns a word.',
-    'To watch: the rims of the cams carry 69 to 79 N/mm² under their rollers at one turn a second and 102 at 1.5, where PLA may begin to flow at 85 to 100 (computed, limit estimated). Look at cam A after test set 4.',
-    'Six faults the reviewer planted were seen by no check, among them a cam of the wrong thickness and a tie drawn too thick.',
-    'The largest machine can still be built, but not first, and only at one turn a second.',
+    'The guard of the handles and the lever of the slide stood 0.00 to 0.06 mm apart at one moment of a word with 24 places. Now 2.8 mm, and 3 or more in the other sizes (solids, the reviewer’s tool).',
+    'The fork of the slide held the look-up drum by 1.0 mm with 24 places. Now 3.0 mm or more in every size (solids, the reviewer’s tool).',
+    'The stop of the right handle was reckoned for half its load. For 30 N on the handle it takes 556 N; tooth, shaft and wheel are stronger and stay under the 25 N/mm² allowed (computed).',
+    'The rims of the cams are 6 and 3.6 mm wide instead of 2.3, with larger rollers and less play along the shafts. Under their rollers at one turn a second: 72 N/mm² at most with 24 places, where 69 to 79 were reckoned without play; at 1.5 turns a second 85, where 102 were. PLA may begin to flow at 85 to 100 (estimated).',
+    'The price: two thin rings, each printed as thick as a gap that is measured, and 13 mm more length. They are the only parts set by measure.',
+    'Not cured: the right handle when dry. 9 N at a friction of 0.3, but up to 50 N at 0.6; the machine slides from 16 N and lifts at 23 N (computed). Three changes together would bring it to 18 N; none is drawn. Grease is a must unless test set 3 shows low friction.',
+    'The largest machine reaches 117 N/mm² on a cam at 1.5 turns a second: it stays at one turn a second.',
+    'The check of near parts now names both sides of every pair it excuses. It found two more parts that touched; both are cured. The seven planted faults that no check saw are seen now (the designer’s run).',
   ],
   next: 'One turn of the handle a second is the pace, until test set 4 has shown more. If that set fails under 2 turns a second, run the machine at half of what it showed; under 1.5, the reviewer would build the machine of 20 places instead. Keep grease off the collar and pads of the word axle: there it would make the chance uneven. The machine of 24 places gives up the refrains and four words.',
 }
 /** said wherever the drawn machine or its numbers are shown */
 export const DRAWING = 'Second drawing; test pieces first'
-export const PICTURE = 'This is the second drawing after its eighth round, as the reviewer read it. A ninth round is curing what that reading found. The picture shows every part where the plan wants it, for the set of drums chosen above.'
+export const PICTURE = 'This is the second drawing after its ninth round. The reviewer read the round before it and is reading this one. The picture shows every part where the plan wants it, for the set of drums chosen above.'
 
 /** [what, value, label, note] */
 export const FACTS = [
-  ['Size', '532 × 503 × 378 mm', 'from the solids', 'along the axles, deep, high. With 24 places: 497 × 490 × 378'],
+  ['Size', '545 × 503 × 378 mm', 'from the solids', 'along the axles, deep, high. With 24 places: 510 × 490 × 378'],
   ['Parts', '211, all printed', 'counted', 'and two setting pins; nothing to buy. With 24 places: 199'],
   ['Plates', '55', 'counted', 'on a 256 mm bed: 17 printed solid, 38 light. With 24 places: 46'],
-  ['Plastic', 'about 5.9 kg', 'estimated', 'from eleven parts sliced one by one. With 24 places: about 5.2 kg'],
-  ['Printing', 'about 360 hours', 'estimated', 'the same way; the tallest parts are 216 and 207 mm. With 24 places: about 310 hours, tallest parts 192 and 184 mm, 16 hours each (sliced)'],
+  ['Plastic', 'about 6.1 kg', 'estimated', 'from eleven parts sliced one by one. With 24 places: about 5.4 kg'],
+  ['Printing', 'about 370 hours', 'estimated', 'the same way; the tallest parts are 216 and 207 mm. With 24 places: about 320 hours, tallest parts 192 and 184 mm, 16 hours each (sliced)'],
   ['Right handle', '10 turns a word', 'by design', 'it looks up the words and sets the feelers. The same in every size'],
   ['Left handle', '7.5 turns a word on average', 'simulated', 'tales with refrains; 4.3 for small tales, 2.0 for rhymes; 27 at most. With 24 places: 4.0'],
-  ['Force, right handle', '3 to 7.5 N greased; 19 to 48 N dry', 'computed', 'at a friction of 0.3 and of 0.6, with 24 places and the bearings reckoned (the reviewer’s sum; the designer’s shorter one gave 14 to 22 N dry). 16 N at the grip slides that machine on the table and 23 N lifts it: grease is a must, and a clamp on the foot for the first turns'],
+  ['Force, right handle', '5 to 9 N greased; 32 to 50 N dry', 'computed', 'at a friction of 0.3 and of 0.6, with 24 places and the bearings reckoned (the reviewer’s sum gives 3 to 7.5 and 19 to 48 N). 16 N at the grip slides that machine on the table and 23 N lifts it: grease is a must, and a clamp on the foot for the first turns'],
   ['Force, left handle', 'about 1 N', 'estimated', ''],
 ]
 
@@ -47,10 +46,10 @@ export const FRAMES = {
   title: 'Whole machines side by side',
   head: ['Places / feelers / discs', 'Size, mm', 'Parts, plates', 'Turns a word', 'Plastic, printing'],
   rows: [
-    ['28 / 8 / 2, with refrains', '532 × 503 × 378', '211, 55', '10', '5.9 kg, 357 h', 'estimated'],
-    ['28 / 7 / 1', '497 × 503 × 378', '203, 49', '10', '5.4 kg, 332 h', 'estimated'],
-    ['24 / 7 / 1, proposed', '497 × 490 × 378', '199, 46', '10', '5.2 kg, 312 h', 'estimated'],
-    ['20 / 6 / 1', '473 × 490 × 378', '193, 36', '10', '4.8 kg, 284 h', 'estimated'],
+    ['28 / 8 / 2, with refrains', '545 × 503 × 378', '213, 55', '10', '6.1 kg, 367 h', 'estimated'],
+    ['28 / 7 / 1', '510 × 503 × 378', '205, 49', '10', '5.7 kg, 343 h', 'estimated'],
+    ['24 / 7 / 1, proposed', '510 × 490 × 378', '201, 46', '10', '5.4 kg, 323 h', 'estimated'],
+    ['20 / 6 / 1', '487 × 490 × 378', '195, 35', '10', '5.1 kg, 294 h', 'estimated'],
   ],
   note: 'Each machine stands on a frame worked out for its own drums. The first, the third and the fourth have been through every check of the designer (run again by the lead); the second through most. Below 24 places the machine hardly gets smaller, because sleeve and keys need their room, and the poems lose words: 165 different statements at 24 places, 96 at 20, 45 at 16 (simulated). So 24 places are proposed: 12 parts and 9 plates fewer than the largest, an axle little more than half as heavy, a higher limit of speed, the same margins. It gives up the refrains.',
 }
@@ -59,7 +58,7 @@ export const FRAMES = {
 export const CHECKS = [
   ['The pegs say what the model says', '0 of about 20,000 words differ', 'solids, simulated'],
   ['Parts running into each other, through 3 words', 'no unwanted contact, in the machines of 28, 24 and 20 places', 'solids'],
-  ['What holds each moving part', 'every moving part and bearing pushed a little at some 3,000 moments of a word: each is stopped by the part the plan names. The check now also asks what must press and bear. All 12 faults the reviewer planted in its fourth reading are noticed. Of those planted in the fifth, six were seen by no check', 'solids'],
+  ['What holds each moving part', 'every moving part and bearing pushed a little at some 3,000 moments of a word: each is stopped by the part the plan names. The check now also asks what must press and bear. All 12 faults the reviewer planted in its fourth reading are noticed. Of those planted in the fifth, six were seen by no check; after the ninth round all are, by the designer’s run', 'solids'],
   ['200 machines with print errors, 30 words each', 'none writes a wrong word at the assumed errors or at 1.5 times them. At 2 times: 1 of 200 in the largest machine and none with 24 places by the designer’s throw; 5 in each with the extra terms the reviewer adds', 'simulated'],
   ['A read at speed', 'the lock finds the right notch up to 2.0 turns of the handle a second in the largest machine and 2.75 with 24 places at the worst friction tried; by the reviewer’s tool 2.0 and 3.0, and 1.5 and 2.3 if the lock comes 4 degrees early. That is a limit of the simulation, not a pace: plan with one turn a second', 'simulated, from estimated stiffness'],
 ]
@@ -67,7 +66,9 @@ export const CHECKS = [
 export const OPEN = [
   'The printer errors are assumed. A test piece of 15 minutes and 2 g would measure them.',
   'Friction and the stiffness of printed arms are estimates. The returns that fall by their own weight have ten times the friction against them only if friction is 0.3; at 0.6 some have 5.5 times.',
-  'Five findings of the last reading are not cured yet: guard and fork at the slide of the look-up drum, the force at the right handle when dry, the stop of that handle, and the pressure on the rims of the cams. A ninth round is at work on them.',
+  'The ninth round has not been read by the reviewer yet. It made the rims of the cams broad, changed how the rollers go in, moved the lever of the slide and made the programme shaft thicker.',
+  'Two thin rings are printed to a measured gap; they keep the cams under their rollers. What plastic bears under a roller is an estimate.',
+  'Dry and rough, the right handle needs about 50 N, more than the 23 N that lift the machine. Grease, or a clamp on the foot.',
   'Test set 6 shows that the feelers choose the right row, not how much room they have: three measures with a caliper now say how much is left, and the height of the carriage at its three steps shows pegs that printed short. No set has the look-up drum pushing a feeler over.',
   'The stops of the rings stand on a hub up to 207 mm high. If one prints 0.2 mm off, the margin under the feelers is 1.39 instead of 1.50; at 0.3 mm 1.34 (computed).',
   'The springs of the cap that holds the strips stay bent for good. Whether printed springs keep their force over years is not in any sum; nor is a strip that warps.',
