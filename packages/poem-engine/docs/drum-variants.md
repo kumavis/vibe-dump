@@ -15,23 +15,23 @@ Each machine stands on a frame that is worked out for its own drums.
 
 | places, hidden units, discs | 28, 8, 2: as drawn | 28, 7, 1 | **24, 7, 1** | 24, 7, 1 with eight turns | 24, 8, 2 | 20, 6, 1 | 16, 6, 1 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| size, mm | 532 x 503 x 378 | 497 x 503 x 378 | 497 x 490 x 378 | 497 x 483 x 374 | 532 x 490 x 378 | 473 x 490 x 378 | 473 x 490 x 378 |
+| size, mm | 545 x 503 x 378 | 510 x 503 x 378 | 510 x 490 x 378 | 510 x 483 x 374 | 545 x 490 x 378 | 487 x 490 x 378 | 487 x 490 x 378 |
 | feet stand on, mm deep | 478 | 478 | 468 | 465 | 468 | 468 | 468 |
-| parts, plates | 211, 55 | 203, 49 | 199, 46 | 199, 46 | 207, 51 | 193, 36 | 189, 34 |
+| parts, plates | 213, 55 | 205, 49 | 201, 46 | 201, 45 | 209, 51 | 195, 35 | 191, 34 |
 | tallest part, mm | 216 | 192 | 192 | 192 | 216 | 169 | 169 |
 | axle, g m2 | 5.1 | 4.5 | 2.8 | 2.8 | 3.1 | 1.8 | 1.2 |
 | turns a word | 10 | 10 | 10 | 8 | 10 | 10 | 10 |
 | limit, turns a second | 2.0 | 2.25 | **2.75** | 2.2 | 2.45 | 3.45 | 4.65 |
 | fastest word, s | 5.0 | 4.4 | 3.6 | 3.6 | 4.1 | 2.9 | 2.2 |
 | least margin | 1.50 | 1.50 | 1.50 | 1.50 | 1.50 | 1.50 | 1.50 |
-| steps | 210 | 202 | 198 | 198 | 206 | 192 | 188 |
-| kg, hours (estimated) | 5.9, 357 | 5.4, 332 | 5.2, 312 | 5.1, 308 | 5.5, 332 | 4.8, 284 | 4.6, 269 |
-| steps by measure | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| steps | 212 | 204 | 200 | 200 | 208 | 194 | 190 |
+| kg, hours (estimated) | 6.1, 367 | 5.7, 343 | 5.4, 323 | 5.3, 318 | 5.8, 343 | 5.1, 294 | 4.9, 280 |
+| steps by measure | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
 
-- **Size, parts, tallest part, stand:** solids. **Axle:** solids, with the plastic the slicer gives each kind of part. **Limit:** simulated, worst of friction .15 to .6 and soft or stiff plastic. **Margin:** computed. **Kilograms and hours:** estimated from eleven parts sliced one by one.
+- **Size, parts, tallest part, stand:** solids. Size, parts, plates, kilograms and hours are of the ninth round; the lines for axle and limit are of the eighth, and were run again for 28 / 8 / 2, 24 / 7 / 1 and 20 / 6 / 1. **Axle:** solids, with the plastic the slicer gives each kind of part. **Limit:** simulated, worst of friction .15 to .6 and soft or stiff plastic. **Margin:** computed. **Kilograms and hours:** estimated from eleven parts sliced one by one.
 - **The limit is not the pace.** Friction is assumed and nothing has been printed. Plan with **one turn a second** for all of them until test set 4 has shown more: 10 s a word.
 - **Limits before the eighth round were too high** (2.1 for 24 places, 1.95 for 28; right were 1.8 and 1.7): the levers had been reckoned too stiff. They are deeper now, and the limits here are worked out with each lever as a plate. See [drum.md](drum.md).
-- **Steps:** one for every part that is put on. **By measure: none in any machine** (36 before: 8 rings and 28 strips). By eye only: number the strips and rings to put them on in turn; a wrong one is refused. Two setting pins are put in once and taken out again: they tell whether a drum gear stands half a turn round.
+- **Steps:** one for every part that is put on. **By measure: two in every machine,** the rings that fill the row of cams and the row of levers; their gap is measured and the ring printed to it (36 before the eighth round: 8 rings and 28 strips). By eye only: number the strips and rings to put them on in turn; a wrong one is refused. Two setting pins are put in once and taken out again: they tell whether a drum gear stands half a turn round.
 - **Fewer places than 24 do not make the machine smaller.** The hollows of the hearts must stay 32.5 mm from the axle because sleeve and keys lie inside. So discs, code plates and sheets stay as they are at 24. What still shrinks is the weight of the drums.
 - **The tallest part is the core of the look-up drum in all of them.**
 - **The least margin is 1.50 everywhere because the drums are made as large as that asks for.** One line stands lower on purpose: "down between the pegs a feeler stays clear", 1.01, where a touch only rubs and 1.0 is asked.
@@ -41,11 +41,11 @@ How far each one is checked:
 
 | machine | how far | open |
 | --- | --- | --- |
-| 28 / 8 / 2, as drawn | **everything:** sums, solids, three words in steps of .05 turns, holds, speed, forces, sloppy machines, taking apart | nothing |
-| **24 / 7 / 1** | **everything, the same list,** with the trained model. Of 200 machines with twice the assumed errors none writes a wrong word, at 2.5 times 37 do; as drawn it is 40 | nothing |
+| 28 / 8 / 2, as drawn | **everything:** sums, solids, three words in steps of .05 turns, holds, speed, forces, sloppy machines, taking apart | the same as for 24; its cams go above the aim at 1.5 turns a second (117 N/mm2 where 85 is asked), so it stays at one |
+| **24 / 7 / 1** | **everything, the same list,** with the trained model. Of 200 machines with twice the assumed errors none writes a wrong word, at 2.5 times 41 do | on paper nothing known. The sixth reading had found the guard of the handles touching the slide lever, a fork that held by 1 mm, a stop reckoned for half its turns and thin rims; all four are cured in the ninth round, which nobody but its designer has looked at yet. **Open by nature:** the handle needs grease (about 50 N dry), what plastic bears in the line of contact of a cam, and every number for friction. Sets 1 to 6 answer these |
 | 28 / 7 / 1 | sums, solids, start, station, lock, speed. One word in steps of .1, looked at before the last small changes | holds, taking apart |
 | 24 / 8 / 2 | sums, solids, start, lock, speed. One word in steps of .1, before the last small changes | holds, taking apart; plain test table: **nobody has trained a model for it** |
-| **20 / 6 / 1, the fallback** | **everything, the same list,** eighth round. Its four small faults are cured in the drawing: the pawl is slimmer towards its ratchet; the lock lever keeps its knee over the cam of the search; the lift pushes at a flatter angle (binds at friction .84, .8 is asked); the guard no longer lets the right handle turn back. Two more came to light: a wedge rubbed on lever A, and the fork of the slide held its flange by .9 mm (3 mm now). Of 200 machines with twice the errors none writes a wrong word | nothing on paper; no test set was sliced for it |
+| **20 / 6 / 1, the fallback** | **everything, the same list,** eighth round. Its four small faults are cured in the drawing: the pawl is slimmer towards its ratchet; the lock lever keeps its knee over the cam of the search; the lift pushes at a flatter angle (binds at friction .84, .8 is asked); the guard no longer lets the right handle turn back. Two more came to light: a wedge rubbed on lever A, and the fork of the slide held its flange by .9 mm (3 mm now). Of 200 machines with twice the errors none writes a wrong word | the same as for 24, less hard pressed; no test set was sliced for it |
 | 16 / 6 / 1 | **sums and speed only,** looked at in the seventh round. **The solids do not go together:** the sleeve is larger than the hub of so small a drum, rings and hub meet, lock lever and post meet, the lock lands between two notches | it needs a sleeve and keys of its own |
 
 **Writes like the model:** `tools/train/drum/machine.mjs` with this drawing on its fitted frame, 2,000 poems each: the same word every time at 28 / 8 / 2 (32,082 words), 24 / 7 / 1 (30,791), 20 / 6 / 1 (25,809) and 16 / 6 / 1 (25,539) (simulated).
@@ -61,7 +61,7 @@ How far each one is checked:
 
 | 24 / 7 / 1 | ten turns | eight turns |
 | --- | --- | --- |
-| right handle, friction .3 / .6, stiff plastic (computed) | 6 / 22 N | 8 / 28 N |
+| right handle, friction .3 / .6, stiff plastic (computed in the eighth round without its bearings; with them 9 / 50 N at ten turns) | 6 / 22 N | 8 / 28 N |
 | limit, turns a second (simulated) | 2.75 | 2.2 |
 | a word at one turn a second | 10 s | 8 s |
 | a word at the limit | 3.6 s | 3.6 s |
@@ -94,7 +94,7 @@ Drawn: two real feelers, rings 1 and 2, a short hub that can be held in each row
 | turns a word | the turns add up. As drawn 10 + 7.5 = 17.5; 24 places: 10 + 4 = 14. Geared for half as many, the force doubles: from 19 to about 38 N for a moment at the read (computed from the peaks of `speed`) |
 | the spin | **stays by hand.** The crank would have to throw the drum by a different amount each time, and nothing in a crank turned evenly is a good chance. A spring that is wound over a word and let go is possible, five parts more, but how evenly it chooses is unknown |
 
-**The main risk is the handover.** Between the two sides there are moments when both are free, or both are blocked for a hair. Today a person feels that and pushes the right handle. A crank would push on: with both sides free it may begin the search before the lock is shut; with both blocked it stands as if the poem had ended. The guard between the handles would have to become a true switch: exactly one side free at every moment. The second risk is force: now the stops are pushed only by mistake, then by every word (185 N in the tooth of the catch at 20 N on the handle, computed).
+**The main risk is the handover.** Between the two sides there are moments when both are free, or both are blocked for a hair. Today a person feels that and pushes the right handle. A crank would push on: with both sides free it may begin the search before the lock is shut; with both blocked it stands as if the poem had ended. The guard between the handles would have to become a true switch: exactly one side free at every moment. The second risk is force: now the stops are pushed only by mistake, then by every word (556 N in the tooth of the catch at 30 N on the handle, computed).
 
 **Before or after a first print? After.** The differential hangs on the right end sheet and changes no other part, so nothing is lost by waiting. The first machine shows whether the stops hold and where the handles want to be led. To the owner: *the machine is cranked by hand already, with two cranks and one flick; one crank costs about 20 parts, 4 cm and longer cranking, and the flick remains.*
 
