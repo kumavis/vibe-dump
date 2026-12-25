@@ -14,6 +14,7 @@ export const MEANT = [
   [/^disc/, /^(sleeve|hub|ring that keeps|code)/, 'discs on their sleeve'],  [/^bar M$/, /^lever \d/, 'the window of the levers round their bar'], [/^bar R$/, /^lever/, 'the bar that holds the levers'],
   [/^(wheel|pinion|ratchet|pawl|hub|gear)/, /^(wheel|pinion|ratchet|pawl|hub|gear)/, 'teeth'],  [/^lock lever/, /^sleeve/, 'the wedge in its notch'],
   [/^carriage$/, /^(cam, carriage|lift lever|left arm of the lift|bar that resets)/, 'the carriage on its lifters'], [/^guard/, /^(disc of the guard|cam of the guard)/, 'the guard at its discs'], [/^lock lever/, /^(cam lock|cam, lock)/, 'the lock at its cams'], [/^catch of/, /^cam lock/, 'the tooth of the catch on its step'], [/^pawl$/, /^(bank of the pawl|crank of the left)/, 'the pawl on its crank and at its stop'],
+  [/^(bearing roller|pinion)/, /^(bearing roller|pinion|sheet end|washer of)/, 'the rollers round the pinion, in their bore'],
    [/look-up/, /look-up/, 'the parts of one drum']]
 export const meant = (a, b, list = MEANT) => list.find(([x, y]) => x.test(a) && y.test(b) || x.test(b) && y.test(a))
 /** the same along the axles. On purpose some stand side by side there with a gap of .02 to .2 mm; those are the pairs of BESIDE. Everything else is moved by `by` mm to the left and to the right and must not run into anything */
