@@ -8,8 +8,9 @@ export const STATUS = {
   head: 'Proposed and drawn whole, in several sizes. The size proposed to build has 24 places, 7 feelers and 1 disc: 212 parts, ten turns a word, no part set by measure. Drawing has ended with the tenth round; seven sets of test pieces are the next step.',
   lines: [
     'Nothing here has been printed. Friction, stiffness and printer errors are assumed.',
-    'Two drawings failed an independent review. The second was reworked and has been read five more times; each reading found something, and each round cured it. The last reading found that one shaft could not be put through its own cams.',
-    'The tenth round cured that, and it is the last on paper: more drawing would only polish against assumed friction. The lead ran the checks again on three sizes and they pass. The reviewer is reading this last round now.',
+    'Two drawings failed an independent review. The second was reworked and has been read six more times; each reading found something, and each round cured it.',
+    'The closing reading, of the tenth and last round, says: all seven test sets for 24 places may be printed as they stand. On paper nothing is known that stops the machine being put together or makes it write a wrong word at one turn of the handle a second, in the machines of 24, 28 and 20 places (solids, simulated). The lead ran the designer’s checks again on three sizes and they pass.',
+    'Drawing ends here. What remains open is what only plastic can say: friction, the pressure on the cams, and whether parts print true.',
     'The logic and the pegs have held every time: 0 of about 60,000 words differ between the solids and the model.',
   ],
   ask: 'What the last round changed, and what it left open',
@@ -21,9 +22,10 @@ export const STATUS = {
     'Left open: a dry machine twists on the table from about 10 N at the grip (computed), so it wants grease, a clamp or a hand on the frame.',
     'Left open: what plastic bears under a cam roller. 72 N/mm² at one turn a second and 85 at 1.5 with 24 places, against an estimated 85 to 100.',
     'Left open: nothing notices a forgotten spin or discs that were not set back; the spin favours one side of the drum 1.05 to 1.2 times; two gears can go in half a turn round.',
+    'Left open, from the closing reading: writing dry presses two cam rims with 91 to 100 N/mm², more than any read (computed); greased 49 to 54. And the spin may begin only 17 degrees of the handle after a lever has left its disc: an early hand stops the drum.',
     'The price of the round: eleven parts more, 1 mm of length, and a seventh test set with the shaft, the rollers and the rings.',
   ],
-  next: 'Print set 1 first and stop if it fails; then set 7, then 5 and 6, then 2, 3 and 4. One turn of the handle a second is the pace, until test set 4 has shown more: run the machine at half the speed at which that set fails. Grease the two bearings of the right handle first. Keep grease off the collar and pads of the word axle: there it would make the chance uneven. The machine of 24 places gives up the refrains and four words.',
+  next: 'Print set 1 first and stop if it fails; then set 7, then 5 and 6, then 2, 3 and 4. One turn of the handle a second is the pace, until test set 4 has shown more: run the machine at half the speed at which that set fails. Grease the two bearings of the right handle first, and spin the word drum only in its window. Keep grease off the collar and pads of the word axle: there it would make the chance uneven. The machine of 24 places gives up the refrains and four words.',
 }
 /** said wherever the drawn machine or its numbers are shown */
 export const DRAWING = 'Second drawing; test pieces first'
@@ -38,7 +40,7 @@ export const FACTS = [
   ['Printing', 'about 320 hours', 'estimated', 'the same way; the tallest parts are 192 and 184 mm, 16 hours each (sliced). The largest: about 370 hours, tallest parts 216 and 207 mm'],
   ['Right handle', '10 turns a word', 'by design', 'it looks up the words and sets the feelers. The same in every size'],
   ['Left handle', '4.0 turns a word on average', 'simulated', 'with 24 places. Tales with refrains 7.5; small tales on 28 places 4.3; rhymes 2.0; 27 at most'],
-  ['Force, right handle', '2 to 5 N greased; up to 22 N dry', 'computed', 'at a friction of 0.3 and of 0.6, with 24 places, bearings and rollers reckoned. The machine twists on the table from about 10 N at the grip: grease is a must, and a clamp on the foot or a hand on the frame when dry'],
+  ['Force, right handle', '2 to 5 N greased; up to 22 N dry', 'computed', 'at a friction of 0.3 and of 0.6, with 24 places, bearings and rollers reckoned. The machine twists on the table from about 10 N at the grip (17 on a rubber mat): grease is a must, and a clamp on the foot or a hand on the frame when dry'],
   ['Force, left handle', 'about 1 N', 'estimated', ''],
 ]
 
@@ -61,13 +63,15 @@ export const CHECKS = [
   ['Can it be put together', 'every part that sits on another passes over an end of it: 186 pairs with 24 places, 215 with 28, 171 with 20, none fails. In the round before, the shaft of the search did not pass', 'solids'],
   ['What holds each moving part', 'every moving part and bearing pushed a little at some 3,000 moments of a word: each is stopped by the part the plan names. The check now also asks what must press and bear. All 12 faults the reviewer planted in its fourth reading are noticed. Of those planted in the fifth, six were seen by no check; after the ninth round all are, by the designer’s run. Of 13 planted in the sixth, five were seen by no check; after the tenth round all are, by the designer’s run', 'solids'],
   ['200 machines with print errors, 30 words each', 'none writes a wrong word at the assumed errors or at 1.5 times them. At 2 times: 1 of 200 in the largest machine and none with 24 places by the designer’s throw; 5 in each with the extra terms the reviewer adds', 'simulated'],
+  ['Words read off the solids, by the reviewer', '17,740 with 24 places, 19,281 with 28, 15,145 with 20: none wrong, in the closing reading', 'solids'],
   ['A read at speed', 'the lock finds the right notch up to 2.0 turns of the handle a second in the largest machine and 2.75 with 24 places at the worst friction tried; by the reviewer’s tool 2.0 and 3.0, and 1.6 and 2.4 if the lock comes 4 degrees early. That is a limit of the simulation, not a pace: plan with one turn a second', 'simulated, from estimated stiffness'],
 ]
 
 export const OPEN = [
   'The printer errors are assumed. A test piece of 15 minutes and 2 g would measure them.',
   'Friction and the stiffness of printed arms are estimates. The returns that fall by their own weight have ten times the friction against them only if friction is 0.3; at 0.6 some have 5.5 times.',
-  'The tenth round has not been read by the reviewer yet; that reading is under way.',
+  'Writing dry and stiff presses the rims of two cams with 91 to 100 N/mm², more than the 85 at which plastic may begin to flow (estimated). Greased: 49 to 54.',
+  'Wear and creep of the sprung parts over a thousand words, and whether a hand reaches in during some two hundred steps of assembly: nobody knows before a first build.',
   'A dry machine of stiff, rough plastic twists on the table: 22 N at the handle, and it holds to about 10. Grease, a clamp, or a hand on the frame. A longer crank, a weaker click or a slower store would lower it; each costs strength, a margin or speed, and none is drawn.',
   'The rollers under the right handle are reckoned at a friction of 0.1, which is a guess. Test set 7 asks the plastic; a plain bush lies ready.',
   'What plastic bears under a cam roller is an estimate. Rims twice as broad would press a third less and cost 12 mm of length.',

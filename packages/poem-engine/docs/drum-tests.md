@@ -18,7 +18,7 @@ writes the pieces of the machine that is proposed (24 places, 7 hidden units, 1 
 
 The table is for the machine that is proposed, **24 places,** 2.8 kg, 201 hours. **Sets 1, 5 and 6 are the same files, byte for byte, as after the eighth and the ninth round:** they are cleared for printing. In the tenth round eight plates changed (set 2 plate 1; set 3 plates 1, 3, 4 and 7; set 4 plates 1, 4 and 5) and set 7 is new; those ten were sliced again, the others are as they were. Whoever printed one of the eight before: the rows are .4 mm longer, the barrel of the keys and the end sheet have changed, so print it again.
 
-**Where the slicer warns** (24 places): bridges that begin in the air on set 1 plate 1, set 2 plates 1 and 3, set 3 plates 4 and 5, set 4 plate 4, set 6 plates 2 and 5, set 7 plates 1 (the two shafts lie on a flat, their round parts hang 1.5 mm) and 2 (the bores of the blocks): look at the preview, and turn on supports from the bed for the end sheet (12 mm in the air) and the short carriage (7 mm). Little hold on the bed on set 3 plate 2 and set 6 plate 1, small solid parts: a brim. The knife edge and the rods of set 6 lie down as in the machine since the eighth round.
+**Where the slicer warns** (24 places; the closing reading also saw "loose lines" on set 3 plate 4 and on both plates of set 7, so look at the preview there too): bridges that begin in the air on set 1 plate 1, set 2 plates 1 and 3, set 3 plates 4 and 5, set 4 plate 4, set 6 plates 2 and 5, set 7 plates 1 (the two shafts lie on a flat, their round parts hang 1.5 mm) and 2 (the bores of the blocks): look at the preview, and turn on supports from the bed for the end sheet (12 mm in the air) and the short carriage (7 mm). Little hold on the bed on set 3 plate 2 and set 6 plate 1, small solid parts: a brim. The knife edge and the rods of set 6 lie down as in the machine since the eighth round.
 
 ### The same sets for the fallback, 20 places
 
@@ -191,7 +191,7 @@ New in the tenth round. These parts were in no set, and one of them had a fault 
 
 **Do, the shaft of the search.** Push the parts on from the right end in this order: ring beside the left cam, left cam of the carriage, finger, right cam, cam of the lock, disc of the guard. Lay the ends into the two blocks, put on the crank and its cap.
 
-**Do, the rollers.** Lay the pinion on the table, gear down. Lower the block with the bore over its tube. Drop in the ten rollers, lay the washer on top, push the shaft down through it. Turn all of it on its side and put the other end into its block. Then set the blocks at the edge of the table, the pinion outside it, a book on their feet. Lay a cord over the round shoulder of the pinion, next to the block, with a bottle of one litre on each end (20 N). Add water or nuts to one side until it goes down.
+**Do, the rollers.** Lay the pinion on the table, gear down. Lower the block with the bore over its tube. Drop in the ten rollers, lay the washer on top, push the shaft down through it. Turn all of it on its side and put the other end into its block. Then set the blocks at the edge of the table, the pinion outside it, a book on their feet. Grease the bearing in the other block. Lay a cord over the round shoulder of the pinion, next to the block, with a bottle of one litre on each end (20 N). Add water or nuts to one side until it goes down.
 
 **Do, the rings.** Cut the brim off, pile up all fourteen, and hold a ruler beside them. Drawn: **14.0 mm.**
 
@@ -199,7 +199,7 @@ New in the tenth round. These parts were in no set, and one of them had a fault 
 | --- | --- | --- |
 | cams on the shaft of the search | **every one goes over the round end and on to its place by hand** | does set 1 pass at .15? Then look for a bead at the edge of the round ends; file it |
 | that shaft in its blocks | turns by its crank with one finger, rocks no more than .3 mm | the hole of the block |
-| rollers: weight that has to be added | **under 200 g** (friction .1 at the tube, which the sums for the handle count on, is 170 g; estimated) | up to 350 g: rollers are rough, or rub on each other; take one out. **From about 500 g on they do not roll:** put in the plain bush, with grease. Dry it is worse than what the ninth round had (36 against 30 N at the handle) |
+| rollers: weight that has to be added, the other bearing greased | **under 300 g** (friction .1 at the tube, which the sums for the handle count on, is about 240 g; computed in the closing reading, [drum-review8.md](drum-review8.md), which found the first mark of 200 g too strict: it left out that the cord hangs outside the bearing and that the other bearing drags) | up to 850 g keep the rollers: they are rough, or rub on each other, but still better than the bush. **Above that they do not roll:** put in the plain bush, with grease. Dry it is worse than what the ninth round had (36 against 30 N at the handle) |
 | rollers after 200 turns with both bottles on | no flat side, no track in the bore | PETG, or the bush |
 | **pile of the rings** | 13.6 to 14.4 mm | 14.7 means that every part comes out .05 too high, 15.4 means .1: lower the first layer before you print cams |
 
