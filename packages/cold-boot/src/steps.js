@@ -14,6 +14,8 @@
 //   mem        {on: [...regions], hit: [...regions], note}
 //   shot       camera shot name, or [[fromP, name], ...]
 //   inset      {shot, label} picture-in-picture
+//   screen     illustrative monitor state, or [[fromP, state], ...] cues
+//   screenLarge  enlarge the monitor in video mode for the final sign-in scene
 //   labels     ids of board components / die blocks to label
 
 import { STAGE0 } from './content/stage0.js'

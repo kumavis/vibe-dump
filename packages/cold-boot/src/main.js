@@ -14,6 +14,7 @@ import { Director } from './camera.js'
 import { UI } from './ui.js'
 import { MODE_COLORS, smooth } from './util.js'
 import { VideoMode } from './video.js'
+import { BootDisplay } from './display.js'
 
 // ?video: the narrated cut — no panels, captions instead, and frames rendered
 // on demand by a capture script rather than by requestAnimationFrame.
@@ -183,6 +184,7 @@ const DIE_SHOTS = new Set(['die', 'dieLow', 'dieLeft', 'dieRight', 'bsp', 'sa', 
 const timeline = new Timeline(STEPS)
 const director = new Director(camera, renderer.domElement, shots)
 const ui = new UI({ timeline, stages: STAGES, lpLayout: die.lps, onSpeed: (s) => (timeline.speed = s) })
+const bootDisplay = new BootDisplay(() => { ui.obstaclesDirty = true })
 
 // --- post -------------------------------------------------------------------
 // Without float render targets there is no post-processing and no image-based
@@ -410,7 +412,7 @@ let introOn = true
 const intro = document.getElementById('intro')
 // While the title card is up, the chrome behind it is invisible: keep it out of
 // the tab order and the accessibility tree, so ⏻ is the first stop.
-const chrome = ['brand', 'stages', 'panel', 'timeline', 'lps', 'eye', 'inset'].map((id) => document.getElementById(id))
+const chrome = ['brand', 'stages', 'panel', 'timeline', 'lps', 'eye', 'inset', 'bootdisplay'].map((id) => document.getElementById(id))
 for (const el of chrome) el.inert = true
 director.go('attract', { instant: true })
 function dismissIntro() {
@@ -616,6 +618,8 @@ function frame(now) {
 
   const real = clock.realBase[timeline.i] + realOf(st) * p
   const resetT = resetIndex >= 0 && timeline.i >= resetIndex ? real - clock.realBase[resetIndex] : null
+  const displayOverride = video?.display !== undefined
+  bootDisplay.update(displayOverride ? video.display : st.screen, displayOverride ? video.progress : p, { hidden: introOn, large: st.screenLarge })
   ui.frame({ realT: real, resetT, lpModes, step: st, p, time, ctx: { bootKind } })
   ui.labels(introOn ? [] : labelItems(st, p), camera, window.innerWidth, window.innerHeight)
   ui.tip(hoverInfo(), hover?.x ?? 0, hover?.y ?? 0)

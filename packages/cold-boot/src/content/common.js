@@ -76,6 +76,7 @@ export const SRC = {
   smmcpu: ['EDK2 PiSmmCpuDxeSmm PiSmmCpuCommon.c', 'https://github.com/tianocore/edk2/blob/master/UefiCpuPkg/PiSmmCpuDxeSmm/PiSmmCpuCommon.c'],
   ms7e06: ['coreboot mainboard msi/ms7e06 (PRO Z790-P WIFI)', 'https://github.com/coreboot/coreboot/tree/main/src/mainboard/msi/ms7e06'],
   ucodeLinux: ['Linux arch/x86/kernel/cpu/microcode/intel.c', 'https://github.com/torvalds/linux/blob/master/arch/x86/kernel/cpu/microcode/intel.c'],
+  systemdBoot: ['systemd bootup: kernel, root filesystem, services and login', 'https://www.freedesktop.org/software/systemd/man/latest/bootup.html'],
   fritz: ['Die photo: Fritzchens Fritz, CC0 (Wikimedia Commons)', 'https://commons.wikimedia.org/wiki/File:Intel@intel7(10nmESF)@RaptorLake@RPL(8P%2B16E)@i9-13900K@ES_DSCx05_poly@5xExt.jpg'],
 }
 

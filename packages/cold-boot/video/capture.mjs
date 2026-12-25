@@ -2,7 +2,7 @@
 // frame by frame at the cut's fps, screenshot each frame (captions are DOM, so
 // a page screenshot rather than a canvas grab), then mux with the narration.
 //
-// usage: node video/capture.mjs <timed.json> <audio.wav> <outdir> [--frames a:b] [--preroll s] [--pr r]
+// usage: node video/capture.mjs <timed.json> <audio.wav> <outdir> [--frames a:b] [--preroll s] [--pr r] [--headed]
 //   --pr 0.75 renders the 3-D at 75 % (captions stay full resolution).
 //   timed.json / audio.wav come from video/tts.py. Run `npm run build` first:
 //   this shoots dist/, like the thumbnails. CHROMIUM_PATH picks the browser.
@@ -16,7 +16,7 @@ import { startStaticServer } from '../../../scripts/static-server.mjs'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const [timedPath, audioPath, outdir, ...rest] = process.argv.slice(2)
 if (!outdir) {
-  console.error('usage: node video/capture.mjs <timed.json> <audio.wav> <outdir> [--frames a:b] [--preroll s] [--pr 0.75]')
+  console.error('usage: node video/capture.mjs <timed.json> <audio.wav> <outdir> [--frames a:b] [--preroll s] [--pr 0.75] [--headed]')
   process.exit(2)
 }
 const opt = (name, def) => {
@@ -31,9 +31,10 @@ fs.mkdirSync(framesDir, { recursive: true })
 const { url, close } = await startStaticServer(path.join(here, '..', 'dist'))
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
-  // Without a GPU, SwiftShader renders WebGL in software; GPU=1 uses the real one.
+  // GPU=1 requests hardware acceleration. Keep Chrome hidden unless explicitly
+  // asked for a visible window, including when rendering on a shared laptop.
   args: process.env.GPU ? ['--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  headless: !process.env.GPU,
+  headless: !rest.includes('--headed'),
 })
 // The video layout is designed at 1920x1080 CSS px; other output sizes scale it.
 const page = await browser.newPage({ viewport: { width: 1920, height: Math.round((1920 * H) / W) }, deviceScaleFactor: W / 1920, reducedMotion: 'no-preference' })

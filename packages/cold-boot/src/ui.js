@@ -441,7 +441,7 @@ export class UI {
     // on resize or when the inset / eye appear, so they're cached.
     if (this.obstaclesDirty || !this.obstacles) {
       this.obstaclesDirty = false
-      this.obstacles = ['#brand', '#stages', '#lps', '#inset', '#eye', '#vhud', '#vcap']
+      this.obstacles = ['#brand', '#stages', '#lps', '#inset', '#eye', '#bootdisplay', '#vhud', '#vcap']
         .map((sel) => $(sel))
         .filter((el) => el && !el.hidden && getComputedStyle(el).display !== 'none')
         .map((el) => {
