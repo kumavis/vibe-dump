@@ -7,8 +7,8 @@ import { Writer, STAGES } from './writer.js'
 import { LEAD, STATUS, DRAWING, PICTURE, FACTS, FRAMES, CHECKS, OPEN, SETS, NOT, STUDIES, STUDIES_INTRO } from './status.js'
 
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]), q = w => `“${esc(w)}”`, still = matchMedia('(prefers-reduced-motion: reduce)').matches
-const MODELS = { 'tales-refrain': refrain, 'tales-24': small24, 'tales-small': small, 'rhymes-small': rhymes }, LONGEST = 40
-let key = 'tales-refrain', W = new Writer(MODELS[key]), step = null, stop = 0, t = 0, run = 0, auto = false
+const MODELS = { 'tales-refrain': refrain, 'tales-24': small24, 'tales-small': small, 'rhymes-small': rhymes }, LONGEST = 200 // a guard only: every model ends its poems by itself, the longest of 4,000 tried had 182 words
+let key = 'tales-24', W = new Writer(MODELS[key]), step = null, stop = 0, t = 0, run = 0, auto = false
 const stops = s => [...W.stages.map(x => x[1]), ...s.tried.slice(1).map((_, i) => W.right + 1 + i)], SPIN = 6, STORE = 5, SET = 4, FOUND = 2 // number of stops passed when the spin, the store, the feelers and the look-back are over
 const say = w => w === '/' ? 'new line' : w === '.' ? 'full stop' : w, nameOf = w => W.name(w) == null ? 'nothing' : say(W.name(w)), known = w => W.name(w) != null
 

@@ -32,13 +32,13 @@ export const PICTURE = 'This is the second drawing after its ninth round. The re
 
 /** [what, value, label, note] */
 export const FACTS = [
-  ['Size', '545 × 503 × 378 mm', 'from the solids', 'along the axles, deep, high. With 24 places: 510 × 490 × 378'],
-  ['Parts', '213, all printed', 'counted', 'and two setting pins; nothing to buy. With 24 places: 201'],
-  ['Plates', '55', 'counted', 'on a 256 mm bed: 17 printed solid, 38 light. With 24 places: 46'],
-  ['Plastic', 'about 6.1 kg', 'estimated', 'from eleven parts sliced one by one. With 24 places: about 5.4 kg'],
-  ['Printing', 'about 370 hours', 'estimated', 'the same way; the tallest parts are 216 and 207 mm. With 24 places: about 320 hours, tallest parts 192 and 184 mm, 16 hours each (sliced)'],
+  ['Size', '510 × 490 × 378 mm', 'from the solids', 'along the axles, deep, high, for the machine of 24 places. The largest: 545 × 503 × 378'],
+  ['Parts', '201, all printed', 'counted', 'and two setting pins; nothing to buy. The largest: 213'],
+  ['Plates', '46', 'counted', 'on a 256 mm bed. The largest: 55'],
+  ['Plastic', 'about 5.4 kg', 'estimated', 'from eleven parts sliced one by one. The largest: about 6.1 kg'],
+  ['Printing', 'about 320 hours', 'estimated', 'the same way; the tallest parts are 192 and 184 mm, 16 hours each (sliced). The largest: about 370 hours, tallest parts 216 and 207 mm'],
   ['Right handle', '10 turns a word', 'by design', 'it looks up the words and sets the feelers. The same in every size'],
-  ['Left handle', '7.5 turns a word on average', 'simulated', 'tales with refrains; 4.3 for small tales, 2.0 for rhymes; 27 at most. With 24 places: 4.0'],
+  ['Left handle', '4.0 turns a word on average', 'simulated', 'with 24 places. Tales with refrains 7.5; small tales on 28 places 4.3; rhymes 2.0; 27 at most'],
   ['Force, right handle', '5 to 9 N greased; 32 to 50 N dry', 'computed', 'at a friction of 0.3 and of 0.6, with 24 places and the bearings reckoned (the reviewer’s sum gives 3 to 7.5 and 19 to 48 N). 16 N at the grip slides that machine on the table and 23 N lifts it: grease is a must, and a clamp on the foot for the first turns'],
   ['Force, left handle', 'about 1 N', 'estimated', ''],
 ]
@@ -83,8 +83,8 @@ export const OPEN = [
 
 /** the sets of drums. key: the model file src/models/drum-<key>.json */
 export const SETS = {
-  'tales-refrain': { name: 'Tales with refrains', line: 'The largest machine: 28 places', size: '8 feelers, 2 discs', score: '99.2 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Watch the end: after “who sings” it has to recall which animal sang.' },
   'tales-24': { name: 'Small tales, 24 places', line: 'The size proposed to build', size: '7 feelers, 1 disc', score: '99.5 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Five adjectives, six creatures, seven verbs: four words fewer than the largest machine.' },
+  'tales-refrain': { name: 'Tales with refrains', line: 'The largest machine: 28 places', size: '8 feelers, 2 discs', score: '99.2 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Watch the end: after “who sings” it has to recall which animal sang.' },
   'tales-small': { name: 'Small tales, 28 places', line: 'No refrains', size: '7 feelers, 1 disc', score: '99.8 % of 20,000 poems keep the form and recall the right animal (simulated).', discs: 'Which words ask and store was set by hand here; the pegs were learned.', hint: 'Watch the end: after “who sings” it has to recall which animal sang.' },
   'rhymes-small': { name: 'Real rhymes', line: 'Learned from old rhymes', size: '7 feelers, 1 disc', score: 'Worse than a plain table of word pairs: 3.50 against 3.34 bits a word on rhymes it never saw.', discs: 'Which words ask and store was searched on the rhymes too.', hint: 'Real text is harder. The poems are mostly loose words, and the disc brings almost nothing.' },
 }
