@@ -1,0 +1,38 @@
+{
+  "name": "@vibe-dump/poem-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "generate": "node tools/generate.mjs",
+    "check": "node tools/check.mjs",
+    "check:locks": "node tools/check-locks.mjs"
+  },
+  "dependencies": {
+    "manifold-3d": "4.0.0",
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0"
+  },
+  "gallery": {
+    "title": "Poem Engine",
+    "description": "A small language model as a hand-cranked machine: its weights are pegs on drums, like a musical box. Turn the handle and watch it look back, set its hidden units and pick the next word of a poem.",
+    "tags": [
+      "tool",
+      "simulation"
+    ],
+    "status": "wip",
+    "models": [
+      "Opus 5.6"
+    ],
+    "thinking": "unknown",
+    "thumbnail": {
+      "waitFor": "body.ready:not(.busy)",
+      "click": "#auto",
+      "settle": 9000
+    }
+  }
+}
