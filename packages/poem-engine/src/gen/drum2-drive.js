@@ -67,7 +67,8 @@ export const edge = (T, q, L) => ex(T, [[[0, 0], [2, -2], [2, -4.5], [-2, -4.5],
 export const blade = (T, q, L) => D.blade(T, q.d, L.left[0] + 1.8, L.right[1] - 1.8)
 
 // ---------------------------------------------------------------- the shaft of the search and its cams
-const SQ = 9, NOSE = 5, RUN = 4.5 /* its round ends are no thicker than the square is wide: they have to go through the square bores of the cams. Until the tenth round they were 5 and did not */
+const SQ = 9, NOSE = 5
+export const RUN = 4.5 /* its round ends are no thicker than the square is wide: they have to go through the square bores of the cams. Until the tenth round they were 5 and did not */
 const shaftLine = (g = 0) => { const h = SQ / 2 + g, k = 2.4; return [[-h, -h], [h, -h], [h, h], [-h + k, h], [-h, h - k]] }
 /** what a flat underside leaves of a cam. at(f): line [left, right] seen from the axle of the cam at beat f; dir: which way the cam turns */
 export const beatAngle = f => -TAU * f
@@ -248,7 +249,7 @@ const slim = (T, g = 0) => new T.C([B.progLine(T).toPolygons()[0].map(([y, z]) =
 const MARK = 147 * rad, arc = (r, a, [g0, g1]) => Array.from({ length: 13 }, (_, i) => B.ray(r, a + (g0 + (g1 - g0) * i / 12) * rad))
 /** the bearing of the right handle in the end sheet: rollers between the tube of the pinion and a bore in the foot of the sheet. The tooth of the wheel pushes there with some 300 N, and dry plastic that slides takes a third of what the hand gives; rolling it takes next to nothing. race: outside of the tube; r, n: rollers; play: across, of a roller; long: of a roller */
 export const ROLL = { race: 10, r: 4.25, n: 10, play: .2, long: 16, lip: 1.6, wall: 4 }
-const boreOf = () => ROLL.race + 2 * ROLL.r + ROLL.play, rollX = L => { const b = L.end[1] - ROLL.lip, a = b - ROLL.long - .4; return [a, b] }
+export const boreOf = () => ROLL.race + 2 * ROLL.r + ROLL.play, rollX = L => { const b = L.end[1] - ROLL.lip, a = b - ROLL.long - .4; return [a, b] }
 /** in place of the rollers, if they do not run: a bush with the same outside, to be greased */
 export const plainBush = (T, L) => { const [a, b] = rollX(L); return ex(T, [B.circ(L.H, boreOf() - .1, 90)], a + .2, b - .2, [B.circ(L.H, ROLL.race + .15, 90)]) }
 export function rightHandle(T, q, L, add, prog) { const w = q.wheel, x = [L.knob[0] + .2, L.knob[0] + .2 + w.wide], key = B.progLine(T, B.FIT), small = slim(T, B.FIT), H = L.H, onH = o => [o.crank, ...H], big = gearLine(w.teeth, w.m), rim = w.teeth * w.m / 2, y = x[1] + 8, hx = [y, y + 9]
