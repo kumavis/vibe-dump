@@ -6,7 +6,7 @@
 import * as B from '../src/gen/drum2-parts.js'
 const rad = Math.PI / 180, area = p => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - a[1] * b[0] } return s / 2 }
 /** section across the axles, points [y, z] */
-export const cutAt = (s, x) => { const c = s.translate([-x, 0, 0]).rotate([0, -90, 0]).slice(0), p = c.toPolygons().map(l => l.map(([a, b]) => [b, -a])); c.delete(); return p }
+export const cutAt = (s, x) => { const t = s.translate([-x, 0, 0]), r = t.rotate([0, -90, 0]), c = r.slice(0), p = c.toPolygons().map(l => l.map(([a, b]) => [b, -a])); [t, r, c].forEach(e => e.delete()); return p }
 /** what a part looks like seen along the axles, as a flat shape with y and z as its axes */
 const seen = s => { const r = s.rotate([0, -90, 0]), c = r.project(); r.delete(); return c }
 const inside = (l, [y, z]) => { let n = 0; for (let i = 0, k = l.length - 1; i < l.length; k = i++) if ((l[i][1] > z) !== (l[k][1] > z) && y < (l[k][0] - l[i][0]) * (z - l[i][1]) / (l[k][1] - l[i][1]) + l[i][0]) n++; return n % 2 === 1 }

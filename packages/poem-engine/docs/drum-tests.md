@@ -20,6 +20,41 @@ The table is for the machine that is proposed, **24 places,** 2.8 kg, 201 hours.
 
 **Where the slicer warns** (24 places): bridges that begin in the air on set 1 plate 1, set 2 plates 1 and 3, set 3 plates 4 and 5, set 4 plate 4, set 6 plates 2 and 5, set 7 plates 1 (the two shafts lie on a flat, their round parts hang 1.5 mm) and 2 (the bores of the blocks): look at the preview, and turn on supports from the bed for the end sheet (12 mm in the air) and the short carriage (7 mm). Little hold on the bed on set 3 plate 2 and set 6 plate 1, small solid parts: a brim. The knife edge and the rods of set 6 lie down as in the machine since the eighth round.
 
+### The same sets for the fallback, 20 places
+
+    node tools/make-drum2-tests.mjs FOLDER drum-tales-small-stop-20
+
+**All seven sets go together and all 26 files are sliced:** 2.7 kg, 192 hours. In the drawing no two of 793 pairs of parts stand in each other, and set 6 agrees in 80 of 80 places (20 rows, four ways to lean). The numbers in this page are for 24 places; at 20 each cup of set 4 takes **26 g** instead of 52, the bench weighs 2.0 kg, and `tests.txt` has the lengths and the table of rows. Coupon, set 1 plate 2 and set 3 plates 2 and 6 are the same files as for 24. Brims as above. Slicer, no supports set:
+
+| set | plate, infill | grams | hours | the slicer warns of |
+| --- | --- | --- | --- | --- |
+| 1 | coupon | 2 | 0.2 | none |
+| 1 | 1, solid | 29 | 2.3 | bridges that begin in the air |
+| 1 | 2, light | 24 | 2.3 | none |
+| 2 | 1, solid | 393 | 21.5 | bridges that begin in the air |
+| 2 | 2, light | 87 | 6.6 | bridges that begin in the air |
+| 2 | 3, light | 4 | 0.4 | none |
+| 3 | 1, solid | 414 | 22.8 | none |
+| 3 | 2, solid | 5 | 0.6 | little hold on the bed (brim) |
+| 3 | 3, light | 76 | 7.4 | none |
+| 3 | 4, light | 96 | 9.0 | bridges that begin in the air, loose lines, long bridges |
+| 3 | 5, light | 67 | 6.4 | bridges that begin in the air, long bridges |
+| 3 | 6, light | 42 | 4.0 | none |
+| 3 | 7, light | 76 | 7.0 | none |
+| 4 | 1, solid | 180 | 10.6 | none |
+| 4 | 2, solid | 100 | 5.8 | none |
+| 4 | 3, solid | 182 | 12.3 | none |
+| 4 | 4, solid | 177 | 8.2 | bridges that begin in the air |
+| 4 | 5, light | 55 | 4.3 | none |
+| 5 | 1, light | 100 | 10.0 | none |
+| 6 | 1, solid | 45 | 3.6 | little hold on the bed (brim) |
+| 6 | 2, light | 115 | 10.6 | bridges that begin in the air, loose lines, long bridges |
+| 6 | 3, light | 68 | 6.4 | none |
+| 6 | 4, light | 60 | 5.0 | none |
+| 6 | 5, light | 59 | 4.9 | bridges that begin in the air, long bridges |
+| 7 | 1, solid | 110 | 9.2 | bridges that begin in the air, loose lines |
+| 7 | 2, light | 106 | 10.9 | bridges that begin in the air |
+
 **Sets 2 to 4 build on each other;** 1, 5, 6 and 7 stand alone. Parts not marked "test only" are the parts of the machine and can go into it later. A second argument names another model, for example `drum-tales-small-stop-24`; then all pieces belong to that machine.
 
 The first question is the cheapest: print set 1, and stop if it fails. Then 7, which is small, then 5 and **6, the set that chooses a word;** then 2, 3 and 4. Print the whole machine only when all seven have passed.
