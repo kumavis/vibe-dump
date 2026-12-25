@@ -268,7 +268,7 @@ export const idleAt = (q, L, ax) => mesh(wayTo(L.O, L.I), ax, q.teethD, q.idler)
 const lookPhase = (q, L) => mesh(wayTo(L.I, L.D), idleAt(q, L, 0), q.idler, q.teethD)
 export const crankAt = (q, L, prog) => mesh(wayTo(L.G, L.H), prog, q.wheel.teeth, PINION)
 /** how the catch stands on its disc at g, in mm over the rim */
-const ride = g => { if (g <= .2) return 0; let m = 0; for (let k = Math.max(0, g - (CATCH.wide + 1) / (CATCH.disc + 3) / rad) /* as wide as the tooth is */; k <= g; k += .2) m = Math.max(m, gateR(k) - CATCH.disc); return m ? m + .15 : 0 }
+const ride = g => { if (g <= .2) return 0; let m = 0; for (let k = Math.max(0, g - (CATCH.wide - 3) / (CATCH.disc + 3) / rad) /* as wide as the tip of the tooth is */; k <= g; k += .2) m = Math.max(m, gateR(k) - CATCH.disc); return m ? m + .15 : 0 }
 /** the lean of every feeler (radians, over 0: its left nub was pressed, the unit is dead) and how high it stands over its carriage */
 export function leans(q, o, p, old, rows, tables) { const d = q.d, P = M.PLAN2, g = o.g, u = o.level, c = D.carriage(d, u), full = d.th + d.reset * rad, on = P.lift.map(([a, b]) => [a, b]), bottom = d.nub + d.uc
   return Array.from({ length: q.H }, (_, h) => { const was = old ? old[h] : 1; let a = was ? -d.th : d.th

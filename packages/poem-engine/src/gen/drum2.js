@@ -89,7 +89,7 @@ export function margins2(q) { const S = q.st, d = q.d, half = Math.PI / q.n, row
 /** What the programme shaft does, in degrees of its own turn. The lock begins to close 5 degrees after a roller is home, and the carriage pushes no feeler before the lock is shut: axle and drums need that time to come to rest (check-drum2 speed). set: here the discs can be set by hand, their keys are drawn in. It makes one turn for ten of the right handle and then rests while the word is searched with the left one. Four numbers: starts to go in, is in, starts to go out, is out.
  *  spin: while it stands here the axle is free and nothing touches the discs: the drum is spun by hand. cliff: the carriage is let down on the row that the spin gave: the first test.
  *  shift: the look-up drum is slid to looked up (-1), before (0), newest (1) */
-export const PLAN2 = { A: [[8, 38, 46, 60], [218, 266, 279, 291]], B: [[140, 188, 201, 214], [290, 317, 325, 337]], ask: [48, 108, 121, 146], store: { own: [290, 317, 325, 345], after: [208, 217, 290, 317, 325, 337] },
+export const PLAN2 = { A: [[8, 38, 46, 60], [218, 266, 279, 291]], B: [[140, 188, 201, 214], [290, 317, 325, 338]], ask: [48, 108, 121, 146], store: { own: [290, 317, 325, 345], after: [208, 217, 290, 317, 325, 337] },
   R: { own: [[14, 38, 48, 66, 1], [260, 289, 310, 324, 2]], after: [[14, 38, 56, 66, 1], [201, 208, 218, 228, 2]] }, away: [218, 228, 269, 281, .06],
   free: [[45, 53, 113, 121], [137, 145, 193, 201], [216, 224, 271, 279], [325, 333, 345, 352], [354.5, 359.5, 360, 368]], keys: [[2, 10, 38, 46], [280, 288, 317, 325]], brake: [[47, 55, 270, 278], [332, 340, 345, 351, 2.5]], climb: [1, 28], bail: [28, 43, 46, 92], bailReady: [305, 340], sink: [46, 53], lift: [[104, 136, 137, 148], [185, 214, 215, 226], [262, 294, 297, 309]],
   ready: [[1, 14], [246, 260]], shift: [[305, 347], [148, 177], [226, 256]], start: 12, set: [10, 14], spin: [338, 345], cliff: [352, 355] }
@@ -97,7 +97,7 @@ export const PLAN2 = { A: [[8, 38, 46, 60], [218, 266, 279, 291]], B: [[140, 188
 const LAW = (() => { const n = 400, c = [0]; for (let i = 0; i < n; i++) { const u = (i + .5) / n; c.push(c[i] + u ** .1 * (1 - u) ** .7) } return c.map(v => v / c[n]) })()
 export const readLaw = x => { x = Math.max(0, Math.min(1, x)) * 400; const i = Math.min(399, Math.floor(x)); return LAW[i] + (LAW[i + 1] - LAW[i]) * (x - i) }
 const readHill = (p, [a, b, c, d]) => p < c ? readLaw((p - a) / (b - a)) : 1 - ease((p - c) / (d - c))
-const hill = (p, [a, b, c, d, h = 1], law = ease) => h * (law((p - a) / (b - a)) - ease((p - c) / (d - c))), mix = (a, b, x) => a + (b - a) * x
+const hill = (p, [a, b, c, d, h = 1], law = ease, back = ease) => h * (law((p - a) / (b - a)) - back((p - c) / (d - c))), mix = (a, b, x) => a + (b - a) * x
 export const levels = { up: 1, park: 2 }
 /** how far the programme shaft has the lock out of its notch, 0 to 1. At rest it is out: then the lock belongs to the search */
 export const freeAt = g => Math.max(hills(g, PLAN2.free), hills(g + 360, PLAN2.free))
@@ -108,6 +108,8 @@ export const keysAt = g => 1 - hills(g, PLAN2.keys) + PRESSED * hills(g, PLAN2.b
 /** for the two rollers that write at the same time, B and a memory disc: slower at first, where their cams are steep, so that the hand feels the same pull from end to end */
 export const WRITE = { e: .1, k: .8 }
 export const writeLaw = (() => { const n = 400, c = [0], v = u => Math.min(1, u / WRITE.e, (1 - u) / WRITE.e) * (1 + WRITE.k * (u - .5)); for (let i = 0; i < n; i++) c.push(c[i] + v((i + .5) / n)); return x => { x = Math.max(0, Math.min(1, x)) * n; const i = Math.min(n - 1, Math.floor(x)); return (c[i] + (c[i + 1] - c[i]) * (x - i)) / c[n] } })()
+export const SOFT = { a: 1.25 }
+const soft = x => ease(Math.max(0, x) ** SOFT.a)
 /** for the lift: even speed with short soft ends, so that its cam is nowhere steeper than it must be */
 const even = x => trapeze(x, .2), trapeze = (x, e) => { x = Math.max(0, Math.min(1, x)); const v = 1 / (1 - e); return x < e ? v * x * x / 2 / e : x > 1 - e ? 1 - v * (1 - x) ** 2 / 2 / e : v * (x - e / 2) }, rise = (g, [a, b, c, d]) => g < c ? even((g - a) / (b - a)) : 1 - ease((g - c) / (d - c))
 export function liftAt(q, g) { const P = PLAN2, l = levels, d = q.d, low = -d.df - 1; if (g < P.climb[1]) return mix(low, d.uu, even((g - P.climb[0]) / (P.climb[1] - P.climb[0])))
@@ -131,7 +133,7 @@ export const stepsOf = p => p.next == null ? null : Math.round(p.way - .5)
 
 /** where everything stands; same names as pose() in drum-machine.js */
 export function pose2(q, p, t, mark) { const { n } = q, w = TAU / n, { g, s } = clock(q, t), kind = q.kind === 'after' ? 'after' : 'own', P = PLAN2, o = { t, g, s }, lever = x => mix(q.store, q.in, x)
-  o.A = lever(Math.max(hill(g, P.A[0]), readHill(g, P.A[1]))); o.B = lever(Math.max(readHill(g, P.B[0]), hill(g, P.B[1], writeLaw))); const out = kind === 'own' ? q.barOut : q.barOff, hook = (q.barOff - q.store + 2 / q.rT) / (q.barOff - q.in), S = P.store;
+  o.A = lever(Math.max(hill(g, P.A[0]), readHill(g, P.A[1]))); o.B = lever(Math.max(readHill(g, P.B[0]), hill(g, P.B[1], writeLaw, soft /* it leaves gently: when it left as fast as it came to rest, its cam fell away under the roller and the lever dropped after it, 1.4 mm */))); const out = kind === 'own' ? q.barOut : q.barOff, hook = (q.barOff - q.store + 2 / q.rT) / (q.barOff - q.in), S = P.store;
   const h = hills(g, P.R[kind]), far = P.R[kind].find(r => g < r[3] + .01)?.[4] ?? 1, R = mix(q.off, far === 1 ? q.ask : q.store, h / far), wait = 2 / q.rT
   // bar M stands 2 mm behind the levers while bar R lets them down to the drum, whatever their way; then it pushes, and goes back far enough to press the latches down
   const push = (th, w, [a, b, c, d], law = ease, back = ease) => g < w[0] ? out : g < a ? R + wait + (out - q.barOff) * (1 - ease((g - w[0]) / (w[1] - w[0]))) : g < c ? mix(th + wait, q.in, law((g - a) / (b - a))) : mix(q.in, out, back((g - c) / (d - c)))

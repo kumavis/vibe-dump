@@ -6,7 +6,7 @@ Question: can a machine of pegged drums write with a margin of 1.5 against print
 
 | | |
 | --- | --- |
-| **second drawing, the whole machine** (213 parts and 2 setting pins) | **reworked after six readings by a reviewer; passes every check as solids.** Smaller machines are drawn too, each on its own frame: [drum-variants.md](drum-variants.md). 28 words, 28 places, 8 hidden units, 2 memory discs: the model `drum-tales-refrain-stop`. The tales and the rhymes with 7 hidden units and 1 disc run on the same frame |
+| **second drawing, the whole machine** (224 parts, 12 more rings to choose from and 2 setting pins) | **reworked after seven readings by a reviewer; passes every check as solids.** Smaller machines are drawn too, each on its own frame: [drum-variants.md](drum-variants.md). 28 words, 28 places, 8 hidden units, 2 memory discs: the model `drum-tales-refrain-stop`. The tales and the rhymes with 7 hidden units and 1 disc run on the same frame |
 | first drawing, the whole machine (264 parts) | **fails. Do not print it.** The play on its square axles was in no sum; 191 of 200 machines write a wrong word at the assumed errors |
 
 After the second drawing come the reading station and the first drawing as they were; what is wrong in them is marked.
@@ -148,9 +148,9 @@ The reviewer read the drawing of the sixth round; what that asked for, and what 
 
 A rim of 2.3 mm put back into today's drawing gives 109 / 146 by the same sum, so the new sum is stricter than the reviewer's. What did it: width (6 instead of 2.3 mm), the larger roller (8 %), and the law by which the roller goes in, a little faster at first and gentler where the heart stops the axle (12 % at 1.5; the limits stay 2.75 and 2.0). The play: cams 1.0 and levers 1.5 mm before, .4 and .4 now. **Cost: 10 mm of length.** 28 places stay above the aim at 1.5 turns a second, for a moment: cam A where the roller goes over a corner of the cam under a light load (84 N, curve taken as nothing), cams M under the full one. At one turn a second, the pace, all of them are at 84 or below, play and dry friction included. What the plastic bears under such a line is estimated (85 to 100 N/mm2 by the reviewer), not known: look at cam A after test set 4.
 
-**Two rings are cut to measure.** Push the row of cams together to the left and measure the gap in front of the barrel of the keys. The ring drawn is .83 mm thick; print it as thick as the gap less .1 mm. The same for the row of levers, in front of the end sheet (.8 mm drawn, gap less .1 to .2). It is one height in the slicer. These are the only two parts set by measure; without them the cams wander up to 1 mm and the rims carry less.
+**Two rings were cut to measure** (until the tenth round). Push the row of cams together to the left and measure the gap in front of the barrel of the keys. The ring drawn is .83 mm thick; print it as thick as the gap less .1 mm. The same for the row of levers, in front of the end sheet (.8 mm drawn, gap less .1 to .2). It is one height in the slicer. These are the only two parts set by measure; without them the cams wander up to 1 mm and the rims carry less.
 
-**The right handle, greased and dry** (computed, stiff plastic, most over a word): friction .3: 9 N. Friction .6: 50 N at 24 places, 48 at 28, 55 at 20. The reviewer's own sum gives 7.5 and 48. The machine slides from 15.8 N and lifts at 22.9. What each change would buy at 24 places, dry and stiff, none of them drawn:
+**The right handle, greased and dry, as it was then** (computed, stiff plastic, most over a word): friction .3: 9 N. Friction .6: 50 N at 24 places, 48 at 28, 55 at 20. The reviewer's own sum gives 7.5 and 48. The machine slides from 15.8 N and lifts at 22.9. What each change would buy at 24 places, dry and stiff, none of them drawn:
 
 | | N |
 | --- | --- |
@@ -176,6 +176,50 @@ A rim of 2.3 mm put back into today's drawing gives 109 / 146 by the same sum, s
 | no ledge for the clamp | `holds` |
 
 **Tried and taken back:** a cheek of the old size counted as a guide for the rim. It is smaller than the roller and does not reach the rim, so the play of the rows counts in full. The first sum of the ninth round had that wrong and was too kind.
+
+### After the seventh reading, and the tenth round
+
+[drum-review7.md](drum-review7.md) found one fault that stops assembly in the last hour, and smaller ones.
+
+| | fault | now | shown by |
+| --- | --- | --- | --- |
+| 1 | the shaft of the search did not go through its own cams: round ends of 5 mm radius, square bores 9.3 mm wide | the round ends are **4.5 mm** in radius, as thick as the square is wide, and their holes in the sheets with them. Planing the ends to the square was the other way; then four arcs would turn in the sheets, not a round | new check `fit`; `review7 fits`, `apart` |
+| 2 | found by the same check: the pin of the crank of the left handle .08 mm too thick for the hole behind it; the lower corner of bar M .16 mm (28 places: .08) in the windows of the memory levers | pin 3.0 instead of 3.2; the corner of the bar follows the window | `fit` |
+| 3 | two rings cut to measure | **no part is set by measure any more.** Seven rings a row, .4 to 1.6 mm, as many notches as their number; the thickest that goes in is the right one | see below |
+| 4 | tooth of the catch bent: 42 N/mm2 at 30 N | 12.5 mm wide instead of 7.5: **22 N/mm2,** bending and shear together (solids and computed) | `forces` |
+| 5 | the dry right handle: 48 N | **22 N** at 24 places, see below | `forces` |
+| 6 | five planted faults that no check saw | all five are seen, see below | |
+
+**What the round ends of the search shaft bear** (computed). A hand that pushes with 20 N against the finger puts some 43 N on one end: .8 N/mm2 over 9 x 6 mm. The play is .15 mm as before. 63 mm2 of section; the weakest place is still the square neck under the crank, 41 mm2, twisted by 19 N/mm2 at those 20 N, by 1 at the 1 N that a search takes.
+
+**The two rings.** Everything of a row goes on, is pushed to the left; lay a ruler across the shoulders of the lever axle and the two ties, where the end sheet will stand. The row of cams counts with the barrel of the keys on. Take the thickest ring with which the ruler still touches both shoulders. It is a refinement: with no ring at all the cams press 12 % harder on their rims (computed, true parts). **If not even the ring of .4 goes in, leave it out:** there is .4 mm more room in both rows than in the ninth round, so rows whose parts all print .1 mm high still go in without one (1.2 mm of room for eleven faces). If the ruler does not touch even then, the parts are higher than that. Do not pull the sheet on with its wedges; that brakes the programme shaft. Set the first layer lower and print the thin rings beside the cams again. The pile of rings in test set 7 tells it beforehand.
+
+**The right handle.** Two things were drawn:
+
+- **The discs are written over 27 degrees of the programme instead of 24, and slower at first,** where the cams are steep. The pull is now the same from end to end instead of a peak. No part more. 47 to 30 N. The reads, the ten turns and the limits did not change.
+- **Rollers under the pinion:** ten rollers, 8.5 x 16 mm, between the tube of the pinion and a bore in the foot of the end sheet, and a washer. 30 to 22 N, reckoned with friction .1 at the tube; **that is an estimate, and test set 7 asks for it.** If the rollers stick it is 36 N, so a plain bush of the same outside lies ready, for grease. Most pressure on a roller 36 N/mm2 at the dry load, 46 when somebody leans on the stop with 30 N.
+
+| N at the handle, 24 places, most over a word (computed) | friction .3 | .4 | .5 | .6 |
+| --- | --- | --- | --- | --- |
+| stiff plastic, ninth round | 8 | 14 | 25 | 47 |
+| **stiff plastic, now** | **5** | **8** | **13** | **22** |
+| soft plastic, now | 3 | | | 9 to 14 |
+| greased | 2 | | | |
+
+**That is not enough for a dry machine on a smooth table, and nothing sound gets there.** The two readings before this one counted only sliding straight on, from 15.8 N. **The machine turns on the table before it slides:** the hand pulls 210 mm beside its middle, and from **9.5 to 10 N** on the whole machine twists (computed, table friction .3; feet as rigid, with the weight they carry). Wider feet do not help, nor does a foot further out: what counts is weight and the table. Two kilograms more give 12.5 N, a rubber mat about doubles it. So: with stiff plastic it can be turned unheld up to friction **.45** (.6 with a mat, nearly), it was .35. Above that it wants its clamp, or the other hand on the frame. **Grease stays a must, the two bearings of the right handle first.**
+
+What each further step would cost, dry and stiff, not drawn:
+
+| step | N | cost |
+| --- | --- | --- |
+| crank of 150 mm instead of 120 | 18 | the stop, its shaft and its wheel a quarter stronger, because 30 N at the grip push a quarter harder; 6 mm of length, 22 mm of depth, and the axle of the handle has to move up |
+| a click a quarter weaker | 17 | the click holds a disc 1.8 times as strong as what drags at it; 1.3 then. It is the margin that keeps a disc in its row while the keys are out |
+| B and the memory disc one after the other | 12 | 27 degrees more in a turn of the programme that has none left: the reads would have to go faster, and the limit falls |
+| the last two together | 9 | both |
+
+**What the checks see now.** New is `fit` (tools/fit2.mjs). It takes every pair of parts where one goes through a hole of the other (186 at 24 places), pushes it to both ends, lays both flat and asks whether .04 mm are in the way. On the drawing of the ninth round it names all six parts on the shaft of the search, the crank and the levers on bar M. Levers may be swung by 2 degrees for it, as a hand would; that does not save bar M. Left out by name, because they are bent, turned or come from the side: caps, gibs, wedges, strips, keys, the ring that keeps the discs, feelers, rollers of the bearing; `assembly` tries those. It also asks how far every cam is from its roller, twice a degree, and holds that against the line it was drawn from. `cams` looks at each rim on 36 rays, 3 mm under the tread. `forces` measures wheel, shaft and tooth on the solids. `close` gives a limit in mm3 to pairs that are meant to touch.
+
+@@FAULTS@@
 
 ### The drum of strips
 
@@ -414,7 +458,7 @@ What raised it in the round before: wider pegs and longer feelers, three heights
 
 | | 24 / 7 / 1, friction .3 | friction .6 | 28 / 8 / 2, friction .3 | friction .6 |
 | --- | --- | --- | --- | --- |
-| right handle, 120 mm long, turned slowly, with its bearings | 5 to 9 N | 32 to 50 N | 5 to 8 N | 31 to 48 N |
+@@HANDLE@@
 | programme shaft, most | | 23.4 Nm, 18 N/mm2 | | 23.1 Nm, 18 N/mm2 |
 | teeth of its wheel, one carrying all | | 18 N/mm2 | | 18 N/mm2 |
 | left handle | .8 N | 1.0 N | .8 N | 1.0 N |
@@ -466,9 +510,12 @@ A published test gives 25.7 for the shear between layers of PLA (the reviewer's 
 - **Gears of the drums:** put them in so that the wide teeth find their gaps, then push both setting pins through the left sheet, the discs and the ratchet at the beginning of a poem. If a pin does not go in, a gear is half a turn round. Take the pins out again.
 - Levers and cams have letters: a, b, 0, 1, 2, ml, mr, rl, rr. A cam and its lever have the same.
 - Every wedge goes in until it sits by its taper; nothing else holds it.
-- **Two rings are printed to measure,** one at the right end of the cams, one at the right end of the levers: see the ninth round.
-- **Grease is a must:** hearts, cams, all rollers and their pins, teeth, the bearings of both handles and of the programme shaft. **No grease on the word axle's collar at the left sheet and on the pads that brake it** (the comb and the keys at the right sheet): their friction is what makes the spin fair. Greased (friction .1) the likeliest side of the drum comes up 1.33, 1.39 and 1.58 times as often as an even one, at 24, 28 and 20 places (simulated by the reviewer; 1.2 to 1.4 otherwise).
-- **For the first turns clamp the foot under the right handle,** by the ledge. Hand-tight is enough: 100 N hold the machine even against the dry 48 N (computed; sliding estimated with table friction .3) and put 3 N/mm2 on the ledge. The clamp needs a throat of 80 mm. If the handle asks for more than a firm push after greasing, stop and look.
+- **A ring at the right end of the cams and one at the right end of the levers are chosen,** not measured: the thickest of seven that goes in under a ruler. See the tenth round.
+- **The shaft of the search** takes its parts from the right: ring, left cam, finger, right cam, cam of the lock, disc of the guard.
+- **The bearing of the right handle is put together on the bench:** pinion on the table, gear down; the right foot of the end sheet over its tube; ten rollers; washer; the shaft down through it. The wheel of the programme goes on after the end sheet.
+- **The second wedge of the tie at the post of the slide goes in before lever A.**
+- **Grease is a must, the two bearings of the right handle first:** then hearts, cams, all rollers and their pins, teeth, the bearings of both handles and of the programme shaft. **No grease on the word axle's collar at the left sheet and on the pads that brake it** (the comb and the keys at the right sheet): their friction is what makes the spin fair. Greased (friction .1) the likeliest side of the drum comes up 1.33, 1.39 and 1.58 times as often as an even one, at 24, 28 and 20 places (simulated by the reviewer; 1.2 to 1.4 otherwise).
+- **For the first turns clamp the foot under the right handle,** by the ledge. Hand-tight is enough: 100 N hold the machine even against twice the dry 22 N (computed; sliding estimated with table friction .3) and put 3 N/mm2 on the ledge. The clamp needs a throat of 80 mm. If the handle asks for more than a firm push after greasing, stop and look.
 
 ### One frame for many models
 

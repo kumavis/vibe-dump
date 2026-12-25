@@ -1,27 +1,28 @@
 # First prints of the drum machine
 
-Print these before anything whole. Six sets, worked by hand on a desk. **Nothing here has been printed.** Grams and hours are from the slicer; forces and times come from the simulation.
+Print these before anything whole. Seven sets, worked by hand on a desk. **Nothing here has been printed.** Grams and hours are from the slicer; forces and times come from the simulation.
 
     node tools/make-drum2-tests.mjs FOLDER drum-tales-small-stop-24
 
-writes the pieces of the machine that is proposed (24 places, 7 hidden units, 1 disc); without the name, those of the machine of 28 places. It writes one stl a plate and `tests.txt` with the list. A name that ends in `solid` is printed with 100 % infill, one in `light` with 15 %. Layers .2 mm, nozzle .4 mm, a brim where the list says BRIM, **and for the whole of plate 1 of set 1 and plate 1 of set 6.** **The printer must be able to print 225 mm high** for the whole machine (the hub of the word drum and the core of the look-up drum stand upright; the test pieces stay under 120 mm). Tell the slicer the height of your printer: with no entry some assume 200 mm and refuse the core.
+writes the pieces of the machine that is proposed (24 places, 7 hidden units, 1 disc); without the name, those of the machine of 28 places. It writes one stl a plate and `tests.txt` with the list. A name that ends in `solid` is printed with 100 % infill, one in `light` with 15 %. Layers .2 mm, nozzle .4 mm, a brim where the list says BRIM, **and for the whole of these plates: set 1 plate 1, set 3 plates 1 and 2, set 6 plate 1, set 7 plate 1.** **The printer must be able to print 225 mm high** for the whole machine (the hub of the word drum and the core of the look-up drum stand upright; the test pieces stay under 120 mm). Tell the slicer the height of your printer: with no entry some assume 200 mm and refuse the core.
 
 | set | tests | parts | plates | grams | hours |
 | --- | --- | --- | --- | --- | --- |
 | 1 | fits | 9 and the coupon | 3 | 60 | 5 |
-| 2 | sleeve, disc, keys, comb | 11 | 4 | 513 | 30 |
-| 3 | rocker and barrel, with the bench | 33 | 7 | 774 | 57 |
-| 4 | heart lever and lock, with the weight of the drums | 22 | 5 | 734 | 43 |
+| 2 | sleeve, disc, keys, comb | 11 | 4 | 516 | 30 |
+| 3 | rocker and barrel, with the bench | 33 | 7 | 778 | 57 |
+| 4 | heart lever and lock, with the weight of the drums | 22 | 5 | 737 | 43 |
 | 5 | strips of the look-up drum | 8 | 1 | 112 | 11 |
 | 6 | two feelers over two rings | 20 | 5 | 391 | 34 |
+| 7 | two shafts, a bearing with rollers, the rings to choose from | 41 | 2 | 221 | 21 |
 
-The table is for the machine that is proposed, **24 places,** 2.6 kg, 180 hours. **Sets 1, 5 and 6 are the same bodies as after the eighth round** (compared file by file), the sets that the sixth reading cleared for printing. Sets 2, 3 and 4 changed in the ninth round, because the memory is 10 mm longer and the programme shaft thicker, and were sliced again. For 28 places sets 3, 5 and 6 take one plate more each; sliced a round ago they were about a tenth heavier.
+The table is for the machine that is proposed, **24 places,** 2.8 kg, 201 hours. **Sets 1, 5 and 6 are the same files, byte for byte, as after the eighth and the ninth round:** they are cleared for printing. In the tenth round eight plates changed (set 2 plate 1; set 3 plates 1, 3, 4 and 7; set 4 plates 1, 4 and 5) and set 7 is new; those ten were sliced again, the others are as they were. Whoever printed one of the eight before: the rows are .4 mm longer, the barrel of the keys and the end sheet have changed, so print it again.
 
-**Where the slicer warns** (24 places): bridges that begin in the air on set 1 plate 1, set 2 plates 1 and 3, set 3 plates 4 and 5, set 4 plate 4, set 6 plates 2 and 5: look at the preview, and turn on supports from the bed for the end sheet (12 mm in the air) and the short carriage (7 mm). Little hold on the bed on set 3 plate 2 and set 6 plate 1, small solid parts: a brim. The knife edge and the rods of set 6 lie down as in the machine since the eighth round.
+**Where the slicer warns** (24 places): bridges that begin in the air on set 1 plate 1, set 2 plates 1 and 3, set 3 plates 4 and 5, set 4 plate 4, set 6 plates 2 and 5, set 7 plates 1 (the two shafts lie on a flat, their round parts hang 1.5 mm) and 2 (the bores of the blocks): look at the preview, and turn on supports from the bed for the end sheet (12 mm in the air) and the short carriage (7 mm). Little hold on the bed on set 3 plate 2 and set 6 plate 1, small solid parts: a brim. The knife edge and the rods of set 6 lie down as in the machine since the eighth round.
 
-**Sets 2 to 4 build on each other;** 1, 5 and 6 stand alone. Parts not marked "test only" are the parts of the machine and can go into it later. A second argument names another model, for example `drum-tales-small-stop-24`; then all pieces belong to that machine.
+**Sets 2 to 4 build on each other;** 1, 5, 6 and 7 stand alone. Parts not marked "test only" are the parts of the machine and can go into it later. A second argument names another model, for example `drum-tales-small-stop-24`; then all pieces belong to that machine.
 
-The first question is the cheapest: print set 1, and stop if it fails. Then 5 and **6, the set that chooses a word;** then 2, 3 and 4. Print the whole machine only when all six have passed.
+The first question is the cheapest: print set 1, and stop if it fails. Then 7, which is small, then 5 and **6, the set that chooses a word;** then 2, 3 and 4. Print the whole machine only when all seven have passed.
 
 ## 1. Fits
 
@@ -29,11 +30,16 @@ The first question is the cheapest: print set 1, and stop if it fails. Then 5 an
 
 **Do.** The board has five square and five round holes, with .05, .1, .15, .2 and .25 mm of play a side; dots count them. Push each peg through each hole, from both faces. Put the hub piece into the sleeve piece and press the gib in with a thumb. Put the tie end through the sheet and press the wedge in.
 
+**How dry is your plastic? For nothing:** lay one printed part face down on another, tilt the lower one until the upper one slides, ten times, and take the middle one. 20 degrees is friction .36, 23 is .42, 31 is .6. Under 20 degrees the machine may be turned dry; grease the two bearings of the right handle all the same.
+
+**How high does your printer print?** The block of the coupon is 5.4 mm high in the drawing. With a caliper measure it now; without one the pile of rings in set 7 tells the same with a ruler. If it is 5.5 or more, lower the first layer in the slicer (Z offset) before you print cams and levers: eleven of them stand in a row.
+
 | look at | passes if | if not |
 | --- | --- | --- |
 | pegs | they slide at **.15 (three dots)**; .05 does not have to | first slide at .2: set the slicer's X-Y compensation to -.05 and print again. At .25 or never: raise `FIT` in `drum2-parts.js`. Every joint on a square then turns more, and the sums must be run again |
 | gib | goes in by hand, stands out by less than 2 mm, then nothing can be rocked | too tight or too loose: `GIB.thin` by .1 |
 | wedge | pulls the shoulder against the sheet and stays when the tie is shaken | `SLOT` |
+| height of the coupon's block | 5.35 to 5.45 mm | the first layer, see above |
 
 ## 2. Sleeve, disc, keys, comb
 
@@ -61,6 +67,7 @@ The first question is the cheapest: print set 1, and stop if it fails. Then 5 an
 | --- | --- | --- |
 | keys | they go out and in twice a turn; none sticks | set 2 again, then the groove of the barrel |
 | drag on the sleeve while the comb is pressed (crank between 60 and 260 degrees) | **50 to 300 Nmm: 65 to 380 g on the thread.** 20 to 40 of that is the ends of the keys rubbing on the sheet | under 50: the axle overshoots its place; press further (`PRESSED`). Over 300: it takes a very strong flick; press less |
+| **the same thread, as a measure of friction** | **under 85 Nmm (110 g on the thread) the finished machine may be turned dry,** stiff or soft plastic (reckoned by the reviewer for the machine of the ninth round, whose handle asked for half as much again) | **over 125 Nmm (160 g) it may not;** between the two it is open. The tilting table of set 1 says it more directly |
 | crank | goes round with one hand | look for what rubs |
 
 ## 4. One lever and the lock, with the weight of the drums
@@ -141,10 +148,36 @@ The crank of the bench sits on the programme shaft, which turns once a word. The
 
 The study of the drums has a test of its own for the seam of a **word drum** in two halves (`print-study.mjs parts FOLDER test`). The machine keeps that hub in one piece, so it is needed only if the tall hub fails on your printer.
 
+## 7. Two shafts and the rings to choose from
+
+New in the tenth round. These parts were in no set, and one of them had a fault that would have stopped the whole machine at its last hour: the shaft of the search did not go through its own cams.
+
+**Print** the shaft of the search with its cams, ring, finger, crank and cap; two blocks for it; the shaft of the right handle, its pinion, ten rollers and their washer; two blocks for them, one with the bore of the end sheet; a plain bush; and two times seven rings. All but the four blocks go into the machine later.
+
+**Do, the shaft of the search.** Push the parts on from the right end in this order: ring beside the left cam, left cam of the carriage, finger, right cam, cam of the lock, disc of the guard. Lay the ends into the two blocks, put on the crank and its cap.
+
+**Do, the rollers.** Lay the pinion on the table, gear down. Lower the block with the bore over its tube. Drop in the ten rollers, lay the washer on top, push the shaft down through it. Turn all of it on its side and put the other end into its block. Then set the blocks at the edge of the table, the pinion outside it, a book on their feet. Lay a cord over the round shoulder of the pinion, next to the block, with a bottle of one litre on each end (20 N). Add water or nuts to one side until it goes down.
+
+**Do, the rings.** Cut the brim off, pile up all fourteen, and hold a ruler beside them. Drawn: **14.0 mm.**
+
+| look at | passes if | if not |
+| --- | --- | --- |
+| cams on the shaft of the search | **every one goes over the round end and on to its place by hand** | does set 1 pass at .15? Then look for a bead at the edge of the round ends; file it |
+| that shaft in its blocks | turns by its crank with one finger, rocks no more than .3 mm | the hole of the block |
+| rollers: weight that has to be added | **under 200 g** (friction .1 at the tube, which the sums for the handle count on, is 170 g; estimated) | up to 350 g: rollers are rough, or rub on each other; take one out. **From about 500 g on they do not roll:** put in the plain bush, with grease. Dry it is worse than what the ninth round had (36 against 30 N at the handle) |
+| rollers after 200 turns with both bottles on | no flat side, no track in the bore | PETG, or the bush |
+| **pile of the rings** | 13.6 to 14.4 mm | 14.7 means that every part comes out .05 too high, 15.4 means .1: lower the first layer before you print cams |
+
 ## What each result changes
+
+- **Set 7 fails at the shaft of the search:** no whole machine. At the rollers: the bush goes in, and grease is not a wish but a must.
 
 - **Set 1 fails:** nothing else is worth printing with these settings.
 - **Set 2 or 3 fails:** discs and axle cannot be coupled this way. The drawing needs another coupling; frame, search and look-up stay.
 - **Set 5 fails:** the look-up drum goes back to staves; nothing else changes.
 - **Set 6 fails:** no print of the whole machine. The reading station is the part that every size of the machine shares.
 - **Set 4 passes at one turn a second:** the memory works as drawn, and lighter drums can only help. **It fails also at half a turn:** the read by a heart does not carry these drums; lighter drums come first.
+
+## When the machine stands
+
+Before the first word: grease, the two bearings of the right handle first. Then hang **1 kg on the grip of the right handle** where the arm stands level: it has to turn the machine, all round, with a hand on the frame. If it does not, look for what rubs before you turn on. 1 kg is 10 N; greased the sums say 2 to 5 N, dry and stiff 22.
